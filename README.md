@@ -14,6 +14,7 @@
 | `bg.js` / `bg-m3.js` | HIG の背景 / Material 3 の背景 |
 | `controls.js` | HIG・Material 3 の小さい画面用のボタンと「非表示」 |
 | `roulette-steel.html` | 写実（鉄工所の電磁石）のルーレット。画像は `steel/` |
+| `roulette-casino.html` | カジノルーレットの試作。ホームにはまだ並べていない。画像と書体は `casino/` |
 | `plate-types.js` | ジャンルの型（制限型・クリア型・時間固定）。時間固定を選べるのはプレート1だけ |
 | `cards.js` / `cards.css` | 設定「内容」のカードと、カードどうしの矛盾・関連。CSS はジャンルの型も |
 | `import.js` / `import.css` | 設定「インポート」。設定を書き出す・読み込む「キー」と、AIに渡すシステムプロンプト |
@@ -21,13 +22,15 @@
 | `back.js` | スマホなど小さい画面で出す「ホームに戻る」ボタン |
 | `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
 
-抽選やタイマーの処理は `roulette.html`・`roulette-design.html`・`roulette-steel.html` の3つにあります。1つを直したら、ほかの2つにも反映してください。`home.html` と `home-original.html` の設定処理も同じです。演出の設定だけは `show.js` の1か所にまとまっています。
+抽選やタイマーの処理は `roulette.html`・`roulette-design.html`・`roulette-steel.html` の3つにあります。1つを直したら、ほかの2つにも反映してください。試作の `roulette-casino.html` も、抽選は `roulette-steel.html` と同じ処理を持っています。`home.html` と `home-original.html` の設定処理も同じです。演出の設定だけは `show.js` の1か所にまとまっています。
 
 ## ローカル確認
 
 単純な静的サイトなので、ブラウザで `index.html` を直接開けば確認できます。
 
 `roulette-steel.html` は「鉄工所の電磁石」デザイン版です。抽選処理・設定・効果音は `roulette.html` と同じものを使い（処理は両方のファイルにあるので、直すときは両方に反映してください）、画像は `steel/` にあります。「あたり」の音だけは専用の `se/se_result_buzzer.mp3`（Electromagnetic_Buzzer02-01(Hall)、作者 [OtoLogic](https://otologic.jp)、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、無加工）です。表記が必要な素材なので、画面右下のクレジットは消さないでください。右上の「設定」で背景（4種）を選べ、`tvmagnet-steel` に保存します。結果のお題を押すと「達成」「違反」の印が付き、「結果発表」で判定とポイントを出して、人ごとのランキングに記録します（型は設定の `plates[i].genreType`、記録は `localStorage` の `tvmagnet-ranking`）。左下の「非表示」で HOME・設定・非表示のボタンが消え、左下に薄く残る「表示」で戻ります（この状態は保存しません）。設定を保存していないブラウザでは見本の項目で動きます。画像の描き直しは `tools/render-steel.py`（Blender の Python モジュールが必要）で PNG を出し、`tools/pack-steel.py` で `steel/` にまとめます。
+
+`roulette-casino.html` は、カジノの台で回す試作です。ジャンルごとに色の違う玉を盤に投げ、落ちた目の色（赤=あたり、黒=普通、緑=外れ）が種別になります。種別とお題は抽選で先に決まり、玉はその色の目のどれかに落ちます。盤の色の割合は確率の設定に合わせて変わりますが、どの色も少なくとも3つは残すので、数%の設定とは一致しません。磁力反転は「跳ね玉」、離脱は「場外」と呼び替えています。設定（内容・確率・固定・演出）はほかのデザインと同じ値を読みます。お題クリア・ランキング・部分表示・本番の画面（非表示）はまだありません。音はすべてその場で合成しています。画像の描き直しは `tools/render-casino.py` と `tools/pack-casino.py` です。
 
 ## 特殊演出
 
