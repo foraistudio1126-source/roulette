@@ -92,10 +92,10 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 .sb { position:absolute; display:flex; align-items:center; justify-content:center; gap:12px; border:0; border-radius:9px; font:inherit; letter-spacing:2px; color:#eeeae0; text-decoration:none; text-shadow:0 2px 2px #000; cursor:pointer; background:linear-gradient(#4b5055,#2c3034 45%,#232629); box-shadow:inset 0 2px 1px rgba(255,255,255,.22),inset 0 -3px 3px rgba(0,0,0,.5),0 0 0 2px #14161a,0 6px 12px rgba(0,0,0,.55); transition:filter .45s; }
 .sb:hover { color:#ffcf3a; } .sb:active { transform:translateY(2px); filter:brightness(.8); } .sb:focus-visible { outline:3px solid #ffd24a; outline-offset:3px; }
 .dim .sb { filter:brightness(.78); }
-#stage #back { left:40px; top:28px; width:172px; height:64px; padding:0; font-size:22px; color:#eeeae0; }
+#stage #back { font-size:22px; color:#eeeae0; }
 #stage #back:hover { color:#ffcf3a; }
-#fx-open { right:40px; top:28px; width:172px; height:64px; font-size:22px; }
-#hide { left:22px; bottom:24px; width:252px; height:84px; font-size:28px; }
+#fx-open { font-size:22px; }
+#hide { font-size:28px; }
 #hide svg { width:38px; height:38px; }
 #hide-small { position:fixed; left:8px; bottom:8px; display:none; min-width:48px; height:48px; padding:0 16px; border:0; border-radius:8px; background:#33373b; box-shadow:inset 0 0 0 1px #6b7075; font:inherit; font-size:16px; color:#f0ede6; }
 .small #hide { display:none; } .small #hide-small { display:block; }
@@ -120,6 +120,9 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 #fx .walls label,#fx .views label { position:relative; display:block; cursor:pointer; border-radius:.5em; overflow:hidden; background:#14171a; box-shadow:0 0 0 1px #4d5359; }
 #fx .walls img,#fx .views img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
 #fx .walls span,#fx .views span { display:block; padding:.5em .8em .6em; font-weight:700; }
+#fx .walls .auto { grid-column:1/-1; }
+#fx .walls .auto i { display:flex; aspect-ratio:32/9; }
+#fx .walls .auto b { flex:1; }
 #fx .walls input,#fx .views input { position:absolute; opacity:0; inset:0; }
 #fx label:has(input[type=radio]:checked) { box-shadow:0 0 0 .2em #ffc42e; }
 #fx label:has(input[type=radio]:checked) span { background:#ffc42e; color:#1a1508; }
@@ -163,19 +166,18 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 @keyframes slam { from { opacity:0; transform:translateY(-50px) scale(1.4); } 45% { opacity:1; } to { opacity:1; transform:none; } }
 @keyframes slamback { from { opacity:1; transform:translateY(-980px); } to { opacity:1; transform:none; } }
 .scoring #back,.scoring #back-small,.scoring #fx-open,.scoring #fx-small,.scoring #hide,.scoring #hide-small,.scoring #show,.scoring #rehearsal-badge,.scoring #credit { display:none!important; }
-#sc { position:absolute; right:22px; bottom:24px; display:flex; gap:14px; align-items:center; z-index:3; }
-#sc.idle { bottom:62px; } /* 待機中は、右下の効果音の表記を避ける */
-#sc .sb { position:relative; height:84px; padding:0 26px; font-size:28px; white-space:nowrap; }
+#sc { position:absolute; right:40px; bottom:38px; display:flex; gap:14px; align-items:center; z-index:3; }
+#sc { --row-h:72px; } /* 右下の効果音の表記を避ける */
+#sc .sb { height:72px; font-size:24px; letter-spacing:1px; }
 #sc #sc-act { color:#17130a; text-shadow:none; background:linear-gradient(#ffd867,#eeb021 48%,#c98a0c); }
 #sc #sc-act:hover { filter:brightness(1.08); }
-#sc.idle .sb { height:64px; font-size:22px; }
 #sc.idle #sc-act { color:#eeeae0; text-shadow:0 2px 2px #000; background:linear-gradient(#4b5055,#2c3034 45%,#232629); }
 #sc-who { padding:0!important; }
-#sc-who select { height:100%; max-width:220px; padding:0 18px; border:0; border-radius:9px; background:none; color:inherit; font:inherit; font-size:24px; text-overflow:ellipsis; cursor:pointer; }
+#sc-who select { width:100%; height:100%; padding:0 14px; border:0; border-radius:9px; background:none; color:inherit; font:inherit; font-size:24px; text-overflow:ellipsis; cursor:pointer; }
 #sc-who option { background:#25292c; color:#f0ede6; }
 .dim #sc .sb { filter:none; }
 .small>#sc { position:fixed; right:8px; bottom:8px; gap:8px; }
-.small>#sc .sb { height:48px!important; padding:0 14px; font-size:16px!important; border-radius:8px; }
+.small>#sc .sb { position:relative; height:48px!important; padding:0 14px; font-size:16px!important; border-radius:8px; }
 .small>#sc select { font-size:16px; max-width:6.2em; padding:0 6px 0 10px; }
 @media (orientation:landscape) and (max-width:735px) { .small>#sc #sc-who { display:none!important; } } /* 余白がなくTIMERに重なるので、ホームの設定で選ぶ */
 
@@ -199,6 +201,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 #fx details .row { border-top:1px solid #363b40; } #fx details summary.row { border-top:0; }
 @media (prefers-reduced-motion:reduce) { #score .fb.in { animation:none; opacity:1; } }
 </style>
+<link rel="stylesheet" href="buttons.css">
 </head>
 <body>
 <div id="stage">
@@ -987,7 +990,7 @@ function resetToOrbit(){
     Object.assign(pd,{dropped:false,marked:false,fly:null,state:'idle',lockedType:null,assignedItem:null,timerEntry:null,shownType:null,flipT:0,text:null});
     drawPlate(pd);moveTo(pd,pd.ox,pd.oy,0,REDUCE.matches?1:380,easeOut);
   });
-  refreshPanel();
+  refreshPanel();nextWall();
   later(420,()=>{resetting=false;refreshPanel();});
 }
 
@@ -1039,17 +1042,26 @@ function fit(){
 const FX_KEY='tvmagnet-steel',TYPES=['atari','futsuu','hazure'];
 const WALLS=[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']];
 const FX=TVShow.now;
-let wall='iron';
-try{const w=JSON.parse(localStorage.getItem(FX_KEY))?.wall;if(WALLS.some(([k])=>k===w))wall=w;}catch(e){}
-if(TVBattle.skin)wall=TVBattle.skin; // バトルでは、その回に決めた背景
-const wallFile=k=>wall==='iron'?k:k+'_'+wall;
+let wall='iron',wallAuto=false; // wallAuto=自動: 1回終わるごとに次の背景へ
+try{const o=JSON.parse(localStorage.getItem(FX_KEY)),w=o?.wall;if(WALLS.some(([k])=>k===w))wall=w;wallAuto=!!o?.auto;}catch(e){}
+if(TVBattle.skin){wall=TVBattle.skin;wallAuto=false;} // バトルでは、その回に決めた背景のまま
+const saveWall=()=>{try{localStorage.setItem(FX_KEY,JSON.stringify({wall,auto:wallAuto}));}catch(e){}};
+const afterWall=()=>WALLS[(WALLS.findIndex(([k])=>k===wall)+1)%WALLS.length][0];
+function nextWall(){if(!wallAuto)return;wall=afterWall();saveWall();setWall(true);}
+const wallFile=(k,w=wall)=>w==='iron'?k:k+'_'+w;
 const ctlFile=k=>wall==='furnace'?k+'_furnace':k; // 操作盤は、光の色が違う溶鉱炉だけ別に描いてある
 /* 背景を読み込んでから差し替える */
 let wallJob=0;
-async function setWall(){
-  const job=++wallJob,ims=['bg_day','bg_dim','bare_day','bare_dim'].map(k=>{const i=new Image();i.src=`steel/${wallFile(k)}.webp`;return i;});
+async function setWall(fade){
+  const job=++wallJob,load=w=>['bg_day','bg_dim','bare_day','bare_dim'].map(k=>{const i=new Image();i.src=`steel/${wallFile(k,w)}.webp`;return i;}),ims=load();
   await Promise.all(ims.map(i=>i.decode().catch(()=>{})));
   if(job!==wallJob)return;
+  // 自動で替わるときは、前の壁を上に重ねて薄くしていく
+  if(fade&&!REDUCE.matches)['bare-day','bg-day'].forEach(id=>{
+    const e=$(id),o=e.cloneNode();o.removeAttribute('id');o.style.transition='none';$('bare-dim').after(o);
+    o.animate([{opacity:getComputedStyle(e).opacity},{opacity:0}],{duration:900,fill:'forwards'}).onfinish=()=>o.remove();
+  });
+  if(wallAuto)load(afterWall()); // 次の壁を先に読んでおく
   $('bg-day').src=ims[0].src;$('bg-dim').src=ims[1].src;$('bare-day').src=ims[2].src;$('bare-dim').src=ims[3].src;document.body.dataset.wall=wall;
   if(wall==='furnace')['p_off','p_ready','p_run','p_down','p_rundown'].forEach(k=>{new Image().src=`steel/${ctlFile(k)}.webp`;});
   document.querySelectorAll('.ctl').forEach(b=>{delete b.dataset.k;});refreshPanel();
@@ -1354,7 +1366,7 @@ function tickFull(){
 const fxEl=$('fx');
 (function(){
   fxEl.querySelector('.body').innerHTML=`
-    <fieldset><legend>背景</legend><div class="walls">${WALLS.map(([v,t])=>`<label><input type="radio" name="wall" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
+    <fieldset><legend>背景</legend><div class="walls"><label class="auto"><input type="radio" name="wall" value="auto"><i>${WALLS.map(([v],i)=>`<b style="background:url(steel/th_${v}.webp) ${i*100/3}% 0/400% 100%"></b>`).join('')}</i><span>自動</span></label>${WALLS.map(([v,t])=>`<label><input type="radio" name="wall" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
     <a class="b" id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
   let opener=null;
   const close=back=>{if(fxEl.hidden)return;fxEl.hidden=true;if(back&&opener)opener.focus({preventScroll:true});};
@@ -1367,11 +1379,11 @@ const fxEl=$('fx');
   document.addEventListener('pointerdown',e=>{if(!fxEl.contains(e.target)&&!e.target.closest('#fx-open,#fx-small'))close();});
   fxEl.addEventListener('change',e=>{
     const t=e.target;
-    if(t.name==='wall'){wall=t.value;try{localStorage.setItem(FX_KEY,JSON.stringify({wall}));}catch(e){}setWall();}
+    if(t.name==='wall'){wallAuto=t.value==='auto';if(!wallAuto)wall=t.value;saveWall();setWall();}
   });
 })();
 function syncFx(){
-  fxEl.querySelectorAll('[name=wall]').forEach(r=>{r.checked=r.value===wall;});
+  fxEl.querySelectorAll('[name=wall]').forEach(r=>{r.checked=r.value===(wallAuto?'auto':wall);});
 }
 
 /* ══════════════════════════════════════════════════

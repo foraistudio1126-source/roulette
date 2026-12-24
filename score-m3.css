@@ -4,18 +4,16 @@
 #fx [hidden]{display:none!important;}
 
 /* 話す人・結果発表のボタン */
-#topbar #who{pointer-events:auto;display:flex;align-items:center;height:96px;max-width:420px;gap:16px;padding:0 36px 0 24px;border-radius:48px;background:#fff8f7;color:#231918;font-size:30px;font-weight:700;}
+#topbar #who{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:42px;background:#fff8f7;color:#231918;font-size:23px;font-weight:700;}
 #who[hidden]{display:none!important;}
-#who .shape{width:48px;height:48px;color:#fda499;}
-#who select{appearance:none;-webkit-appearance:none;min-width:0;max-width:300px;height:100%;border:0;background:none;color:inherit;font:inherit;text-overflow:ellipsis;cursor:pointer;}
+#who .shape{flex:none;width:36px;height:36px;color:#fda499;}
+#who select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:100%;border:0;background:none;color:inherit;font:inherit;text-overflow:ellipsis;cursor:pointer;}
 #who:focus-within{outline:4px solid #3b0906;outline-offset:3px;}
 #who select:focus{outline:none;}
-#topbar #btn-rank{display:none;width:96px;height:96px;border-radius:28px;font-size:36px;background:#ffd3cd;color:#231918;}
+#topbar #btn-rank{display:none;gap:8px;border-radius:28px;font-size:24px;font-weight:700;background:#ffd3cd;color:#231918;}
 [data-design=m3][data-back=poles] #btn-rank{background:#fff8f7;}
-[data-state=idle] #topbar #btn-rank:not([hidden]){display:flex;}
-#ui #btn-final{position:absolute;right:872px;bottom:48px;height:112px;width:300px;display:none;align-items:center;justify-content:center;gap:12px;border:0;border-radius:56px;background:#914b43;color:#fff;font-size:34px;font-weight:700;white-space:nowrap;}
-[data-score]:is([data-state=result],[data-state=done]) #ui #btn-final{display:flex;}
-[data-score]:has(#btn-timer:disabled) #ui #btn-final{right:412px;}
+[data-state=idle] #topbar #btn-rank:not([hidden]),[data-score]:is([data-state=result],[data-state=done]) #ui #btn-final{display:flex;}
+#ui #btn-final{display:none;align-items:center;justify-content:center;gap:8px;border:0;border-radius:42px;background:#914b43;color:#fff;font-size:26px;font-weight:700;white-space:nowrap;}
 
 /* 全画面 */
 #score{position:fixed;inset:0;z-index:200;color:#3b0906;background:var(--sb);animation:scoreIn .25s ease-out;}

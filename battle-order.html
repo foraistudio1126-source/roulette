@@ -33,6 +33,21 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
 .bl { flex:none; width:.8em; height:.8em; border-radius:50%; background:radial-gradient(circle at 34% 28%,#fff 0 6%,var(--c) 34%,color-mix(in srgb,var(--c) 42%,#000) 100%); box-shadow:0 .06em .14em rgba(0,0,0,.7); }
 @keyframes deal { from { opacity:0; transform:translateY(60px) rotate(-1.5deg); } }
 
+/* ── 玉の吹き出し：象牙の札に、玉と同じ色の縁としっぽ ── */
+#tags { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity .3s; } #tags.on { opacity:1; }
+#tags svg { position:absolute; inset:0; width:1920px; height:1080px; filter:drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
+.tag { position:absolute; left:0; top:0; padding:.16em .55em .2em; border:.13em solid var(--c); border-radius:.42em; background:#fbf4e4; color:#1d130c; line-height:1.2; white-space:nowrap; box-shadow:0 0 0 2px #1c0f08,0 6px 12px rgba(0,0,0,.55); }
+.tag b { display:inline-block; min-width:1.75em; margin-left:.4em; padding:0 .25em; border-radius:.25em; font-family:'Casino Latin',serif; text-align:center; color:#fff8e8; background:var(--n); }
+
+/* ── コイントス ── 表が大（赤）、裏が小（黒） */
+#coin { position:absolute; left:750px; top:321px; width:420px; height:420px; perspective:1700px; pointer-events:none; }
+#coin .c3 { position:absolute; inset:0; transform-style:preserve-3d; will-change:transform; }
+#coin canvas,#coin s { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; }
+#coin canvas { backface-visibility:hidden; } #coin s { background:#8a5f1e; box-shadow:inset 0 0 0 3px #d9ae58; }
+#coin .sh { position:absolute; inset:0; border-radius:50%; background:radial-gradient(closest-side,rgba(0,0,0,.75) 55%,transparent); }
+#rule { position:absolute; left:50%; top:700px; translate:-50% 0; padding:6px 20px 9px; border:5px solid; border-image:linear-gradient(160deg,#f6dc98,#9c6a22 22%,#e9c573 45%,#7c5118 68%,#d9ae58) 5; background:#15110f; color:#fbe6bd; font-size:40px; line-height:1.25; white-space:nowrap; box-shadow:0 14px 26px rgba(0,0,0,.65); animation:rule .35s cubic-bezier(.2,1.5,.4,1); }
+@keyframes rule { from { opacity:0; transform:scale(1.5); } }
+
 #spin,#next { position:absolute; left:833px; top:946px; width:255px; height:85px; border:0; border-radius:12px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 #spin { background:url('casino/rail.webp') -522px -18px/1040px 130px; transition:opacity .25s; }
 #next { color:#fbe6bd; font:inherit; font-size:42px; letter-spacing:.2em; text-indent:.2em; background:linear-gradient(#d21712,#a80d0a); box-shadow:0 0 0 4px #1c0f08,0 0 0 8px #b8893f,0 10px 16px rgba(0,0,0,.6); }
@@ -42,7 +57,7 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
 #nogl { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:40px; background:#04120b; }
 [hidden] { display:none!important; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-@media (prefers-reduced-motion:reduce) { .row.on { animation:none; } #seats,#spin { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .row.on,#rule { animation:none; } #seats,#spin,#tags { transition:none; } }
 </style>
 </head>
 <body>
@@ -50,6 +65,9 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
   <h1 class="sr">手番を決めるルーレット</h1>
   <canvas id="gl" aria-hidden="true"></canvas>
   <div id="seats"></div>
+  <div id="tags" aria-hidden="true"><svg viewBox="0 0 1920 1080"></svg></div>
+  <div id="coin" hidden aria-hidden="true"><div class="sh"></div><div class="c3"></div></div>
+  <p id="rule" hidden></p>
   <div id="list"></div>
   <button id="spin" aria-label="SPIN" disabled></button>
   <button id="next" hidden>開始</button>
@@ -61,7 +79,8 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
 <script src="battle-fx.js"></script>
 <script src="battle.js"></script>
 <script>
-/* バトルの手番決め。1人に1つずつ玉を投げ、落ちた目の数字が小さい人から順に出る。
+/* バトルの手番決め。1人に1つずつ玉を投げ、落ちた目の数字で出る順を決める。
+   小さい方が若いか、大きい方が若いかは「設定 → バトル」で選ぶ。「最後に決める」なら、玉が落ちたあとのコイントスで決める。
    盤・玉・音の処理は、カジノルーレットの試作（PR #13）から取り込んだもの。画像と書体は casino/ */
 const people=TVBattle.people(),n=people.length;
 if(n<2)location.replace(TVBattle.HOME);
@@ -224,6 +243,50 @@ function drawSeats(){
   });
 }
 
+/* ── 玉の吹き出し ── だれの玉かを、投げてから順番が決まるまで玉のそばに出す。
+   玉から盤の外へ向けて置き、ほかの札と重なったら押し分ける。前のコマの位置から少しずつ動かすので、飛ばない。
+   玉が目に落ちたら、名前の横に決まった数を、盤と同じ色で出す */
+let tags=[];
+function drawTags(){
+  const svg=$('tags').firstElementChild,px=n<5?46:n<9?38:n<13?32:27;
+  tags=people.map((p,i)=>{
+    const t=el('div','tag',p.name),l=document.createElementNS('http://www.w3.org/2000/svg','path');t.style.fontSize=px+'px';t.style.setProperty('--c',TINT[i]);l.setAttribute('fill',TINT[i]);l.setAttribute('stroke','#1c0f08');l.setAttribute('stroke-width',3);l.setAttribute('paint-order','stroke');
+    $('tags').append(t);svg.append(l);return{t,l,w:t.offsetWidth,h:t.offsetHeight,x:null,y:0};
+  });
+}
+const onView=(x,y,z)=>{const[a,b]=toPx(x,y,z);return[(a-view.x)*view.z+960,(b-view.y)*view.z+540];};
+function moveTags(dt){
+  if(!$('tags').classList.contains('on'))return;
+  const hub=onView(0,CY,Z0),RX=(onView(2.5,CY,.2)[0]-hub[0]),RY=RX*Math.cos(TILT),k=1-Math.exp(-dt/90),M=10;
+  tags.forEach((g,i)=>{
+    if(balls[i].lit&&!g.no){const k=balls[i].hit;g.no=el('b','',WHEEL_NO[k]);g.no.style.setProperty('--n',['#c4161c','#17110d','#0b7a3c'][pockets[k]]);g.t.append(g.no);g.w=g.t.offsetWidth;g.h=g.t.offsetHeight;}
+    const[bx,by,bz]=balls[i].now,r=Math.hypot(bx,by-CY)||1,b=onView(bx,by,bz),out=Math.max(2.6,r+.34)/r,p=onView(bx*out,CY+(by-CY)*out,bz),dx=p[0]-hub[0],dy=p[1]-hub[1],d=Math.hypot(dx,dy)||1;
+    const tx=p[0]+dx/d*g.w/2-b[0],ty=p[1]+dy/d*g.h/2-b[1]; // 玉から見た、置きたい場所
+    if(g.x==null){g.x=tx;g.y=ty;}else{g.x+=(tx-g.x)*k;g.y+=(ty-g.y)*k;}
+    g.b=b;g.cx=b[0]+g.x;g.cy=b[1]+g.y;
+  });
+  const keep=g=>{g.cx=clamp(g.cx,g.w/2+M,1920-g.w/2-M);g.cy=clamp(g.cy,g.h/2+M,1080-g.h/2-M);};
+  for(let q=0;q<24;q++){
+    let hit=false;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const a=tags[i],b=tags[j],ox=(a.w+b.w)/2+8-Math.abs(a.cx-b.cx),oy=(a.h+b.h)/2+8-Math.abs(a.cy-b.cy);if(ox<=0||oy<=0)continue;
+      hit=true;if(oy<ox){const s=(a.cy<b.cy?-1:1)*oy*.5;a.cy+=s;b.cy-=s;}else{const s=(a.cx<b.cx?-1:1)*ox*.5;a.cx+=s;b.cx-=s;}
+    }
+    tags.forEach(g=>{ // 数字の輪にはかぶせない
+      const nx=clamp(hub[0],g.cx-g.w/2,g.cx+g.w/2)-hub[0],ny=clamp(hub[1],g.cy-g.h/2,g.cy+g.h/2)-hub[1],e=Math.hypot(nx/RX,ny/RY);
+      if(e<1){const vx=g.cx-hub[0],vy=(g.cy-hub[1])*1.02||1,m=Math.hypot(vx,vy),s=(1-e)*RY*.6;g.cx+=vx/m*s;g.cy+=vy/m*s;hit=true;}
+      keep(g);
+    });
+    if(!hit)break;
+  }
+  tags.forEach((g,i)=>{
+    g.x=g.cx-g.b[0];g.y=g.cy-g.b[1];g.t.style.transform=`translate(${(g.cx-g.w/2).toFixed(1)}px,${(g.cy-g.h/2).toFixed(1)}px)`;
+    // しっぽは、札のいちばん近いところから玉のふちまで
+    const x=clamp(g.b[0],g.cx-g.w/2+16,g.cx+g.w/2-16),y=clamp(g.b[1],g.cy-g.h/2+10,g.cy+g.h/2-10),dx=g.b[0]-x,dy=g.b[1]-y,d=Math.hypot(dx,dy)||1,e=Math.max(0,d-BALL*100*view.z*.9)/d,s=5.5;
+    g.l.setAttribute('d',`M${x-dy/d*s} ${y+dx/d*s}L${x+dx*e} ${y+dy*e}L${x+dy/d*s} ${y-dx/d*s}Z`);
+  });
+}
+
 /* ══════════════════════════════════════════════════
    盤と玉の動き。盤の角度は時刻だけで決まるので、玉が落ちる目を先に決めてから、そこへ着く道筋を作れる
    ══════════════════════════════════════════════════ */
@@ -293,7 +356,7 @@ function frame(now){
     const u=clamp((now-j.t0)/j.dur);j.fn(j.ease(u),u);if(u>=1){jobs.delete(j);j.ok();}
   }
   if(shake>.05){shake*=.88;const a=rnd(0,7);canvas.style.translate=`${Math.cos(a)*shake}px ${Math.sin(a)*shake}px`;}else if(shake){shake=0;canvas.style.translate='';}
-  balls.forEach(b=>{b.now=b.path(s);});
+  balls.forEach(b=>{b.now=b.path(s);});moveTags(Math.min(dt,100));
   if(view.dark>.6&&++tick%3)return;                          // 札の後ろで暗くしている間は、間引いて描く
   if(busy&&dt<200){slow=dt>30?slow+1:Math.max(0,slow-1);if(slow>45&&quality>.5){quality*=.75;slow=0;fit();}} // 重い機械では画質を下げる
   draw(s,now);
@@ -351,36 +414,81 @@ function rollSound(dur){
 function stopRoll(){rolling?.forEach(o=>{try{o.stop();}catch(e){}});rolling=null;}
 
 /* ══════════════════════════════════════════════════
+   コイントス。大が出たら数の大きい方が若く、小が出たら小さい方が若い
+   ══════════════════════════════════════════════════ */
+function face(word,c0,c1){
+  const S=840,c=mk(S,S),x=c.getContext('2d'),C=S/2,ring=(r,fill)=>{x.beginPath();x.arc(C,C,r,0,TAU);x.fillStyle=fill;x.fill();};
+  const gold=(a,b)=>{const g=x.createLinearGradient(C-300,C-400,C+300,C+400);[[0,a],[.24,b],[.46,a],[.7,b],[1,a]].forEach(([t,v])=>g.addColorStop(t,v));return g;};
+  ring(420,gold('#fbe7ae','#a87427'));ring(402,'#6b4513');ring(396,gold('#e9c573','#b5832f'));
+  for(let i=0;i<60;i++){const a=i*TAU/60,px=C+371*Math.cos(a),py=C+371*Math.sin(a);x.beginPath();x.arc(px+2,py+3,11,0,TAU);x.fillStyle='#5e3c10';x.fill();x.beginPath();x.arc(px,py,11,0,TAU);const g=x.createRadialGradient(px-4,py-5,1,px,py,11);g.addColorStop(0,'#fff3c8');g.addColorStop(1,'#c08a35');x.fillStyle=g;x.fill();}
+  ring(346,'#5e3c10');ring(340,gold('#fbe7ae','#b5832f'));ring(324,'#2a1708');
+  const f=x.createRadialGradient(C-90,C-130,20,C,C,330);f.addColorStop(0,c0);f.addColorStop(1,c1);ring(318,f);
+  x.font=MIN(430);x.textAlign='center';x.textBaseline='alphabetic';const m=x.measureText(word),y=C+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,X=C+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+  x.fillStyle='rgba(0,0,0,.6)';for(let i=12;i>0;i-=2)x.fillText(word,X+i*.7,y+i);x.fillStyle='#fff6d6';x.fillText(word,X-3,y-4);x.fillStyle=gold('#fae3a3','#c08a35');x.fillText(word,X,y);
+  return c;
+}
+let faces=null;
+function makeCoin(){
+  const c=$('coin').querySelector('.c3');faces=[face('大','#d5262c','#6d070d'),face('小','#3a3f47','#0b0d10')];
+  for(let z=-9;z<=9;z+=2){const s=el('s');s.style.transform=`translateZ(${z}px)`;c.append(s);}
+  faces[0].style.transform='translateZ(10px)';faces[1].style.transform='rotateX(180deg) translateZ(10px)';c.append(...faces);
+}
+/* a=縦の回転（180度ごとに裏返る） / y=高さ / s=大きさ / w=着地の揺れ */
+function pose(a,y,s,w=0){
+  $('coin').querySelector('.c3').style.transform=`translateY(${y}px) scale(${s}) rotateY(${w}deg) rotateX(${a+w*.6}deg)`;
+  const v=Math.cos(a*Math.PI/180);faces.forEach((f,i)=>{f.style.filter=`brightness(${(.55+.5*Math.abs(v)+(Math.abs(v)<.35?.5:0)).toFixed(2)})`;});
+  const h=clamp(-y/600),q=$('coin').querySelector('.sh');q.style.transform=`translateY(${26+h*40}px) scale(${1.04-h*.45})`;q.style.opacity=1-h*.75;
+}
+async function toss(){
+  const big=Math.random()<.5,end=big?0:180,c=$('coin');
+  viewTo({dark:.32},500);
+  if(REDUCE.matches){pose(end,0,1);c.hidden=false;}
+  else{
+    pose(0,0,0);c.hidden=false;SE.chip(0,.2);await tw(380,u=>pose(0,0,u),u=>1+2.2*(u-1)**3+1.2*(u-1)**2);await wait(420);
+    SE.slide();await tw(420,u=>pose(180*u,0,1));await wait(520);SE.slide();await tw(360,u=>pose(180+180*u,0,1));await wait(260); // 両面を見せる
+    bell(0,2300,.3,1.6);hiss(0,{f:900,to:4200,q:.7,dur:.5,vol:.4});SE.drum(1500);
+    await tw(1650,u=>{const h=4*u*(1-u);pose((360*8+end)*u,-820*h,1+.18*h);},E.lin);
+    SE.slap();SE.clack(1);jolt(12);
+    await tw(300,u=>{const h=4*u*(1-u);pose(end+16*Math.sin(u*Math.PI)*(big?1:-1),-90*h,1);},E.lin);SE.clack(.6);
+    await tw(620,u=>pose(end,0,1,11*Math.sin(u*22)*(1-u)**2),E.lin);
+  }
+  $('rule').textContent=`数が${big?'大きい':'小さい'}方が若い`;$('rule').hidden=false;SE.fair();
+  await wait(1900);return big;
+}
+
+/* ══════════════════════════════════════════════════
    進行
    ══════════════════════════════════════════════════ */
 let busy=true;
 async function spinWheel(seats){
   const spin=TVShow.now.spin,short=spin&&spin<5,tease=!short,gap=Math.min(short?.16:PACE.GAP,3.2/(n-1)),total=Math.max(spin||PACE.SETTLE+(n-1)*gap*.5,2.9+(n-1)*gap+(tease?PACE.TEASE:0));
-  document.body.classList.add('away');
-  if(REDUCE.matches){balls.forEach((b,i)=>{b.hit=seats[i];b.path=seated(seats[i]);b.lit=performance.now();});await wait(300);return;}
+  document.body.classList.add('away');$('tags').classList.add('on');
+  if(REDUCE.matches){balls.forEach((b,i)=>{b.hit=seats[i];b.path=seated(seats[i]);b.lit=performance.now();});await wait(1200+n*90);return;}
   pushWheel();hiss(0,{f:300,to:900,q:.7,dur:.5,vol:.5});
   const order=balls.map((_,i)=>i).sort(()=>Math.random()-.5),end=k=>total-(k===n-1?0:(tease?PACE.TEASE:0)+(n-1-k)*gap);
   order.forEach((i,k)=>throwBall(balls[i],seats[i],SEAT,k*Math.min(.09,.7/n),end(k),tease&&k===n-1));
   rollSound(total-1.1);viewTo(CLOSE,1500,E.io);
   if(tease){await until(total-.3-PACE.TEASE);viewTo({z:1.72},PACE.TEASE*1000,E.out);SE.drum(PACE.TEASE*1000);}
-  await until(total);jolt(6);await wait(1100);
+  await until(total);jolt(6);await wait(1200+n*90); // 吹き出しを読む間
 }
-async function showList(seats){
+async function showList(seats,big){
   const two=n>7,rows=two?Math.ceil(n/2):n,h=Math.min(150,Math.floor((890-16*(rows-1))/rows)),fs=Math.min(60,h*.46),list=$('list');
   list.style.gridTemplateRows=`repeat(${rows},${h}px)`;list.style.gridAutoColumns=(two?880:1240)+'px';list.style.setProperty('--w',n>9?'3.7em':'2.9em');
-  const cards=people.map((p,i)=>({p,i,no:WHEEL_NO[seats[i]]})).sort((a,b)=>a.no-b.no).map(({p,i,no},k)=>{
+  const cards=people.map((p,i)=>({p,i,no:WHEEL_NO[seats[i]]})).sort((a,b)=>big?b.no-a.no:a.no-b.no).map(({p,i,no},k)=>{
     const r=el('div','row'),b=el('b','','番手'),nm=el('div','nm',p.name),ball=el('span','bl');b.prepend(el('i','',k+1));b.style.fontSize=fs*.62+'px';r.style.fontSize=fs+'px';ball.style.setProperty('--c',TINT[i]);
     r.append(b);if(p.photo)r.append(photo(p));r.append(nm,ball,el('span','no',no));list.append(r);fitName(nm,fs);return r;
   });
-  await viewTo(UNDER,560);
+  $('tags').classList.remove('on');$('coin').hidden=$('rule').hidden=true;await viewTo(UNDER,560);
   for(const r of cards){r.classList.add('on');SE.flip();await wait(n>8?230:360);}
   SE.good();jolt(8);
 }
 function spin(){
   if(busy)return;busy=true;$('spin').disabled=true;
-  const seats=pickPockets(),ids=people.map((p,i)=>[WHEEL_NO[seats[i]],p]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  const seats=pickPockets(),first=TVBattle.first();
   go(async()=>{
-    await spinWheel(seats);TVBattle.line(ids.map(p=>p.id));await showList(seats);
+    await spinWheel(seats);const big=first==='toss'?await toss():first==='big';
+    const ids=people.map((p,i)=>[WHEEL_NO[seats[i]],p]).sort((a,b)=>big?b[0]-a[0]:a[0]-b[0]).map(a=>a[1]);
+    TVBattle.line(ids.map(p=>p.id));await showList(seats,big);
     $('live').textContent=ids.map((p,i)=>`${i+1}番手 ${p.name}`).join('、');$('next').hidden=false;$('next').focus({preventScroll:true});
   });
 }
@@ -399,10 +507,10 @@ addEventListener('resize',fit);
 /* ── 起動 ── */
 (async()=>{
   const img=src=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error(src));i.src=src;});
-  const fonts=Promise.all([document.fonts.load(MIN(40),people.map(p=>p.name).join('')+'番手'),document.fonts.load(LAT(40),'0')]).catch(()=>{});
+  const fonts=Promise.all([document.fonts.load(MIN(40),people.map(p=>p.name).join('')+'番手大小数がきいさ方若い'),document.fonts.load(LAT(40),'0')]).catch(()=>{});
   const pics=await Promise.all(['bg','ring_red','ring_black','ring_green','ring_ivory','inner'].map(f=>img('casino/'+f+'.webp')));await fonts;
   program();pics.forEach((p,i)=>upload(i,p));gl.uniform3fv(U['uTint[0]'],new Float32Array(TINT.flatMap(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)))));
-  drawGlyphs();sendPockets();drawSeats();resetBalls();fit();requestAnimationFrame(frame);$('stage').classList.add('ready');busy=false;$('spin').disabled=false;
+  drawGlyphs();sendPockets();drawSeats();resetBalls();drawTags();makeCoin();fit();requestAnimationFrame(frame);$('stage').classList.add('ready');busy=false;$('spin').disabled=false;
 })().catch(e=>{$('nogl').textContent='画像を読み込めませんでした。ページを開き直してください';$('nogl').hidden=false;$('stage').classList.add('ready');console.error(e);});
 </script>
 </body>

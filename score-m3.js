@@ -103,7 +103,7 @@ window.TVScore=(function(){
     }
   }
 
-  // ── 右上の「話す人」と「ランキング」 ──（登録や順位の決め方は、ホームの「設定 → 演出」）
+  // ── 「話す人」と「ランキング」 ──（登録や順位の決め方は、ホームの「設定 → 演出」）
   function who(){
     const b=$('who');if(!b)return;
     const d=data();b.hidden=!d.users.length;
@@ -116,7 +116,7 @@ window.TVScore=(function(){
     addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     const l=document.createElement('label');l.id='who';l.innerHTML=shape('clover')+'<select aria-label="話す人"></select>';
     l.lastElementChild.onchange=e=>{const d=data();d.now=e.target.value||null;save(d);};
-    const k=document.createElement('button');k.type='button';k.id='btn-rank';k.setAttribute('aria-label','ランキング');k.title='ランキング';k.innerHTML=icon('list');k.onclick=showRank;
+    const k=document.createElement('button');k.type='button';k.id='btn-rank';k.innerHTML=icon('list')+'ランキング';k.onclick=showRank;
     $('settings-link').before(k,l);who();
     addEventListener('storage',e=>{if(e.key===KEY)who();}); // 別の画面のホームで変えたら、すぐに反映する
     const f=document.createElement('button');f.type='button';f.id='btn-final';f.innerHTML=icon('list')+'結果発表';f.onclick=announce;$('ui').append(f);
