@@ -43,7 +43,7 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
     const idle=st==='idle'&&active()&&R.users.some(u=>u.show!==false);
     act.hidden=!(can||idle);act.dataset.do=can?'judge':'rank';
     act.innerHTML=can?icon('check')+(D.mode==='goal'?'判定する':'点を記録'):icon('list')+'ランキング';
-    who.hidden=!(active()&&R.users.length);
+    who.hidden=!((active()||TVBattle.on)&&R.users.length);
     if(!who.hidden)who.lastChild.innerHTML=options();
     root.toggleAttribute('data-points',usesPoint());
   }

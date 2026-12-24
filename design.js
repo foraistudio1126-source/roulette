@@ -25,6 +25,7 @@
     timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.8M9.5 2.8h5"/>',
     undo:'<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>',redo:'<path d="M16 5l4 4-4 4"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/>',
     plates:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    person:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',flag:'<path d="M5 21V4M5 4.500h13l-3 4.200 3 4.300H5"/>',
     fx:'<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.5L12 21l-2.2-6.5L3.5 12l6.3-2.7z"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',spin:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3v4.5H16"/>',
     warn:'<path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.4h.01"/>',key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7L20 3M16 7l3 3"/>',link:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',pin:'<path d="M12 21v-6M7 15h10l-2-4V4H9v7z"/>',
@@ -40,7 +41,8 @@
   const set=d=>{if(!LIST.includes(d))return;root.dataset.design=d;root.dataset.picked='';store.set(d);};
   const q=new URLSearchParams(location.search).get('design');
   const chosen=[q,store.get()].find(d=>LIST.includes(d));
-  if(chosen)set(chosen);else root.dataset.design='hig';
+  if(LIST.includes(q)&&/[?&]battle=/.test(location.search)){root.dataset.design=q;root.dataset.picked='';} // バトルの間は、ホームで選んだデザインを変えない
+  else if(chosen)set(chosen);else root.dataset.design='hig';
   window.TVDesign={get:()=>root.dataset.design,set,icon,shape,SHAPES,fieldPath,esc};
   // <i data-ic="名前"> をアイコンに置き換える
   document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('[data-ic]').forEach(e=>{e.outerHTML=icon(e.dataset.ic);}));

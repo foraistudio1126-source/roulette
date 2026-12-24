@@ -6,7 +6,7 @@
   const root=document.documentElement,all=s=>[...document.querySelectorAll(s)];
   const seen=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const find=s=>all(s).find(e=>seen(e)&&!e.disabled);
-  const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['1〜6','お題に印を付ける'],['Enter','結果発表'],['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']];
+  const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['1〜6','お題に印を付ける'],['Enter','結果発表'],['R','ランキング'],...(window.TVBattle?.on?[['N','次の人']]:[]),['Esc','閉じる'],['H','ボタンの非表示・表示']];
 
   const css=document.createElement('style');
   css.textContent=`
@@ -63,6 +63,7 @@
     ' ':()=>find('#btn-spin'),
     t:()=>find('#btn-timer'),
     enter:()=>find('#btn-final,#sc-act[data-do=judge],#sc-act[data-do=final]'),
+    n:()=>document.querySelector('#battle-next'),
     r:()=>find('#btn-rank,#sc-act[data-do=rank]')||null,
     h:()=>hidden()?document.querySelector('#btn-show,#show'):document.querySelector('#btn-hide,#hide')
   };
@@ -78,6 +79,7 @@
       const btn=t=>all('#board .acts button,#sc-board footer button,#score .acts button,#sc button').find(b=>seen(b)&&!b.disabled&&b.textContent.includes(t));
       if(key===' '||key==='enter'){if(byTab)return;hit=btn('閉じる');}
       else if(key==='r')hit=btn('ランキング');
+      else if(key==='n')hit=ACT.n();
       else return;
     }else if(/^[1-6]$/.test(key))hit=mark(key-1);
     else if(ACT[key]){
