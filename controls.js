@@ -13,8 +13,23 @@
   back.setAttribute('aria-label','ホームと設定を表示');back.title='表示';back.innerHTML=icon('eye');
   root.append(bar,back);
 
+  // ── 背景の「自動」: 1回終わるごとに次の背景へ ── バトルでは、その回に決めた背景のまま
+  const AUTO=TVBack.KEY+'-auto',read=()=>{try{return localStorage.getItem(AUTO)==='1';}catch(e){return false;}};
+  let auto=!TVBattle.skin&&read();
+  function setBack(v){TVBack.set(v);TVBack.now=root.dataset.back=v;TVBack.paint(bg,v);}
+  TVBack.next=()=>{
+    if(!auto)return;
+    keepBackdrop(bg);setBack(TVBack.LIST[(TVBack.LIST.indexOf(TVBack.now)+1)%TVBack.LIST.length]);
+  };
+  // 「自動」の見本は、4つの背景を4分の1ずつ並べる
+  function preview(c,name){
+    if(name!=='auto')return TVBack.preview(c,name);
+    const W=1920,H=1080,o=document.createElement('canvas');c.width=W;c.height=H;
+    TVBack.LIST.forEach((v,i,l)=>{TVBack.preview(o,v);const w=W/l.length;c.getContext('2d').drawImage(o,w*i,0,w,H,w*i,0,w,H);});
+  }
+
   // ── 設定 ──
-  const BGS=[['none','なし'],['aurora','極光'],['dust','砂鉄'],['poles','二極']];
+  const BGS=[['auto','自動'],['none','なし'],['aurora','極光'],['dust','砂鉄'],['poles','二極']];
   const fx=document.createElement('section');fx.id='fx';fx.hidden=true;fx.setAttribute('role','dialog');fx.setAttribute('aria-labelledby','fx-title');
   if(M3)FXM3.mount(fx);
   else fx.innerHTML=`<header><h2 id="fx-title">設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
@@ -24,8 +39,8 @@
   let opener=null;
   function openFx(from){
     opener=from;
-    fx.querySelectorAll('[name=bg]').forEach(r=>{r.checked=r.value===TVBack.now;});
-    if(!fx.dataset.drawn){fx.dataset.drawn=1;fx.querySelectorAll('canvas').forEach(c=>TVBack.preview(c,c.dataset.bg));}
+    fx.querySelectorAll('[name=bg]').forEach(r=>{r.checked=r.value===(auto?'auto':TVBack.now);});
+    if(!fx.dataset.drawn){fx.dataset.drawn=1;fx.querySelectorAll('canvas').forEach(c=>preview(c,c.dataset.bg));}
     fx.hidden=false;$('settings-link').setAttribute('aria-expanded','true');$('fx-close').focus({preventScroll:true});
   }
   function closeFx(refocus){
@@ -39,7 +54,9 @@
   document.addEventListener('pointerdown',e=>{if(!fx.contains(e.target)&&!e.target.closest('#settings-link,#small-set'))closeFx();});
   // 選ぶとすぐ反映して保存する
   fx.addEventListener('change',e=>{
-    if(e.target.name==='bg'){TVBack.set(e.target.value);TVBack.now=root.dataset.back=e.target.value;TVBack.paint(bg,TVBack.now);}
+    if(e.target.name!=='bg')return;
+    auto=e.target.value==='auto';try{localStorage.setItem(AUTO,auto?'1':'0');}catch(e){}
+    if(!auto)setBack(e.target.value);
   });
 
   function hide(on,focus){

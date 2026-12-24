@@ -29,7 +29,7 @@
 
 /* ── ルーレットの画面：「話す人」の場所に「次の人」を出す ── */
 [data-battle] #talker,[data-battle] :is(#sc-who,#who)>:not(#battle-next){display:none!important;}
-:is(#sc-who,#who) #battle-next{height:100%;border:0;background:none;color:inherit;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;padding:0 36px;}
+:is(#sc-who,#who) #battle-next{width:100%;height:100%;border:0;background:none;color:inherit;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;padding:0;}
 [data-battle] :is(#sc-who,#topbar #who){padding:0;}
 #battle-next:disabled{opacity:.4;cursor:not-allowed;}
 #ui #battle-next.btn{border-color:#66aaff;color:#a8ccff;}

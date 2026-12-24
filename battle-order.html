@@ -37,6 +37,7 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
 #tags { position:absolute; inset:0; opacity:0; pointer-events:none; transition:opacity .3s; } #tags.on { opacity:1; }
 #tags svg { position:absolute; inset:0; width:1920px; height:1080px; filter:drop-shadow(0 3px 5px rgba(0,0,0,.6)); }
 .tag { position:absolute; left:0; top:0; padding:.16em .55em .2em; border:.13em solid var(--c); border-radius:.42em; background:#fbf4e4; color:#1d130c; line-height:1.2; white-space:nowrap; box-shadow:0 0 0 2px #1c0f08,0 6px 12px rgba(0,0,0,.55); }
+.tag b { display:inline-block; min-width:1.75em; margin-left:.4em; padding:0 .25em; border-radius:.25em; font-family:'Casino Latin',serif; text-align:center; color:#fff8e8; background:var(--n); }
 
 /* ── コイントス ── 表が大（赤）、裏が小（黒） */
 #coin { position:absolute; left:750px; top:321px; width:420px; height:420px; perspective:1700px; pointer-events:none; }
@@ -243,7 +244,8 @@ function drawSeats(){
 }
 
 /* ── 玉の吹き出し ── だれの玉かを、投げてから順番が決まるまで玉のそばに出す。
-   玉から盤の外へ向けて置き、ほかの札と重なったら押し分ける。前のコマの位置から少しずつ動かすので、飛ばない */
+   玉から盤の外へ向けて置き、ほかの札と重なったら押し分ける。前のコマの位置から少しずつ動かすので、飛ばない。
+   玉が目に落ちたら、名前の横に決まった数を、盤と同じ色で出す */
 let tags=[];
 function drawTags(){
   const svg=$('tags').firstElementChild,px=n<5?46:n<9?38:n<13?32:27;
@@ -257,6 +259,7 @@ function moveTags(dt){
   if(!$('tags').classList.contains('on'))return;
   const hub=onView(0,CY,Z0),RX=(onView(2.5,CY,.2)[0]-hub[0]),RY=RX*Math.cos(TILT),k=1-Math.exp(-dt/90),M=10;
   tags.forEach((g,i)=>{
+    if(balls[i].lit&&!g.no){const k=balls[i].hit;g.no=el('b','',WHEEL_NO[k]);g.no.style.setProperty('--n',['#c4161c','#17110d','#0b7a3c'][pockets[k]]);g.t.append(g.no);g.w=g.t.offsetWidth;g.h=g.t.offsetHeight;}
     const[bx,by,bz]=balls[i].now,r=Math.hypot(bx,by-CY)||1,b=onView(bx,by,bz),out=Math.max(2.6,r+.34)/r,p=onView(bx*out,CY+(by-CY)*out,bz),dx=p[0]-hub[0],dy=p[1]-hub[1],d=Math.hypot(dx,dy)||1;
     const tx=p[0]+dx/d*g.w/2-b[0],ty=p[1]+dy/d*g.h/2-b[1]; // 玉から見た、置きたい場所
     if(g.x==null){g.x=tx;g.y=ty;}else{g.x+=(tx-g.x)*k;g.y+=(ty-g.y)*k;}

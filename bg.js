@@ -56,6 +56,6 @@ window.TVBack=(function(){
     x.fillStyle=`rgb(${RED})`;x.beginPath();x.arc(X,Y,150,Math.PI,0);x.fill();
     x.fillStyle=`rgb(${BLUE})`;x.beginPath();x.arc(X,Y,150,0,Math.PI);x.fill();
   }
-  const api={get,set,draw,paint,preview,now:get()};
+  const api={KEY,LIST,get,set,draw,paint,preview,now:get()};
   return api;
 })();

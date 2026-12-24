@@ -7,10 +7,10 @@
 [data-design=m3] #fx h2{font-size:1.5em;}
 [data-design=m3] #fx header button{width:calc(72*var(--u));height:calc(72*var(--u));border-radius:calc(24*var(--u));background:#fda499;color:#3b0906;}
 #fx .pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(16*var(--u));}
-#fx .picks{display:flex;flex-direction:column;gap:calc(12*var(--u));}
+#fx .picks{display:flex;flex-direction:column;gap:calc(8*var(--u));}
 #fx .picks label{display:flex;align-items:center;gap:calc(24*var(--u));padding:calc(12*var(--u)) calc(32*var(--u)) calc(12*var(--u)) calc(12*var(--u));border-radius:calc(28*var(--u));background:#f7e4e2;transition:border-radius .2s;}
 #fx .picks label:has(:checked){background:#914b43;color:#fff;border-radius:calc(48*var(--u));}
-[data-design=m3] #fx .picks :is(canvas,label>svg:not(.ic)){flex:none;display:block;width:calc(256*var(--u));height:auto;aspect-ratio:16/9;margin:0;border-radius:calc(18*var(--u));}
+[data-design=m3] #fx .picks :is(canvas,label>svg:not(.ic)){flex:none;display:block;width:calc(144*var(--u));height:auto;aspect-ratio:16/9;margin:0;border-radius:calc(18*var(--u));}
 [data-design=m3] #fx .picks label:has(:checked) :is(canvas,svg:not(.ic)){border-radius:calc(38*var(--u));}
 #fx .picks b{flex:1;}
 [data-design=m3] #fx #fx-all{flex:none;display:flex;align-items:center;justify-content:center;min-height:max(48px,calc(84*var(--u)));border-radius:calc(42*var(--u));background:#ffd3cd;color:#231918;font-weight:700;text-decoration:none;}
@@ -115,7 +115,6 @@
 #m3-telop .text span{display:inline-block;max-width:100%;}
 #m3-telop .text i{font-style:normal;color:var(--tape);margin:0 .28em;}
 #m3-telop.eff-3.on{animation:telopIn .5s cubic-bezier(.3,1.5,.5,1),telopShake .5s .5s 2;}
-[data-telop] #btn-timer:disabled{display:none;}
 @keyframes telopIn{from{opacity:0;transform:translateY(60px) scale(.94)}}
 @keyframes telopRun{to{transform:translateX(-50%)}}
 @keyframes telopStripe{to{background-position:56.57px 0}}
