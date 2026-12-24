@@ -51,8 +51,8 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
   background:rgba(120,120,128,.28);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.35);}
 [data-design=hig] #topbar{top:60px;padding:0 80px;display:flex;align-items:center;justify-content:space-between;}
-[data-design=hig] #back{width:80px;height:80px;border-radius:40px;font-size:34px;}
-[data-design=hig] :is(#back span,#title,#to-settings){display:none;}
+[data-design=hig] #back{height:80px;padding:0 34px 0 24px;gap:10px;border-radius:40px;font-size:28px;font-weight:600;}
+[data-design=hig] :is(#title,#to-settings){display:none;}
 [data-design=hig] .plate-box{width:420px;height:144px;border-radius:32px;background:#2c2c32;padding:0 24px;align-items:center;text-align:center;transition:background .3s,color .3s;}
 [data-design=hig] .p-head{justify-content:center;font-size:24px;color:rgba(255,255,255,.74);margin-bottom:6px;}
 [data-design=hig] .plate-box.atari{background:#ffd600;color:#0a0b12;}
@@ -137,8 +137,8 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 [data-design=fluent] .ri-head b{order:2;font-size:26px;flex:none;}
 
 /* ═══════════ Material 3 ═══════════ */
-[data-design=m3] #back{position:fixed;left:60px;bottom:60px;width:72px;height:72px;border-radius:36px;font-size:32px;color:#5d3f3b;}
-[data-design=m3] :is(#back span,#title,#to-settings){display:none;}
+[data-design=m3] #back{position:fixed;left:48px;bottom:48px;width:196px;height:96px;gap:8px;border-radius:48px;font-size:28px;font-weight:700;background:#ffd3cd;color:#5d3f3b;}
+[data-design=m3] :is(#title,#to-settings){display:none;}
 [data-design=m3] #topbar{padding:48px;display:flex;justify-content:flex-end;}
 [data-design=m3] #rehearsal-badge{background:#d9dff6;color:#001946;}
 [data-design=m3] .plate-box{width:500px;height:160px;border-radius:48px;background:var(--pb);color:var(--pf);align-items:center;gap:20px;padding:0 24px;transition:border-radius .35s cubic-bezier(.3,1.6,.5,1),background .25s,color .25s;}
@@ -153,7 +153,7 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 [data-design=m3] .plate-box.hazure{background:#f1dedc;color:#231918;border-radius:16px;}
 [data-design=m3] #ui{position:fixed;inset:0;z-index:100;pointer-events:none;}
 [data-design=m3] #ui button{pointer-events:auto;}
-[data-design=m3] #count{position:absolute;left:48px;bottom:48px;height:96px;border-radius:48px;background:#ffd3cd;color:#5d3f3b;display:flex;align-items:center;padding:0 12px 0 92px;}
+[data-design=m3] #count{position:absolute;left:264px;bottom:48px;height:96px;border-radius:48px;background:#ffd3cd;color:#5d3f3b;display:flex;align-items:center;padding:0 12px;}
 [data-design=m3] .count-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 [data-design=m3] .step{display:flex;align-items:center;gap:8px;}
 [data-design=m3] .step button{width:72px;height:72px;border-radius:36px;background:#fff8f7;color:#5d3f3b;font-size:30px;}
@@ -166,13 +166,11 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 [data-design=m3] #btn-timer:disabled{background:#f7e4e2;color:#6b5a57;font-weight:500;}
 [data-design=m3]:is([data-state=result],[data-state=done]) #btn-spin{height:112px;border-radius:56px;font-size:34px;}
 [data-design=m3]:is([data-state=result],[data-state=done]):not(:has(#btn-timer:disabled)) #btn-spin{background:#ffd3cd;color:#5d3f3b;}
-[data-design=m3][data-state=result]:not(:has(#btn-timer:disabled)) #btn-spin,[data-design=m3][data-state=result] #back,[data-design=m3][data-state=timer] #back{background:#fff8f7;}
-[data-design=m3][data-state=timer] #back{background:#ffd3cd;}
+[data-design=m3][data-state=result]:not(:has(#btn-timer:disabled)) #btn-spin,[data-design=m3][data-state=result] #back{background:#fff8f7;}
 [data-design=m3]:is([data-state=result],[data-state=done]):not(:has(#btn-timer:disabled)) #btn-spin{right:548px;width:300px;}
 [data-design=m3]:is([data-state=result],[data-state=done]) #btn-timer:not(:disabled),[data-design=m3][data-state=timer] #btn-timer{bottom:48px;height:112px;width:480px;font-size:34px;border-radius:36px;}
 [data-design=m3][data-state=timer] #btn-spin,[data-design=m3][data-state=result] #btn-timer:disabled{display:none;}
-[data-design=m3][data-state=result] #count,[data-design=m3][data-state=timer] #count{background:transparent;}
-[data-design=m3]:is([data-state=result],[data-state=timer]) .step{display:none;}
+[data-design=m3]:is([data-state=result],[data-state=timer]) #count{display:none;}
 [data-design=m3] #result-area{inset:0;background:#fceae7;color:#3b0906;opacity:0;}
 [data-design=m3] #result-area.eff-2{background:#ffd3cd;}
 [data-design=m3] #result-area.eff-3{background:#fda499;}
@@ -211,7 +209,7 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
   <a href="home.html" id="back" aria-label="ホームに戻る"><i data-ic="back"></i><span>ホーム</span></a>
   <div id="title">磁砲</div>
   <div id="rehearsal-badge">REHEARSAL</div>
-  <a href="home.html#settings" id="to-settings"><i data-ic="gear"></i>設定</a>
+  <a href="home.html#settings-play" id="to-settings"><i data-ic="gear"></i>設定</a>
 </div>
 <div id="result-area" aria-live="polite">
   <div id="result-band"><span id="band-icon"></span><span id="result-word"></span><span id="result-tally"></span></div>
@@ -1019,5 +1017,6 @@ build();drawFrame();
 if(document.fonts)document.fonts.ready.then(()=>{if(!busy&&!showingResult)build();});
 </script>
 <script>(function(){function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);document.body.style.transform="scale("+s+")";document.body.style.transformOrigin="top left";document.documentElement.style.overflow="hidden";}fit();window.addEventListener("resize",fit);})();</script>
+<script src="back.js"></script>
 </body>
 </html>

@@ -725,6 +725,8 @@ function openSettings(){
   loadBulkMappingUI();
 }
 function closeSettings(){
+  // ルーレットから開いた設定は、閉じるとルーレットに戻る
+  if(location.hash==='#settings-play'){ location.replace(TVDesign.get()==='original'?'roulette.html':'roulette-design.html'); return; }
   document.getElementById('settings').classList.remove('open');
   if(location.hash==='#settings') history.replaceState(null,'',location.pathname+location.search);
 }
@@ -1293,6 +1295,10 @@ document.addEventListener('change',e=>{
   fit(); window.addEventListener("resize",fit);
 })();
 </script>
-<script>if(location.hash==='#settings')openSettings();</script>
+<script>
+if(location.hash.startsWith('#settings')) openSettings();
+if(location.hash==='#settings-play') document.getElementById('settings-close').textContent='ルーレットに戻る';
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('settings').classList.contains('open')) closeSettings(); });
+</script>
 </body>
 </html>

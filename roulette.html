@@ -8,8 +8,8 @@
 @property --bdr-angle { syntax:'<angle>'; initial-value:0deg; inherits:false; }
 * { margin:0; padding:0; box-sizing:border-box; }
 html,body { width:1920px; height:1080px; overflow:hidden; background:#04050a; font-family:'Helvetica Neue',Arial,sans-serif; color:#e0e0e0; }
-#back { position:fixed; top:18px; left:28px; font-size:13px; color:#333; text-decoration:none; letter-spacing:2px; z-index:200; }
-#back:hover { color:#666; }
+#back { position:fixed; top:24px; left:28px; z-index:200; display:flex;align-items:center;height:56px;padding:0 24px;font-size:20px;color:#c8c8da;background:rgba(10,15,30,.85);border:1px solid #4a4a6a;border-radius:4px;text-decoration:none;letter-spacing:2px; }
+#back:hover { color:#fff; border-color:#8a8aae; }
 #title { position:fixed; top:18px; left:50%; transform:translateX(-50%); font-size:14px; color:#1e1e2a; letter-spacing:10px; z-index:200; font-weight:700; }
 #rehearsal-badge { position:fixed; top:18px; right:28px; font-size:11px; color:#444; letter-spacing:4px; z-index:200; display:none; }
 #rehearsal-badge.active { color:#aa66ff; display:block; }
@@ -1073,5 +1073,6 @@ document.getElementById('btn-timer').onclick=()=>{if(timerActive)stopTimer();els
 build();drawFrame();
 </script>
 <script>(function(){function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);document.body.style.transform="scale("+s+")";document.body.style.transformOrigin="top left";document.documentElement.style.overflow="hidden";}fit();window.addEventListener("resize",fit);})();</script>
+<script src="back.js"></script>
 </body>
 </html>

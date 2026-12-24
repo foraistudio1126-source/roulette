@@ -7,6 +7,7 @@
 | `home.html` | デザイン選択と設定 |
 | `roulette.html` / `home-original.html` | 原案のルーレット / 原案のホームと設定 |
 | `roulette-design.html` | HIG・Fluent 2・Material 3 のルーレット（`?design=hig` / `fluent` / `m3`） |
+| `back.js` | スマホなど小さい画面で出す「ホームに戻る」ボタン |
 | `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
 
 抽選やタイマーの処理は `roulette.html` と `roulette-design.html` の両方にあります。片方を直したら、もう片方にも反映してください。`home.html` と `home-original.html` の設定処理も同じです。
