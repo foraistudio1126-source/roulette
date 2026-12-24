@@ -6,7 +6,7 @@
 
 単純な静的サイトなので、ブラウザで `index.html` を直接開けば確認できます。
 
-`roulette-steel.html` は「鉄工所の電磁石」デザイン版です。抽選処理・設定・効果音は `roulette.html` と同じものを使い（処理は両方のファイルにあるので、直すときは両方に反映してください）、画像は `steel/` にあります。下の「特殊演出」は起きません。同時に出したくない組み合わせは、めくる前に引き直します。設定を保存していないブラウザでは見本の項目で動きます。画像の描き直しは `tools/render-steel.py`（Blender の Python モジュールが必要）で PNG を出し、`tools/pack-steel.py` で `steel/` にまとめます。
+`roulette-steel.html` は「鉄工所の電磁石」デザイン版です。抽選処理・設定・効果音は `roulette.html` と同じものを使い（処理は両方のファイルにあるので、直すときは両方に反映してください）、画像は `steel/` にあります。「あたり」の音だけは専用の `se/se_result_buzzer.mp3`（Electromagnetic_Buzzer02-01(Hall)、作者 [OtoLogic](https://otologic.jp)、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、無加工）です。表記が必要な素材なので、画面右下のクレジットは消さないでください。下の「特殊演出」は起きません。同時に出したくない組み合わせは、めくる前に引き直します。設定を保存していないブラウザでは見本の項目で動きます。画像の描き直しは `tools/render-steel.py`（Blender の Python モジュールが必要）で PNG を出し、`tools/pack-steel.py` で `steel/` にまとめます。
 
 ## 特殊演出
 
