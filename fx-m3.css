@@ -1,0 +1,164 @@
+/* Material 3 の「演出の設定」と、残り時間・ルーレット中の演出の文字。--s は画面の縮尺 */
+[data-design=m3] #fx{--u:calc(1px*var(--s));color:#231918;background:#fff0ee;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(59,9,6,.24);}
+[data-design=m3] #fx:not([hidden]){display:flex;flex-direction:column;gap:calc(20*var(--u));}
+[data-design=m3]:not([data-small]) #fx{top:calc(24*var(--u));bottom:calc(24*var(--u));right:calc(24*var(--u));width:calc(680*var(--u));border-radius:calc(48*var(--u));}
+[data-design=m3] #fx [hidden]{display:none!important;}
+[data-design=m3] #fx header{margin:0;}
+[data-design=m3] #fx h2{font-size:1.5em;}
+[data-design=m3] #fx header button{width:calc(72*var(--u));height:calc(72*var(--u));border-radius:calc(24*var(--u));background:#fda499;color:#3b0906;}
+#fx .tabs{display:flex;gap:calc(4*var(--u));padding:calc(6*var(--u));border-radius:calc(40*var(--u));background:#f7e4e2;}
+#fx .tabs button{flex:1 1 auto;min-height:max(40px,calc(64*var(--u)));padding:0 calc(10*var(--u));border:0;border-radius:calc(32*var(--u));background:none;font-weight:700;white-space:nowrap;}
+#fx .tabs [aria-selected=true]{background:#3b0906;color:#fff8f7;}
+#fx .pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(16*var(--u));}
+#fx .picks{display:flex;flex-direction:column;gap:calc(12*var(--u));}
+#fx .picks label{display:flex;align-items:center;gap:calc(24*var(--u));padding:calc(12*var(--u)) calc(32*var(--u)) calc(12*var(--u)) calc(12*var(--u));border-radius:calc(28*var(--u));background:#f7e4e2;transition:border-radius .2s;}
+#fx .picks label:has(:checked){background:#914b43;color:#fff;border-radius:calc(48*var(--u));}
+[data-design=m3] #fx .picks :is(canvas,label>svg:not(.ic)){flex:none;display:block;width:calc(256*var(--u));height:auto;aspect-ratio:16/9;margin:0;border-radius:calc(18*var(--u));}
+[data-design=m3] #fx .picks label:has(:checked) :is(canvas,svg:not(.ic)){border-radius:calc(38*var(--u));}
+#fx .picks b{flex:1;}
+#fx .picks .ic{opacity:0;}
+#fx .picks label:has(:checked) .ic{opacity:1;}
+#fx .picks.two{flex-direction:row;}
+#fx .picks.two label{flex:1 1 0;min-width:0;display:grid;grid-template-columns:1fr auto;align-content:start;gap:calc(4*var(--u)) 0;padding:calc(12*var(--u)) calc(12*var(--u)) calc(20*var(--u));}
+[data-design=m3] #fx .picks.two svg:not(.ic){grid-column:1/-1;width:100%;aspect-ratio:2/1;margin-bottom:calc(8*var(--u));}
+#fx .picks.two :is(b,small){padding:0 calc(12*var(--u));flex:none;}
+#fx .picks.two .ic{grid-area:2/2;margin-right:calc(12*var(--u));}
+#fx .picks.two b{grid-area:2/1;}
+#fx .picks.two small{grid-column:1/-1;}
+#fx small{font-size:.84em;line-height:1.4;}
+#fx h3{display:flex;align-items:center;gap:calc(14*var(--u));font-size:1.12em;margin-top:calc(8*var(--u));}
+#fx h3 span{font-size:.8em;padding:calc(4*var(--u)) calc(16*var(--u));border-radius:calc(20*var(--u));background:#ffd3cd;}
+#fx .box{display:flex;flex-direction:column;gap:calc(14*var(--u));padding:calc(20*var(--u)) calc(24*var(--u));border-radius:calc(28*var(--u));background:#f7e4e2;}
+#fx h4{font-size:1em;}
+#fx .seg{display:flex;gap:calc(4*var(--u));}
+#fx .seg label{flex:1 1 0;display:grid;place-items:center;min-height:max(40px,calc(64*var(--u)));border-radius:calc(12*var(--u));background:#fff8f7;font-weight:500;white-space:nowrap;}
+#fx .seg label:first-child{border-radius:calc(32*var(--u)) calc(12*var(--u)) calc(12*var(--u)) calc(32*var(--u));}
+#fx .seg label:last-child{border-radius:calc(12*var(--u)) calc(32*var(--u)) calc(32*var(--u)) calc(12*var(--u));}
+#fx .seg label:has(:checked){background:#914b43;color:#fff;font-weight:700;border-radius:calc(32*var(--u));}
+#every-row{display:flex;align-items:center;gap:calc(20*var(--u));}
+#fx .stepper{display:flex;align-items:center;gap:calc(8*var(--u));}
+#fx .stepper button{display:grid;place-items:center;width:max(40px,calc(64*var(--u)));height:max(40px,calc(64*var(--u)));border:0;border-radius:50%;background:#ffd3cd;color:#3b0906;}
+#fx .stepper button:disabled{background:#f1dedc;color:#857370;}
+#fx .stepper label{display:flex;align-items:center;gap:calc(6*var(--u));white-space:nowrap;}
+#fx .stepper input{position:static;opacity:1;width:3.4em;height:max(40px,calc(64*var(--u)));border:0;border-radius:calc(16*var(--u));background:#fff8f7;text-align:center;font-weight:700;font-size:1.1em;cursor:text;-moz-appearance:textfield;appearance:textfield;}
+#fx .stepper input::-webkit-inner-spin-button{display:none;}
+#fx .row{display:flex;align-items:center;gap:calc(24*var(--u));}
+#fx .row span{flex:1;}
+#fx .row :is(b,small){display:block;}
+#fx .row b{font-size:1.12em;}
+#fx .row i{position:relative;flex:none;width:calc(88*var(--u));height:calc(52*var(--u));border-radius:calc(26*var(--u));background:#f1dedc;box-shadow:inset 0 0 0 max(2px,calc(3*var(--u))) #857370;transition:background .2s;}
+#fx .row i::after{content:'';position:absolute;left:calc(12*var(--u));top:calc(12*var(--u));width:calc(28*var(--u));height:calc(28*var(--u));border-radius:50%;background:#857370;transition:transform .2s;}
+#fx .row :checked+i{background:#914b43;box-shadow:none;}
+#fx .row :checked+i::after{background:#fff;transform:translateX(calc(36*var(--u))) scale(1.3);}
+#fx .pct{display:flex;align-items:center;justify-content:space-between;}
+#fx .twist:not([data-on]) .pct{color:#6b5a57;}
+#repel-note{padding:0 calc(24*var(--u));font-size:.84em;}
+#fx .sum{display:flex;justify-content:space-between;padding:calc(4*var(--u)) calc(24*var(--u));font-weight:500;}
+#fx .kind{flex-direction:row;align-items:center;gap:calc(24*var(--u));}
+#fx .kind .mark{position:relative;flex:none;display:grid;place-items:center;width:calc(104*var(--u));height:calc(104*var(--u));font-size:calc(48*var(--u));color:#fff;}
+#fx .kind .mark .shape{position:absolute;inset:0;width:100%;height:100%;color:#2f6a3a;}
+#fx .kind.limit .mark .shape{color:#ba1a1a;}
+#fx .kind .mark .ic{position:relative;}
+#fx .kind b{font-size:1.12em;}
+#fx .genres{display:flex;flex-wrap:wrap;gap:calc(8*var(--u));margin-top:calc(8*var(--u));}
+#fx .genres span{padding:calc(4*var(--u)) calc(18*var(--u));border-radius:calc(20*var(--u));background:#fff8f7;font-weight:700;}
+#fx .note{padding:0 calc(24*var(--u));font-size:.9em;}
+[data-design=m3] #fx label:not(.stepper label):has(:focus-visible){outline:max(2px,calc(4*var(--u))) solid #3b0906;outline-offset:2px;border-radius:calc(28*var(--u));}
+
+/* 全体表示のタイマー: 見出しの横に残り時間、知らせるときと最後は大きな数字 */
+#count-left{position:fixed;z-index:70;right:168px;top:48px;height:96px;padding:0 40px;border-radius:48px;display:none;align-items:center;gap:16px;background:#3b0906;color:#fff8f7;font-size:32px;font-weight:700;}
+#count-left b{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;}
+[data-count] #count-left{display:flex;}
+#count-big{position:fixed;z-index:120;left:960px;top:540px;width:760px;height:760px;margin:-380px 0 0 -380px;display:none;place-items:center;pointer-events:none;color:#fff8f7;font-weight:900;}
+#count-big.on{display:grid;animation:countPop .9s cubic-bezier(.2,1.4,.4,1) both;}
+#count-big .shape{position:absolute;inset:0;width:100%;height:100%;color:#3b0906;}
+#count-big span{position:relative;font-size:340px;line-height:1;}
+#count-big span.word{font-size:168px;}
+@keyframes countPop{0%{transform:scale(.5) rotate(-12deg);opacity:0}25%,75%{transform:none;opacity:1}100%{transform:scale(.94);opacity:0}}
+/* ルーレット中の演出の名前。磁石の中に出す */
+#twist{position:fixed;z-index:50;left:960px;top:512px;transform:translate(-50%,-50%);display:none;padding:18px 36px;border-radius:44px;background:#3b0906;color:#fff8f7;font-size:68px;font-weight:900;white-space:nowrap;}
+#twist.on{display:block;animation:twistIn .4s cubic-bezier(.3,1.5,.5,1);}
+@keyframes twistIn{from{opacity:0;scale:.8}}
+/* 反発・磁力反転・離脱。磁力反転と離脱は、飛ばない側にテロップを出す */
+#twist.bar.on{display:flex;}
+#twist.bar{align-items:center;gap:28px;max-width:1500px;height:112px;padding:0 48px 0 16px;border-radius:56px;top:988px;z-index:105;font-size:60px;}
+#twist.bar.top{top:92px;}
+#twist.bar :is(b,s,span){flex:none;}
+#twist.bar b{display:grid;place-items:center;height:80px;padding:0 32px;border-radius:40px;background:#fda499;color:#3b0906;font-size:.74em;}
+#twist.bar s{font-size:.8em;font-weight:700;color:#e5c9c5;text-decoration:line-through .09em #fda499;}
+:is(#ui,#topbar,#btn-hide){transition:opacity .2s;}
+[data-twist] :is(#ui,#topbar,#btn-hide){opacity:0;pointer-events:none;}
+@keyframes flyTilt{0%,100%{rotate:0deg}50%{rotate:12deg}}
+@keyframes flyShake{0%{translate:4px -3px}25%{translate:-5px 2px}50%{translate:3px 5px}75%{translate:-3px -5px}100%{translate:5px 3px}}
+@keyframes flyPop{from{scale:1.3}to{scale:1.1}}
+@keyframes flyFall{to{rotate:16deg}}
+[data-design=m3] .plate-box.fly{animation:flyTilt .7s ease-in-out,flyShake .11s linear .35s infinite;border-radius:28px;box-shadow:0 0 0 8px #fff8f7,0 0 0 16px #914b43;}
+[data-design=m3] .plate-box.fly.pop{animation:flyShake .11s linear infinite,flyPop .25s ease-out both;border-radius:80px;}
+[data-design=m3] .plate-box.ng.ng{background:#ba1a1a;color:#fff;border-radius:28px;box-shadow:0 0 0 8px #fff8f7;}
+.plate-box.ng .p-badge span{color:#231918;}
+[data-design=m3] .plate-box.new{animation:flyNew .3s ease-out;box-shadow:0 0 0 8px #fff8f7,0 0 0 16px #914b43;}
+@keyframes flyNew{from{scale:1.12}}
+[data-design=m3] .plate-box{opacity:1;}
+[data-design=m3] .plate-box.dim{opacity:.3;}
+[data-design=m3] .plate-box.fall{animation:flyFall .48s ease-in both;}
+@media (prefers-reduced-motion:reduce){#count-big.on,#twist.on{animation:none;}}
+[data-design=m3] #fx .stepper label:has(:focus-visible){outline:none;}
+
+/* 部分表示の帯。原案のテロップと同じ構成（お題を × でつなぐ・上下を流れる文字・縞の縁）を Material 3 の色と形で */
+#m3-telop{position:fixed;z-index:56;left:48px;right:48px;bottom:184px;height:272px;display:none;flex-direction:column;overflow:hidden;border-radius:56px;background:var(--tape);color:var(--tape-ink);
+  --tape:#d9e2ff;--tape-ink:#001946;}
+#m3-telop.on{display:flex;animation:telopIn .5s cubic-bezier(.3,1.5,.5,1);}
+#m3-telop.eff-2{--tape:#fadca3;--tape-ink:#261a00;}
+#m3-telop.eff-3{--tape:#fda499;--tape-ink:#3b0906;}
+#m3-telop .run{flex:none;height:44px;overflow:hidden;white-space:nowrap;}
+#m3-telop .run div{display:inline-flex;height:100%;animation:telopRun 24s linear infinite;}
+#m3-telop .run:last-child div{animation-direction:reverse;}
+#m3-telop .run span{display:inline-flex;align-items:center;gap:28px;padding-right:28px;font-size:24px;font-weight:900;letter-spacing:.12em;}
+#m3-telop .run .shape{width:22px;height:22px;}
+#m3-telop.eff-2 .run div{animation-duration:14s;}
+#m3-telop.eff-3 .run div{animation-duration:9s;}
+#m3-telop .mid{position:relative;flex:1;min-height:0;margin:0 12px;padding:12px;border-radius:44px;background:#3b0906;overflow:hidden;}
+#m3-telop:is(.eff-2,.eff-3) .mid{background:repeating-linear-gradient(-45deg,var(--tape) 0 20px,#3b0906 20px 40px);background-size:56.57px 56.57px;animation:telopStripe .9s linear infinite;}
+#m3-telop .text{width:100%;height:100%;display:grid;align-content:center;padding:0 40px;border-radius:34px;background:#3b0906;color:#fff8f7;text-align:center;font-weight:900;line-height:1.16;overflow:hidden;}
+#m3-telop.eff-2 .text{color:#fff0cf;}
+#m3-telop .text p{min-width:0;}
+#m3-telop .text span{display:inline-block;max-width:100%;}
+#m3-telop .text i{font-style:normal;color:var(--tape);margin:0 .28em;}
+#m3-telop.eff-3.on{animation:telopIn .5s cubic-bezier(.3,1.5,.5,1),telopShake .5s .5s 2;}
+[data-telop] #btn-timer:disabled{display:none;}
+@keyframes telopIn{from{opacity:0;transform:translateY(60px) scale(.94)}}
+@keyframes telopRun{to{transform:translateX(-50%)}}
+@keyframes telopStripe{to{background-position:56.57px 0}}
+@keyframes telopShake{12%{transform:translateX(-9px) rotate(-.4deg)}25%{transform:translateX(7px) rotate(.3deg)}40%{transform:translateX(-5px)}60%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){#m3-telop,#m3-telop *{animation:none!important;}}
+[data-design=m3][data-state=done]:not(:has(#btn-timer:disabled)) #btn-spin{background:#fff8f7;}
+
+/* お題クリア: お題を押すと、クリア型は「達成」、制限型は「違反」になる */
+[data-design=m3] [data-judge]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;}
+[data-design=m3] [data-judge]:focus-visible{outline:8px solid #3b0906;outline-offset:4px;}
+[data-design=m3] .ri[data-judge]{transition:background .2s,color .2s;}
+[data-design=m3] :is(.ri,.plate-box)[data-judge][aria-pressed=true]{background:#b4f1b8;color:#00210a;--deco:#d3f8d2;}
+[data-design=m3] :is(.ri,.plate-box)[data-kind=limit][aria-pressed=true]{background:#ba1a1a;color:#fff;--deco:#93000a;}
+.ri .chip{margin:-10px 0 -10px auto;flex:none;white-space:nowrap;}
+.chip>span{display:block;padding:4px 20px;border-radius:24px;box-shadow:inset 0 0 0 3px currentColor;font-size:24px;font-weight:700;}
+.ri .chip>b{display:none;}
+[data-judge][aria-pressed=true] .chip>span{display:none;}
+.ri[data-judge][aria-pressed=true] .chip>b{display:flex;align-items:center;gap:8px;padding:2px 24px;border-radius:32px;background:#1d5a2a;color:#fff;font-size:36px;font-weight:900;}
+.ri[data-kind=limit][aria-pressed=true] .chip>b{background:#fff;color:#ba1a1a;}
+.p-mark,.p-badge em{display:none;}
+[aria-pressed=true]>.p-badge :is(em,span){display:none;}
+[data-design=m3] [aria-pressed=true]>.p-badge em{display:block;position:relative;font-size:48px;line-height:0;color:#1d5a2a;}
+[data-kind=limit][aria-pressed=true]>.p-badge em{color:#ba1a1a;}
+.plate-box.locked[aria-pressed=true] .p-type{display:none;}
+[aria-pressed=true] .p-mark{display:block;font-size:26px;font-weight:900;}
+#m3-telop .text span[data-judge]{display:inline;border-radius:16px;}
+#m3-telop .text [aria-pressed=true]{color:#8fe39a;}
+#m3-telop .text [data-kind=limit][aria-pressed=true]{color:#ff8a80;text-decoration:line-through;text-decoration-thickness:.09em;}
+#judge-pop{position:fixed;z-index:119;width:440px;height:440px;margin:-220px 0 0 -220px;display:none;place-items:center;pointer-events:none;color:#fff;font-size:128px;font-weight:900;}
+#judge-pop.on{display:grid;animation:countPop 1.1s cubic-bezier(.2,1.4,.4,1) both;}
+#judge-pop .shape{position:absolute;inset:0;width:100%;height:100%;color:#1d5a2a;overflow:visible;stroke:#fff8f7;stroke-width:10;}
+#judge-pop.limit .shape{color:#ba1a1a;}
+#judge-pop span{position:relative;}
+@media (prefers-reduced-motion:reduce){#judge-pop.on{animation:none;}}
+.grp:is([data-n="5"],[data-n="6"]):not(.two) .ri .chip>span{padding:0 16px;font-size:20px;}
+.grp:is([data-n="5"],[data-n="6"]):not(.two) .ri[data-judge][aria-pressed=true] .chip>b{padding:0 16px;font-size:26px;}

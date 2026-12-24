@@ -28,7 +28,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;}
 .design-card p{position:relative;font-size:24px;line-height:1.5;margin:8px 0 32px;white-space:nowrap;}
 .card-start{position:relative;display:flex;align-items:center;gap:14px;height:84px;padding:0 44px 0 36px;font-size:30px;font-weight:700;white-space:nowrap;}
 .card-last{position:absolute;left:32px;top:32px;z-index:1;display:none;align-items:center;height:48px;padding:0 22px;border-radius:24px;font-size:20px;font-weight:600;}
-[data-picked][data-design=original] .d-original .card-last,[data-picked][data-design=hig] .d-hig .card-last,[data-picked][data-design=m3] .d-m3 .card-last{display:flex;}
+[data-picked][data-design=original] .d-original .card-last,[data-picked][data-design=hig] .d-hig .card-last,[data-picked][data-design=m3] .d-m3 .card-last,[data-picked][data-design=steel] .d-steel .card-last{display:flex;}
 .d-original{background:#0a0a16 linear-gradient(135deg,#0c0c1a,#080810);color:#e0e0e0;border-radius:10px;box-shadow:inset 0 0 0 2px #2a2a4a;font-family:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;}
 .d-original h2{font-weight:900;}.d-original p{color:#a6a6bc;}
 .d-original .card-start{background:#0a0f1e;color:#66aaff;border-radius:4px;box-shadow:inset 0 0 0 2px #3388ff;}
@@ -45,6 +45,11 @@ html,body{width:1920px;height:1080px;overflow:hidden;}
 .d-m3 h2{font-weight:900;}.d-m3 p{font-weight:500;}
 .d-m3 .card-start{background:#3b0906;color:#fff8f7;border-radius:42px;}
 .d-m3 .card-last{background:#fff8f7;}
+.d-steel{background:#1c1f22;color:#f0ede6;border-radius:12px;font-family:'Hiragino Sans','Noto Sans JP',Arial,sans-serif;}
+.design-card.d-steel .art{width:1600px;height:884px;background:linear-gradient(rgba(20,22,24,0) 58%,rgba(20,22,24,.86) 76%,#141618 90%),url(steel/card.webp) center/100% 100%;}
+.d-steel h2{font-weight:900;}.d-steel p{color:#cfccc4;}
+.d-steel .card-start{background:linear-gradient(#d42a20,#a81510);color:#fff;border-radius:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 0 0 3px #0d0e0f;}
+.d-steel .card-last{background:rgba(13,14,15,.78);border-radius:6px;}
 
 /* ─── 設定：枠組み ─── */
 #settings{position:fixed;inset:0;z-index:100;display:none;background:var(--panel);}
@@ -192,6 +197,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .design-card .art{left:auto;right:-160px;top:0;width:440px;height:240px;transform:none;}
   .design-card .art svg{overflow:visible;}
   .d-hig .art{-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%);}
+  .design-card.d-steel .art{width:640px;height:354px;right:-260px;background:linear-gradient(90deg,rgba(20,22,24,.92) 6%,rgba(20,22,24,0) 62%),url(steel/card.webp) center/100% 100%;}
   .design-card h2{font-size:32px;}
   .design-card p{font-size:14px;margin:4px 0 14px;}
   .card-start{height:48px;padding:0 24px 0 20px;font-size:17px;}
@@ -268,6 +274,13 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
       <p>色と図形が弾けるバラエティ</p>
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
+    <a class="design-card d-steel" href="roulette-steel.html" onclick="TVDesign.set('steel')">
+      <span class="card-last">前回の選択</span>
+      <span class="art"></span>
+      <h2>写実</h2>
+      <p>鉄工所の電磁石と回転灯</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
   </div>
 </main>
 
@@ -285,6 +298,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
         <label><input type="radio" name="design" value="original">原案</label>
         <label><input type="radio" name="design" value="hig">HIG</label>
         <label><input type="radio" name="design" value="m3">Material 3</label>
+        <label><input type="radio" name="design" value="steel">写実</label>
       </fieldset>
       <button id="settings-close" onclick="closeSettings()">閉じる</button>
     </div>

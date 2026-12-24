@@ -2,6 +2,7 @@
    ルーレットは画面全体を縮めて表示するため、スマホでは画面内の戻るボタンが小さすぎて押せない。
    縮小の対象になる body の外（余白）に、縮まないボタンを出す */
 (function(){
+  if(document.getElementById('small-bar'))return; // HIG と Material 3 は controls.js が出す
   const a=document.createElement('a');
   a.id='back-small';a.href='home.html';
   a.style.cssText='position:fixed;z-index:300;display:none;align-items:center;height:52px;padding:0 22px;white-space:nowrap;text-decoration:none;'+

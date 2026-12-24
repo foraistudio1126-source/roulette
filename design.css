@@ -1,5 +1,5 @@
 /* TV MAGNET — デザインごとの共通トークン
-   original: 原案の配色 / hig: Apple HIG / m3: Material 3 */
+   original: 原案の配色 / hig: Apple HIG / m3: Material 3 / steel: 写実（鉄工所の電磁石） */
 *{margin:0;padding:0;box-sizing:border-box;}
 :root[data-design=original]{
   color-scheme:dark;
@@ -28,6 +28,15 @@
   --r-card:32px;--r-field:16px;--r-btn:999px;
   --atari:#261a00;--futsuu:#001946;--hazure:#231918;--atari-bg:#fadca3;--futsuu-bg:#adc3fe;--hazure-bg:#f1dedc;
   --card-shadow:none;
+}
+:root[data-design=steel]{
+  color-scheme:dark;
+  --font:'Hiragino Sans','Noto Sans JP',Arial,sans-serif;
+  --bg:#17191b;--panel:#1f2225;--nav:#17191b;--card:#2c3034;--field:#1a1c1f;--fg:#f0ede6;--fg2:#b9b6ae;--line:#454a4f;--ctl-line:#7b8187;
+  --accent:#ffc42e;--on-accent:#1a1508;--soft:#3b4045;--focus:#ffd24a;--on:#e0a81c;--off:#6b7075;--danger:#ff8b7d;--ok:#7ed08a;
+  --r-card:10px;--r-field:6px;--r-btn:6px;
+  --atari:#ffc42e;--futsuu:#f0ede6;--hazure:#a9adb2;--atari-bg:transparent;--futsuu-bg:transparent;--hazure-bg:transparent;
+  --card-shadow:inset 0 0 0 1px #454a4f;
 }
 html,body{background:var(--bg);color:var(--fg);font-family:var(--font);}
 button,input,select,textarea{font:inherit;color:inherit;}

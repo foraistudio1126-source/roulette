@@ -231,6 +231,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
   <header><h2 id="fx-title">演出の設定</h2><button type="button" id="fx-close">閉じる</button></header>
   <div class="body"></div>
 </section>
+<script src="related.js"></script>
 <script>
 /* ══════════════════════════════════════════════════
    DATA（roulette.html と同じ設定を読む）
@@ -287,6 +288,7 @@ function loadSettings(){
         if(p.effects.special) s.effects.special=Object.assign(s.effects.special,p.effects.special);
       }
       if(Array.isArray(p.conflicts)) s.conflicts=p.conflicts;
+      if(p.relations) s.relations=p.relations;
       if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
       s.version=p.version;
@@ -471,18 +473,18 @@ function conflictSpots(settings,forceMap,items){
   })));
   return spots;
 }
-/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁力反転・離脱（同時に起きるのは1つまで） */
-function planSpin(settings,forceMap){
+/* 全プレートを1回抽選する */
+function drawOnce(settings,forceMap){
   // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
   const usedByGroup={};
-  const drawn=plateData.map((pd,i)=>{
+  return plateData.map((pd,i)=>{
     const forceType=forceMap[i]||null;
     if(pd.isTimer){
       // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
       const entries=pd.timerEntries.map((e,idx)=>({...e,idx,type:e.type||'futsuu'}));
       const matching=forceType?entries.filter(e=>e.type===forceType):[];
-      pd.timerEntry=pickByProbability(matching.length?matching:entries,settings.probability);
-      return {text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type};
+      const entry=pickByProbability(matching.length?matching:entries,settings.probability);
+      return {text:`${entry.seconds}秒`,type:entry.type,entry};
     }
     const src=settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx;
     const used=usedByGroup[src]||(usedByGroup[src]=new Set());
@@ -490,6 +492,12 @@ function planSpin(settings,forceMap){
     used.add(item.text);
     return item;
   });
+}
+/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁力反転・離脱（同時に起きるのは1つまで） */
+function planSpin(settings,forceMap){
+  // 関連のお題は一緒に出やすくする
+  const drawn=TVRelated.draw(()=>drawOnce(settings,forceMap),settings,plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx));
+  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=drawn[i].entry;});
 
   // ── 反発の仕込み ── 見せるかどうかを先に確率で決める。見せる回は矛盾する組み合わせをわざと出し、
   // 見せない回に自然に出た矛盾は、めくる前に引き直す
