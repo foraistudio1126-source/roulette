@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TV MAGNET — ROULETTE</title>
 <link rel="stylesheet" href="battle.css">
+<script src="battle-fx.js"></script>
 <script src="battle.js"></script>
 <style>
 @property --bdr-angle { syntax:'<angle>'; initial-value:0deg; inherits:false; }
@@ -1737,7 +1738,7 @@ function announce(){
   const detail=make('div','detail',make('h2','',(me?me.name+'　':'')+'結果発表'),make('ul','',...rows));
   if(me&&rankBy(d)===(goal?'ok':'pt')) detail.append(make('p','',`これまでに${goal?'達成':'獲得'} ${scoreOf(d,me.id)}${rankUnit(d)}`));
   const acts=openBoard(make('div','final',verdict,detail));
-  if(d.users.some(u=>u.show!==false)){
+  if(!TVBattle.on&&d.users.some(u=>u.show!==false)){
     const b=make('button','btn','ランキング');b.onclick=showRanking;acts.prepend(b);
   }
   if(goal) verdict.classList.add('wait');
@@ -1890,14 +1891,16 @@ const BACKGROUNDS=[
 const readView=key=>{try{return localStorage.getItem(key);}catch(e){return null;}};
 const writeView=(key,v)=>{try{localStorage.setItem(key,v);}catch(e){}};
 let bgAuto=readView('tvmagnet_bg_fixed')!=='1'; // 自動: 1回終わるごとに次の背景へ
-let bgIdx=Math.max(0,BACKGROUNDS.findIndex(b=>b.id===readView('tvmagnet_bg')));
+let bgIdx=Math.max(0,BACKGROUNDS.findIndex(b=>b.id===(TVBattle.skin||readView('tvmagnet_bg'))));
+if(TVBattle.skin) bgAuto=false; // バトルでは、その回に決めた背景のまま
 BACKGROUNDS.forEach(b=>{
   b.el=document.createElement('div');b.el.className='bg-layer';
   if(b.id!=='plain') b.el.style.backgroundImage=`url(bg/${b.id}.webp)`;
   document.body.prepend(b.el);
 });
-function applyBackground(){
+function applyBackground(save=true){
   BACKGROUNDS.forEach((b,i)=>b.el.classList.toggle('on',i===bgIdx));
+  if(!save) return;
   writeView('tvmagnet_bg',BACKGROUNDS[bgIdx].id);
   writeView('tvmagnet_bg_fixed',bgAuto?'0':'1');
 }
@@ -1941,7 +1944,7 @@ function setChrome(visible){
 }
 document.getElementById('btn-hide').onclick=()=>setChrome(false);
 document.getElementById('btn-show').onclick=()=>setChrome(true);
-applyBackground();
+applyBackground(!TVBattle.skin);
 setChrome(readView('tvmagnet_chrome')!=='off');
 
 /* ══════════════════════════════════════════════════

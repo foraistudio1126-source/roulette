@@ -15,6 +15,13 @@
 .tvb-photo .ic{width:28px;height:28px;}
 .tvb-photo button{position:absolute;right:-10px;top:-10px;width:32px;height:32px;border:0;border-radius:50%;font:700 20px/1 sans-serif;color:#fff;background:#3a3a46;box-shadow:0 0 0 2px var(--card,#0d0d1c);cursor:pointer;}
 .tvb p[hidden]{display:none;}
+.tvb-picks{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 300px;}
+.tvb .tvs-row:has(.tvb-picks)>div:first-child{flex:0 0 96px;}
+.tvb-picks label{position:relative;cursor:pointer;}
+.tvb-picks input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+.tvb-picks span{display:flex;align-items:center;min-height:48px;padding:0 18px;border-radius:var(--r-btn,4px);white-space:nowrap;background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);}
+.tvb-picks input:checked+span{background:var(--accent,#3388ff);color:var(--on-accent,#04050a);font-weight:700;}
+.tvb-picks input:focus-visible+span{outline:4px solid var(--focus,#66aaff);outline-offset:3px;}
 @media (max-width:959px){
   .tvb .tvb-p input[type=text]{flex-basis:calc(100% - 100px);}
   .tvb .tvs-row>div:first-child:not(.tvs-seg){flex-basis:80px;}
@@ -27,24 +34,107 @@
 #battle-next:disabled{opacity:.4;cursor:not-allowed;}
 #ui #battle-next.btn{border-color:#66aaff;color:#a8ccff;}
 
-/* ── 登場 ── */
-#battle-card{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;gap:7vmin;overflow:hidden;cursor:pointer;outline:none;background:#04050a;color:#fff;font-family:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;transition:opacity .3s;}
+/* 決めた回数を終えたら SPIN は押せない。ランキングは設定に合わせて自動で出すので、ふだんのボタンは隠す */
+[data-over] #btn-spin{opacity:.35;filter:grayscale(1);cursor:not-allowed;}
+[data-battle] :is(#btn-rank,.sc-rank,#sc-act[data-do=rank],#score [data-rank]){display:none!important;}
+
+/* ── 登場 ── 後ろの絵は battle-fx.js の canvas。.go が付くと動き出し、名前は --at 秒後に出る */
+#battle-card,#battle-rank{position:fixed;inset:0;z-index:500;overflow:hidden;cursor:pointer;outline:none;background:#04050a;color:#fff;font-family:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;}
+#battle-card{display:flex;align-items:center;justify-content:center;transition:opacity .3s;}
 #battle-card.out{opacity:0;pointer-events:none;}
-#battle-card img{width:62vmin;height:62vmin;object-fit:cover;object-position:50% 25%;flex:none;border:.6vmin solid #3388ff;animation:battle-in .5s cubic-bezier(.2,.8,.2,1) both;}
-#battle-card div{animation:battle-in .5s .12s cubic-bezier(.2,.8,.2,1) both;}
-#battle-card p{font-size:6.5vmin;font-weight:700;line-height:1.3;color:#66aaff;}
-#battle-card h1{font-size:17vmin;font-weight:800;line-height:1.2;white-space:nowrap;width:max-content;}
-#battle-card img~div{max-width:52vw;}
-#battle-card[data-d=hig]{background:#0a0b12;font-family:-apple-system,'SF Pro Display',Inter,'Hiragino Sans','Noto Sans JP',sans-serif;}
-#battle-card[data-d=hig] img{border:0;border-radius:50%;}
-#battle-card[data-d=hig] p{color:rgba(255,255,255,.74);}
-#battle-card[data-d=m3]{background:#fff8f7;color:#231918;font-family:Roboto,'Noto Sans JP',sans-serif;}
-#battle-card[data-d=m3] img{border:0;border-radius:14vmin;}
-#battle-card[data-d=m3] p{width:max-content;padding:.1em .7em;margin-bottom:.35em;border-radius:99px;background:#914b43;color:#fff;}
-#battle-card[data-d=steel]{background:radial-gradient(circle at 50% 40%,#34393d,#0b0c0e 75%);color:#f0ede6;font-family:'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif;}
-#battle-card[data-d=steel] img{border:1.4vmin solid #6b7177;border-color:#9aa1a7 #5b6167 #3a3f44 #7b8288;box-shadow:0 2vmin 5vmin rgba(0,0,0,.7);}
-#battle-card[data-d=steel] p{color:#eeb021;}
-#battle-card[data-d=steel] :is(p,h1){font-weight:900;}
+#battle-card *,#battle-rank *{box-sizing:border-box;margin:0;padding:0;}
+#battle-card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+#battle-card .me{position:relative;display:flex;align-items:center;justify-content:center;gap:7vmin;opacity:0;}
+#battle-card .me img{width:62vmin;height:62vmin;object-fit:cover;object-position:50% 25%;flex:none;}
+#battle-card p{font-size:6.5vmin;font-weight:700;line-height:1.3;text-shadow:0 .3vmin 1.6vmin rgba(0,0,0,.7);}
+#battle-card h1{font-size:17vmin;font-weight:800;line-height:1.2;white-space:nowrap;width:max-content;color:inherit;letter-spacing:0;text-shadow:0 .4vmin 2.4vmin rgba(0,0,0,.75);}
+#battle-card img~div{max-width:50vw;}
+#battle-card.go .me{animation:battle-in .5s var(--at) cubic-bezier(.2,.8,.2,1) both;}
 @keyframes battle-in{from{opacity:0;transform:translateY(5vmin);}to{opacity:1;transform:none;}}
-@media (orientation:portrait){#battle-card{flex-direction:column;text-align:center;}#battle-card img~div{max-width:none;}#battle-card :is(p,h1){margin-inline:auto;}}
-@media (prefers-reduced-motion:reduce){#battle-card,#battle-card *{animation:none!important;transition:none;}}
+
+#battle-card[data-fx=original] .me img{border:.7vmin solid #fff;}
+#battle-card[data-fx=original].go .me{animation:battle-open .5s var(--at) cubic-bezier(.2,.8,.2,1) both;}
+@keyframes battle-open{from{opacity:0;transform:scaleY(.05);filter:brightness(4);}to{opacity:1;transform:none;filter:none;}}
+
+#battle-card[data-fx=hig]{background:#0a0b12;font-family:-apple-system,'SF Pro Display',Inter,'Hiragino Sans','Noto Sans JP',sans-serif;}
+#battle-card[data-fx=hig] .me img{border-radius:50%;}
+#battle-card[data-fx=hig].go .me{animation:battle-soft .9s var(--at) cubic-bezier(.16,1,.3,1) both;}
+@keyframes battle-soft{from{opacity:0;transform:scale(1.25);filter:blur(24px);}to{opacity:1;transform:none;filter:blur(0);}}
+
+#battle-card[data-fx=m3]{background:#fff8f7;color:#231918;font-family:Roboto,'Noto Sans JP',sans-serif;}
+#battle-card[data-fx=m3] :is(p,h1){text-shadow:none;}
+#battle-card[data-fx=m3] .me img{border-radius:14vmin;}
+#battle-card[data-fx=m3] p{width:max-content;padding:.1em .7em;margin-bottom:.35em;border-radius:99px;background:#914b43;color:#fff;}
+#battle-card[data-fx=m3].go .me{animation:battle-pop .7s var(--at) cubic-bezier(.3,1.7,.5,1) both;}
+@keyframes battle-pop{from{opacity:0;transform:scale(.3) rotate(-8deg);}30%{opacity:1;}to{opacity:1;transform:none;}}
+
+#battle-card[data-fx=steel]{background:#0b0c0e;color:#17181a;font-family:'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif;}
+#battle-card[data-fx=steel] .me{min-width:92vmin;min-height:46vmin;padding:7vmin 9vmin;background:url(steel/board_idle.webp) center/100% 100%;box-shadow:0 3vmin 6vmin rgba(0,0,0,.75);}
+#battle-card[data-fx=steel] .me img{width:52vmin;height:52vmin;border:1.2vmin solid;border-color:#9aa1a7 #5b6167 #3a3f44 #7b8288;}
+#battle-card[data-fx=steel] :is(p,h1){font-weight:900;text-shadow:none;}
+#battle-card[data-fx=steel] h1{font-size:15vmin;}
+#battle-card[data-fx=steel] p{color:#b3261b;}
+#battle-card[data-fx=steel].go .me{animation:battle-drop .62s var(--at) both;}
+@keyframes battle-drop{0%{opacity:1;transform:translateY(-120vh) rotate(-3deg);animation-timing-function:cubic-bezier(.5,0,1,.6);}32%{opacity:1;transform:none;}48%{opacity:1;transform:translateY(-2.2vh) rotate(.5deg);}64%{opacity:1;transform:none;}78%{opacity:1;transform:translateY(-.6vh);}100%{opacity:1;transform:none;}}
+
+#battle-card[data-fx=poker]{background:#0f2c1a;color:#f3e2b8;font-family:'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif;perspective:160vmin;}
+#battle-card[data-fx=poker] .me{margin-bottom:26vmin;}
+#battle-card[data-fx=poker] .me img{width:40vmin;height:54vmin;border:1.6vmin solid #f6f1e4;border-radius:3vmin;box-shadow:0 2vmin 5vmin rgba(0,0,0,.6);}
+#battle-card[data-fx=poker] p{color:#d9b36c;}
+#battle-card[data-fx=poker].go .me{animation:battle-turn .8s var(--at) cubic-bezier(.2,.8,.2,1) both;}
+@keyframes battle-turn{from{opacity:0;transform:translateY(20vmin) rotateY(-100deg) scale(.7);}30%{opacity:1;}to{opacity:1;transform:none;}}
+
+#battle-card:is([data-fx=sand],[data-fx=studio],[data-fx=aurora]) .me img{border:.6vmin solid rgba(255,255,255,.9);}
+#battle-card[data-fx=thunder] .me img{box-shadow:0 0 6vmin rgba(120,160,255,.8);}
+#battle-card[data-fx=thunder].go .me{animation:battle-bolt .8s var(--at) linear both;}
+@keyframes battle-bolt{0%{opacity:0;filter:brightness(0);}2%,26%{opacity:1;filter:brightness(0);}50%{filter:brightness(1.5);}100%{opacity:1;filter:none;}}
+
+#battle-card[data-fx=flip].go .me{animation:battle-flip 1.42s both;}
+@keyframes battle-flip{0%{opacity:0;transform:rotate(180deg);filter:invert(1);}14%{opacity:1;}49%{opacity:1;transform:rotate(180deg);filter:invert(1);animation-timing-function:cubic-bezier(.65,0,.35,1);}100%{opacity:1;transform:none;filter:invert(0);}}
+
+@media (orientation:portrait){
+  #battle-card .me{flex-direction:column;text-align:center;}
+  #battle-card img~div{max-width:none;}#battle-card :is(p,h1){margin-inline:auto;}
+  #battle-card[data-fx=steel] .me{min-width:0;}
+}
+
+/* ── ランキング ── 1920×1080 の台を、画面に合わせて縮める */
+#battle-rank{z-index:510;--row:rgba(255,255,255,.09);--edge:#3388ff;--top:#3388ff;--on-top:#04050a;--no:#8ec5ff;animation:battle-fade .3s both;}
+@keyframes battle-fade{from{opacity:0;}}
+#battle-rank .st{position:absolute;left:50%;top:50%;width:1920px;height:1080px;}
+#battle-rank h1{position:absolute;left:0;right:0;top:48px;text-align:center;font-size:76px;font-weight:800;line-height:1.2;color:inherit;}
+#battle-rank ol{list-style:none;}
+#battle-rank li{position:absolute;left:360px;top:0;width:1200px;height:calc(var(--h) - 14px);display:flex;align-items:center;gap:36px;padding:0 44px 0 28px;background:var(--row);border-left:10px solid var(--edge);transform:translate(var(--x),var(--y));font-size:calc(var(--h)*.44);font-weight:700;opacity:0;}
+#battle-rank.two li{left:60px;width:890px;}
+#battle-rank li i{flex:none;min-width:1.5em;text-align:center;font-style:normal;color:var(--no);}
+#battle-rank li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;}
+#battle-rank li b{flex:none;font-size:1.15em;font-variant-numeric:tabular-nums;}
+#battle-rank li small{font-size:.5em;margin-left:.2em;}
+#battle-rank li.on{opacity:1;}
+#battle-rank li.top.on{background:var(--top);color:var(--on-top);}
+#battle-rank li.top.on i{color:inherit;}
+#battle-rank.move li{transition:transform .5s cubic-bezier(.3,1.2,.4,1);}
+#battle-rank.move li.new{transition:none;}
+#battle-rank li.new.on{animation:battle-rank-in .55s cubic-bezier(.2,1.3,.4,1);outline:6px solid #fff;outline-offset:-6px;}
+@keyframes battle-rank-in{from{opacity:0;transform:translate(calc(var(--x) + 700px),var(--y)) scale(1.15);}}
+/* 最後に全員：枠だけ先に出し、鼓動を早めてから、いっぺんに名前を出す */
+#battle-rank.wait li{opacity:.55;background:var(--row)!important;color:inherit!important;transition:opacity .12s;}
+#battle-rank.wait.beat li{opacity:1;}
+#battle-rank.wait li>*{visibility:hidden;}
+#battle-rank.open li.on{animation:battle-rank-open .6s cubic-bezier(.2,1.3,.4,1);}
+@keyframes battle-rank-open{from{transform:translate(var(--x),var(--y)) scale(1.12);filter:brightness(2.4);}}
+#battle-rank u{position:absolute;inset:-2000px;background:#fff;opacity:0;pointer-events:none;}
+#battle-rank.open u{animation:battle-rank-flash .7s;}
+@keyframes battle-rank-flash{from{opacity:.85;}}
+#battle-rank[data-d=original]{background:radial-gradient(ellipse at 50% 0,rgba(255,66,69,.28),transparent 60%),radial-gradient(ellipse at 50% 100%,rgba(46,134,255,.32),transparent 60%),#04050a;}
+#battle-rank[data-d=hig]{--row:rgba(255,255,255,.1);--edge:transparent;--top:#fff;--on-top:#0a0b12;--no:rgba(255,255,255,.7);background:radial-gradient(ellipse at 50% 0,rgba(255,66,69,.26),transparent 60%),radial-gradient(ellipse at 50% 100%,rgba(0,145,255,.26),transparent 60%),#0a0b12;font-family:-apple-system,'SF Pro Display',Inter,'Hiragino Sans','Noto Sans JP',sans-serif;}
+#battle-rank[data-d=hig] li{border-radius:28px;}
+#battle-rank[data-d=m3]{--row:#fceae7;--edge:transparent;--top:#914b43;--on-top:#fff;--no:#914b43;background:#fff8f7;color:#231918;font-family:Roboto,'Noto Sans JP',sans-serif;}
+#battle-rank[data-d=m3] li{border-radius:99px;}
+#battle-rank[data-d=m3] li.new.on{outline-color:#6b8ff0;}
+#battle-rank[data-d=steel]{--edge:transparent;--no:#b3261b;background:radial-gradient(circle at 50% 20%,rgba(0,0,0,.1),rgba(0,0,0,.75)),url(steel/board_hazure.webp) center/cover;color:#f0ede6;font-family:'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif;}
+#battle-rank[data-d=steel] li{background:url(steel/board_idle.webp) center/100% 100%;color:#17181a;font-weight:900;box-shadow:0 8px 18px rgba(0,0,0,.6);}
+#battle-rank[data-d=steel].wait li{background:url(steel/board_idle.webp) center/100% 100%!important;}
+#battle-rank[data-d=steel] li.top.on{background:url(steel/board_atari.webp) center/100% 100%;}
+#battle-rank[data-d=steel] li.new.on{outline-color:#eeb021;}
+@media (prefers-reduced-motion:reduce){#battle-card,#battle-card *,#battle-rank,#battle-rank *{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important;}}

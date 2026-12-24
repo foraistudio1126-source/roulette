@@ -58,6 +58,7 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
 </main>
 <a id="home" href="home.html#settings-battle">← HOME</a>
 <script src="show.js"></script>
+<script src="battle-fx.js"></script>
 <script src="battle.js"></script>
 <script>
 /* バトルの手番決め。1人に1つずつ玉を投げ、落ちた目の数字が小さい人から順に出る。
@@ -384,7 +385,10 @@ function spin(){
   });
 }
 $('spin').onclick=spin;$('next').onclick=()=>TVBattle.go(0);
-addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.target.closest?.('a'))return;e.preventDefault();$('next').hidden?spin():$('next').click();});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('a'))return;
+  if(e.code==='Space'){e.preventDefault();$('next').hidden?spin():$('next').click();}else if(e.code==='KeyN'&&!$('next').hidden)$('next').click();
+});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 function fit(){
   const k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;
