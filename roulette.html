@@ -294,32 +294,47 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 const STORAGE_KEY='tvmagnet';
 const DEFAULT={
   plates:Array.from({length:6},(_,i)=>({genre:`プレート${i+1}`,atari:[],futsuu:[],hazure:[]})),
-  probability:{atari:{pct:30,priority:'mid'},futsuu:{pct:40,priority:'weak'},hazure:{pct:30,priority:'strong'}},
+  probability:{atari:{pct:30,priority:'strong'},futsuu:{pct:40,priority:'mid'},hazure:{pct:30,priority:'weak'}},
   rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0},
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
-    mode:1
+    pattern:'auto' // 'auto'=多数決 / 1〜3=固定
   },
   plateCount:4
 };
+/* 旧バージョンの保存データを移行する。
+   優先度は以前どこにも使われていなかったため、旧初期値のままなら現在の初期値（あたり>普通>外れ）に置き換える */
+const SETTINGS_VERSION=2;
+function migrateSettings(s){
+  if((s.version||1)<2){
+    const p=s.probability;
+    if(p&&p.atari?.priority==='mid'&&p.futsuu?.priority==='weak'&&p.hazure?.priority==='strong'){
+      ['atari','futsuu','hazure'].forEach(t=>{p[t].priority=DEFAULT.probability[t].priority;});
+    }
+  }
+  s.version=SETTINGS_VERSION;
+  return s;
+}
 function loadSettings(){
   try{
     const r=localStorage.getItem(STORAGE_KEY);
     if(r){
-      const p=JSON.parse(r);
+      const p=migrateSettings(JSON.parse(r));
       const s=JSON.parse(JSON.stringify(DEFAULT));
       if(p.plates) s.plates=p.plates;
       if(p.probability) s.probability=Object.assign(s.probability,p.probability);
       if(p.rehearsal) s.rehearsal=Object.assign(s.rehearsal,p.rehearsal);
       if(p.effects){
         if(p.effects.names) s.effects.names=Object.assign(s.effects.names,p.effects.names);
-        if(p.effects.mode!=null) s.effects.mode=Number(p.effects.mode)||1;
+        if(p.effects.pattern!=null) s.effects.pattern=p.effects.pattern;
       }
+      if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
+      s.version=p.version;
       return s;
     }
   }catch(e){}
-  return JSON.parse(JSON.stringify(DEFAULT));
+  return migrateSettings(JSON.parse(JSON.stringify(DEFAULT)));
 }
 function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
 
@@ -412,9 +427,24 @@ function pickFromPool(p,type){
   const all=getAllItems(p);if(all.length) return all[Math.floor(Math.random()*all.length)];
   return {text:p.genre||'?',type};
 }
-/* 単語をランダムに1つ選ぶ — タイプは単語に紐付いたものをそのまま使う
+/* 確率設定（pct）を重みにして1件選ぶ。entries は {type,...} の配列
+   重みが付くのは候補に項目がある種別だけ。全種別が0%のときは等確率で選ぶ */
+function pickByProbability(entries,probability){
+  const types=['atari','futsuu','hazure'].filter(t=>entries.some(e=>e.type===t));
+  const weight=t=>Math.max(0,Number(probability?.[t]?.pct)||0);
+  const total=types.reduce((sum,t)=>sum+weight(t),0);
+  let pool=entries;
+  if(total>0){
+    const active=types.filter(t=>weight(t)>0);
+    let r=Math.random()*total;
+    const type=active.find(t=>(r-=weight(t))<0)||active[active.length-1];
+    pool=entries.filter(e=>e.type===type);
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+/* 項目を1つ選ぶ — 種別は確率設定（またはforceType）で決まり、その中から等確率で選ぶ
    excludeSet: 共有プレート間の重複防止用（使用済みテキストのSet） */
-function pickRandomItem(plate,forceType,excludeSet){
+function pickRandomItem(plate,forceType,excludeSet,probability){
   if(forceType){
     const item=pickFromPool(plate,forceType);
     if(excludeSet && excludeSet.has(item.text)){
@@ -424,29 +454,28 @@ function pickRandomItem(plate,forceType,excludeSet){
     }
     return item;
   }
-  let all=getAllItems(plate);
-  if(excludeSet) all=all.filter(it=>!excludeSet.has(it.text));
-  if(all.length===0){
-    // 除外なしでも空ならフォールバック
-    const fallback=getAllItems(plate);
-    if(fallback.length) return fallback[Math.floor(Math.random()*fallback.length)];
-    return {text:plate.genre||'?',type:'hazure'};
-  }
-  return all[Math.floor(Math.random()*all.length)];
+  const all=getAllItems(plate);
+  if(all.length===0) return {text:plate.genre||'?',type:'hazure'};
+  // 0%の種別は、他に出せる項目がある限り出さない（重複を避けるより優先）
+  const allowed=all.filter(it=>Number(probability?.[it.type]?.pct)>0);
+  const base=allowed.length?allowed:all;
+  const unused=excludeSet?base.filter(it=>!excludeSet.has(it.text)):base;
+  return pickByProbability(unused.length?unused:base,probability);
 }
 function getTypeName(type,settings){
   return settings.effects?.names?.[type]||DEFAULT.effects.names[type];
 }
-/* 多数決で演出レベルを決定（優先: あたり>普通>ハズレ） */
-function determineEffectByMajority(){
+/* 演出レベルを決定。パターン固定(1〜3)ならそれを使い、自動なら多数決
+   同数のときは優先度（強>中>弱）、優先度も同じなら あたり>普通>外れ の順 */
+function determineEffect(settings){
+  const fixed=Number(settings.effects?.pattern);
+  if(fixed>=1&&fixed<=3) return {level:fixed};
+  const LEVEL={atari:3,futsuu:2,hazure:1},RANK={strong:3,mid:2,weak:1};
   const c={atari:0,futsuu:0,hazure:0};
   plateData.forEach(pd=>{ if(pd.lockedType) c[pd.lockedType]++; });
-  // あたりが最多 or 同数なら最優先
-  if(c.atari>=c.futsuu && c.atari>=c.hazure) return {level:3};
-  // 普通が最多 or ハズレと同数なら次に優先
-  if(c.futsuu>=c.hazure) return {level:2};
-  // ハズレ最多
-  return {level:1};
+  const rank=t=>RANK[settings.probability?.[t]?.priority]||0;
+  const top=['atari','futsuu','hazure'].sort((a,b)=>c[b]-c[a]||rank(b)-rank(a)||LEVEL[b]-LEVEL[a])[0];
+  return {level:LEVEL[top]};
 }
 
 /* ══════════════════════════════════════════════════
@@ -660,6 +689,23 @@ function clearResultPanel(){
   document.querySelector('#edge-bottom span').textContent='';
 }
 
+/* 結果演出・回転・タイマーの状態をすべて片付ける */
+function clearStageEffects(){
+  if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
+  shockwaves=[];
+  pShocks=[];
+  sparks=[];
+  coreGlow=0;
+  coreAngle=0;coreRotSpeed=0;
+  snapOnFullRotation=false;snapCallback=null;snapTargetAngle=0;
+  timerActive=false;
+  const tb=document.getElementById('btn-timer');
+  if(tb){tb.disabled=true;tb.classList.remove('ready','running');tb.textContent='TIMER START';}
+  // SE全停止
+  stopSE('rotation');
+  document.getElementById('screen-vignette').className='';
+}
+
 function resetToOrbit(){
   if(busy || resetting) return;
   resetting=true;
@@ -679,19 +725,7 @@ function resetToOrbit(){
     pd.wrap.style.left=pd.ox+'px';
     pd.wrap.style.top=pd.oy+'px';
   });
-  if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
-  shockwaves=[];
-  pShocks=[];
-  sparks=[];
-  coreGlow=0;
-  coreAngle=0;coreRotSpeed=0;
-  snapOnFullRotation=false;snapCallback=null;snapTargetAngle=0;
-  timerActive=false;
-  const tb=document.getElementById('btn-timer');
-  if(tb){tb.disabled=true;tb.classList.remove('ready','running');tb.textContent='TIMER START';}
-  // SE全停止
-  stopSE('rotation');
-  document.getElementById('screen-vignette').className='';
+  clearStageEffects();
   setTimeout(()=>{
     resetting=false;
     document.getElementById('btn-spin').disabled=false;
@@ -718,15 +752,18 @@ function fire(){
   // ── リハーサル判定 ──
   // 仕様: 目標タイプのアイテムを持つプレートの中からランダムに ceil(n/2) 枚選び、
   //       そのプレートは「目標タイプのアイテムのみ」から抽選する。
-  //       残りは完全ランダム。演出は多数決で自然に決まる（上書きなし）。
+  //       残りは確率設定に従う。演出は通常どおり determineEffect で決まる（上書きなし）。
   let rehearsalForcedIndices=new Set(); // circle-position index → forceType
   let rehearsalForceMap={}; // pos → type
   if(settings.rehearsal&&settings.rehearsal.enabled){
-    const idx=(settings.rehearsal.index||0)%10;
-    const forced=settings.rehearsal.sequence[idx];
-    if(forced!=null&&forced!==''){
-      settings.rehearsal.index=(idx+1)%10;
+    // 回数は「未設定」の回でも進める。10回を使い切ったら通常抽選
+    const idx=settings.rehearsal.index||0;
+    const forced=idx<10?settings.rehearsal.sequence[idx]:null;
+    if(idx<10){
+      settings.rehearsal.index=idx+1;
       saveSettings(settings);
+    }
+    if(forced!=null&&forced!==''){
       const k=Math.ceil(plateData.length/2);
       // 目標タイプのアイテムを持つプレートの円周位置インデックスを候補にする
       const candidates=plateData.map((_,pos)=>pos).filter(pos=>{
@@ -782,20 +819,19 @@ function fire(){
       let item;
       const thisForceType=rehearsalForcedIndices.has(i)?rehearsalForceMap[i]:null;
       if(pd.isTimer){
-        // タイマープレート: 固定順 or ランダムに1件選択
-        const entries=pd.timerEntries;
+        // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
+        const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
         let pool=entries;
         if(thisForceType){
-          const matching=entries.filter(e=>(e.type||'futsuu')===thisForceType);
+          const matching=entries.filter(e=>e.type===thisForceType);
           if(matching.length) pool=matching;
         }
-        const entry=pool[Math.floor(Math.random()*pool.length)];
-        const tType=entry.type||'futsuu';
+        const entry=pickByProbability(pool,settings.probability);
         pd.timerEntry=entry;
-        item={text:`${entry.seconds}秒`,type:tType};
+        item={text:`${entry.seconds}秒`,type:entry.type};
       } else {
         const excludeSet=getExcludeSet(pd.cfgIdx);
-        item=pickRandomItem(pd.cfg,thisForceType,excludeSet);
+        item=pickRandomItem(pd.cfg,thisForceType,excludeSet,settings.probability);
         excludeSet.add(item.text);
       }
       pd.assignedItem=item;
@@ -851,9 +887,9 @@ function fire(){
         {r:50,a:.7,col:'180,200,255'},{r:80,a:.5,col:'140,180,255'},
         {r:120,a:.35,col:'100,160,255'},{r:180,a:.2,col:'80,140,255'}
       );
-      // ── ③ テロップ表示（多数決で演出レベル決定 + SE）──
+      // ── ③ テロップ表示（演出レベル決定 + SE）──
       setTimeout(()=>{
-        const eff=determineEffectByMajority();
+        const eff=determineEffect(settings);
         if(eff.level===3) playSE('warning',.85);
         else if(eff.level===2) playSE('caution',.85);
         playEffect(eff,settings);
@@ -1020,14 +1056,16 @@ function flashScreen(bg){
    CONTROLS
    ══════════════════════════════════════════════════ */
 function updateCount(newN){
+  if(busy||timerActive) return; // 抽選中・タイマー作動中は変更不可
   showingResult=false;
   n=newN;document.getElementById('cnt').textContent=n;
   document.getElementById('standby-label').style.display='';
   clearResultPanel();
+  clearStageEffects();
   const s=loadSettings();s.plateCount=n;saveSettings(s);build();
 }
-document.getElementById('btn-m').onclick=()=>{if(n>1&&!busy)updateCount(n-1);};
-document.getElementById('btn-p').onclick=()=>{if(n<6&&!busy)updateCount(n+1);};
+document.getElementById('btn-m').onclick=()=>{if(n>1)updateCount(n-1);};
+document.getElementById('btn-p').onclick=()=>{if(n<6)updateCount(n+1);};
 document.getElementById('btn-spin').onclick=fire;
 document.getElementById('btn-timer').onclick=()=>{if(timerActive)stopTimer();else startTimer();};
 

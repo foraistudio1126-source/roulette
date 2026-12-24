@@ -221,7 +221,7 @@ body::before{content:'';position:fixed;inset:0;
   width:100%;padding:8px 12px;background:#08080f;border:1px solid #1e1e30;border-radius:4px;
   color:#e0e0e0;font-size:15px;letter-spacing:2px;outline:none;}
 .eff-name-input:focus{border-color:#3388ff;}
-.eff-mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:28px;}
+.eff-mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:28px;}
 .eff-mode-card{
   position:relative;padding:18px;border:1px solid #1a1a28;border-radius:8px;background:#0d0d1c;
   cursor:pointer;transition:all .2s;
@@ -413,6 +413,7 @@ option{background:#0a0a14;}
   .share-row{flex-wrap:wrap;}
 
   /* effects */
+  .eff-mode-grid{grid-template-columns:1fr;}
   .effect-row{flex-direction:column;align-items:flex-start!important;gap:8px!important;}
 
   /* buttons - larger touch targets */
@@ -624,6 +625,10 @@ option{background:#0a0a14;}
             合計 <span class="prob-total-num ok" id="prob-total">100</span>%
             <span id="prob-warn" style="color:#ff3344;font-size:12px;display:none;">※ 合計が100%になるよう設定してください</span>
           </div>
+          <div class="rehearsal-note" style="margin:16px 0 0;">
+            割合：各プレートであたり/普通/外れが出る確率です。項目が登録されていない種別は除いて計算します。<br>
+            優先度：出た種別の数が並んだとき、優先度の高い種別の演出になります。
+          </div>
           <div style="margin-top:20px;">
             <button class="action-btn primary" onclick="saveProb()">確率を保存</button>
           </div>
@@ -649,6 +654,13 @@ option{background:#0a0a14;}
           </div>
           <div class="eff-section-label">演出パターン選択</div>
           <div class="eff-mode-grid">
+            <label class="eff-mode-card" id="eff-mode-card-auto">
+              <input type="radio" name="effect-mode" value="auto">
+              <div class="eff-mode-kicker">AUTO</div>
+              <div class="eff-mode-title">自動（多数決）</div>
+              <div class="eff-mode-desc">出た種別の多数決で、外れ→01、普通→02、あたり→03 の演出を選びます。同数のときは確率タブの優先度で決まります。</div>
+              <div class="eff-mode-meta">おまかせ</div>
+            </label>
             <label class="eff-mode-card" id="eff-mode-card-1">
               <input type="radio" name="effect-mode" value="1">
               <div class="eff-mode-kicker">PATTERN 01</div>
@@ -696,7 +708,7 @@ option{background:#0a0a14;}
         </div>
         <div class="rehearsal-note">
           有効にすると、下で設定した順番通りにあたり/普通/外れが出ます。<br>
-          「未設定」の回は通常の確率設定に従います。10回目以降は通常に戻ります。
+          「未設定」の回は通常の確率設定に従います。11回目以降は通常に戻ります。最初から使うときは「カウントリセット」を押してください。
         </div>
         <div class="rehearsal-grid" id="rehearsal-grid"></div>
         <div class="rehearsal-actions">
@@ -718,22 +730,38 @@ const DEFAULT = {
     atari:[],futsuu:[],hazure:[]
   })),
   probability:{
-    atari:{pct:30,priority:'mid'},
-    futsuu:{pct:40,priority:'weak'},
-    hazure:{pct:30,priority:'strong'}
+    atari:{pct:30,priority:'strong'},
+    futsuu:{pct:40,priority:'mid'},
+    hazure:{pct:30,priority:'weak'}
   },
   rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0,showBadge:true},
   importMapping:{1:'atari',2:'futsuu',3:'hazure'},
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
-    mode:1
+    pattern:'auto' // 'auto'=多数決 / 1〜3=固定
   },
   plateCount:4
 };
 
+/* 旧バージョンの保存データを移行する。
+   優先度は以前どこにも使われていなかったため、旧初期値のままなら現在の初期値（あたり>普通>外れ）に置き換える */
+const SETTINGS_VERSION=2;
+function migrateSettings(s){
+  if((s.version||1)<2){
+    const p=s.probability;
+    if(p&&p.atari?.priority==='mid'&&p.futsuu?.priority==='weak'&&p.hazure?.priority==='strong'){
+      ['atari','futsuu','hazure'].forEach(t=>{p[t].priority=DEFAULT.probability[t].priority;});
+    }
+  }
+  s.version=SETTINGS_VERSION;
+  return s;
+}
+
 function loadSettings(){
-  try{ return JSON.parse(localStorage.getItem('tvmagnet'))||DEFAULT; }
-  catch(e){ return DEFAULT; }
+  let s=null;
+  try{ s=JSON.parse(localStorage.getItem('tvmagnet')); }catch(e){}
+  // DEFAULT 自体が編集で書き換わらないよう、必ず複製を返す
+  return migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
 }
 function saveSettings(s){
   // プレート変更を検出してヒストリーに積む
@@ -868,7 +896,7 @@ function renderPlateIndicators(){
         if(p.shareWith!=null) p.shareWith=remapIdx(p.shareWith);
       });
       // currentPlate を追従
-      currentPlate=remapIdx(currentPlate===dragSrc?i:currentPlate);
+      currentPlate=remapIdx(currentPlate);
       saveSettings(S);
       renderPlateIndicators();
       selectPlate(currentPlate);
@@ -1096,12 +1124,12 @@ function showTab(id){
 function loadEffectUI(){
   if(!S.effects) S.effects=JSON.parse(JSON.stringify(DEFAULT.effects));
   const names=S.effects.names||DEFAULT.effects.names;
-  const mode=Number(S.effects.mode)||1;
+  const pattern=String(S.effects.pattern||'auto');
   document.getElementById('eff-name-hazure').value=names.hazure||'外れ';
   document.getElementById('eff-name-futsuu').value=names.futsuu||'普通';
   document.getElementById('eff-name-atari').value=names.atari||'あたり';
   document.querySelectorAll('input[name="effect-mode"]').forEach(input=>{
-    input.checked=Number(input.value)===mode;
+    input.checked=input.value===pattern;
   });
   updateEffectModeSelection();
 }
@@ -1116,14 +1144,14 @@ function updateEffectModeSelection(){
 }
 
 function saveEffects(){
-  if(!S.effects) S.effects={names:{},mode:1};
+  if(!S.effects) S.effects={names:{},pattern:'auto'};
   S.effects.names={
     hazure:document.getElementById('eff-name-hazure').value.trim()||'外れ',
     futsuu:document.getElementById('eff-name-futsuu').value.trim()||'普通',
     atari:document.getElementById('eff-name-atari').value.trim()||'あたり'
   };
   const selected=document.querySelector('input[name="effect-mode"]:checked');
-  S.effects.mode=selected?Number(selected.value):1;
+  S.effects.pattern=selected&&selected.value!=='auto'?Number(selected.value):'auto';
   saveSettings(S);
   updateEffectModeSelection();
   loadRehearsalUI();
@@ -1186,6 +1214,32 @@ function parseBulkTSV(text,mapping){
   return {plateMap,order,skipped};
 }
 
+/* 項目を持たず、タイマーにも共有にも使われていないプレートだけを空きとみなす */
+function isEmptySlot(pl){
+  return !pl.atari?.length&&!pl.futsuu?.length&&!pl.hazure?.length&&!pl.timerMode&&pl.shareWith==null;
+}
+
+/* 各ジャンルの取り込み先を決める（プレビューと実行で共用）
+   返り値: genre -> {idx, status:'over'|'new'|'locked'|'full'}（idx=-1 はスキップ） */
+function planBulkImport(order){
+  const plan={},used=new Set();
+  // 同名プレートを先に確保。タイマー/共有中は項目が抽選に使われないため対象外
+  order.forEach(genre=>{
+    const idx=S.plates.findIndex(pl=>pl.genre===genre);
+    if(idx===-1) return;
+    const pl=S.plates[idx];
+    if(pl.timerMode||pl.shareWith!=null){ plan[genre]={idx:-1,status:'locked'}; return; }
+    plan[genre]={idx,status:'over'}; used.add(idx);
+  });
+  order.forEach(genre=>{
+    if(plan[genre]) return;
+    const idx=S.plates.findIndex((pl,i)=>!used.has(i)&&isEmptySlot(pl));
+    plan[genre]={idx,status:idx===-1?'full':'new'};
+    if(idx!==-1) used.add(idx);
+  });
+  return plan;
+}
+
 function previewBulkImport(){
   const text=document.getElementById('bulk-paste').value;
   if(!S.importMapping) S.importMapping={1:'atari',2:'futsuu',3:'hazure'};
@@ -1199,18 +1253,17 @@ function previewBulkImport(){
   }
 
   const effNames=S.effects?.names||DEFAULT.effects.names;
+  const plan=planBulkImport(order);
   let html='<div class="bulk-preview-table">';
   order.forEach(genre=>{
     const p=plateMap[genre];
-    const existIdx=S.plates.findIndex(pl=>pl.genre===genre);
-    const isExist=existIdx!==-1;
-    // 新規の場合：空きスロット（items全ゼロ）を探す
-    const emptyIdx=!isExist?S.plates.findIndex(pl=>
-      !pl.atari?.length&&!pl.futsuu?.length&&!pl.hazure?.length&&pl.genre&&!order.slice(0,order.indexOf(genre)).find(g=>S.plates.findIndex(p2=>p2.genre===g)===-1&&g!==genre)):(-1);
-    const canAdd=!isExist&&(S.plates.some(pl=>!pl.atari?.length&&!pl.futsuu?.length&&!pl.hazure?.length));
-    const targetLabel=isExist
-      ?`プレート${existIdx+1} 上書き`
-      :(canAdd?'<span class="bpt-new">新規スロットへ</span>':'<span class="bpt-over">⚠ 空きなし — スキップ</span>');
+    const t=plan[genre];
+    const targetLabel={
+      over:`プレート${t.idx+1} 上書き`,
+      new:`<span class="bpt-new">プレート${t.idx+1} へ新規</span>`,
+      locked:'<span class="bpt-over">⚠ 同名プレートがタイマー/共有中 — スキップ</span>',
+      full:'<span class="bpt-over">⚠ 空きなし — スキップ</span>'
+    }[t.status];
     html+=`<div class="bulk-preview-row">
       <span class="bulk-preview-name">${genre}</span>
       <span class="bulk-preview-counts">
@@ -1224,36 +1277,23 @@ function previewBulkImport(){
   if(skipped>0) html+=`<div class="bulk-skip-note">※ ${skipped}行をスキップ（形式不一致・空白行など）</div>`;
   html+='</div>';
   container.innerHTML=html;
-  applyBtn.disabled=false;
+  applyBtn.disabled=!order.some(g=>plan[g].idx!==-1);
   bulkParsed={plateMap,order};
 }
 
 function applyBulkImport(){
   if(!bulkParsed) return;
   const {plateMap,order}=bulkParsed;
+  const plan=planBulkImport(order);
   order.forEach(genre=>{
+    const {idx}=plan[genre];
+    if(idx===-1) return; // 空きなし・タイマー/共有中 → スキップ
     const p=plateMap[genre];
-    const existIdx=S.plates.findIndex(pl=>pl.genre===genre);
-    if(existIdx!==-1){
-      // 既存プレートを上書き
-      S.plates[existIdx].atari=p.atari;
-      S.plates[existIdx].futsuu=p.futsuu;
-      S.plates[existIdx].hazure=p.hazure;
-    } else {
-      // 空きスロット（items全ゼロ）に新規追加
-      const emptyIdx=S.plates.findIndex(pl=>!pl.atari?.length&&!pl.futsuu?.length&&!pl.hazure?.length);
-      if(emptyIdx!==-1){
-        S.plates[emptyIdx].genre=genre;
-        S.plates[emptyIdx].atari=p.atari;
-        S.plates[emptyIdx].futsuu=p.futsuu;
-        S.plates[emptyIdx].hazure=p.hazure;
-      }
-      // 空きなし → スキップ
-    }
+    Object.assign(S.plates[idx],{genre,atari:p.atari,futsuu:p.futsuu,hazure:p.hazure});
   });
   // plateCount: コンテンツのある最後のインデックス+1（最大6）
   let lastUsed=0;
-  S.plates.forEach((pl,i)=>{if(pl.atari?.length||pl.futsuu?.length||pl.hazure?.length)lastUsed=i;});
+  S.plates.forEach((pl,i)=>{if(!isEmptySlot(pl))lastUsed=i;});
   S.plateCount=Math.min(lastUsed+1,6);
   saveSettings(S);
   renderPlateIndicators();
@@ -1265,12 +1305,17 @@ function applyBulkImport(){
 }
 
 // ─── REHEARSAL ───
+function rehearsalIdxLabel(r){
+  if(!r.enabled) return '';
+  return r.index<10?`次は ${r.index+1}回目`:'10回分終了（通常抽選）';
+}
+
 function loadRehearsalUI(){
   const r = S.rehearsal;
   if(r.showBadge==null) r.showBadge=true;
   document.getElementById('rehearsal-toggle').checked = r.enabled;
   document.getElementById('rehearsal-status').textContent = 'リハーサルモード：'+(r.enabled?'ON':'OFF');
-  document.getElementById('rehearsal-idx').textContent = r.enabled?`現在 ${r.index+1}回目`:'';
+  document.getElementById('rehearsal-idx').textContent = rehearsalIdxLabel(r);
   const badgeCb=document.getElementById('rehearsal-badge-cb');
   if(badgeCb) badgeCb.checked=!!r.showBadge;
   const grid = document.getElementById('rehearsal-grid');
@@ -1293,7 +1338,7 @@ function loadRehearsalUI(){
 function toggleRehearsal(){
   S.rehearsal.enabled = document.getElementById('rehearsal-toggle').checked;
   document.getElementById('rehearsal-status').textContent='リハーサルモード：'+(S.rehearsal.enabled?'ON':'OFF');
-  document.getElementById('rehearsal-idx').textContent=S.rehearsal.enabled?`現在 ${S.rehearsal.index+1}回目`:'';
+  document.getElementById('rehearsal-idx').textContent=rehearsalIdxLabel(S.rehearsal);
   saveSettings(S);
 }
 
