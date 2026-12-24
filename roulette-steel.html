@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
 <title>TV MAGNET — 鉄工所の電磁石</title>
+<link rel="stylesheet" href="battle.css">
+<script src="battle.js"></script>
 <style>
 @font-face { font-family:'Steel Sign'; src:url('steel/MPLUS1p-Black.woff2') format('woff2'); font-weight:900; font-display:block; }
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -1509,14 +1511,14 @@ function syncScore(){
   const d=rankData(),open=!scoreEl.hidden,on=FX.clear.mode!=='none',live=judging()&&plateData.some(goalOf),idle=!busy&&!resetting&&!showingResult&&!timerActive;
   const rank=on&&shownUsers(d).length>0,act=open?(scoreEl.dataset.v==='final'&&rank?'rank':''):live&&!timerActive?'final':rank&&idle?'rank':'';
   actEl.hidden=!act;actEl.dataset.do=act;actEl.textContent=act==='final'?'結果発表':'ランキング';closeEl.hidden=!open;
-  whoEl.hidden=open||!on||!d.users.length||!(live||idle);
-  const html=userOptions(d),s=whoEl.firstElementChild;if(s.dataset.h!==html){s.dataset.h=html;s.innerHTML=html;}
+  whoEl.hidden=open||!(on||TVBattle.on)||!d.users.length||!(live||idle||(TVBattle.on&&showingResult&&!timerActive));
+  const html=userOptions(d),s=whoEl.querySelector('select');if(s.dataset.h!==html){s.dataset.h=html;s.innerHTML=html;}
   sc.classList.toggle('idle',!open&&!live);
 }
 addEventListener('storage',e=>{if(e.key===RANK_KEY)syncScore();}); // 別の画面のホームで変えたら、すぐに反映する
 actEl.onclick=()=>actEl.dataset.do==='final'?announce():showRanking();
 closeEl.onclick=()=>closeScore();
-whoEl.firstElementChild.onchange=e=>editRank(d=>{d.now=e.target.value||null;});
+whoEl.querySelector('select').onchange=e=>editRank(d=>{d.now=e.target.value||null;});
 
 /* ── 結果発表とランキング ── 全体表示と同じ掲示板に、鉄板を張り付けていく */
 let scoreJobs=[],scoreBack=null;

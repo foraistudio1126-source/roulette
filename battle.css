@@ -1,0 +1,50 @@
+/* バトル（battle.js）。設定のページは show.css の .tvs の上に、足りない分だけを足す */
+.tvb-go{grid-column:1/-1;display:flex!important;flex-wrap:wrap;gap:16px!important;}
+.tvb .tvs-btn{white-space:nowrap;}
+.tvb .tvs-btn.main{min-height:68px;padding:0 44px;font-weight:700;background:var(--accent,#3388ff);color:var(--on-accent,#04050a);}
+.tvb .tvs-btn:disabled{opacity:.45;cursor:not-allowed;}
+.tvb .tvs-seg{flex-wrap:wrap;border-radius:min(var(--r-btn,4px),28px);}
+.tvb section{min-width:0;}
+.tvb .tvb-p input[type=text]{flex:1 1 130px;width:0;}
+@media (min-width:960px){.tvb{grid-template-columns:minmax(0,4fr) minmax(0,5fr);}}
+.tvb-photo{position:relative;flex:none;width:72px;height:72px;}
+.tvb-photo label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden;border-radius:var(--r-field,4px);background:var(--field,#08080f);border:1px solid var(--ctl-line,#3a3a56);font-size:15px;cursor:pointer;}
+.tvb-photo label:focus-within{outline:4px solid var(--focus,#66aaff);outline-offset:3px;}
+.tvb-photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;}
+.tvb-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;}
+.tvb-photo .ic{width:28px;height:28px;}
+.tvb-photo button{position:absolute;right:-10px;top:-10px;width:32px;height:32px;border:0;border-radius:50%;font:700 20px/1 sans-serif;color:#fff;background:#3a3a46;box-shadow:0 0 0 2px var(--card,#0d0d1c);cursor:pointer;}
+.tvb p[hidden]{display:none;}
+@media (max-width:959px){
+  .tvb .tvb-p input[type=text]{flex-basis:calc(100% - 100px);}
+  .tvb .tvs-row>div:first-child:not(.tvs-seg){flex-basis:80px;}
+}
+
+/* ── ルーレットの画面：「話す人」の場所に「次の人」を出す ── */
+[data-battle] #talker,[data-battle] :is(#sc-who,#who)>:not(#battle-next){display:none!important;}
+:is(#sc-who,#who) #battle-next{height:100%;border:0;background:none;color:inherit;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;padding:0 36px;}
+[data-battle] :is(#sc-who,#topbar #who){padding:0;}
+#battle-next:disabled{opacity:.4;cursor:not-allowed;}
+#ui #battle-next.btn{border-color:#66aaff;color:#a8ccff;}
+
+/* ── 登場 ── */
+#battle-card{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;gap:7vmin;overflow:hidden;cursor:pointer;outline:none;background:#04050a;color:#fff;font-family:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;transition:opacity .3s;}
+#battle-card.out{opacity:0;pointer-events:none;}
+#battle-card img{width:62vmin;height:62vmin;object-fit:cover;object-position:50% 25%;flex:none;border:.6vmin solid #3388ff;animation:battle-in .5s cubic-bezier(.2,.8,.2,1) both;}
+#battle-card div{animation:battle-in .5s .12s cubic-bezier(.2,.8,.2,1) both;}
+#battle-card p{font-size:6.5vmin;font-weight:700;line-height:1.3;color:#66aaff;}
+#battle-card h1{font-size:17vmin;font-weight:800;line-height:1.2;white-space:nowrap;width:max-content;}
+#battle-card img~div{max-width:52vw;}
+#battle-card[data-d=hig]{background:#0a0b12;font-family:-apple-system,'SF Pro Display',Inter,'Hiragino Sans','Noto Sans JP',sans-serif;}
+#battle-card[data-d=hig] img{border:0;border-radius:50%;}
+#battle-card[data-d=hig] p{color:rgba(255,255,255,.74);}
+#battle-card[data-d=m3]{background:#fff8f7;color:#231918;font-family:Roboto,'Noto Sans JP',sans-serif;}
+#battle-card[data-d=m3] img{border:0;border-radius:14vmin;}
+#battle-card[data-d=m3] p{width:max-content;padding:.1em .7em;margin-bottom:.35em;border-radius:99px;background:#914b43;color:#fff;}
+#battle-card[data-d=steel]{background:radial-gradient(circle at 50% 40%,#34393d,#0b0c0e 75%);color:#f0ede6;font-family:'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif;}
+#battle-card[data-d=steel] img{border:1.4vmin solid #6b7177;border-color:#9aa1a7 #5b6167 #3a3f44 #7b8288;box-shadow:0 2vmin 5vmin rgba(0,0,0,.7);}
+#battle-card[data-d=steel] p{color:#eeb021;}
+#battle-card[data-d=steel] :is(p,h1){font-weight:900;}
+@keyframes battle-in{from{opacity:0;transform:translateY(5vmin);}to{opacity:1;transform:none;}}
+@media (orientation:portrait){#battle-card{flex-direction:column;text-align:center;}#battle-card img~div{max-width:none;}#battle-card :is(p,h1){margin-inline:auto;}}
+@media (prefers-reduced-motion:reduce){#battle-card,#battle-card *{animation:none!important;transition:none;}}

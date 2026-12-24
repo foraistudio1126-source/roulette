@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+<title>TV MAGNET — 手番</title>
+<style>
+@font-face { font-family:'Casino Mincho'; src:url('casino/mincho.woff2') format('woff2'); font-weight:800; font-display:block; }
+@font-face { font-family:'Casino Latin'; src:url('casino/playfair.woff2') format('woff2'); font-weight:800; font-display:block; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:100%; height:100%; overflow:hidden; background:#04120b; }
+body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif; font-weight:800; color:#f0dfb8; }
+#stage { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; overflow:clip; transform-origin:0 0; opacity:0; transition:opacity .5s; }
+#stage.ready { opacity:1; }
+#gl { position:absolute; left:0; top:0; width:1920px; height:1080px; display:block; pointer-events:none; }
+
+/* ── 台の左右に並ぶ人。左の丸に玉を置く ── */
+#seats { transition:opacity .35s; } .away #seats { opacity:0; }
+.seat { position:absolute; display:flex; align-items:center; gap:14px; padding:0 18px 0 94px; border:3px solid #e8cd90; border-radius:20px; }
+.seat::before { content:''; position:absolute; left:28px; top:50%; width:48px; height:48px; margin-top:-24px; border:3px solid #e8cd90; border-radius:50%; }
+.seat img,.row img { flex:none; object-fit:cover; object-position:50% 25%; border-radius:12px; }
+.seat img { height:calc(100% - 20px); aspect-ratio:1; }
+.nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; }
+
+/* ── 決まった順番：漆の板に真ちゅうの縁 ── */
+#list { position:absolute; left:60px; right:60px; top:26px; height:890px; display:grid; grid-auto-flow:column; gap:16px 24px; align-content:center; justify-content:center; }
+.row { display:flex; align-items:center; gap:24px; padding:0 34px 0 26px; border:7px solid; border-image:linear-gradient(160deg,#f6dc98,#9c6a22 22%,#e9c573 45%,#7c5118 68%,#d9ae58) 7; background:radial-gradient(120% 150% at 30% 0,#37302c,#15110f 60%,#0a0807); box-shadow:0 16px 28px rgba(0,0,0,.5); opacity:0; }
+.row.on { opacity:1; animation:deal .38s cubic-bezier(.2,.8,.25,1); }
+.row:first-child { background:radial-gradient(120% 150% at 30% 0,#c41e24,#7d0a10 60%,#56060a); }
+.row b { flex:none; width:var(--w); color:#f3dca4; white-space:nowrap; } .row b i { font:800 1.5em/1 'Casino Latin',serif; margin-right:.1em; }
+.row img { height:calc(100% - 16px); aspect-ratio:1; }
+.row .no { flex:none; min-width:1.2em; text-align:right; font-family:'Casino Latin',serif; color:#f3dca4; }
+.bl { flex:none; width:.8em; height:.8em; border-radius:50%; background:radial-gradient(circle at 34% 28%,#fff 0 6%,var(--c) 34%,color-mix(in srgb,var(--c) 42%,#000) 100%); box-shadow:0 .06em .14em rgba(0,0,0,.7); }
+@keyframes deal { from { opacity:0; transform:translateY(60px) rotate(-1.5deg); } }
+
+#spin,#next { position:absolute; left:833px; top:946px; width:255px; height:85px; border:0; border-radius:12px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#spin { background:url('casino/rail.webp') -522px -18px/1040px 130px; transition:opacity .25s; }
+#next { color:#fbe6bd; font:inherit; font-size:42px; letter-spacing:.2em; text-indent:.2em; background:linear-gradient(#d21712,#a80d0a); box-shadow:0 0 0 4px #1c0f08,0 0 0 8px #b8893f,0 10px 16px rgba(0,0,0,.6); }
+:is(#spin,#next):active { filter:brightness(.8); } :is(#spin,#next,#home):focus-visible { outline:4px solid #ffd98a; outline-offset:10px; }
+#spin:disabled { opacity:0; pointer-events:none; }
+#home { position:fixed; left:4px; top:0; padding:8px 14px; font-size:16px; color:#f0dfb8; text-decoration:none; text-shadow:0 1px 4px #000; } .away #home { display:none; }
+#nogl { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:40px; background:#04120b; }
+[hidden] { display:none!important; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+@media (prefers-reduced-motion:reduce) { .row.on { animation:none; } #seats,#spin { transition:none; } }
+</style>
+</head>
+<body>
+<main id="stage">
+  <h1 class="sr">手番を決めるルーレット</h1>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="seats"></div>
+  <div id="list"></div>
+  <button id="spin" aria-label="SPIN" disabled></button>
+  <button id="next" hidden>開始</button>
+  <p class="sr" id="live" aria-live="polite"></p>
+  <div id="nogl" hidden>このブラウザでは3D表示（WebGL2）が使えません</div>
+</main>
+<a id="home" href="home.html#settings-battle">← HOME</a>
+<script src="show.js"></script>
+<script src="battle.js"></script>
+<script>
+/* バトルの手番決め。1人に1つずつ玉を投げ、落ちた目の数字が小さい人から順に出る。
+   盤・玉・音の処理は、カジノルーレットの試作（PR #13）から取り込んだもの。画像と書体は casino/ */
+const people=TVBattle.people(),n=people.length;
+if(n<2)location.replace(TVBattle.HOME);
+const randomOf=l=>l[Math.floor(Math.random()*l.length)];
+
+/* ══════════════════════════════════════════════════
+   調整用の値
+   ══════════════════════════════════════════════════ */
+const PACE={SETTLE:6.6,GAP:.42,TEASE:.85};  // 秒。最後の玉が落ち着くまで / 玉どうしの間隔 / 最後の玉が仕切りの上で迷う長さ
+const RATE={idle:.20,push:2.1,tau:3.2};     // 盤の回転（rad/s）。待機・SPIN で足す勢い・弱まる速さ
+const BALL=.108,TRACK=3.09,SEAT=1.735;      // 玉の半径 / 玉が走る溝 / 目の中の位置（盤の中心から）
+const MAX=16; // 人数の上限（battle.js と同じ）
+const TINT=['#f6efdf','#3f97ee','#f5b91e','#f27fae','#9b63e0','#f2742a','#22b3a6','#a8d83e','#8f979f','#2a48b8','#9a5a30','#a5e0f8','#ffc79c','#2f9150','#34363d','#d5363e'];
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)');
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,u)=>a+(b-a)*u;
+const E={out:u=>1-(1-u)**3,in:u=>u*u*u,io:u=>u<.5?4*u*u*u:1-(-2*u+2)**3/2,lin:u=>u};
+const TAU=Math.PI*2;
+
+/* ══════════════════════════════════════════════════
+   盤の形（tools/render-casino.py と同じ寸法。1 = 100px）
+   ══════════════════════════════════════════════════ */
+const CY=.55,Z0=.06,POCKETS=37,ARC=TAU/POCKETS;
+const PROFILE=[[0,.34],[.5,.33],[.62,.292],[.98,.205],[1.36,.128],[1.515,.112],[1.545,.0],[1.60,-.012],[1.94,-.002],[1.975,.02],[1.99,.108],[2.02,.105],[2.375,.156],[2.41,.168],[2.46,.172],[2.70,.275],[2.98,.395],[3.11,.405],[3.17,.425],[3.20,.46],[3.27,.55],[3.44,.59],[3.54,.565],[3.62,.40],[3.64,-.06]];
+function height(r){for(let i=1;i<PROFILE.length;i++){const[a,b]=PROFILE[i-1],[c,d]=PROFILE[i];if(r<=c)return Z0+b+(d-b)*(r-a)/(c-a);}return 0;}
+const TILT=24*Math.PI/180,DIST=19.2*70/36,TANH=18/70,CAM=[0,-.22-Math.sin(TILT)*DIST,Math.cos(TILT)*DIST];
+/* 台の上の点 → 画面の位置 */
+function toPx(x,y,z=0){
+  const dy=y-CAM[1],dz=z-CAM[2],s=Math.sin(TILT),c=Math.cos(TILT),d=dy*s-dz*c;
+  return[960+x/d/TANH*960,540-(dy*c+dz*s)/d/TANH*960];
+}
+
+/* ── 目 ── 色は本物の盤と同じ並び（0 だけ緑、あとは赤と黒が交互） */
+const WHEEL_NO=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const pockets=WHEEL_NO.map((_,i)=>i?(i%2?0:1):2);
+/* n 個の、重ならない目。なるべく隣どうしを避ける */
+function pickPockets(){
+  const out=[];
+  while(out.length<n){
+    const free=pockets.map((_,i)=>i).filter(i=>!out.includes(i)),far=free.filter(i=>!out.some(u=>[1,POCKETS-1].includes(Math.abs(u-i))));
+    out.push(randomOf(far.length?far:free));
+  }
+  return out.sort(()=>Math.random()-.5);
+}
+
+/* ══════════════════════════════════════════════════
+   描画：台も盤も描き出した絵。1枚の面の上で、回る部分だけを角度に合わせて貼り替える。
+   数字の輪は1目ぶんを6コマ、中央の円すいは90度ぶんを24コマ持ち、端数の角度は絵を盤の面に沿って回す。
+   目の色は、赤・黒・緑・象牙色で描いた同じ絵から、目ごとに選ぶ
+   ══════════════════════════════════════════════════ */
+const canvas=$('gl'),gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+if(!gl){$('nogl').hidden=false;$('stage').classList.add('ready');throw new Error('WebGL2');}
+const f1=v=>Number(v).toFixed(5),SHOTS={ring:[716,244,488,456],inner:[804,324,312,288],scale:1.75};
+const VS=`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const makeFS=()=>`#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D uBg,uRed,uBlack,uGreen,uIvory,uInner,uGlyph;
+uniform vec2 uRes;uniform vec3 uView;uniform float uRot,uBlur,uDim,uDark,uLod,uGlyphLod;
+uniform int uType[${POCKETS}];uniform vec3 uBall[${MAX*3}],uTint[${MAX}];uniform vec2 uHit[${MAX}];uniform int uBalls,uSteps;
+out vec4 o;
+const float A=${f1(ARC)},TAU=${f1(TAU)},CY=${f1(CY)},Z0=${f1(Z0)},R=${f1(BALL)};
+const vec3 CAM=vec3(${CAM.map(f1)});const float SN=${f1(Math.sin(TILT))},CS=${f1(Math.cos(TILT))},TH=${f1(TANH)};
+const int NP=${PROFILE.length};const vec2 PF[NP]=vec2[NP](${PROFILE.map(p=>`vec2(${p.map(f1)})`)});
+float prof(float r){for(int i=1;i<NP;i++)if(r<=PF[i].x)return Z0+mix(PF[i-1].y,PF[i].y,(r-PF[i-1].x)/(PF[i].x-PF[i-1].x));return 0.;}
+vec3 rayOf(vec2 q){vec2 s=vec2(q.x-960.,540.-q.y)/960.*TH;return vec3(s.x,SN+s.y*CS,-CS+s.y*SN);}
+vec2 toPx(vec3 p){vec3 d=p-CAM;float z=d.y*SN-d.z*CS;return vec2(960.+d.x/z/TH*960.,540.-(d.y*CS+d.z*SN)/z/TH*960.);}
+vec3 onZ(vec3 d,float z){return CAM+d*((z-CAM.z)/d.z);}
+vec3 turn(vec3 p,float a){float c=cos(a),s=sin(a);p.y-=CY;return vec3(p.x*c-p.y*s,p.x*s+p.y*c+CY,p.z);}
+vec2 cell(vec2 q,vec4 r,vec2 n,int k){vec2 u=clamp((q-r.xy)/r.zw,.002,.998);return(u+vec2(k%int(n.x),k/int(n.x)))/n;}
+const vec4 RG=vec4(${SHOTS.ring.map(f1)}),IN=vec4(${SHOTS.inner.map(f1)});
+vec3 ring(vec3 p,float r,float rot){
+  float f=fract(rot/A)*6.,k=floor(f+.5),dl=(f-k)*A/6.;
+  vec2 uv=cell(toPx(turn(p,-dl)),RG,vec2(3.,2.),int(mod(k,6.)));
+  float l=mod(atan(p.y-CY,p.x)-rot,TAU)/A;int i=int(floor(l))%${POCKETS};float fr=fract(l);int t=uType[i];
+  vec3 c=t==0?textureLod(uRed,uv,uLod).rgb:t==1?textureLod(uBlack,uv,uLod).rgb:textureLod(uGreen,uv,uLod).rgb;
+  float v=(2.355-r)/.33;
+  if(v>0.&&v<1.){float m=textureLod(uGlyph,vec2((float(i)+1.-fr)/${POCKETS}.,v),uGlyphLod).r;c=mix(c,textureLod(uIvory,uv,uLod).rgb,m);}
+  for(int b=0;b<uBalls;b++)if(int(uHit[b].x)==i){float e=min(fr,1.-fr);c+=uHit[b].y*(c*.9+vec3(.26,.19,.07)*(.35+.65*smoothstep(.16,.0,e)));} // 玉が入った目は光る
+  return c;
+}
+vec3 inner(vec3 p,float rot){
+  float q=TAU/4.,f=fract(rot/q)*24.,k=floor(f+.5),dl=(f-k)*q/24.;
+  return textureLod(uInner,cell(toPx(turn(p,-dl)),IN,vec2(6.,4.),int(mod(k,24.))),uLod).rgb;
+}
+void main(){
+  vec2 q=uView.xy+(vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes*vec2(1920.,1080.)-vec2(960.,540.))/uView.z;
+  vec3 d=rayOf(q);float aa=1.2*1920./uRes.x/uView.z/100.;
+  vec3 c=textureLod(uBg,q/vec2(1920.,1080.),uLod).rgb;
+  float z=0.;vec3 p=onZ(d,0.);if(length(p.xy-vec2(0.,CY))<4.6)for(int i=0;i<5;i++){z=mix(z,prof(length(p.xy-vec2(0.,CY))),.8);p=onZ(d,z);}
+  float r=length(p.xy-vec2(0.,CY));
+  float r1=length(onZ(d,Z0+.168).xy-vec2(0.,CY)),r2=length(onZ(d,Z0+.112).xy-vec2(0.,CY));
+  if(r1<2.45){
+    float m1=1.-smoothstep(2.41-aa,2.41+aa,r1),m2=1.-smoothstep(1.515-aa,1.515+aa,r2);vec3 a=vec3(0.),b=vec3(0.);float n=float(uSteps);
+    for(int s=0;s<uSteps;s++){float t=uRot-uBlur*(float(s)+.5)/n;if(m2<1.)a+=ring(p,r,t);if(m2>0.)b+=inner(p,t);}
+    c=mix(c,mix(a,b,m2)/n,m1);
+  }
+  // 玉の影
+  float sh=1.;
+  for(int b=0;b<uBalls;b++){
+    vec3 v=uBall[b*3]-p;float h=max(0.,v.z-R);
+    vec3 L=normalize(vec3(-.10,-.17,1.));float t=max(0.,dot(v,L)),e=length(v-L*t);sh*=1.-.62/(1.+h*1.6)*(1.-smoothstep(R*.55,R*(1.35+h*1.5),e));
+    L=normalize(vec3(-.45,.47,.76));t=max(0.,dot(v,L));e=length(v-L*t);sh*=1.-.34/(1.+h)*(1.-smoothstep(R*.5,R*(1.5+h*1.6),e));
+  }
+  c*=sh;
+  // 玉
+  for(int b=0;b<uBalls;b++){
+    vec3 p0=uBall[b*3],p1=uBall[b*3+1],pm=uBall[b*3+2],sum=vec3(0.);float al=0.;float far=distance(p0,p1);int n=far<.05?1:far<.3?5:12;
+    for(int s=0;s<n;s++){
+      float u=n==1?0.:float(s)/float(n-1);vec3 w=mix(mix(p0,pm,u),mix(pm,p1,u),u);
+      vec3 dn=normalize(d),oc=w-CAM;float t=dot(oc,dn),e=length(oc-dn*t);if(e>R+aa)continue;
+      float cv=1.-smoothstep(R-aa,R+aa*.3,e),hh=sqrt(max(0.,R*R-e*e));vec3 N=normalize(CAM+dn*(t-hh)-w),RF=reflect(dn,N),k=uTint[b];
+      float df=.34+.52*max(0.,dot(N,normalize(vec3(-.25,.1,1.))))+.22*max(0.,dot(N,normalize(vec3(-.5,.6,.6))));
+      vec3 cc=k*df+c*.30*max(0.,-N.z*.5+.5)*(1.-df*.4);
+      cc+=vec3(1.,.93,.8)*(smoothstep(.955,.985,dot(RF,normalize(vec3(-.45,.52,.75))))*.95+smoothstep(.93,.99,dot(RF,normalize(vec3(-.1,-.17,1.))))*.55+smoothstep(.95,.99,dot(RF,normalize(vec3(.55,.55,.65))))*.3);
+      cc+=vec3(.5,.4,.28)*.35*pow(1.-max(0.,dot(N,-dn)),3.);
+      sum+=cc*cv;al+=cv;
+    }
+    if(al>0.)c=mix(c,sum/al,min(1.,al/float(n)*(n>1?1.6:1.)));
+  }
+  float g=smoothstep(3.2,7.2,length((p.xy-vec2(0.,CY))*vec2(.92,1.)));c*=mix(1.,1.-.86*g,uDim)*(1.-uDark);
+  o=vec4(c,1.);
+}`;
+let U={};
+function program(){
+  const pr=gl.createProgram();
+  [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,makeFS()]].forEach(([t,s])=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh);});
+  gl.linkProgram(pr);gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  U=new Proxy({},{get:(o,k)=>o[k]??=gl.getUniformLocation(pr,k)});
+  ['uBg','uRed','uBlack','uGreen','uIvory','uInner','uGlyph'].forEach((n,i)=>gl.uniform1i(U[n],i));
+}
+const texs=[];
+function upload(slot,src,mip=true){
+  gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(gl.TEXTURE_2D,texs[slot]??=gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip)gl.generateMipmap(gl.TEXTURE_2D);
+}
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+const MIN=px=>`800 ${px}px 'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif`,LAT=px=>`800 ${px}px 'Casino Latin',serif`;
+/* 数字の輪に入れる文字（白いところが象牙色になる） */
+function drawGlyphs(){
+  const W=110,c=mk(W*POCKETS,100),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,100);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font=LAT(76);
+  for(let i=0;i<POCKETS;i++){x.save();x.translate((i+.5)*W,52);x.scale(.92,1);x.fillText(WHEEL_NO[i],0,0);x.restore();x.fillRect(i*W-1.5,0,3,100);}
+  upload(6,c);
+}
+/* ── 人の並び ── 盤の左右に分け、上から順に置く */
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const SEAT_W=500,ROWS=Math.ceil(n/2),SEAT_H=Math.min(132,Math.floor(880/ROWS)-16);
+const seatAt=i=>{const right=i>=ROWS,k=right?i-ROWS:i,rows=right?n-ROWS:ROWS;return[right?1920-50-SEAT_W:50,590-(rows*(SEAT_H+16)-16)/2+k*(SEAT_H+16)];};
+/* 画面の位置 → 台の上の点（高さ z） */
+function fromPx(x,y,z){const a=(x-960)/960*TANH,b=(540-y)/960*TANH,s=Math.sin(TILT),c=Math.cos(TILT),t=(z-CAM[2])/(b*s-c);return[a*t,CAM[1]+(s+b*c)*t,z];}
+const photo=p=>{const i=el('img');i.src=p.photo;i.alt='';return i;};
+/* 名前を枠に収まる大きさにする */
+function fitName(e,px){e.style.fontSize=px+'px';if(e.scrollWidth>e.clientWidth)e.style.fontSize=Math.floor(px*e.clientWidth/e.scrollWidth)+'px';}
+function drawSeats(){
+  people.forEach((p,i)=>{
+    const[x,y]=seatAt(i),s=el('div','seat'),nm=el('div','nm',p.name);Object.assign(s.style,{left:x+'px',top:y+'px',width:SEAT_W+'px',height:SEAT_H+'px'});
+    if(p.photo)s.append(photo(p));s.append(nm);$('seats').append(s);fitName(nm,Math.min(54,SEAT_H*.5));
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   盤と玉の動き。盤の角度は時刻だけで決まるので、玉が落ちる目を先に決めてから、そこへ着く道筋を作れる
+   ══════════════════════════════════════════════════ */
+let wheel={t0:performance.now(),a0:rnd(0,TAU),push:0};
+const clock=()=>(performance.now()-wheel.t0)/1000;
+const rotAt=s=>wheel.a0+RATE.idle*s+wheel.push*(RATE.tau*(1-Math.exp(-s/RATE.tau))-.25*(1-Math.exp(-s/.25)));
+function pushWheel(){wheel={t0:performance.now(),a0:rotAt(clock())%TAU,push:RATE.push};}
+const polar=(a,r,z)=>[r*Math.cos(a),CY+r*Math.sin(a),z];
+/* 玉。path は時刻→位置。hit は光らせる目 */
+const balls=[];
+const seatZ=r=>height(r)+BALL,seated=(k,r=SEAT)=>s=>polar(rotAt(s)+(k+.5)*ARC,r,seatZ(r));
+/* 盤の上で跳ねる道筋。pts: {t 時刻, a 盤から見た角度, r, z, h 次までの跳ねの高さ}。最後の点に着いたら盤と一緒に回る */
+function hops(pts){
+  const w=pts.map(p=>rotAt(p.t)+p.a);
+  return s=>{
+    const e=pts.at(-1);if(s>=e.t)return polar(rotAt(s)+e.a,e.r,e.z);
+    let i=0;while(i<pts.length-2&&s>=pts[i+1].t)i++;
+    const p=pts[i],q=pts[i+1],u=clamp((s-p.t)/(q.t-p.t));
+    if(p.stay)return polar(rotAt(s)+p.a+Math.sin((s-p.t)*13)*.013*Math.min(1,(s-p.t)*3),p.r,p.z+Math.abs(Math.sin((s-p.t)*13))*.004); // 仕切りの上で揺れる
+    if(p.tip){const v=u*u;return polar(rotAt(s)+mix(p.a,q.a,v),mix(p.r,q.r,v),mix(p.z,q.z,v*v));}
+    return polar(mix(w[i],w[i+1],u),mix(p.r,q.r,u),mix(p.z,q.z,u)+4*p.h*u*(1-u));
+  };
+}
+const FRET=Z0+.095+BALL;
+/* k の目に、時刻 end で落ち着く跳ね方 */
+function landing(k,r,end,tease){
+  const at=(o)=>(k+.5+o)*ARC,z=seatZ(SEAT)+.05,f=Math.floor(rnd(8,13)),g=Math.floor(rnd(3,6));
+  if(tease){const e=end-.24-PACE.TEASE;return[{t:e-1.02,a:at(f+1),r:2.2,z:height(2.2)+BALL,h:.42},{t:e-.52,a:at(g+1),r:SEAT+.12,z,h:.30},{t:e-.17,a:at(1.6),r:SEAT,z,h:.16},{t:e,a:at(.5),r:SEAT+.02,z:FRET,h:0,stay:true},{t:end-.24,a:at(.5),r:SEAT+.02,z:FRET,h:0,tip:true},{t:end,a:at(0),r,z:seatZ(r),h:0}];}
+  return[{t:end-1.24,a:at(f),r:2.2,z:height(2.2)+BALL,h:.42},{t:end-.72,a:at(g),r:SEAT+.12,z,h:.30},{t:end-.34,a:at(1),r:SEAT,z,h:.15},{t:end-.11,a:at(.08),r,z:z-.03,h:.035},{t:end,a:at(0),r,z:seatZ(r),h:0}];
+}
+/* SPIN：枠から溝へ飛び込み、盤と逆に回り、勢いを失って落ちる */
+function throwBall(b,k,r,start,end,tease){
+  const from=b.now.slice(),pts=landing(k,r,end,tease),hop=hops(pts),t1=pts[0].t,fall=.78,t0=t1-fall,v=2.7,c=.30,a1=rotAt(t1)+pts[0].a,a0=a1+v*fall,dur=.62;
+  const orbit=s=>{const u=t0-s,q=Math.min(u,6);return polar(a0+v*(q+c*q*q/2+(1+c*6)*(u-q)),TRACK,height(TRACK)+BALL);};
+  const drop=s=>{const u=(s-t0)/fall,rr=mix(TRACK,2.2,u**1.6);return polar(a0-v*(s-t0),rr,height(rr)+BALL+(rr<2.85?.15*Math.sin(Math.PI*clamp((2.85-rr)/.65)):0));};
+  b.path=s=>{
+    if(s<start)return from;
+    if(s>=t1)return hop(s);
+    const p=s>=t0?drop(s):orbit(s),u=(s-start)/dur;if(u>=1)return p;
+    const e=E.io(u);return[mix(from[0],p[0],e),mix(from[1],p[1],e),mix(from[2],p[2],e)+1.3*Math.sin(Math.PI*u)];
+  };
+  b.marks=[[start+dur*.9,()=>SE.chip(0,.10)],[t0+fall*.45,()=>SE.clack(.5)],...pts.slice(0,-1).filter(p=>!p.tip).map((p,i)=>[p.t,()=>SE.clack(.75-.13*i)]),[end,()=>{SE.seat();b.lit=performance.now();}]];
+  b.hit=k;b.lit=0;b.roll=[start+dur*.6,t1];
+}
+const restAt=i=>{const[x,y]=seatAt(i);return fromPx(x+55,y+SEAT_H/2,BALL);}; // 枠の線の太さ3px＋丸の中心
+function resetBalls(){balls.length=0;for(let i=0;i<n;i++){const p=restAt(i);balls.push({path:()=>p,now:p,marks:[],roll:null,hit:-1,lit:0});}}
+
+/* ── 時計と描画 ── 途中でやり直したら、待っている処理をまとめて止める ── */
+let run=0;const jobs=new Set(),STOP=Symbol();
+function tw(dur,fn,ease=E.io,delay=0,real=false){
+  const my=run;if(REDUCE.matches&&!real){dur=Math.min(dur,1);delay=Math.min(delay,60);} // 動きだけを省く。読む間とタイマーは縮めない
+  return new Promise((ok,ng)=>jobs.add({my,t0:performance.now()+delay,dur:Math.max(1,dur),fn,ease,ok,ng}));
+}
+const wait=ms=>tw(1,()=>{},E.lin,ms,true),until=s=>wait(Math.max(0,(s-clock())*1000));
+const go=f=>f().catch(e=>{if(e!==STOP)throw e;});
+const view={x:960,y:540,z:1,dim:0,dark:0};
+const viewTo=(to,ms,ease=E.io)=>{const a={...view};return tw(ms,u=>{for(const k in to)view[k]=mix(a[k],to[k],u);},ease);};
+const HUB=toPx(0,CY,.2),WIDE={x:960,y:540,z:1,dim:0,dark:0},CLOSE={x:HUB[0],y:HUB[1]+6,z:1.5,dim:1,dark:0},UNDER={x:960,y:540,z:1,dim:1,dark:.62};
+let shake=0,quality=1,slow=0,last=0,tick=0;const jolt=v=>{if(!REDUCE.matches)shake=Math.max(shake,v);};
+function frame(now){
+  requestAnimationFrame(frame);
+  const s=clock(),dt=now-last;last=now;
+  balls.forEach(b=>{while(b.marks.length&&s>=b.marks[0][0])b.marks.shift()[1]();});
+  for(const j of [...jobs]){
+    if(j.my!==run){jobs.delete(j);j.ng(STOP);continue;}
+    if(now<j.t0)continue;
+    const u=clamp((now-j.t0)/j.dur);j.fn(j.ease(u),u);if(u>=1){jobs.delete(j);j.ok();}
+  }
+  if(shake>.05){shake*=.88;const a=rnd(0,7);canvas.style.translate=`${Math.cos(a)*shake}px ${Math.sin(a)*shake}px`;}else if(shake){shake=0;canvas.style.translate='';}
+  balls.forEach(b=>{b.now=b.path(s);});
+  if(view.dark>.6&&++tick%3)return;                          // 札の後ろで暗くしている間は、間引いて描く
+  if(busy&&dt<200){slow=dt>30?slow+1:Math.max(0,slow-1);if(slow>45&&quality>.5){quality*=.75;slow=0;fit();}} // 重い機械では画質を下げる
+  draw(s,now);
+}
+function draw(s,now){
+  const w=canvas.width,h=canvas.height,sh=REDUCE.matches?0:.016,blur=rotAt(s)-rotAt(s-sh),k=Math.max(0,Math.log2(1.75*1920/(w*view.z)));
+  gl.viewport(0,0,w,h);gl.uniform2f(U.uRes,w,h);gl.uniform3f(U.uView,view.x,view.y,view.z);gl.uniform1f(U.uRot,((rotAt(s)%TAU)+TAU)%TAU);
+  gl.uniform1f(U.uBlur,blur);gl.uniform1i(U.uSteps,clamp(Math.round(blur*240*view.z*w/1920/2.5),1,7));
+  gl.uniform1f(U.uDim,view.dim);gl.uniform1f(U.uDark,view.dark);gl.uniform1f(U.uLod,k);gl.uniform1f(U.uGlyphLod,k+.6);
+  gl.uniform1i(U.uBalls,balls.length);
+  const B=new Float32Array(MAX*9),H=new Float32Array(MAX*2);
+  balls.forEach((b,i)=>{B.set(b.now,i*9);B.set(b.path(s-sh*1.3),i*9+3);B.set(b.path(s-sh*.65),i*9+6);const t=b.lit?(now-b.lit)/1000:-1;H[i*2]=b.hit;H[i*2+1]=t<0?0:.42+.9*Math.exp(-t*3);});
+  gl.uniform3fv(U['uBall[0]'],B);gl.uniform2fv(U['uHit[0]'],H);gl.drawArrays(gl.TRIANGLES,0,3);
+}
+function sendPockets(){gl.uniform1iv(U['uType[0]'],new Int32Array(pockets));}
+
+/* ══════════════════════════════════════════════════
+   音（すべてその場で合成。音源ファイルなし）
+   ══════════════════════════════════════════════════ */
+const AC=new(window.AudioContext||window.webkitAudioContext)(),bus=AC.createDynamicsCompressor();bus.connect(AC.destination);
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{if(AC.state==='suspended')AC.resume();},{passive:true}));
+const NOISE=(()=>{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;})();
+function hiss(at,{f=2600,q=.8,dur=.05,vol=.5,type='bandpass',to}){
+  const t=AC.currentTime+at,s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NOISE;b.type=type;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+dur);b.Q.value=q;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(b).connect(g).connect(bus);s.start(t,Math.random()*1.8,dur+.03);
+}
+function tone(at,f,dur,vol,type='sine',to){
+  const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0006,t+dur);o.connect(g).connect(bus);o.start(t);o.stop(t+dur+.02);
+}
+const bell=(at,f,v=.2,d=1.4)=>[[1,1],[2.76,.45],[5.4,.2],[8.9,.08]].forEach(([m,a],i)=>tone(at,f*m,d/(1+i*.7),v*a));
+const SE={
+  clack:v=>{const f=rnd(1500,2100);hiss(0,{f:f*1.6,q:2.2,dur:.03,vol:1.1*v});tone(0,f,.05,.22*v);tone(0,f*2.7,.03,.12*v);tone(0,210,.06,.35*v,'sine',120);},
+  seat:()=>{hiss(0,{f:1300,q:1.4,dur:.05,vol:.8});tone(0,980,.09,.2);tone(0,150,.12,.6,'sine',70);bell(.02,1320,.07,.7);},
+  chip:(at=0,v=.12)=>{const f=rnd(2900,3700);[1,1.52,2.31].forEach((m,i)=>tone(at,f*m,.05/(1+i*.4),v/(1+i)));hiss(at,{f:6000,q:.8,dur:.012,vol:v*1.4});},
+  slide:()=>hiss(0,{f:3400,to:1300,q:.6,dur:.16,vol:.32}),
+  flip:()=>{hiss(0,{f:1800,to:4600,q:.7,dur:.14,vol:.4});hiss(.17,{f:1200,q:.6,dur:.05,vol:.9});tone(.17,140,.09,.5,'sine',60);},
+  slap:()=>{hiss(0,{f:1100,q:.5,dur:.07,vol:1});tone(0,120,.16,.8,'sine',45);},
+  tick:v=>{hiss(0,{f:1900,q:2,dur:.03,vol:.45*v});tone(0,880,.05,.12*v);},
+  drum:ms=>{const k=Math.round(ms/42);for(let i=0;i<k;i++)hiss(i*.042,{f:240,q:.7,dur:.06,vol:.10+.32*i/k,type:'lowpass'});},
+  good:()=>{[523,659,784,1047,1319,1568].forEach((f,i)=>bell(i*.075,f,.16,1.5));[523,784,1047].forEach(f=>tone(.5,f,1.8,.07,'triangle'));},
+  fair:()=>[523,784].forEach((f,i)=>bell(i*.11,f,.17,1.2)),
+  bad:()=>{tone(0,196,.6,.28,'triangle',98);tone(.02,185,.7,.2,'triangle',92);tone(0,60,.5,.6,'sine',38);},
+  gong:()=>{bell(0,660,.3,2.4);bell(.28,660,.3,2.4);bell(.56,660,.32,3);}
+};
+/* 玉が溝を転がる音。だんだん低く、小さくなる */
+let rolling=null;
+function rollSound(dur){
+  stopRoll();const t=AC.currentTime,s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
+  s.buffer=NOISE;s.loop=true;b.type='bandpass';b.Q.value=1.6;b.frequency.setValueAtTime(1150,t);b.frequency.linearRampToValueAtTime(420,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.5);g.gain.setValueAtTime(.55,t+Math.max(.6,dur-2.5));g.gain.linearRampToValueAtTime(.0001,t+dur);
+  l.frequency.setValueAtTime(7,t);l.frequency.linearRampToValueAtTime(2,t+dur);lg.gain.value=.16;l.connect(lg).connect(g.gain);
+  s.connect(b).connect(g).connect(bus);s.start(t);l.start(t);s.stop(t+dur);l.stop(t+dur);rolling=[s,l];
+}
+function stopRoll(){rolling?.forEach(o=>{try{o.stop();}catch(e){}});rolling=null;}
+
+/* ══════════════════════════════════════════════════
+   進行
+   ══════════════════════════════════════════════════ */
+let busy=true;
+async function spinWheel(seats){
+  const spin=TVShow.now.spin,short=spin&&spin<5,tease=!short,gap=Math.min(short?.16:PACE.GAP,3.2/(n-1)),total=Math.max(spin||PACE.SETTLE+(n-1)*gap*.5,2.9+(n-1)*gap+(tease?PACE.TEASE:0));
+  document.body.classList.add('away');
+  if(REDUCE.matches){balls.forEach((b,i)=>{b.hit=seats[i];b.path=seated(seats[i]);b.lit=performance.now();});await wait(300);return;}
+  pushWheel();hiss(0,{f:300,to:900,q:.7,dur:.5,vol:.5});
+  const order=balls.map((_,i)=>i).sort(()=>Math.random()-.5),end=k=>total-(k===n-1?0:(tease?PACE.TEASE:0)+(n-1-k)*gap);
+  order.forEach((i,k)=>throwBall(balls[i],seats[i],SEAT,k*Math.min(.09,.7/n),end(k),tease&&k===n-1));
+  rollSound(total-1.1);viewTo(CLOSE,1500,E.io);
+  if(tease){await until(total-.3-PACE.TEASE);viewTo({z:1.72},PACE.TEASE*1000,E.out);SE.drum(PACE.TEASE*1000);}
+  await until(total);jolt(6);await wait(1100);
+}
+async function showList(seats){
+  const two=n>7,rows=two?Math.ceil(n/2):n,h=Math.min(150,Math.floor((890-16*(rows-1))/rows)),fs=Math.min(60,h*.46),list=$('list');
+  list.style.gridTemplateRows=`repeat(${rows},${h}px)`;list.style.gridAutoColumns=(two?880:1240)+'px';list.style.setProperty('--w',n>9?'3.7em':'2.9em');
+  const cards=people.map((p,i)=>({p,i,no:WHEEL_NO[seats[i]]})).sort((a,b)=>a.no-b.no).map(({p,i,no},k)=>{
+    const r=el('div','row'),b=el('b','','番手'),nm=el('div','nm',p.name),ball=el('span','bl');b.prepend(el('i','',k+1));b.style.fontSize=fs*.62+'px';r.style.fontSize=fs+'px';ball.style.setProperty('--c',TINT[i]);
+    r.append(b);if(p.photo)r.append(photo(p));r.append(nm,ball,el('span','no',no));list.append(r);fitName(nm,fs);return r;
+  });
+  await viewTo(UNDER,560);
+  for(const r of cards){r.classList.add('on');SE.flip();await wait(n>8?230:360);}
+  SE.good();jolt(8);
+}
+function spin(){
+  if(busy)return;busy=true;$('spin').disabled=true;
+  const seats=pickPockets(),ids=people.map((p,i)=>[WHEEL_NO[seats[i]],p]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+  go(async()=>{
+    await spinWheel(seats);TVBattle.line(ids.map(p=>p.id));await showList(seats);
+    $('live').textContent=ids.map((p,i)=>`${i+1}番手 ${p.name}`).join('、');$('next').hidden=false;$('next').focus({preventScroll:true});
+  });
+}
+$('spin').onclick=spin;$('next').onclick=()=>TVBattle.go(0);
+addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.target.closest?.('a'))return;e.preventDefault();$('next').hidden?spin():$('next').click();});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+function fit(){
+  const k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;
+  const w=Math.round(clamp(1920*k*Math.min(devicePixelRatio||1,2.5),960,2560)*quality);if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*9/16);}
+}
+addEventListener('resize',fit);
+
+/* ── 起動 ── */
+(async()=>{
+  const img=src=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error(src));i.src=src;});
+  const fonts=Promise.all([document.fonts.load(MIN(40),people.map(p=>p.name).join('')+'番手'),document.fonts.load(LAT(40),'0')]).catch(()=>{});
+  const pics=await Promise.all(['bg','ring_red','ring_black','ring_green','ring_ivory','inner'].map(f=>img('casino/'+f+'.webp')));await fonts;
+  program();pics.forEach((p,i)=>upload(i,p));gl.uniform3fv(U['uTint[0]'],new Float32Array(TINT.flatMap(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)))));
+  drawGlyphs();sendPockets();drawSeats();resetBalls();fit();requestAnimationFrame(frame);$('stage').classList.add('ready');busy=false;$('spin').disabled=false;
+})().catch(e=>{$('nogl').textContent='画像を読み込めませんでした。ページを開き直してください';$('nogl').hidden=false;$('stage').classList.add('ready');console.error(e);});
+</script>
+</body>
+</html>

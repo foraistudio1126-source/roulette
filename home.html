@@ -10,6 +10,8 @@
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
 <link rel="stylesheet" href="show.css">
+<link rel="stylesheet" href="battle.css">
+<script src="battle.js"></script>
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="import.css">
@@ -205,10 +207,10 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .card-start{height:48px;padding:0 24px 0 20px;font-size:17px;}
   .card-last{left:18px;top:18px;height:32px;font-size:13px;padding:0 14px;}
   #settings.open{flex-direction:column;}
-  #settings-nav,[data-design=hig] #settings-nav{width:100%;margin:0;border-radius:0;box-shadow:none;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;gap:4px;}
+  #settings-nav,[data-design=hig] #settings-nav{width:100%;margin:0;border-radius:0;box-shadow:none;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 8px;gap:2px;}
   .nav-section,.nav-item .ic{display:none;}
-  .nav-item{min-height:44px;padding:0 9px;font-size:14px!important;}
-  #settings-close{order:9;margin:0 0 0 auto;min-height:44px;padding:0 12px;font-size:14px;white-space:nowrap;}
+  .nav-item{flex:none;min-height:44px;padding:0 6px;font-size:13px!important;}
+  #settings-close{order:9;flex:none;margin:0 0 0 auto;min-height:44px;padding:0 9px;font-size:13px;white-space:nowrap;}
   #design-pick{display:none;}
   #settings-content{padding:20px 16px 32px;}
   .section-page.active{gap:16px;}
@@ -296,6 +298,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
       <button class="nav-item" onclick="showSection('rehearsal')"><i data-ic="list"></i>固定</button>
       <button class="nav-item" id="nav-show" onclick="showSection('show');TVShow.draw()"><i data-ic="timer"></i>演出</button>
       <button class="nav-item" onclick="showSection('import');TVKey.open()"><i data-ic="key"></i>インポート</button>
+      <button class="nav-item" id="nav-battle" onclick="showSection('battle');TVBattle.draw()"><i data-ic="flag"></i>バトル</button>
       <fieldset id="design-pick">
         <legend>デザイン</legend>
         <label><input type="radio" name="design" value="original">レガシー</label>
@@ -458,6 +461,12 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 
       <!-- ── インポート（中身は import.js） ── -->
       <div class="section-page" id="page-import"></div>
+
+      <!-- ── バトル（中身は battle.js） ── -->
+      <div class="section-page" id="page-battle">
+        <div class="section-title">バトル</div>
+        <div id="battle-form"></div>
+      </div>
 
     </div><!-- /settings-content -->
 </div><!-- /settings -->
@@ -954,8 +963,10 @@ function clearRehearsal(){
 </script>
 <script>
 TVShow.mount(document.getElementById('show-form'));
+TVBattle.mount(document.getElementById('battle-form'));
 if(location.hash.startsWith('#settings')) openSettings();
 if(location.hash==='#settings-show') document.getElementById('nav-show').click();
+if(location.hash==='#settings-battle') document.getElementById('nav-battle').click();
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.getElementById('settings').classList.contains('open')) closeSettings(); });
 </script>
 </body>

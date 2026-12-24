@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="import.css">
 <link rel="stylesheet" href="show.css">
+<link rel="stylesheet" href="battle.css">
+<script src="battle.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#05050c;font-family:'Helvetica Neue',Arial,sans-serif;color:#e0e0e0;}
@@ -360,8 +362,8 @@ option{background:#0a0a14;}
   .plate-reset-btn{padding:10px 18px;}
   .card-start,.action-btn{min-height:44px;}
   select,input[type=text],input[type=number]{min-height:40px;}
-  #settings-nav .nav-item{padding:12px 13px!important;white-space:nowrap;letter-spacing:1px;}
-  #settings-close{white-space:nowrap;flex:none;min-height:44px;padding:0 12px!important;letter-spacing:1px;}
+  #settings-nav .nav-item{flex:none;padding:12px 7px!important;white-space:nowrap;letter-spacing:0;}
+  #settings-close{white-space:nowrap;flex:none;min-height:44px;padding:0 8px!important;letter-spacing:0;}
 }
 </style>
 </head>
@@ -401,6 +403,7 @@ option{background:#0a0a14;}
       <div class="nav-item" onclick="showSection('effects')">確率</div>
       <div class="nav-item" onclick="showSection('rehearsal')">固定</div>
       <div class="nav-item" onclick="showSection('import');TVKey.open()">インポート</div>
+      <div class="nav-item" onclick="showSection('battle');TVBattle.draw()">バトル</div>
       <div class="nav-item" onclick="showSection('show');TVShow.draw()">演出</div>
       <button id="settings-close" onclick="closeSettings()">✕ 閉じる</button>
     </div>
@@ -558,6 +561,10 @@ option{background:#0a0a14;}
 
       <!-- ── 特殊演出 ── -->
       <div class="section-page" id="page-import"></div>
+      <div class="section-page" id="page-battle">
+        <div class="section-title">バトル</div>
+        <div id="battle-form"></div>
+      </div>
       <div class="section-page" id="page-show">
         <div class="section-title">演出</div>
         <div class="section-sub" style="color:#a6a6bc">すべてのデザインで共通です。選ぶとすぐ保存されます</div>
@@ -969,6 +976,7 @@ function saveProb(){
 
 // ─── 演出（show.js） ───
 TVShow.mount(document.getElementById('show-form'));
+TVBattle.mount(document.getElementById('battle-form'));
 
 // ─── REHEARSAL ───
 function rehearsalIdxLabel(r){
