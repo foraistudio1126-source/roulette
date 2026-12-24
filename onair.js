@@ -6,7 +6,7 @@
   const root=document.documentElement,all=s=>[...document.querySelectorAll(s)];
   const seen=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const find=s=>all(s).find(e=>seen(e)&&!e.disabled);
-  const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['1〜6','お題に印を付ける'],['Enter','結果発表'],['R','ランキング'],...(window.TVBattle?.on?[['N','次の人']]:[]),['Esc','閉じる'],['H','ボタンの非表示・表示']];
+  const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['1〜6','お題に印を付ける'],['Enter','結果発表'],window.TVBattle?.on?['N','次の人']:['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']];
 
   const css=document.createElement('style');
   css.textContent=`
@@ -44,7 +44,7 @@
     if(!e.isTrusted)return;
     clearTimeout(noteTimer);note.hidden=true;
     if(!e.target.closest('#btn-hide,#small-hide,#hide,#hide-small'))return;
-    note.innerHTML='ボタンを隠しました。マウスを動かすか画面に触れると戻ります<br>スペース＝SPIN　T＝タイマー　Enter＝結果発表　R＝ランキング';
+    note.innerHTML='ボタンを隠しました。マウスを動かすか画面に触れると戻ります<br>スペース＝SPIN　T＝タイマー　Enter＝結果発表　'+(window.TVBattle?.on?'N＝次の人':'R＝ランキング');
     note.hidden=false;noteTimer=setTimeout(()=>{note.hidden=true;},5000);
   });
 

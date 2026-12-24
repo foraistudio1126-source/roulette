@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
 <title>TV MAGNET — 鉄工所の電磁石</title>
 <link rel="stylesheet" href="battle.css">
+<script src="battle-fx.js"></script>
 <script src="battle.js"></script>
 <style>
 @font-face { font-family:'Steel Sign'; src:url('steel/MPLUS1p-Black.woff2') format('woff2'); font-weight:900; font-display:block; }
@@ -1040,6 +1041,7 @@ const WALLS=[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furn
 const FX=TVShow.now;
 let wall='iron';
 try{const w=JSON.parse(localStorage.getItem(FX_KEY))?.wall;if(WALLS.some(([k])=>k===w))wall=w;}catch(e){}
+if(TVBattle.skin)wall=TVBattle.skin; // バトルでは、その回に決めた背景
 const wallFile=k=>wall==='iron'?k:k+'_'+wall;
 const ctlFile=k=>wall==='furnace'?k+'_furnace':k; // 操作盤は、光の色が違う溶鉱炉だけ別に描いてある
 /* 背景を読み込んでから差し替える */
