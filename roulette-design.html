@@ -558,8 +558,8 @@ function stopSE(key,fadeMs){
 /* ══════════════════════════════════════════════════
    HELPERS
    ══════════════════════════════════════════════════ */
-/* 「お題 > 難しい版」の行を分ける。難しい版は磁力反転のときだけ使う */
-function parseItem(raw,type){const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?{text:m[1],type,hard:m[2]}:{text:raw,type};}
+/* 以前の「お題 > 難しい版」の行は、お題だけを使う */
+function parseItem(raw,type){const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return {text:m?m[1]:raw,type};}
 function getItems(p,type){return (p[type]||[]).map(t=>parseItem(t,type));}
 function getAllItems(p){
   return ['atari','futsuu','hazure'].flatMap(t=>getItems(p,t));
@@ -993,9 +993,16 @@ function fire(){
   setTimeout(()=>{coreGlow=.4;wave([[8,.6],[22,.4]]);},300);
 
   const plan=HigFx?HigFx.plan(settings,rehearsalForceMap):null; // HIG の演出は hig-fx.js
-  const drawn=plan?plan.shown:drawAll(settings,rehearsalForceMap);
+  let drawn=plan?plan.shown:drawAll(settings,rehearsalForceMap),twist={repel:null,snaps:[]};
   // 固定（リハーサル）の回は結果を変えないよう、抽選中の演出を起こさない
-  const twist=D==='m3'&&!Object.keys(rehearsalForceMap).length?planTwists(TVShow.roll(),drawn,settings):{repel:null,snaps:[]};
+  if(D==='m3'&&!Object.keys(rehearsalForceMap).length){
+    const want=TVShow.roll();if(!settings.conflicts?.length)want.repel=false;
+    const goal=want.repel+want.flip+want.drop;
+    for(let k=0,score=0;k<150&&score<goal;k++){ // 起こすと決めた演出が成り立つお題が出るまで引き直す
+      const items=k?drawAll(settings,rehearsalForceMap):[...drawn],t=planTwists(want,items,settings),sc=(t.repel?1:0)+t.snaps.length;
+      if(sc>score){drawn=items;twist=t;score=sc;}
+    }
+  }
 
   // ── ① 時計回りに1つずつ結果確定（上→右→下→左）──
   const P=TVShow.pace(TIMING,n,HigFx?HigFx.TAIL:END.READ+END.STOP); // ホームの「回転の長さ」
@@ -1045,7 +1052,7 @@ function fire(){
 /* ══════════════════════════════════════════════════
    ルーレット中の演出（Material 3）
    反発 = 吸着の前に矛盾した2枚がぶつかり、片方だけ引き直しになる
-   磁力反転 = 吸着した瞬間に磁石が反転し、1〜2枚だけが弾き飛んで難しいお題になる（本番の roulette.html と同じ流れ）
+   磁力反転 = 吸着した瞬間に磁石が反転し、1〜2枚だけが弾き飛んで外れから当たりに昇格する（本番の roulette.html と同じ流れ）
    離脱 = 磁力反転と同じ始まりで、1枚が外れてお題がひとつ減る
    ══════════════════════════════════════════════════ */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1076,18 +1083,10 @@ function planTwist(kind,drawn,s,used=[]){
     const t=pickOne(list);drawn[t.a]=t.ia;drawn[t.b]=t.ib;return t;
   }
   if(kind==='flip'){
-    // 難しい版があるプレートを優先。1つもなければ、同じ種別の別のお題に変える
-    const after=[...drawn],targets=[];
-    const pick=make=>{
-      const list=pos.filter(i=>!targets.some(t=>t.i===i||(isTop(t.i)&&isBottom(i))||(isBottom(t.i)&&isTop(i)))).map(i=>({i,item:make(i)})).filter(c=>c.item);
-      if(!list.length)return false;
-      const c=pickOne(list);after[c.i]=c.item;targets.push(c);return true;
-    };
-    const harder=i=>drawn[i].hard&&fits(s,after,i,drawn[i].hard)?{text:drawn[i].hard,type:drawn[i].type,isHard:true}:null;
-    const other=i=>pickOne(others(s,after,i,[drawn[i].type]));
-    if(!pick(harder)&&!pick(other))return null;
-    if(Math.random()<TVShow.FLIP_TWO)pick(targets[0].item.isHard?harder:other);
-    return {kind,targets};
+    // 真上と真下は同時に飛ばさない
+    const targets=TVShow.promote(drawn,Math.random()<TVShow.FLIP_TWO?2:1,i=>getAllItems(plateData[i].cfg),(a,i,x)=>fits(s,a,i,x),
+      (i,hit)=>!pos.includes(i)||hit.some(t=>(isTop(t.i)&&isBottom(i))||(isBottom(t.i)&&isTop(i))));
+    return targets.length?{kind,targets}:null;
   }
   // 離脱は、2つ以上お題が残るときだけ
   const rest=pos.filter(i=>!used.some(t=>t.i===i)); // 反転したばかりのお題は、なるべく残す
@@ -1187,7 +1186,7 @@ async function playFlip(tw,settings){
     burstAt(pd.ix,pd.iy,G.n);confetti(pd.ix,pd.iy,26);
     movePlate(pd,...flyTo(pd),350,'cubic-bezier(.215,.61,.355,1)');
   });
-  twistTelop('磁力反転',[leave||tw.targets[0].item.isHard?'お題が難しくなる':'お題が変わる'],top);
+  twistTelop('磁力反転',['お題が昇格する'],top);
   await wait(700);
   if(leave){await playLeave(hit[0],top);return;}
   // 離れた先で、1枚ずつお題が変わる
@@ -1195,7 +1194,7 @@ async function playFlip(tw,settings){
     const pd=hit[k],old=pd.assignedItem.text;
     relock(pd,item,settings);pd.box.classList.add('pop');
     burstAt(...at(pd),G[item.type]);confetti(...at(pd),18);
-    twistTelop('磁力反転',[{old},'→',item.text],top);
+    twistTelop(getTypeName('atari',settings)+'に昇格',[{old},'→',item.text],top);
     await wait(k<hit.length-1?1000:600);
   }
   // もう一度、強く吸着

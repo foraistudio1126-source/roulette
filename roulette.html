@@ -654,10 +654,10 @@ function stopSE(key,fadeMs){
 /* ══════════════════════════════════════════════════
    HELPERS
    ══════════════════════════════════════════════════ */
-/* 「お題 > 難しい版」の行を分ける。難しい版は磁力反転のときだけ使う */
+/* 以前の「お題 > 難しい版」の行は、お題だけを使う */
 function parseItem(raw,type){
   const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);
-  return m?{text:m[1],type,hard:m[2]}:{text:raw,type};
+  return {text:m?m[1]:raw,type};
 }
 function getItems(p,type){return (p[type]||[]).map(t=>parseItem(t,type));}
 function getAllItems(p){return ['atari','futsuu','hazure'].flatMap(t=>getItems(p,t));}
@@ -1172,13 +1172,13 @@ function fitsWith(settings,items,i,text){
   return items.every((it,k)=>k===i||(it.text!==text&&!isConflict(settings,it.text,text)));
 }
 /* i番目を引き直す候補から1件選ぶ。まず同じ種別から探し、forced でなければ出る確率のある他の種別からも探す */
-function redraw(settings,items,i,forced,sameTypeOnly){
+function redraw(settings,items,i,forced){
   const pd=plateData[i];
   if(pd.isTimer) return null;
   const ok=getAllItems(pd.cfg).filter(it=>it.text!==items[i].text&&fitsWith(settings,items,i,it.text));
   const same=ok.filter(it=>it.type===items[i].type);
   if(same.length) return randomOf(same);
-  if(forced||sameTypeOnly) return null;
+  if(forced) return null;
   const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
   return others.length?pickByProbability(others,settings.probability):null;
 }
@@ -1225,13 +1225,23 @@ function drawOnce(settings,forceMap){
 }
 /* 返り値: shown=めくる時に見せるお題 / repel=反発 / specials=磁力反転、離脱の順 */
 function planSpin(settings,forceMap){
+  const want=TVShow.roll();if(!settings.conflicts.length) want.repel=false;
+  const goal=want.repel+want.flip+want.drop;
+  let best=null,score=-1;
+  for(let k=0;k<150&&score<goal;k++){ // 起こすと決めた演出が成り立つお題が出るまで引き直す
+    const p=planOnce(want,settings,forceMap),sc=(p.repel?1:0)+p.specials.length;
+    if(sc>score){best=p;score=sc;}
+  }
+  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=best.shown[i].entry;});
+  return best;
+}
+function planOnce(want,settings,forceMap){
   // 関連のお題は一緒に出やすくする
   const drawn=TVRelated.draw(()=>drawOnce(settings,forceMap),settings,plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx));
-  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=drawn[i].entry;});
 
-  // ── 反発の仕込み ── 見せるかどうかを先に確率で決める。見せる回は矛盾する組み合わせをわざと出し、
+  // ── 反発の仕込み ── 見せる回は矛盾する組み合わせをわざと出し、
   // 見せない回に自然に出た矛盾は、めくる前に引き直す
-  const want=TVShow.roll(),showRepel=want.repel;
+  const showRepel=want.repel;
   const clashed=drawn.some((x,a)=>drawn.some((y,b)=>a<b&&isConflict(settings,x.text,y.text)));
   if(showRepel&&!clashed){
     const spots=conflictSpots(settings,forceMap,drawn);
@@ -1274,17 +1284,9 @@ function planSpecial(kind,settings,items,forceMap,used=[]){
     const cand=pos.filter(i=>!forceMap[i]),rest=cand.filter(i=>!used.some(t=>t.i===i)); // 反転したばかりのお題は、なるべく残す
     return n>=3&&cand.length?{kind:'drop',targets:[{i:randomOf(rest.length?rest:cand)}]}:null;
   }
-  // 難しい版があるプレートを優先。1つもなければ同じ種別の別のお題に変える
-  const targets=[],after=[...items];
-  const pick=(make)=>{
-    const cand=pos.filter(i=>!targets.some(t=>t.i===i)).map(i=>({i,item:make(i)})).filter(c=>c.item);
-    if(!cand.length) return false;
-    const c=randomOf(cand);after[c.i]=c.item;targets.push(c);return true;
-  };
-  const harder=i=>{const it=after[i];return it.hard&&fitsWith(settings,after,i,it.hard)?{text:it.hard,type:it.type,isHard:true}:null;};
-  if(!pick(harder)&&!pick(i=>redraw(settings,after,i,false,true))) return null;
-  if(Math.random()<TVShow.FLIP_TWO) pick(targets[0].item.isHard?harder:i=>redraw(settings,after,i,false,true));
-  return {kind:'flip',targets};
+  // リハーサルで種別を指定したプレートは変えない
+  const targets=TVShow.promote(items,Math.random()<TVShow.FLIP_TWO?2:1,i=>getAllItems(plateData[i].cfg),(a,i,x)=>fitsWith(settings,a,i,x),i=>!pos.includes(i)||!!forceMap[i]);
+  return targets.length?{kind:'flip',targets}:null;
 }
 
 /* ══════════════════════════════════════════════════
@@ -1394,7 +1396,7 @@ function playFlip(sp,settings,done){
       burst(pd.ix,pd.iy,ORANGE,70);
       movePlateToR(pd,flyR(pd),350,'cubic-bezier(.215,.61,.355,1)');
     });
-    showSpecialTelop('磁力反転',[drop?hit[0].assignedItem.text:sp.targets[0].item.isHard?'お題が難しくなる':'お題が変わる'],drop?'':'up flip');
+    showSpecialTelop('磁力反転',[drop?hit[0].assignedItem.text:'お題が昇格する'],drop?'':'up flip');
     if(drop) playDrop(hit[0],done); else playChange();
   },120);
 
@@ -1406,7 +1408,7 @@ function playFlip(sp,settings,done){
         const pd=hit[k],old=pd.assignedItem.text;
         changeItem(pd,t.item,settings);
         pd.box.classList.add('sp-fly','sp-pop');
-        showSpecialTelop('磁力反転',[{old},'→',t.item.text],'up flip');
+        showSpecialTelop(getTypeName('atari',settings)+'に昇格',[{old},'→',t.item.text],'up flip');
       },at);
       at+=k<sp.targets.length-1?TIMING.SPECIAL_READ:600;
     });
@@ -1621,10 +1623,10 @@ const GOALS={clear:{word:'達成',se:['last',.9]},limit:{word:'違反',se:['caut
 const kindOf=pd=>!pd.isTimer&&GOALS[pd.cfg.genreType]?pd.cfg.genreType:null;
 const goalOf=pd=>fx.clear.mode==='none'||pd.dropped?null:kindOf(pd);
 const usesPoint=()=>fx.clear.mode==='point'||(fx.clear.mode==='goal'&&fx.clear.by==='pt');
-/* お題ごとの点 → 元のお題の点（磁力反転で難しい版になったとき） → 種別の点 */
+/* お題ごとの点 → 種別の点 */
 function pointOf(pd){
   const {text,type}=pd.assignedItem,own=t=>Object.hasOwn(fx.clear.own,t)?fx.clear.own[t]:null;
-  return own(text)??own(pd.allItems.find(i=>i.hard===text)?.text)??fx.clear.pts[type]??0;
+  return own(text)??TVShow.goal(n).pts[type]??0;
 }
 /* カード・テロップ・磁石のまわりのプレートの印を、まとめて今の状態に合わせる */
 function syncMarks(){
@@ -1648,7 +1650,7 @@ function tally(){
   const sum=l=>l.reduce((a,i)=>a+i.pts,0),good=items.filter(i=>i.ok),{mode,by}=fx.clear;
   const t={items,done:good.length,all:items.length,pts:sum(good),max:sum(items),ok:null};
   // 出ているお題で届かない目標は、全部できれば達成
-  t.need=by==='pt'?Math.min(fx.clear.needPt,t.max):Math.min(fx.clear.need,t.all);
+  t.need=by==='pt'?Math.min(TVShow.goal(n).needPt,t.max):Math.min(TVShow.goal(n).need,t.all);
   if(mode==='goal') t.ok=(by==='pt'?t.pts:t.done)>=t.need;
   return t;
 }

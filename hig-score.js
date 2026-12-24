@@ -15,10 +15,10 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
   const save=()=>{try{localStorage.setItem(RKEY,JSON.stringify(R));}catch(e){}};
   const active=()=>HigFx.on()&&D.mode!=='none';
   const usesPoint=()=>active()&&(D.mode==='point'||D.by==='pt');
-  /* お題ごとの点 → 元のお題の点（磁力反転で難しい版になったとき） → 種別の点 */
+  /* お題ごとの点 → 種別の点 */
   function raw(pd){
     const t=pd.assignedItem.text,own=x=>Object.hasOwn(D.own,x)?D.own[x]:null;
-    return own(t)??own(pd.allItems.find(i=>i.hard===t)?.text)??D.pts[pd.lockedType]??0;
+    return own(t)??TVShow.goal(n).pts[pd.lockedType]??0;
   }
   const pointsOf=pd=>usesPoint()?raw(pd):null;
   const quiet=()=>D.mode==='none';
@@ -79,7 +79,7 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
   /* その回の結果を決めて記録する。押し直してからもう一度判定すると、同じ回の記録を書き直す */
   function judge(){
     const ts=HigFx.tasks(),goal=D.mode==='goal';if(!ts.length)return;
-    const got=ts.filter(t=>t.ok),pt=got.reduce((a,t)=>a+t.pt,0),need=Math.min(D.need,ts.length),goalPt=Math.min(D.needPt,ts.reduce((a,t)=>a+t.pt,0)); // 出ているお題で届かない目標は、全部できれば達成
+    const got=ts.filter(t=>t.ok),pt=got.reduce((a,t)=>a+t.pt,0),aim=TVShow.goal(n),need=Math.min(aim.need,ts.length),goalPt=Math.min(aim.needPt,ts.reduce((a,t)=>a+t.pt,0)); // 出ているお題で届かない目標は、全部できれば達成
     const ok=D.by==='count'?got.length>=need:pt>=goalPt,u=user();
     R.log=R.log.filter(e=>e.id!==round);R.log.push({id:round,u:u?.id||null,pts:pt,ok:goal?ok:null,at:Date.now()});save();
     const P=usesPoint(),sum=total(u?.id||null);

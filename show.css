@@ -30,6 +30,10 @@
 .tvs summary{display:flex;align-items:center;gap:16px;min-height:64px;border-top:1px solid var(--line,#1e1e30);cursor:pointer;font-weight:600;}
 .tvs summary::before{content:'＋';}.tvs details[open]>summary::before{content:'−';}
 .tvs summary small{margin:0 0 0 auto;}
+.tvs-per{width:100%;border-collapse:collapse;border-top:1px solid var(--line,#1e1e30);table-layout:fixed;}
+.tvs-per th{padding:12px 4px;font-size:.85em;font-weight:600;text-align:center;}
+.tvs-per td{padding:5px 4px;text-align:center;}
+.tvs .tvs-per input{width:100%;max-width:112px;padding:0 4px;}
 @media (max-width:959px){
   .tvs{grid-template-columns:minmax(0,1fr);gap:14px;font-size:16px;}
   .tvs section{padding:18px;}

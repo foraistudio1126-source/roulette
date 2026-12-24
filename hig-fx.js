@@ -11,9 +11,8 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   /* 今のプレートで起こせる演出 */
   function possible(st){
     const has=(pd,t)=>pd.allItems.some(it=>it.text===t),real=plateData.filter(pd=>!pd.isTimer&&pd.allItems.length);
-    return {hard:real.some(pd=>pd.allItems.some(it=>it.hard)),
-      repel:(st.conflicts||[]).some(([a,b])=>plateData.some(p=>plateData.some(q=>p!==q&&has(p,a)&&has(q,b)))),
-      flip:real.some(pd=>pd.allItems.some(it=>it.hard||pd.allItems.some(o=>o!==it&&o.type===it.type))),
+    return {repel:(st.conflicts||[]).some(([a,b])=>plateData.some(p=>plateData.some(q=>p!==q&&has(p,a)&&has(q,b)))),
+      flip:real.some(pd=>['atari','hazure'].every(t=>pd.allItems.some(it=>it.type===t))),
       drop:plateData.length>=3&&real.length>=2
     };
   }
@@ -26,19 +25,15 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     });});
     return c.length?random(c):null;
   }
-  function findSnap(st,items,kind,force,hard,used){
+  function findSnap(st,items,kind,force,used){
     const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
     if(kind==='drop'){
       const c=pos.filter(i=>!force[i]),rest=c.filter(i=>i!==used); // リハーサルで種別を指定したプレートは落とさない。反転したばかりのお題もなるべく残す
       return pos.length>=2&&c.length?{kind,i:random(rest.length?rest:c)}:null;
     }
-    if(!hard){ // 難しい版が1つも登録されていなければ、同じ種別の別のお題に変える
-      const l=pos.flatMap(i=>plateData[i].allItems.filter(it=>it.type===items[i].type&&it.text!==items[i].text&&fits(st,items,i,it.text)).map(item=>({kind,i,item})));
-      return l.length?random(l):null;
-    }
-    const c=pos.filter(i=>items[i].hard&&fits(st,items,i,items[i].hard));
-    if(!c.length)return null;
-    const i=random(c);return {kind,i,item:{text:items[i].hard,type:items[i].type,isHard:true}};
+    // リハーサルで種別を指定したプレートは変えない
+    const [t]=TVShow.promote(items,1,i=>plateData[i].allItems,(a,i,x)=>fits(st,a,i,x),i=>!pos.includes(i)||!!force[i]);
+    return t?{kind,...t}:null;
   }
   /* 返り値: items=最後に残るお題 / repel / snaps（磁力反転、離脱の順） */
   function plan(st,force){
@@ -49,7 +44,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     for(let k=0;k<300&&score<goal;k++){
       const items=k?drawOnce(st,force):best.items;
       if(k&&!clean(items))continue;
-      const repel=want.repel?findRepel(st,items):null,flip=want.flip?findSnap(st,items,'flip',force,can.hard):null,drop=want.drop?findSnap(st,items,'drop',force,can.hard,flip?.i):null;
+      const repel=want.repel?findRepel(st,items):null,flip=want.flip?findSnap(st,items,'flip',force):null,drop=want.drop?findSnap(st,items,'drop',force,flip?.i):null;
       const snaps=[flip,drop].filter(Boolean),sc=(repel?1:0)+snaps.length;
       if(sc>score){best={items,repel,snaps};score=sc;}
     }
@@ -134,7 +129,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
       box.classList.remove('snap-anim');box.classList.add('fx-up','fx-fly');pd.wrap.style.zIndex=21;
       for(let k=0;k<4;k++)pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.9-k*.18,col:ORANGE});
       burst(pd.ix,pd.iy,ORANGE,70);move(pd,far.x,far.y,350,'cubic-bezier(.215,.61,.355,1)');
-      say('磁力反転',[sp.kind==='drop'||sp.item.isHard?'お題が難しくなる':'お題が変わる'],'up');
+      say('磁力反転',['お題が昇格する'],'up');
     },120);
     if(sp.kind==='drop'){
       // 磁石に戻ろうとして弾かれ、落ちていく
@@ -149,7 +144,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     }
     setTimeout(()=>{ // 離れた先で、お題がはじけて変わる
       change(pd,sp.item,st);box.classList.add('fx-up','fx-fly','fx-pop');burst(pd.fx,pd.fy,ORANGE,40);
-      say(sp.item.isHard?'難しくなった':'お題が変わった',[{old},'→',sp.item.text],'up');
+      say(getTypeName('atari',st)+'に昇格',[{old},'→',sp.item.text],'up');
     },820);
     setTimeout(()=>move(pd,pd.ix,pd.iy,200,'cubic-bezier(.55,.055,.675,.19)'),1720);
     setTimeout(()=>{ // もう一度、強く吸着
