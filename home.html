@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
 <script src="design.js"></script>
+<script src="plate-types.js"></script>
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="import.css">
@@ -101,8 +102,8 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .genre-row,.share-row{display:flex;align-items:center;gap:16px;}
 .genre-label,.share-label{font-size:21px;flex:none;}
 .genre-input,.share-select{flex:1;}
-.timer-mode-row,.noun-mode-row{display:flex;align-items:center;gap:16px;font-size:21px;}
-.timer-mode-lbl,.noun-mode-lbl{cursor:pointer;}
+.noun-mode-row{display:flex;align-items:center;gap:16px;font-size:21px;}
+.noun-mode-lbl{cursor:pointer;}
 .noun-mode-hint{font-size:18px;color:var(--fg2);}
 .share-notice{padding:40px;text-align:center;font-size:22px;color:var(--fg2);border:2px dashed var(--line);border-radius:var(--r-field);}
 .share-notice em{font-style:normal;font-weight:700;color:var(--fg);}
@@ -215,7 +216,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .pill-label,.pill-counts,.pill-shared,.pill-timer,.pill-noun{font-size:13px;}.pill-genre{font-size:17px;}
   [data-design=m3] .plate-pill.active{border-radius:32px;}
   #plate-editor{grid-template-columns:minmax(0,1fr);padding:18px;gap:16px;}
-  .genre-label,.share-label,.timer-mode-row,.noun-mode-row{font-size:15px;}
+  .genre-label,.share-label,.noun-mode-row{font-size:15px;}
   .noun-mode-row{flex-wrap:wrap;}.noun-mode-hint{font-size:13px;}
   .import-grid{grid-template-columns:minmax(0,1fr);gap:16px;}
   .import-header{font-size:17px;}.import-count{font-size:15px;}
@@ -317,12 +318,9 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
             <span class="gtype-label">ジャンルの型</span>
             <button type="button" data-gtype="limit" onclick="toggleGenreType('limit')">制限型</button>
             <button type="button" data-gtype="clear" onclick="toggleGenreType('clear')">クリア型</button>
+            <button type="button" data-gtype="time" onclick="toggleGenreType('time')">時間固定</button>
           </div>
           <div id="share-notice" class="share-notice" style="display:none"></div>
-          <div id="timer-mode-row" class="timer-mode-row" style="display:none">
-            <input type="checkbox" class="sw timer-mode-cb" id="timer-mode-cb" onchange="toggleTimerMode()">
-            <label for="timer-mode-cb" class="timer-mode-lbl">時間固定モード</label>
-          </div>
           <div id="noun-mode-row" class="noun-mode-row" style="display:none">
             <input type="checkbox" class="sw noun-mode-cb" id="noun-mode-cb" onchange="toggleNounMode()">
             <label for="noun-mode-cb" class="noun-mode-lbl">名詞モード</label>
@@ -442,8 +440,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 
 <script>
 // ─── DATA ───
-// ジャンルの型。plates[i].genreType に保存し、未選択なら持たない
-const GENRE_TYPES={limit:'制限型',clear:'クリア型'};
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 const DEFAULT = {
   plates: Array.from({length:6},(_,i)=>({
@@ -477,7 +473,11 @@ function loadSettings(){
   let s=null;
   try{ s=JSON.parse(localStorage.getItem('tvmagnet')); }catch(e){}
   // DEFAULT 自体が編集で書き換わらないよう、必ず複製を返す
-  return migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
+  const next=migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
+  // 前の版で、プレート1以外を時間固定にしていた設定を直す
+  const moved=TVPlateType.fix(next);
+  if(moved.swapped!=null||moved.off.length) localStorage.setItem('tvmagnet',JSON.stringify(next));
+  return next;
 }
 function saveSettings(s){
   // プレート変更を検出してヒストリーに積む
@@ -589,7 +589,10 @@ function renderPlateIndicators(){
   S.plates.forEach((pl,i)=>{
     const d = document.createElement('div');
     d.className='plate-pill'+(i===currentPlate?' active':'');
-    d.draggable=true;
+    // 時間固定はプレート1から動かさない
+    const pinned=i===0&&TVPlateType.of(pl)==='time';
+    d.draggable=!pinned;
+    if(pinned) d.title='時間固定のプレートは動かせません';
     d.dataset.idx=i;
     // click はドラッグ後には発火しない
     d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-pressed',i===currentPlate);
@@ -606,6 +609,7 @@ function renderPlateIndicators(){
       wrap.querySelectorAll('.plate-pill').forEach(p=>p.classList.remove('drag-over'));
     });
     d.addEventListener('dragover',e=>{
+      if(pinned) return;
       e.preventDefault();
       e.dataTransfer.dropEffect='move';
       if(dragSrc!==i) d.classList.add('drag-over');
@@ -613,7 +617,7 @@ function renderPlateIndicators(){
     d.addEventListener('dragleave',()=>d.classList.remove('drag-over'));
     d.addEventListener('drop',e=>{
       e.preventDefault();
-      if(dragSrc===null||dragSrc===i) return;
+      if(dragSrc===null||dragSrc===i||pinned) return;
       // S.plates を並び替え
       const moved=S.plates.splice(dragSrc,1)[0];
       S.plates.splice(i,0,moved);
@@ -643,7 +647,7 @@ function renderPlateIndicators(){
       dragSrc=null;
     });
     const shared=pl.shareWith!=null;
-    const gtype=GENRE_TYPES[pl.genreType]?`<span class="pill-gtype">${GENRE_TYPES[pl.genreType]}</span>`:'';
+    const gtype=TVPlateType.of(pl)?`<span class="pill-gtype">${GENRE_TYPES[TVPlateType.of(pl)]}</span>`:'';
     const timerMode=!!pl.timerMode&&!shared;
     const head=`<div class="pill-label">プレート ${i+1}${gtype}</div><div class="pill-genre">${esc(pl.genre||'未設定')}</div>`;
     if(timerMode){
@@ -664,21 +668,18 @@ function selectPlate(i){
   renderPlateIndicators();
   const pl = S.plates[i];
   document.getElementById('genre-input').value = pl.genre;
-  document.querySelectorAll('[data-gtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gtype===pl.genreType));
+  document.querySelectorAll('[data-gtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gtype===TVPlateType.of(pl)));
   // 共有ドロップダウン構築
   const sel=document.getElementById('share-select');
   sel.innerHTML='<option value="">共有しない（独立）</option>';
   S.plates.forEach((p,j)=>{
-    if(j===i) return;
+    if(j===i||(TVPlateType.of(p)==='time'&&pl.shareWith!==j)) return; // 時間固定には共有するお題がない
     sel.innerHTML+=`<option value="${j}"${pl.shareWith===j?' selected':''}>プレート${j+1}（${esc(p.genre||'未設定')}）と共有</option>`;
   });
   const isShared=pl.shareWith!=null;
   const timerMode=!!pl.timerMode&&!isShared;
-  // タイマーモードUI（共有中は非表示）
-  const tmRow=document.getElementById('timer-mode-row');
-  if(tmRow) tmRow.style.display=isShared?'none':'';
-  const tmCb=document.getElementById('timer-mode-cb');
-  if(tmCb) tmCb.checked=timerMode;
+  // 時間固定を選べるのはプレート1だけ（共有中は選べない）
+  document.querySelector('[data-gtype=time]').hidden=i!==0||isShared;
   // 名詞モードUI（プレート2専用／共有中は非表示）
   const nmRow=document.getElementById('noun-mode-row');
   if(nmRow) nmRow.style.display=(i===1&&!isShared)?'':'none';
@@ -712,6 +713,7 @@ function selectPlate(i){
 function saveShare(){
   const val=document.getElementById('share-select').value;
   S.plates[currentPlate].shareWith=val===''?null:Number(val);
+  if(val!=='') S.plates[currentPlate].timerMode=false;
   saveSettings(S);
   selectPlate(currentPlate);
 }
@@ -721,15 +723,6 @@ function toggleNounMode(){
   S.plates[currentPlate].nounMode=cb.checked;
   saveSettings(S);
   renderPlateIndicators();
-}
-
-function toggleTimerMode(){
-  const cb=document.getElementById('timer-mode-cb');
-  S.plates[currentPlate].timerMode=cb.checked;
-  if(cb.checked&&!S.plates[currentPlate].timerEntries){
-    S.plates[currentPlate].timerEntries=[];
-  }
-  saveSettings(S);selectPlate(currentPlate);
 }
 
 function renderTimerEntries(){
@@ -795,8 +788,7 @@ function saveGenre(){
 
 /* もう一度押すと未選択に戻る */
 function toggleGenreType(t){
-  const pl=S.plates[currentPlate];
-  if(pl.genreType===t) delete pl.genreType; else pl.genreType=t;
+  TVPlateType.toggle(S.plates[currentPlate],t);
   saveSettings(S); selectPlate(currentPlate);
 }
 

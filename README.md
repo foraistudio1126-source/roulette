@@ -7,6 +7,7 @@
 | `home.html` | デザイン選択と設定 |
 | `roulette.html` / `home-original.html` | 原案のルーレット / 原案のホームと設定 |
 | `roulette-design.html` | HIG・Material 3 のルーレット（`?design=hig` / `m3`） |
+| `plate-types.js` | ジャンルの型（制限型・クリア型・時間固定）。時間固定を選べるのはプレート1だけ |
 | `cards.js` / `cards.css` | 設定「内容」のカードと、カードどうしの矛盾・関連。CSS はジャンルの型も |
 | `import.js` / `import.css` | 設定「インポート」。設定を書き出す・読み込む「キー」と、AIに渡すシステムプロンプト |
 | `related.js` | 「関連」にしたお題を同じ回に出やすくする処理。強さは `RATE` で調整 |

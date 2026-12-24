@@ -6,7 +6,7 @@ const TVKey=(function(){
   const HEAD='TVMAGNET-KEY 1',TAIL='TVMAGNET-END';
   const TYPES=['atari','futsuu','hazure'],NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
   const typeOf=t=>/あたり|当たり|アタリ/.test(t)?'atari':/普通/.test(t)?'futsuu':/外れ|はずれ|ハズレ/.test(t)?'hazure':null;
-  const GTYPES={limit:'制限型',clear:'クリア型'},LEVELS={strong:'強',mid:'中',weak:'弱'};
+  const LEVELS={strong:'強',mid:'中',weak:'弱'};
   const FIELDS=['plates','plateCount','probability','rehearsal','conflicts','relations'];
   const clone=o=>JSON.parse(JSON.stringify(o));
   const base=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?m[1]:raw;};
@@ -19,12 +19,14 @@ const TVKey=(function(){
       '優先度: '+TYPES.map(t=>NAMES[t]+LEVELS[s.probability[t].priority]).join(' ')];
     s.plates.forEach((p,i)=>{
       out.push('',`[プレート${i+1}] ${p.genre||`プレート${i+1}`}`);
-      if(GTYPES[p.genreType]) out.push(`型: ${GTYPES[p.genreType]}`);
+      if(TVPlateType.of(p)) out.push(`型: ${GENRE_TYPES[TVPlateType.of(p)]}`);
       if(p.shareWith!=null) out.push(`共有: プレート${p.shareWith+1}`);
       if(p.nounMode) out.push('最後に開示: オン');
       TYPES.forEach(t=>{if(p[t]?.length) out.push(`${NAMES[t]}:`,...p[t].map(x=>`- ${x}`));});
-      if(p.timerMode||p.timerEntries?.length){
-        out.push(`時間固定: ${p.timerMode?'オン':'オフ'}`,'時間:');
+      if(p.timerEntries?.length){
+        // 時間固定を選んでいなくても、登録済みの時間は残す
+        if(TVPlateType.of(p)!=='time') out.push('時間固定: オフ');
+        out.push('時間:');
         (p.timerEntries||[]).forEach(e=>out.push(`- ${e.seconds}秒 / 節目${e.milestone}秒 / ${NAMES[e.type||'futsuu']}`));
       }
     });
@@ -91,8 +93,9 @@ const TVKey=(function(){
           const t=k&&/^(あたり|当たり|アタリ|普通|外れ|はずれ|ハズレ)$/.test(k)?typeOf(k):null;
           if(t){list=t;if(v&&!/^[（(]?なし[)）]?$/.test(v)) bad('お題は次の行から、1行に1つずつ「- 」を付けて書いてください');return;}
           if(k==='時間'){list='time';plate.timerEntries=plate.timerEntries||[];if(v&&!/^[（(]?なし[)）]?$/.test(v)) bad('時間は次の行から、1行に1つずつ「- 」を付けて書いてください');return;}
-          if(k==='型'){const g=Object.keys(GTYPES).find(g=>v.includes(GTYPES[g].slice(0,-1)));if(g) plate.genreType=g;else if(v&&!/なし|未/.test(v)) bad('「制限型」か「クリア型」で書いてください');return;}
+          if(k==='型'){const g=/時間/.test(v)?'time':/制限/.test(v)?'limit':/クリア/.test(v)?'clear':null;if(g==='time') plate.timerMode=true;else if(g) plate.genreType=g;else if(v&&!/なし|未/.test(v)) bad('「制限型」「クリア型」「時間固定」のどれかで書いてください');return;}
           if(k==='共有'){const n=/\d+/.exec(nk(v));if(n) plate.shareWith=Number(n[0])-1;else if(v&&!/なし/.test(v)) bad('「プレート1」のように書いてください');return;}
+          // 「時間固定: オン」は前の版のキーの書き方
           if(k==='最後に開示'||k==='時間固定'){const b=on(v);if(b==null) bad('「オン」か「オフ」で書いてください');else plate[k==='時間固定'?'timerMode':'nounMode']=b;return;}
         }
         if(section==='固定'){
@@ -127,6 +130,7 @@ const TVKey=(function(){
     while(next.plates.length<6) next.plates.push({genre:`プレート${next.plates.length+1}`,atari:[],futsuu:[],hazure:[]});
     Object.entries(key.plates).forEach(([i,p])=>{
       if(p.timerEntries?.length&&p.timerMode==null) p.timerMode=true;
+      if(p.timerMode){delete p.genreType;p.timerEntries=p.timerEntries||[];}
       if(p.shareWith!=null&&(p.shareWith<0||p.shareWith>5||p.shareWith===Number(i))) errors.push(`プレート${Number(i)+1}：共有先のプレートが正しくありません`);
       next.plates[i]=p;
     });
@@ -134,6 +138,13 @@ const TVKey=(function(){
     if(key.probability) TYPES.forEach(t=>Object.assign(next.probability[t],key.probability[t]));
     if(key.rehearsal){Object.assign(next.rehearsal,key.rehearsal,{index:0});}
     if(errors.length) return {errors,warns,key};
+    // 時間固定はプレート1だけ
+    const fixed=TVPlateType.fix(next),touched=new Set(Object.keys(key.plates).map(Number));
+    if(fixed.swapped!=null){
+      [0,fixed.swapped].forEach(i=>touched.add(i));
+      warns.push(`時間固定にできるのはプレート1だけなので、プレート${fixed.swapped+1}と入れ替えました`);
+    }
+    if(fixed.off.length) warns.push(`時間固定にできるのはプレート1だけなので、プレート${fixed.off.map(i=>i+1).join('・')}の時間は使いません`);
 
     const known=texts(next.plates),same=([a,b],x,y)=>(a===x&&b===y)||(a===y&&b===x);
     ['conflicts','relations'].forEach(k=>{if(key[k]) next[k]=[];});
@@ -149,9 +160,9 @@ const TVKey=(function(){
     if(key.probability&&TYPES.some(t=>key.probability[t].pct!=null)){const sum=TYPES.reduce((n,t)=>n+Number(next.probability[t].pct),0);if(sum!==100) warns.push(`確率の合計が${sum}%です。設定「確率」で100%に直してください`);}
     if(Object.keys(key.plates).length) next.plates.slice(0,next.plateCount||4).forEach((p,i)=>{
       const q=p.shareWith!=null?next.plates[p.shareWith]:p;
-      if(!(q.timerMode&&q.timerEntries?.length)&&!TYPES.some(t=>q[t]?.length)) warns.push(`プレート${i+1}（${p.genre}）にお題がありません`);
+      if(!(q.timerMode&&q.timerEntries?.length)&&!TYPES.some(t=>q[t]?.length)) warns.push(`プレート${i+1}（${p.genre}）に${q.timerMode?'時間':'お題'}がありません`);
     });
-    return {errors,warns,key,next};
+    return {errors,warns,key,next,touched};
   }
 
   // ══ AIに渡すシステムプロンプト ══
@@ -159,7 +170,13 @@ const TVKey=(function(){
 プレート数: 4
 確率: あたり30 普通40 外れ30
 
-[プレート1] お題
+[プレート1] 制限時間
+型: 時間固定
+時間:
+- 15秒 / 節目5秒 / あたり
+- 30秒 / 節目10秒 / 普通
+
+[プレート2] お題
 型: クリア型
 あたり:
 - 即興ラップで自己紹介 > 早口ラップで自己紹介
@@ -168,7 +185,7 @@ const TVKey=(function(){
 外れ:
 - 30秒だまる
 
-[プレート2] 声のトーン
+[プレート3] 声のトーン
 型: 制限型
 あたり:
 - オペラ歌手風に
@@ -177,7 +194,7 @@ const TVKey=(function(){
 外れ:
 - いつもの声で
 
-[プレート3] 語尾
+[プレート4] 語尾
 型: 制限型
 あたり:
 - 語尾に「ピコ」
@@ -185,11 +202,6 @@ const TVKey=(function(){
 - 語尾に「ですぞ」
 外れ:
 - 語尾は自由
-
-[プレート4] 制限時間
-時間:
-- 15秒 / 節目5秒 / あたり
-- 30秒 / 節目10秒 / 普通
 
 [矛盾]
 - 30秒だまる × オペラ歌手風に
@@ -205,6 +217,7 @@ ${TAIL}`;
 - 1枚のプレートは1つのジャンルです。ジャンルには型を付けられます。
   - クリア型：やり切れば達成になるもの（挑戦の本体）
   - 制限型：やり方をしばるもの（声、語尾、動き、相手など）
+  - 時間固定：お題の代わりに制限時間を出すもの。選べるのはプレート1だけ
 - お題は3つの種別に分けます。
   - あたり：いちばん盛り上がる、派手なもの
   - 普通：だれでも気軽にできるもの
@@ -214,7 +227,7 @@ ${TAIL}`;
 
 # お題の作り方
 - 特に指定がなければ、プレートは4枚、お題は1枚につき、あたり3・普通4・外れ3くらいにします。
-- 少なくとも1枚はクリア型にし、残りを制限型や制限時間にします。
+- 少なくとも1枚はクリア型にし、残りを制限型にします。制限時間を付けるときは、プレート1を時間固定にします。
 - お題は12文字以内を目安に、見た瞬間に何をするかわかる言葉にします。ジャンル名は8文字以内にします。
 - けがをする、飲酒や飲食を強要する、性的、差別的、特定の人を傷つける、法律に触れるお題は入れません。
 - 同じお題を2回書かず、似たお題ばかりにしないでください。
@@ -231,7 +244,7 @@ ${SAMPLE}
 - お題は1行に1つ、行の先頭に「- 」を付けます。説明やコメントは書きません。
 - 「お題 > 難しい版」と書くと、難しい版を付けられます（なくてもかまいません）。「>」の前後には半角スペースを入れます。
 - 確率は整数で、合計を100にします。
-- 制限時間のプレートは「時間:」だけを書き、型は付けません。種別は、きつい長さを「あたり」、ちょうどよい長さを「普通」、楽な長さを「外れ」にします。「節目」は、残り時間を知らせる間隔です。
+- 時間固定のプレートは、お題を書かずに「時間:」を書きます。種別は、きつい長さを「あたり」、ちょうどよい長さを「普通」、楽な長さを「外れ」にします。「節目」は、残り時間を知らせる間隔です。
 - 矛盾と関連は「A × B」の形で、別々のプレートのお題を2つ書きます。お題の文字は一字一句同じにし、難しい版は書きません。同じ組を両方に入れません。なければ見出しだけ残します。
 
 # キーを渡すとき
@@ -323,8 +336,8 @@ ${SAMPLE}
   }
   const summary=(s,only)=>s.plates.map((p,i)=>{
     if(!only(i)) return '';
-    const n=p.shareWith!=null?`プレート${p.shareWith+1}と共有`:p.timerMode&&p.timerEntries?.length?`時間 ${p.timerEntries.length}件`:TYPES.map(t=>`${NAMES[t]}${p[t].length}`).join('・');
-    return `<li><b>プレート${i+1}　${esc(p.genre)}</b><span>${GTYPES[p.genreType]?GTYPES[p.genreType]+'　':''}${n}</span></li>`;
+    const n=p.shareWith!=null?`プレート${p.shareWith+1}と共有`:p.timerMode?`時間 ${(p.timerEntries||[]).length}件`:TYPES.map(t=>`${NAMES[t]}${p[t].length}`).join('・');
+    return `<li><b>プレート${i+1}　${esc(p.genre)}</b><span>${TVPlateType.of(p)?GENRE_TYPES[TVPlateType.of(p)]+'　':''}${n}</span></li>`;
   }).join('');
   function check(){
     const v=$('key-text').value,box=$('key-result');parsed=null;
@@ -337,7 +350,7 @@ ${SAMPLE}
         copy(e.currentTarget,t.value,t);
       };
     }else{
-      parsed=r.next;const k=r.key,s=r.next,ps=Object.keys(k.plates).map(Number);
+      parsed=r.next;const k=r.key,s=r.next,ps=[...r.touched];
       const rows=[];
       if(k.plateCount) rows.push(`<li><b>プレート数</b><span>${s.plateCount}枚</span></li>`);
       if(k.probability) rows.push(`<li><b>確率</b><span>${TYPES.map(t=>`${NAMES[t]}${s.probability[t].pct}%`).join('・')}</span></li>`);
@@ -358,6 +371,7 @@ ${SAMPLE}
     const pick=o=>Object.fromEntries(FIELDS.map(f=>[f,o[f]??(/s$/.test(f)?[]:undefined)]));
     localStorage.setItem(BACKUP,JSON.stringify({at:Date.now(),redo,s:pick(S)}));
     Object.assign(S,clone(pick(s)));
+    TVPlateType.fix(S); // 前の版で控えた設定に戻すとき
     saveSettings(S);
     renderPlateIndicators();selectPlate(0);loadProbUI();loadRehearsalUI();
     drawUndo();

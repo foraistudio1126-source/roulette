@@ -143,9 +143,6 @@ body::before{content:'';position:fixed;inset:0;
 .noun-mode-lbl{font-size:13px;color:#aaa;letter-spacing:2px;cursor:pointer;}
 .noun-mode-hint{font-size:11px;color:#445;letter-spacing:1px;margin-left:auto;}
 /* ─── TIMER MODE ─── */
-.timer-mode-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:10px 14px;background:#080812;border:1px solid #1a1a28;border-radius:6px;}
-.timer-mode-cb{width:16px;height:16px;cursor:pointer;accent-color:#ffaa44;}
-.timer-mode-lbl{font-size:13px;color:#aaa;letter-spacing:2px;cursor:pointer;}
 .timer-area{margin-top:4px;}
 .timer-entry-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;min-height:4px;}
 .timer-entry{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a0a16;border:1px solid #1a1a28;border-radius:5px;flex-wrap:wrap;}
@@ -436,12 +433,9 @@ option{background:#0a0a14;}
             <span class="gtype-label">ジャンルの型</span>
             <button type="button" data-gtype="limit" onclick="toggleGenreType('limit')">制限型</button>
             <button type="button" data-gtype="clear" onclick="toggleGenreType('clear')">クリア型</button>
+            <button type="button" data-gtype="time" onclick="toggleGenreType('time')">時間固定</button>
           </div>
           <div id="share-notice" class="share-notice" style="display:none"></div>
-          <div id="timer-mode-row" class="timer-mode-row" style="display:none">
-            <input type="checkbox" class="timer-mode-cb" id="timer-mode-cb" onchange="toggleTimerMode()">
-            <label for="timer-mode-cb" class="timer-mode-lbl">時間固定モード</label>
-          </div>
           <div id="noun-mode-row" class="noun-mode-row" style="display:none">
             <input type="checkbox" class="noun-mode-cb" id="noun-mode-cb" onchange="toggleNounMode()">
             <label for="noun-mode-cb" class="noun-mode-lbl">名詞モード</label>
@@ -605,10 +599,9 @@ option{background:#0a0a14;}
   </div><!-- /settings-panel -->
 </div><!-- /settings -->
 
+<script src="plate-types.js"></script>
 <script>
 // ─── DATA ───
-// ジャンルの型。plates[i].genreType に保存し、未選択なら持たない
-const GENRE_TYPES={limit:'制限型',clear:'クリア型'};
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 const DEFAULT = {
   plates: Array.from({length:6},(_,i)=>({
@@ -642,7 +635,11 @@ function loadSettings(){
   let s=null;
   try{ s=JSON.parse(localStorage.getItem('tvmagnet')); }catch(e){}
   // DEFAULT 自体が編集で書き換わらないよう、必ず複製を返す
-  return migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
+  const next=migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
+  // 前の版で、プレート1以外を時間固定にしていた設定を直す
+  const moved=TVPlateType.fix(next);
+  if(moved.swapped!=null||moved.off.length) localStorage.setItem('tvmagnet',JSON.stringify(next));
+  return next;
 }
 function saveSettings(s){
   // プレート変更を検出してヒストリーに積む
@@ -730,7 +727,10 @@ function renderPlateIndicators(){
   S.plates.forEach((pl,i)=>{
     const d = document.createElement('div');
     d.className='plate-pill'+(i===currentPlate?' active':'');
-    d.draggable=true;
+    // 時間固定はプレート1から動かさない
+    const pinned=i===0&&TVPlateType.of(pl)==='time';
+    d.draggable=!pinned;
+    if(pinned) d.title='時間固定のプレートは動かせません';
     d.dataset.idx=i;
     // クリック（ドラッグと区別するため mousedown/mouseup で判定）
     let didDrag=false;
@@ -748,6 +748,7 @@ function renderPlateIndicators(){
       wrap.querySelectorAll('.plate-pill').forEach(p=>p.classList.remove('drag-over'));
     });
     d.addEventListener('dragover',e=>{
+      if(pinned) return;
       e.preventDefault();
       e.dataTransfer.dropEffect='move';
       if(dragSrc!==i) d.classList.add('drag-over');
@@ -755,7 +756,7 @@ function renderPlateIndicators(){
     d.addEventListener('dragleave',()=>d.classList.remove('drag-over'));
     d.addEventListener('drop',e=>{
       e.preventDefault();
-      if(dragSrc===null||dragSrc===i) return;
+      if(dragSrc===null||dragSrc===i||pinned) return;
       // S.plates を並び替え
       const moved=S.plates.splice(dragSrc,1)[0];
       S.plates.splice(i,0,moved);
@@ -785,7 +786,7 @@ function renderPlateIndicators(){
       dragSrc=null;
     });
     const shared=pl.shareWith!=null;
-    const gtype=GENRE_TYPES[pl.genreType]?`<span class="pill-gtype">${GENRE_TYPES[pl.genreType]}</span>`:'';
+    const gtype=TVPlateType.of(pl)?`<span class="pill-gtype">${GENRE_TYPES[TVPlateType.of(pl)]}</span>`:'';
     const timerMode=!!pl.timerMode&&!shared;
     if(timerMode){
       const entryCount=(pl.timerEntries||[]).length;
@@ -817,21 +818,18 @@ function selectPlate(i){
   renderPlateIndicators();
   const pl = S.plates[i];
   document.getElementById('genre-input').value = pl.genre;
-  document.querySelectorAll('[data-gtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gtype===pl.genreType));
+  document.querySelectorAll('[data-gtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gtype===TVPlateType.of(pl)));
   // 共有ドロップダウン構築
   const sel=document.getElementById('share-select');
   sel.innerHTML='<option value="">共有しない（独立）</option>';
   S.plates.forEach((p,j)=>{
-    if(j===i) return;
+    if(j===i||(TVPlateType.of(p)==='time'&&pl.shareWith!==j)) return; // 時間固定には共有するお題がない
     sel.innerHTML+=`<option value="${j}"${pl.shareWith===j?' selected':''}>プレート${j+1}（${p.genre||'未設定'}）と共有</option>`;
   });
   const isShared=pl.shareWith!=null;
   const timerMode=!!pl.timerMode&&!isShared;
-  // タイマーモードUI（共有中は非表示）
-  const tmRow=document.getElementById('timer-mode-row');
-  if(tmRow) tmRow.style.display=isShared?'none':'';
-  const tmCb=document.getElementById('timer-mode-cb');
-  if(tmCb) tmCb.checked=timerMode;
+  // 時間固定を選べるのはプレート1だけ（共有中は選べない）
+  document.querySelector('[data-gtype=time]').hidden=i!==0||isShared;
   // 名詞モードUI（プレート2専用／共有中は非表示）
   const nmRow=document.getElementById('noun-mode-row');
   if(nmRow) nmRow.style.display=(i===1&&!isShared)?'':'none';
@@ -865,6 +863,7 @@ function selectPlate(i){
 function saveShare(){
   const val=document.getElementById('share-select').value;
   S.plates[currentPlate].shareWith=val===''?null:Number(val);
+  if(val!=='') S.plates[currentPlate].timerMode=false;
   saveSettings(S);
   selectPlate(currentPlate);
 }
@@ -874,15 +873,6 @@ function toggleNounMode(){
   S.plates[currentPlate].nounMode=cb.checked;
   saveSettings(S);
   renderPlateIndicators();
-}
-
-function toggleTimerMode(){
-  const cb=document.getElementById('timer-mode-cb');
-  S.plates[currentPlate].timerMode=cb.checked;
-  if(cb.checked&&!S.plates[currentPlate].timerEntries){
-    S.plates[currentPlate].timerEntries=[];
-  }
-  saveSettings(S);selectPlate(currentPlate);
 }
 
 function renderTimerEntries(){
@@ -948,8 +938,7 @@ function saveGenre(){
 
 /* もう一度押すと未選択に戻る */
 function toggleGenreType(t){
-  const pl=S.plates[currentPlate];
-  if(pl.genreType===t) delete pl.genreType; else pl.genreType=t;
+  TVPlateType.toggle(S.plates[currentPlate],t);
   saveSettings(S); selectPlate(currentPlate);
 }
 
