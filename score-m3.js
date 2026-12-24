@@ -11,7 +11,7 @@ window.TVScore=(function(){
   }
   const save=d=>{try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}who();};
   const nameOf=(d,id)=>d.users.find(u=>u.id===id)?.name||'';
-  const byOf=d=>d.by||(FXM3.get().clear.mode==='goal'?'ok':'pt');
+  const byOf=d=>FXM3.get().clear.mode==='goal'&&d.by!=='pt'?'ok':'pt'; // ポイント型は、いつもポイントの合計
   const total=(d,id)=>d.log.filter(l=>l.u===id).reduce((s,l)=>s+(byOf(d)==='ok'?l.ok===true:l.pts),0);
   const unit=d=>byOf(d)==='ok'?'回':'pt';
 
@@ -43,6 +43,7 @@ window.TVScore=(function(){
     if(old)Object.assign(old,e);else d.log.push(e);
     save(d);return r;
   }
+  window.TVRecord=()=>{if(round)record();}; // バトルで次へ進むとき（battle.js）
   /* 発表したあとに判定を直したら、記録も直す */
   const fix=()=>{if(round&&data().log.some(l=>l.id===round))record();};
 

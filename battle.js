@@ -46,6 +46,13 @@ window.TVBattle=(function(){
   const base=()=>{const d=raw('tvmagnet-design');return skinOf(IDS.includes(d)?d:'hig');};
   const fix=s=>SKINS.includes(s)?s:IDS.includes(s)?skinOf(s):base();
 
+  /* 押したキー。日本語入力がオンで文字が分からないときは、キーの場所から読む */
+  const keyOf=e=>{
+    if(/^[ -~]$/.test(e.key))return e.key.toLowerCase();
+    if([...e.key].length>1&&!['Process','Dead','Unidentified'].includes(e.key))return e.key;
+    return /^(?:Key|Digit)(.)$/.exec(e.code)?.[1].toLowerCase()||{Space:' '}[e.code]||e.code||e.key;
+  };
+
   // ══ 進行 ══
   function design(b,i){
     const r=b.run;
@@ -86,8 +93,9 @@ window.TVBattle=(function(){
 
   // ══ ルーレットの画面 ══
   const root=document.documentElement,q=new URLSearchParams(location.search).get('battle');
-  let skin=null,leave=null; // skin=この回の背景、leave=「次の人」を押したときの動き
+  let skin=null,leave=null,boardEl=null,skip=null,early=false; // skin=この回の背景、leave=「次の人」を押したときの動き、early=読み込み中に N が押された
   const on=q!==null&&/roulette/.test(location.pathname)&&enter();
+  if(q!==null&&!on&&/roulette/.test(location.pathname))location.replace('home.html'); // 終わったバトルに「戻る」で入ったとき
   function enter(){
     const b=load(),i=Number(q),me=b.run&&people().find(p=>p.id===b.run.ids[i]);
     if(!me)return false;
@@ -97,7 +105,7 @@ window.TVBattle=(function(){
     addEventListener('keydown',boardKey,true);
     card(me,i,s,b.intro);
     addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-    addEventListener('DOMContentLoaded',()=>{nextButton(i);limit(i,b.rounds);});
+    addEventListener('DOMContentLoaded',()=>{nextButton(i);limit(i,b.rounds);if(early)document.querySelector('#battle-next').click();});
     addEventListener('load',()=>{ // ボタンを隠していたら、次の人の画面でも隠す
       let air;try{air=sessionStorage.getItem(AIR);sessionStorage.removeItem(AIR);}catch(e){}
       if(air)document.querySelector('#btn-hide,#hide')?.click();
@@ -116,8 +124,8 @@ window.TVBattle=(function(){
     addEventListener('DOMContentLoaded',()=>{if(c.isConnected){lock(true);c.focus({preventScroll:true});size();}});
     const close=()=>{removeEventListener('keydown',key,true);removeEventListener('resize',size);lock(false);c.classList.add('out');setTimeout(()=>c.remove(),350);};
     const key=e=>{
-      if(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(e.key)||e.code==='KeyN')return;
-      e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&[' ','Enter','Escape'].includes(e.key))close();
+      const k=keyOf(e);if(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(k)||k==='n')return;
+      e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&[' ','Enter','Escape'].includes(k))close();
     };
     addEventListener('keydown',key,true);c.onclick=close;
   }
@@ -128,16 +136,16 @@ window.TVBattle=(function(){
     if(k>=0)b.title=ranking().users.find(u=>u.id===r.ids[k]).name;
     if(at){b.className='btn';at.after(b);}
     else box.querySelector('select').before(b); // シンプルとポップは、最後の子を「話す人」の一覧として書き直す
-    const wait=()=>busy&&!timerActive; // 回転中だけ止める。タイマーは途中でも切り上げて次へ移れる
-    setInterval(()=>{b.disabled=wait();},200);
     leave=()=>{
       const c=document.body.classList;try{if(root.hasAttribute('data-hidden')||c.contains('chrome-off')||c.contains('bare'))sessionStorage.setItem(AIR,'1');}catch(e){}
       go(i+1);
     };
-    b.onclick=()=>{if(!wait()&&!standings(i,k<0))leave();};
+    b.onclick=()=>{if(!boardEl)record();if(!standings(i,k<0))leave();}; // 回転中でもタイマー中でも、いつでも移れる
     document.querySelectorAll('a[href="home.html"]').forEach(a=>{a.href=HOME;});
   }
 
+  /* 出ている結果を記録する。「結果発表」を押さずに進んでも、ポイントが抜けない（TVRecord は各デザインにある） */
+  const record=()=>{window.TVRecord?.();};
   /* 1人の勝負の数。結果が出ている回も1回に数え、終わったら SPIN を押せなくする */
   function limit(i,max){
     let shown=false,n=load().run.n[i]||0;
@@ -147,7 +155,11 @@ window.TVBattle=(function(){
       root.toggleAttribute('data-over',n+(shown?1:0)>=max);
     };
     check();setInterval(check,200);
-    addEventListener('click',e=>{if(!e.target.closest?.('#btn-spin'))return;check();if(root.hasAttribute('data-over')){e.preventDefault();e.stopImmediatePropagation();}},true);
+    addEventListener('click',e=>{
+      const t=e.target.closest?.('#btn-spin,#btn-m,#btn-p');if(!t||t.disabled)return;
+      check();if(showingResult&&!timerActive)record();
+      if(t.id==='btn-spin'&&root.hasAttribute('data-over')){e.preventDefault();e.stopImmediatePropagation();}
+    },true);
   }
 
   // ══ ランキング ══
@@ -157,17 +169,18 @@ window.TVBattle=(function(){
       .map(u=>({id:u.id,name:u.name,v:d.log.filter(e=>e.u===u.id).reduce((a,e)=>a+(ok?+(e.ok===true):e.pts),0)})).sort((a,b)=>b.v-a.v);
     return l.map(u=>({...u,no:1+l.filter(o=>o.v>u.v).length}));
   }
-  let boardEl=null,skip=null;
   /* 設定に合わせてランキングを出す。出すものがなければ false。閉じると次の人へ進む */
   function standings(i,end){
     if(boardEl){skip?skip():leave();return true;}
     const {rank,run}=load(),clear=window.TVShow?.now.clear||{mode:'none'};
     if(rank==='none'||clear.mode==='none'||(rank==='last'&&!end))return false;
-    const ok=(ranking().by||(clear.mode==='goal'?'ok':'pt'))==='ok',me=run.ids[i],now=ranked(run.ids.slice(0,i+1),ok);
+    if(!ranking().log.length)return false; // 判定できるお題がまだ出ていない
+    const ok=clear.mode==='goal'&&ranking().by!=='pt',me=run.ids[i],now=ranked(run.ids.slice(0,i+1),ok);
     if(!now.length||(rank==='each'&&!end&&!now.some(u=>u.id===me)))return false;
     const all=ranked(run.ids,ok).length,two=all>8,rows=two?Math.ceil(all/2):all,h=Math.min(190,Math.floor(800/rows)),d=kind(run.designs[i]);
     const c=boardEl=document.createElement('div');c.id='battle-rank';c.dataset.d=d;c.tabIndex=-1;c.setAttribute('role','dialog');c.setAttribute('aria-label','ランキング');c.classList.toggle('two',two);
     c.innerHTML=`<div class="st" style="--h:${h}px"><h1>ランキング</h1><ol>${now.map(u=>`<li data-u="${esc(u.id)}"><i></i><span>${esc(u.name)}</span><b>${u.v}<small>${ok?'回':d==='hig'||d==='steel'?'点':'pt'}</small></b></li>`).join('')}</ol><u></u></div>`;
+    if(busy){const se=window.playSE;c.back=()=>{window.playSE=se;};window.playSE=()=>{};window.stopSE?.('rotation',200);} // 回っている途中なら、後ろの音を止める
     document.querySelector('#battle-card')?.remove();root.append(c);document.body.inert=true;
     const st=c.firstChild,fit=()=>{const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`translate(-50%,-50%) scale(${s})`;};fit();addEventListener('resize',fit);c.unfit=()=>removeEventListener('resize',fit);
     const li=id=>c.querySelector(`[data-u="${CSS.escape(id)}"]`),top=165+(800-rows*h)/2;
@@ -188,11 +201,14 @@ window.TVBattle=(function(){
     }
     return true;
   }
+  /* バトルのキー。N は画面を読み込んでいる間も受け付け、ボタンができたら進む */
   function boardKey(e){
-    if(!boardEl||e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(e.key))return;
+    const k=keyOf(e);if(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(k))return;
+    if(!boardEl&&(k!=='n'||e.target.closest?.('input:not([type=radio],[type=checkbox]),select,textarea')))return;
     e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
-    if(e.key==='Escape'){boardEl.stop();skip=null;boardEl.remove();boardEl=null;document.body.inert=false;}
-    else if([' ','Enter'].includes(e.key)||e.code==='KeyN')skip?skip():leave();
+    if(!boardEl){const b=document.querySelector('#battle-next');if(b)b.click();else early=true;return;}
+    if(k==='Escape'){boardEl.stop();boardEl.back?.();skip=null;boardEl.remove();boardEl=null;document.body.inert=false;}
+    else if([' ','Enter','n'].includes(k))skip?skip():leave();
   }
 
   // ══ ホームの「バトル」ページ ══
@@ -276,5 +292,5 @@ window.TVBattle=(function(){
     if(read(PHOTO))write(PHOTO,keep(photos()));if(read(KEY))edit(b=>{b.person=keep(b.person);});
     draw();
   }
-  return {on,skin,mount,draw,people,line,go,HOME};
+  return {on,skin,keyOf,mount,draw,people,line,go,HOME};
 })();

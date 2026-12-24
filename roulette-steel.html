@@ -1489,7 +1489,7 @@ function rankData(){
   return d;
 }
 function editRank(change){const d=rankData();change(d);try{localStorage.setItem(RANK_KEY,JSON.stringify(d));}catch(e){}syncScore();}
-const rankBy=d=>d.by||(FX.clear.mode==='goal'?'ok':'pt');
+const rankBy=d=>FX.clear.mode==='goal'&&d.by!=='pt'?'ok':'pt'; // ポイント型は、いつもポイントの合計
 const rankUnit=d=>rankBy(d)==='ok'?'回':'点';
 const scoreOf=(d,id)=>d.log.filter(l=>l.u===id).reduce((a,l)=>a+(rankBy(d)==='ok'?+(l.ok===true):l.pts),0);
 const talker=d=>d.users.find(u=>u.id===d.now);
@@ -1503,6 +1503,8 @@ function record(){
   });
   return t;
 }
+
+window.TVRecord=()=>{if(judging()&&plateData.some(goalOf))record();}; // バトルで次へ進むとき（battle.js）
 
 /* ── 右下のボタン（話す人・結果発表・ランキング） ── */
 const scoreEl=$('score'),sc=$('sc'),whoEl=$('sc-who'),actEl=$('sc-act'),closeEl=$('sc-close');

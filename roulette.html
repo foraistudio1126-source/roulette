@@ -1672,7 +1672,7 @@ function editRank(change){
   try{localStorage.setItem(RANK_KEY,JSON.stringify(d));}catch(e){}
   syncScore();
 }
-const rankBy=d=>d.by||(fx.clear.mode==='goal'?'ok':'pt');
+const rankBy=d=>fx.clear.mode==='goal'&&d.by!=='pt'?'ok':'pt'; // ポイント型は、いつもポイントの合計
 const rankUnit=d=>rankBy(d)==='ok'?'回':'pt';
 const scoreOf=(d,id)=>d.log.filter(l=>l.u===id).reduce((a,l)=>a+(rankBy(d)==='ok'?+(l.ok===true):l.pts),0);
 const talker=d=>d.users.find(u=>u.id===d.now);
@@ -1690,6 +1690,8 @@ function record(){
   });
   return t;
 }
+
+window.TVRecord=()=>{if(showingResult&&plateData.some(goalOf)) record();}; // バトルで次へ進むとき（battle.js）
 
 /* 途中経過と下のボタンを、今の状態に合わせる */
 function syncScore(){

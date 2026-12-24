@@ -6,7 +6,7 @@
   const root=document.documentElement,all=s=>[...document.querySelectorAll(s)];
   const seen=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const find=s=>all(s).find(e=>seen(e)&&!e.disabled);
-  const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['1〜6','お題に印を付ける'],['Enter','結果発表'],window.TVBattle?.on?['N','次の人']:['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']];
+  const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['1〜6','お題に印を付ける'],['Enter','結果発表'],...(TVBattle.on?[]:[['R','ランキング']]),['N','次の人'],['Esc','閉じる'],['H','ボタンの非表示・表示']];
 
   const css=document.createElement('style');
   css.textContent=`
@@ -44,7 +44,7 @@
     if(!e.isTrusted)return;
     clearTimeout(noteTimer);note.hidden=true;
     if(!e.target.closest('#btn-hide,#small-hide,#hide,#hide-small'))return;
-    note.innerHTML='ボタンを隠しました。マウスを動かすか画面に触れると戻ります<br>スペース＝SPIN　T＝タイマー　Enter＝結果発表　'+(window.TVBattle?.on?'N＝次の人':'R＝ランキング');
+    note.innerHTML='ボタンを隠しました。マウスを動かすか画面に触れると戻ります<br>スペース＝SPIN　T＝タイマー　Enter＝結果発表　'+(TVBattle.on?'':'R＝ランキング　')+'N＝次の人';
     note.hidden=false;noteTimer=setTimeout(()=>{note.hidden=true;},5000);
   });
 
@@ -59,20 +59,30 @@
     const cards=all('#full-view.visible .card,#result-area.visible .ri'),e=(cards.length?cards:plateData.map(p=>p.box))[i];
     return !e?null:e.matches('.goal,.jd,[data-judge]')?e:e.closest('.goal')||e.querySelector('.goal');
   }
+  /* バトルでないとき：「話す人」を次の人に替える。結果が出ていれば片付ける */
+  function talk(){
+    const s=document.querySelector('#talker,#sc-who select,#who select'),l=s?[...s.options].filter(o=>o.value):[];
+    if(!l.length)return null;
+    return {click(){
+      all('#board.on .acts button,#sc-board footer button,#score .acts button,#sc-close').find(b=>seen(b)&&b.textContent.includes('閉じる'))?.click();
+      if(timerActive)document.querySelector('#btn-timer').click();
+      if(showingResult&&!busy)document.querySelector('#btn-spin').click();
+      s.value=l[(l.findIndex(o=>o.value===s.value)+1)%l.length].value;s.dispatchEvent(new Event('change',{bubbles:true}));
+    }};
+  }
   const ACT={
     ' ':()=>find('#btn-spin'),
     t:()=>find('#btn-timer'),
     enter:()=>find('#btn-final,#sc-act[data-do=judge],#sc-act[data-do=final]'),
-    n:()=>document.querySelector('#battle-next'),
+    n:()=>document.querySelector('#battle-next')||talk(),
     r:()=>find('#btn-rank,#sc-act[data-do=rank]')||null,
     h:()=>hidden()?document.querySelector('#btn-show,#show'):document.querySelector('#btn-hide,#hide')
   };
   let byTab=false;
   addEventListener('keydown',e=>{
     if(e.key==='Tab'){byTab=true;return;}
-    // かな入力のままでも効くように、文字がかなならキーの場所で見る
-    const key=(/^[^ -~]$/.test(e.key)&&/^(?:Key|Digit)(.)$/.exec(e.code)?.[1]||e.key).toLowerCase(),next=key==='n'&&ACT.n();
-    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest?.(next?'input:not([type=radio],[type=checkbox]),select,textarea':'input,select,textarea'))return;
+    const key=TVBattle.keyOf(e).toLowerCase(),next=key==='n'&&ACT.n();
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.(next?'input:not([type=radio],[type=checkbox]),select,textarea':'input,select,textarea'))return;
     if(!next&&find('#fx,#fx-panel'))return; // 次の人へは、設定を開いたままでも移れる
     const board=find('#board.on,#sc-board,#score');
     let hit=null;
