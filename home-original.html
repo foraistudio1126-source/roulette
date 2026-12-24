@@ -430,6 +430,11 @@ option{background:#0a0a14;}
             <div class="share-label">内容共有</div>
             <select class="share-select" id="share-select" onchange="saveShare()"></select>
           </div>
+          <div class="gtype-row" role="group" aria-label="ジャンルの型">
+            <span class="gtype-label">ジャンルの型</span>
+            <button type="button" data-gtype="limit" onclick="toggleGenreType('limit')">制限型</button>
+            <button type="button" data-gtype="clear" onclick="toggleGenreType('clear')">クリア型</button>
+          </div>
           <div id="share-notice" class="share-notice" style="display:none"></div>
           <div id="timer-mode-row" class="timer-mode-row" style="display:none">
             <input type="checkbox" class="timer-mode-cb" id="timer-mode-cb" onchange="toggleTimerMode()">
@@ -599,6 +604,8 @@ option{background:#0a0a14;}
 
 <script>
 // ─── DATA ───
+// ジャンルの型。plates[i].genreType に保存し、未選択なら持たない
+const GENRE_TYPES={limit:'制限型',clear:'クリア型'};
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 const DEFAULT = {
   plates: Array.from({length:6},(_,i)=>({
@@ -775,17 +782,18 @@ function renderPlateIndicators(){
       dragSrc=null;
     });
     const shared=pl.shareWith!=null;
+    const gtype=GENRE_TYPES[pl.genreType]?`<span class="pill-gtype">${GENRE_TYPES[pl.genreType]}</span>`:'';
     const timerMode=!!pl.timerMode&&!shared;
     if(timerMode){
       const entryCount=(pl.timerEntries||[]).length;
-      d.innerHTML=`<div class="pill-label">プレート ${i+1}</div>
+      d.innerHTML=`<div class="pill-label">プレート ${i+1}${gtype}</div>
         <div class="pill-genre">${pl.genre||'未設定'}</div>
         <div class="pill-timer">⏱ タイマー</div>
         <div class="pill-counts"><span style="color:#ffaa44">${entryCount}パターン</span></div>`;
     } else {
       const srcPl=shared?S.plates[pl.shareWith]:pl;
       const nounBadge=(i===1&&pl.nounMode&&!shared)?`<div class="pill-noun">📌 名詞モード</div>`:'';
-      d.innerHTML=`<div class="pill-label">プレート ${i+1}</div>
+      d.innerHTML=`<div class="pill-label">プレート ${i+1}${gtype}</div>
         <div class="pill-genre">${pl.genre||'未設定'}</div>
         ${shared?`<div class="pill-shared">↔ プレート${pl.shareWith+1}と共有</div>`:''}
         ${nounBadge}
@@ -806,6 +814,7 @@ function selectPlate(i){
   renderPlateIndicators();
   const pl = S.plates[i];
   document.getElementById('genre-input').value = pl.genre;
+  document.querySelectorAll('[data-gtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gtype===pl.genreType));
   // 共有ドロップダウン構築
   const sel=document.getElementById('share-select');
   sel.innerHTML='<option value="">共有しない（独立）</option>';
@@ -932,6 +941,13 @@ function saveTimerType(idx,sel){
 function saveGenre(){
   S.plates[currentPlate].genre = document.getElementById('genre-input').value.trim()||`プレート${currentPlate+1}`;
   saveSettings(S); renderPlateIndicators();
+}
+
+/* もう一度押すと未選択に戻る */
+function toggleGenreType(t){
+  const pl=S.plates[currentPlate];
+  if(pl.genreType===t) delete pl.genreType; else pl.genreType=t;
+  saveSettings(S); selectPlate(currentPlate);
 }
 
 function importItems(type){
