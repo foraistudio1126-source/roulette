@@ -208,10 +208,9 @@ function loadSettings(){
       if(p.plates) s.plates=p.plates;
       if(p.probability) s.probability=Object.assign(s.probability,p.probability);
       if(p.rehearsal) s.rehearsal=Object.assign(s.rehearsal,p.rehearsal);
-      if(p.effects){
-        if(p.effects.names) s.effects.names=Object.assign(s.effects.names,p.effects.names);
-        if(p.effects.pattern!=null) s.effects.pattern=p.effects.pattern;
-      }
+      // 原案だけが使う特殊演出の設定も、保存し直したときに消えないよう引き継ぐ
+      if(p.effects) s.effects=Object.assign(s.effects,p.effects);
+      if(p.conflicts) s.conflicts=p.conflicts;
       if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
       s.version=p.version;
@@ -327,13 +326,15 @@ function stopSE(key,fadeMs){
 /* ══════════════════════════════════════════════════
    HELPERS
    ══════════════════════════════════════════════════ */
-function getAllItems(p){
-  return [...(p.atari||[]).map(t=>({text:t,type:'atari'})),...(p.futsuu||[]).map(t=>({text:t,type:'futsuu'})),...(p.hazure||[]).map(t=>({text:t,type:'hazure'}))];
-}
+/* 「お題 > 難しい版」と書かれた行は、お題だけを使う（難しい版は原案の磁極反転専用） */
+const itemText=raw=>raw.replace(/^(.+?)\s+[>＞]\s+.+$/,'$1');
+function getItems(p,type){return (p[type]||[]).map(t=>({text:itemText(t),type}));}
+function getAllItems(p){return ['atari','futsuu','hazure'].flatMap(t=>getItems(p,t));}
+function randomOf(list){return list[Math.floor(Math.random()*list.length)];}
 function pickFromPool(p,type){
-  const pool=type==='atari'?(p.atari||[]):type==='futsuu'?(p.futsuu||[]):(p.hazure||[]);
-  if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type};
-  const all=getAllItems(p);if(all.length) return all[Math.floor(Math.random()*all.length)];
+  const pool=getItems(p,type);
+  if(pool.length) return randomOf(pool);
+  const all=getAllItems(p);if(all.length) return randomOf(all);
   return {text:p.genre||'?',type};
 }
 /* 確率設定（pct）を重みにして1件選ぶ。entries は {type,...} の配列
@@ -358,8 +359,8 @@ function pickRandomItem(plate,forceType,excludeSet,probability){
     const item=pickFromPool(plate,forceType);
     if(excludeSet && excludeSet.has(item.text)){
       // 除外対象 → 同タイプの別アイテムを探す
-      const pool=(plate[forceType]||[]).filter(t=>!excludeSet.has(t));
-      if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type:forceType};
+      const pool=getItems(plate,forceType).filter(it=>!excludeSet.has(it.text));
+      if(pool.length) return randomOf(pool);
     }
     return item;
   }
