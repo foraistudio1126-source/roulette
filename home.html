@@ -877,11 +877,7 @@ function openSettings(){
   loadRehearsalUI();
   loadBulkMappingUI();
 }
-function closeSettings(){
-  // ルーレット画面の「設定」から来たときは、閉じたら元の画面に戻る
-  if(location.hash==='#settings'){ location.href='roulette.html'; return; }
-  document.getElementById('settings').classList.remove('open');
-}
+function closeSettings(){ document.getElementById('settings').classList.remove('open'); }
 
 function showSection(id){
   document.querySelectorAll('.section-page').forEach(p=>p.classList.remove('active'));
@@ -1445,7 +1441,6 @@ function clearRehearsal(){
 document.addEventListener('change',e=>{
   if(e.target && e.target.name==='effect-mode') updateEffectModeSelection();
 });
-if(location.hash==='#settings') openSettings();
 </script>
 <script>
 (function(){
