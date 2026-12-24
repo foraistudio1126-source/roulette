@@ -20,6 +20,8 @@
 
 単純な静的サイトなので、ブラウザで `index.html` を直接開けば確認できます。
 
+`roulette-steel.html` は「鉄工所の電磁石」デザイン版です。抽選処理・設定・効果音は `roulette.html` と同じものを使い（処理は両方のファイルにあるので、直すときは両方に反映してください）、画像は `steel/` にあります。「あたり」の音だけは専用の `se/se_result_buzzer.mp3`（Electromagnetic_Buzzer02-01(Hall)、作者 [OtoLogic](https://otologic.jp)、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、無加工）です。表記が必要な素材なので、画面右下のクレジットは消さないでください。右上の「設定」で、この画面だけの背景（4種）、結果表示（全体／部分）、タイマー、ルーレット中の演出（反発・磁力反転・離脱の ON/OFF と確率）を選べます。設定は localStorage の `tvmagnet-steel` に入り、通知の間隔だけは全体設定の `timerEntries` を書き換えます。下の「特殊演出」の設定はこの画面では使いません。結果のお題を押すと「達成」「違反」の印が付き、「結果発表」で判定とポイントを出して、人ごとのランキングに記録します（型は設定の `plates[i].genreType`、記録は `localStorage` の `tvmagnet-ranking`）。左下の「非表示」で HOME・設定・非表示のボタンが消え、左下に薄く残る「表示」で戻ります（この状態は保存しません）。設定を保存していないブラウザでは見本の項目で動きます。画像の描き直しは `tools/render-steel.py`（Blender の Python モジュールが必要）で PNG を出し、`tools/pack-steel.py` で `steel/` にまとめます。
+
 ## 特殊演出
 
 原案のルーレットだけの機能です。原案のホーム（`home-original.html`）の「設定 → 特殊演出」で、出す頻度を設定します。
