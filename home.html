@@ -72,9 +72,9 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 :is(.plate-hist-btn,.action-btn):disabled{opacity:.45;}
 .plate-reset-btn,.timer-delete{color:var(--danger);}
 .action-btn.primary{background:var(--accent);color:var(--on-accent);}
-.card,#plate-editor,#bulk-import,.rehearsal-note,.prob-table,.eff-name-card,.eff-mode-card,.rehearsal-slot{background:var(--card);border-radius:var(--r-card);box-shadow:var(--card-shadow);}
-:is(.genre-input,.share-select,.bulk-map-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.eff-name-input,.import-textarea,.bulk-paste-area){background:var(--field);border:1px solid var(--ctl-line);border-radius:var(--r-field);min-height:60px;padding:0 20px;font-size:22px;min-width:0;}
-:is(.import-textarea,.bulk-paste-area){display:block;width:100%;padding:16px 20px;line-height:1.75;resize:vertical;}
+.card,#plate-editor,.rehearsal-note,.prob-table,.eff-name-card,.eff-mode-card,.rehearsal-slot{background:var(--card);border-radius:var(--r-card);box-shadow:var(--card-shadow);}
+:is(.genre-input,.share-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.eff-name-input,.import-textarea){background:var(--field);border:1px solid var(--ctl-line);border-radius:var(--r-field);min-height:60px;padding:0 20px;font-size:22px;min-width:0;}
+.import-textarea{display:block;width:100%;padding:16px 20px;line-height:1.75;resize:vertical;}
 ::placeholder{color:var(--fg2);opacity:1;}
 .sw{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:68px;height:40px;border-radius:20px;background:var(--off);cursor:pointer;transition:background .2s;}
 .sw::after{content:'';position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:16px;background:#fff;transition:transform .2s;}
@@ -82,7 +82,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .sw:checked::after{transform:translateX(28px);}
 .type-label{white-space:nowrap;display:inline-flex;align-items:center;gap:10px;font-weight:700;}
 .atari{color:var(--atari);}.futsuu{color:var(--futsuu);}.hazure{color:var(--hazure);}
-.err{color:var(--danger);font-size:20px;margin-top:16px;}
 
 /* ─── 設定：プレート ─── */
 #plate-indicators{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;}
@@ -94,23 +93,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .pill-counts,.pill-shared,.pill-timer,.pill-noun{display:flex;align-items:center;gap:6px;font-size:18px;color:var(--fg2);white-space:nowrap;}
 .pill-counts{gap:14px;}
 .pill-counts span{display:flex;align-items:center;gap:5px;}
-#bulk-import{overflow:hidden;flex:none;}
-#bulk-import-header{width:100%;border:0;background:transparent;min-height:64px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;font-size:22px;}
-.bulk-import-title{font-weight:600;}.bulk-import-toggle{font-size:20px;color:var(--fg2);}
-#bulk-import-body{display:none;padding:8px 28px 28px;}
-.bulk-mapping-col{display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px;margin-bottom:20px;}
-.bulk-mapping-label,.bulk-paste-label{font-size:20px;color:var(--fg2);}
-.bulk-mapping-row{display:flex;align-items:center;gap:12px;font-size:24px;}
-.bulk-paste-label{margin-bottom:10px;}
-.bulk-paste-area{height:190px;}
-.bulk-preview-table{margin-top:16px;border-top:1px solid var(--line);}
-.bulk-preview-row{display:flex;align-items:center;gap:20px;min-height:60px;border-bottom:1px solid var(--line);font-size:21px;}
-.bulk-preview-name{flex:1;font-weight:700;}.bulk-preview-counts{display:flex;gap:18px;flex:2;}
-.bulk-preview-target,.bulk-skip-note{font-size:19px;color:var(--fg2);}
-.bulk-skip-note{padding:12px 0;}
-.bpt-over{color:var(--danger);}.bpt-new,.bulk-done-msg{color:var(--ok);font-weight:600;}
-.bulk-done-msg{font-size:21px;margin-top:16px;}
-.bulk-actions,.rehearsal-actions{display:flex;gap:14px;margin-top:20px;}
+.rehearsal-actions{display:flex;gap:14px;margin-top:20px;}
 #plate-editor{padding:28px 32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;align-items:center;}
 #plate-editor>:is(#share-notice,#timer-area,#import-area){grid-column:1/-1;}
 .genre-row,.share-row{display:flex;align-items:center;gap:16px;}
@@ -164,7 +147,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .eff-mode-title{font-size:25px;font-weight:700;margin:8px 0;}
 .eff-mode-desc{font-size:20px;line-height:1.6;margin-bottom:12px;}
 
-/* ─── 設定：リハーサル ─── */
+/* ─── 設定：固定 ─── */
 .rehearsal-toggle-row{display:flex;align-items:center;flex-wrap:wrap;gap:20px 48px;font-size:22px;}
 .rehearsal-toggle-row label{display:flex;align-items:center;gap:16px;cursor:pointer;}
 .rehearsal-idx{color:var(--fg2);}
@@ -237,17 +220,12 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .section-title{font-size:26px;}.section-sub{font-size:14px;margin-top:-8px;}
   .plate-hist-btn,.plate-reset-btn,.import-btn,.action-btn,.timer-add-btn,.timer-delete{min-height:46px;font-size:15px;padding:0 18px;}
   .plate-hist-btn{width:46px;padding:0;font-size:18px;}
-  :is(.genre-input,.share-select,.bulk-map-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.eff-name-input,.import-textarea,.bulk-paste-area){min-height:46px;font-size:16px;padding:0 12px;}
-  :is(.import-textarea,.bulk-paste-area){padding:12px;}
+  :is(.genre-input,.share-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.eff-name-input,.import-textarea){min-height:46px;font-size:16px;padding:0 12px;}
+  .import-textarea{padding:12px;}
   #plate-indicators{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   :root{--r-card:20px!important;--r-field:10px!important;}
   .plate-pill{min-height:88px;padding:10px 16px;}
   .pill-label,.pill-counts,.pill-shared,.pill-timer,.pill-noun{font-size:13px;}.pill-genre{font-size:17px;}
-  #bulk-import-header{min-height:52px;padding:0 18px;font-size:16px;}.bulk-import-toggle{font-size:14px;}
-  #bulk-import-body{padding:4px 18px 18px;}
-  .bulk-mapping-label,.bulk-paste-label{font-size:14px;}
-  .bulk-preview-row{flex-wrap:wrap;gap:4px 14px;padding:10px 0;font-size:15px;}
-  .bulk-preview-target,.bulk-skip-note,.bulk-done-msg,.err{font-size:14px;}
   [data-design=m3] .plate-pill.active{border-radius:32px;}
   #plate-editor{grid-template-columns:minmax(0,1fr);padding:18px;gap:16px;}
   .genre-label,.share-label,.timer-mode-row,.noun-mode-row{font-size:15px;}
@@ -267,7 +245,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .rehearsal-note{padding:16px 18px;font-size:15px;}
   .rehearsal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .rehearsal-slot{padding:12px 14px;}.slot-num{font-size:14px;margin-bottom:6px;}
-  .rehearsal-actions,.bulk-actions{flex-wrap:wrap;}
+  .rehearsal-actions{flex-wrap:wrap;}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
@@ -314,9 +292,9 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
     <!-- nav -->
     <div id="settings-nav">
       <div class="nav-section">設定</div>
-      <button class="nav-item active" onclick="showSection('plates')"><i data-ic="plates"></i>プレート設定</button>
-      <button class="nav-item" onclick="showSection('effects')"><i data-ic="fx"></i>演出設定</button>
-      <button class="nav-item" onclick="showSection('rehearsal')"><i data-ic="list"></i>リハーサル</button>
+      <button class="nav-item active" onclick="showSection('plates')"><i data-ic="plates"></i>内容</button>
+      <button class="nav-item" onclick="showSection('effects')"><i data-ic="fx"></i>確率</button>
+      <button class="nav-item" onclick="showSection('rehearsal')"><i data-ic="list"></i>固定</button>
       <fieldset id="design-pick">
         <legend>デザイン</legend>
         <label><input type="radio" name="design" value="original">原案</label>
@@ -328,10 +306,10 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
     <!-- content -->
     <div id="settings-content">
 
-      <!-- ── プレート設定 ── -->
+      <!-- ── 内容 ── -->
       <div class="section-page active" id="page-plates">
         <div class="section-title-row">
-          <div class="section-title">プレート設定</div>
+          <div class="section-title">内容</div>
           <div class="plate-header-btns">
             <button class="plate-hist-btn" id="hist-undo" aria-label="元に戻す" title="元に戻す" onclick="plateHistUndo()" disabled><i data-ic="undo"></i></button>
             <button class="plate-hist-btn" id="hist-redo" aria-label="やり直し" title="やり直し" onclick="plateHistRedo()" disabled><i data-ic="redo"></i></button>
@@ -341,58 +319,9 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
         <div class="section-sub">各プレートのジャンルとルーレット項目を設定します</div>
         <div id="plate-indicators"></div>
 
-        <!-- ── まとめてインポート ── -->
-        <div id="bulk-import">
-          <button id="bulk-import-header" onclick="toggleBulkImport()" aria-expanded="false">
-            <span class="bulk-import-title">まとめてインポート</span>
-            <span class="bulk-import-toggle" id="bulk-import-toggle">開く</span>
-          </button>
-          <div id="bulk-import-body">
-            <div class="bulk-mapping-grid">
-              <div class="bulk-mapping-col">
-                <div class="bulk-mapping-label">番号と種別の対応</div>
-                <div class="bulk-mapping-row">
-                  <span class="bulk-num">①</span>
-                  <select class="bulk-map-select" id="map-1" aria-label="番号1の種別" onchange="saveBulkMapping()">
-                    <option value="atari">あたり</option>
-                    <option value="futsuu">普通</option>
-                    <option value="hazure">外れ</option>
-                  </select>
-                </div>
-                <div class="bulk-mapping-row">
-                  <span class="bulk-num">②</span>
-                  <select class="bulk-map-select" id="map-2" aria-label="番号2の種別" onchange="saveBulkMapping()">
-                    <option value="atari">あたり</option>
-                    <option value="futsuu">普通</option>
-                    <option value="hazure">外れ</option>
-                  </select>
-                </div>
-                <div class="bulk-mapping-row">
-                  <span class="bulk-num">③</span>
-                  <select class="bulk-map-select" id="map-3" aria-label="番号3の種別" onchange="saveBulkMapping()">
-                    <option value="atari">あたり</option>
-                    <option value="futsuu">普通</option>
-                    <option value="hazure">外れ</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="bulk-paste-wrap">
-              <div class="bulk-paste-label">TSV貼り付け（A列: プレート名　B列: ①②③　C列: テキスト）</div>
-              <textarea class="bulk-paste-area" id="bulk-paste" aria-label="TSV貼り付け"
-                placeholder="スプレッドシートのセルをコピーしてここに貼り付け&#10;&#10;例）&#10;大喜利&#9;①&#9;全力でラップを披露する&#10;大喜利&#9;②&#9;ゆっくり喋る&#10;大喜利&#9;③&#9;無言"></textarea>
-            </div>
-            <div id="bulk-preview"></div>
-            <div class="bulk-actions">
-              <button class="action-btn" onclick="previewBulkImport()">プレビュー確認</button>
-              <button class="action-btn primary" id="bulk-apply-btn" onclick="applyBulkImport()" disabled>インポート実行</button>
-            </div>
-          </div>
-        </div>
-
         <div id="plate-editor">
           <div class="genre-row">
-            <label class="genre-label" for="genre-input">ジャンル名</label>
+            <label class="genre-label" for="genre-input">ジャンル</label>
             <input class="genre-input" id="genre-input" placeholder="例：声のトーン" maxlength="20">
             <button class="import-btn" onclick="saveGenre()">保存</button>
           </div>
@@ -448,9 +377,9 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
         </div>
       </div>
 
-      <!-- ── 演出設定 ── -->
+      <!-- ── 確率 ── -->
       <div class="section-page" id="page-effects">
-        <div class="section-title">演出設定</div>
+        <div class="section-title">確率</div>
         <div class="section-sub">演出の確率と優先度を設定します</div>
         <div class="tab-row">
           <button class="tab-btn active" onclick="showTab('prob')">確率</button>
@@ -550,17 +479,17 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
             </label>
           </div>
           <div>
-            <button class="action-btn primary" onclick="saveEffects()">演出設定を保存</button>
+            <button class="action-btn primary" onclick="saveEffects()">演出を保存</button>
           </div>
         </div>
       </div>
 
-      <!-- ── リハーサル ── -->
+      <!-- ── 固定 ── -->
       <div class="section-page" id="page-rehearsal">
-        <div class="section-title">リハーサル</div>
+        <div class="section-title">固定</div>
         <div class="section-sub">演出の出る順番を最大10回まで事前に設定できます</div>
         <div class="rehearsal-toggle-row">
-          <label><input type="checkbox" class="sw" id="rehearsal-toggle" onchange="toggleRehearsal()"><span id="rehearsal-status">リハーサルモード：OFF</span></label>
+          <label><input type="checkbox" class="sw" id="rehearsal-toggle" onchange="toggleRehearsal()"><span id="rehearsal-status">固定モード：OFF</span></label>
           <label><input type="checkbox" class="sw" id="rehearsal-badge-cb" onchange="toggleRehearsalBadge()">画面に「REHEARSAL」と表示</label>
           <div class="rehearsal-idx" id="rehearsal-idx"></div>
         </div>
@@ -592,7 +521,6 @@ const DEFAULT = {
     hazure:{pct:30,priority:'weak'}
   },
   rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0,showBadge:true},
-  importMapping:{1:'atari',2:'futsuu',3:'hazure'},
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
     pattern:'auto' // 'auto'=多数決 / 1〜3=固定
@@ -688,7 +616,6 @@ function openSettings(){
   loadProbUI();
   loadEffectUI();
   loadRehearsalUI();
-  loadBulkMappingUI();
 }
 function closeSettings(){
   document.getElementById('settings').classList.remove('open');
@@ -1030,152 +957,6 @@ function saveEffects(){
   setTimeout(()=>btn.textContent=orig,1500);
 }
 
-// ─── BULK IMPORT ───
-let bulkImportOpen=false;
-let bulkParsed=null;
-
-function toggleBulkImport(){
-  bulkImportOpen=!bulkImportOpen;
-  document.getElementById('bulk-import-body').style.display=bulkImportOpen?'block':'none';
-  document.getElementById('bulk-import-toggle').textContent=bulkImportOpen?'閉じる':'開く';
-  document.getElementById('bulk-import-header').setAttribute('aria-expanded',bulkImportOpen);
-}
-
-function loadBulkMappingUI(){
-  if(!S.importMapping) S.importMapping={1:'atari',2:'futsuu',3:'hazure'};
-  const m=S.importMapping;
-  document.getElementById('map-1').value=m[1]||'atari';
-  document.getElementById('map-2').value=m[2]||'futsuu';
-  document.getElementById('map-3').value=m[3]||'hazure';
-}
-
-function saveBulkMapping(){
-  if(!S.importMapping) S.importMapping={};
-  S.importMapping[1]=document.getElementById('map-1').value;
-  S.importMapping[2]=document.getElementById('map-2').value;
-  S.importMapping[3]=document.getElementById('map-3').value;
-  saveSettings(S);
-}
-
-function resolveNum(raw,mapping){
-  const s=(raw||'').trim();
-  if(s==='①'||s==='1') return mapping[1]||'atari';
-  if(s==='②'||s==='2') return mapping[2]||'futsuu';
-  if(s==='③'||s==='3') return mapping[3]||'hazure';
-  return null;
-}
-
-function parseBulkTSV(text,mapping){
-  const lines=text.split(/\r?\n/);
-  const plateMap={}; // genre -> {atari,futsuu,hazure}
-  const order=[];
-  let skipped=0;
-  for(const line of lines){
-    if(!line.trim()){continue;}
-    const cols=line.split('\t');
-    if(cols.length<3){skipped++;continue;}
-    const genre=(cols[0]||'').trim();
-    const numRaw=(cols[1]||'').trim();
-    const itemText=(cols[2]||'').trim();
-    if(!genre||!itemText){skipped++;continue;}
-    const type=resolveNum(numRaw,mapping);
-    if(!type){skipped++;continue;} // ヘッダー行 or 未対応番号
-    if(!plateMap[genre]){plateMap[genre]={atari:[],futsuu:[],hazure:[]};order.push(genre);}
-    plateMap[genre][type].push(itemText);
-  }
-  return {plateMap,order,skipped};
-}
-
-/* 項目を持たず、タイマーにも共有にも使われていないプレートだけを空きとみなす */
-function isEmptySlot(pl){
-  return !pl.atari?.length&&!pl.futsuu?.length&&!pl.hazure?.length&&!pl.timerMode&&pl.shareWith==null;
-}
-
-/* 各ジャンルの取り込み先を決める（プレビューと実行で共用）
-   返り値: genre -> {idx, status:'over'|'new'|'locked'|'full'}（idx=-1 はスキップ） */
-function planBulkImport(order){
-  const plan={},used=new Set();
-  // 同名プレートを先に確保。タイマー/共有中は項目が抽選に使われないため対象外
-  order.forEach(genre=>{
-    const idx=S.plates.findIndex(pl=>pl.genre===genre);
-    if(idx===-1) return;
-    const pl=S.plates[idx];
-    if(pl.timerMode||pl.shareWith!=null){ plan[genre]={idx:-1,status:'locked'}; return; }
-    plan[genre]={idx,status:'over'}; used.add(idx);
-  });
-  order.forEach(genre=>{
-    if(plan[genre]) return;
-    const idx=S.plates.findIndex((pl,i)=>!used.has(i)&&isEmptySlot(pl));
-    plan[genre]={idx,status:idx===-1?'full':'new'};
-    if(idx!==-1) used.add(idx);
-  });
-  return plan;
-}
-
-function previewBulkImport(){
-  const text=document.getElementById('bulk-paste').value;
-  if(!S.importMapping) S.importMapping={1:'atari',2:'futsuu',3:'hazure'};
-  const {plateMap,order,skipped}=parseBulkTSV(text,S.importMapping);
-  const container=document.getElementById('bulk-preview');
-  const applyBtn=document.getElementById('bulk-apply-btn');
-
-  if(order.length===0){
-    container.innerHTML='<div class="err">有効な行が見つかりませんでした。①②③ と3列（プレート名・番号・テキスト）の形式を確認してください。</div>';
-    applyBtn.disabled=true;bulkParsed=null;return;
-  }
-
-  const effNames=S.effects?.names||DEFAULT.effects.names;
-  const plan=planBulkImport(order);
-  let html='<div class="bulk-preview-table">';
-  order.forEach(genre=>{
-    const p=plateMap[genre];
-    const t=plan[genre];
-    const targetLabel={
-      over:`プレート${t.idx+1} 上書き`,
-      new:`<span class="bpt-new">プレート${t.idx+1} へ新規</span>`,
-      locked:'<span class="bpt-over">同名プレートがタイマー/共有中のためスキップ</span>',
-      full:'<span class="bpt-over">空きがないためスキップ</span>'
-    }[t.status];
-    html+=`<div class="bulk-preview-row">
-      <span class="bulk-preview-name">${esc(genre)}</span>
-      <span class="bulk-preview-counts">
-        ${p.atari.length?`<span>${esc(effNames.atari)} ${p.atari.length}件</span>`:''}
-        ${p.futsuu.length?`<span>${esc(effNames.futsuu)} ${p.futsuu.length}件</span>`:''}
-        ${p.hazure.length?`<span>${esc(effNames.hazure)} ${p.hazure.length}件</span>`:''}
-      </span>
-      <span class="bulk-preview-target">${targetLabel}</span>
-    </div>`;
-  });
-  if(skipped>0) html+=`<div class="bulk-skip-note">※ ${skipped}行をスキップ（形式不一致・空白行など）</div>`;
-  html+='</div>';
-  container.innerHTML=html;
-  applyBtn.disabled=!order.some(g=>plan[g].idx!==-1);
-  bulkParsed={plateMap,order};
-}
-
-function applyBulkImport(){
-  if(!bulkParsed) return;
-  const {plateMap,order}=bulkParsed;
-  const plan=planBulkImport(order);
-  order.forEach(genre=>{
-    const {idx}=plan[genre];
-    if(idx===-1) return; // 空きなし・タイマー/共有中 → スキップ
-    const p=plateMap[genre];
-    Object.assign(S.plates[idx],{genre,atari:p.atari,futsuu:p.futsuu,hazure:p.hazure});
-  });
-  // plateCount: コンテンツのある最後のインデックス+1（最大6）
-  let lastUsed=0;
-  S.plates.forEach((pl,i)=>{if(!isEmptySlot(pl))lastUsed=i;});
-  S.plateCount=Math.min(lastUsed+1,6);
-  saveSettings(S);
-  renderPlateIndicators();
-  selectPlate(0);
-  document.getElementById('bulk-paste').value='';
-  document.getElementById('bulk-preview').innerHTML='<div class="bulk-done-msg">✓ インポートが完了しました</div>';
-  document.getElementById('bulk-apply-btn').disabled=true;
-  bulkParsed=null;
-}
-
 // ─── REHEARSAL ───
 function rehearsalIdxLabel(r){
   if(!r.enabled) return '';
@@ -1186,7 +967,7 @@ function loadRehearsalUI(){
   const r = S.rehearsal;
   if(r.showBadge==null) r.showBadge=true;
   document.getElementById('rehearsal-toggle').checked = r.enabled;
-  document.getElementById('rehearsal-status').textContent = 'リハーサルモード：'+(r.enabled?'ON':'OFF');
+  document.getElementById('rehearsal-status').textContent = '固定モード：'+(r.enabled?'ON':'OFF');
   document.getElementById('rehearsal-idx').textContent = rehearsalIdxLabel(r);
   const badgeCb=document.getElementById('rehearsal-badge-cb');
   if(badgeCb) badgeCb.checked=!!r.showBadge;
@@ -1209,7 +990,7 @@ function loadRehearsalUI(){
 
 function toggleRehearsal(){
   S.rehearsal.enabled = document.getElementById('rehearsal-toggle').checked;
-  document.getElementById('rehearsal-status').textContent='リハーサルモード：'+(S.rehearsal.enabled?'ON':'OFF');
+  document.getElementById('rehearsal-status').textContent='固定モード：'+(S.rehearsal.enabled?'ON':'OFF');
   document.getElementById('rehearsal-idx').textContent=rehearsalIdxLabel(S.rehearsal);
   saveSettings(S);
 }
