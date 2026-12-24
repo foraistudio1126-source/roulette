@@ -9,8 +9,8 @@ const TVCards=(function(){
   };
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-  /* 「お題 > 難しい版」を分ける。結びつきはお題のほうで持つ */
-  const split=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?{text:m[1],hard:m[2]}:{text:raw,hard:''};};
+  /* 以前の「お題 > 難しい版」の行は、お題だけを使う */
+  const split=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return {text:m?m[1]:raw};};
 
   // ── 結びつき ──
   const has=(kind,a,b)=>(S[kind]||[]).some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
@@ -65,9 +65,9 @@ const TVCards=(function(){
       const items=S.plates[currentPlate][type]||[];
       $('ta-'+type).closest('.import-box').classList.toggle('tvc-on',items.length>0&&!editing.has(type));
       $('cards-'+type).innerHTML=items.map((raw,i)=>{
-        const {text,hard}=split(raw);
+        const {text}=split(raw);
         const tags=Object.keys(KINDS).map(k=>{const n=partners(k,text).filter(t=>known.has(t)).length;return n?`<span class="tvc-tag ${k}">${KINDS[k].name} ${n}</span>`:'';}).join('');
-        return `<button type="button" class="tvc-card" data-i="${i}"><span class="tvc-text">${esc(text)}</span>${hard?`<span class="tvc-hard">難しい版：${esc(hard)}</span>`:''}${tags?`<span class="tvc-tags">${tags}</span>`:''}</button>`;
+        return `<button type="button" class="tvc-card" data-i="${i}"><span class="tvc-text">${esc(text)}</span>${tags?`<span class="tvc-tags">${tags}</span>`:''}</button>`;
       }).join('');
     });
   }

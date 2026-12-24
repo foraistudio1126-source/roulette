@@ -17,10 +17,10 @@ window.TVScore=(function(){
 
   // ── ポイント ──
   const usesPoints=c=>c.mode==='point'||(c.mode==='goal'&&c.by==='pt');
-  /* お題ごとの点 → 元のお題の点（磁力反転で難しい版になったとき） → 種別の点 */
+  /* お題ごとの点 → 種別の点 */
   function pointOf(pd,c){
     const {text,type}=pd.assignedItem,own=t=>Object.hasOwn(c.own,t)?c.own[t]:null;
-    return own(text)??own(pd.allItems.find(i=>i.hard===text)?.text)??c.pts[type]??0;
+    return own(text)??TVShow.goal(n).pts[type]??0;
   }
   /* 今回の集計。クリア型は押したら、制限型は押されずに終わったら得点になる */
   function tally(){
@@ -30,7 +30,8 @@ window.TVScore=(function(){
       return {k,text:pd.assignedItem.text,ok:k==='clear'?on:!on,pts:pointOf(pd,c)};
     });
     const sum=l=>l.reduce((s,i)=>s+i.pts,0),good=items.filter(i=>i.ok),r={c,items,done:good.length,all:items.length,pts:sum(good),max:sum(items),ok:null};
-    if(c.mode==='goal')r.ok=c.by==='pt'?r.pts>=Math.min(c.needPt,r.max):r.done>=Math.min(c.need,r.all);
+    const aim=TVShow.goal(n);r.need=c.by==='pt'?Math.min(aim.needPt,r.max):Math.min(aim.need,r.all);
+    if(c.mode==='goal')r.ok=(c.by==='pt'?r.pts:r.done)>=r.need;
     return r;
   }
 
@@ -61,7 +62,7 @@ window.TVScore=(function(){
     if(!round||timerActive)return;
     const r=record(),d=data(),name=nameOf(d,d.now),pt=usesPoints(r.c),goal=r.c.mode==='goal';
     const word=goal?(r.ok?'達成':'未達成'):`<span id="score-num">0</span>`;
-    const need=goal?(pt?`目標 ${Math.min(r.c.needPt,r.max)}pt`:`目標 ${Math.min(r.c.need,r.all)}つ`):'';
+    const need=goal?`目標 ${r.need}${pt?'pt':'つ'}`:'';
     const e=open(`final ${goal?(r.ok?'win':'lose'):'point'}`,`
       <div class="verdict">${shape(goal&&!r.ok?'pentagon':'sunny')}<div><strong class="${goal?'':'num'}">${word}</strong><b>${goal?(pt?`${r.pts}pt`:`${r.all}つのうち ${r.done}つ`):'ポイント'}</b></div></div>
       <div class="detail"><h2 id="score-title">${name?`<span>${esc(name)}</span>`:''}結果発表</h2>
