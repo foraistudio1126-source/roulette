@@ -352,6 +352,7 @@ function loadSettings(){
         if(p.effects.special) s.effects.special=Object.assign(s.effects.special,p.effects.special);
       }
       if(Array.isArray(p.conflicts)) s.conflicts=p.conflicts;
+      if(p.relations) s.relations=p.relations;
       if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
       s.version=p.version;

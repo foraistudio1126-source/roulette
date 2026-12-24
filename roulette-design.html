@@ -211,6 +211,7 @@ function loadSettings(){
       // 原案だけが使う特殊演出の設定も、保存し直したときに消えないよう引き継ぐ
       if(p.effects) s.effects=Object.assign(s.effects,p.effects);
       if(p.conflicts) s.conflicts=p.conflicts;
+      if(p.relations) s.relations=p.relations;
       if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
       s.version=p.version;
@@ -648,6 +649,36 @@ function resetToOrbit(){
 /* ══════════════════════════════════════════════════
    SPIN
    ══════════════════════════════════════════════════ */
+/* 全プレートを1回抽選する。同じお題は、共有しているプレートどうしでも重ねない */
+function drawOnce(settings,forceMap){
+  const usedByGroup={}; // key=共有元インデックス
+  return plateData.map((pd,i)=>{
+    const forceType=forceMap[i]||null;
+    if(pd.isTimer){
+      // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
+      const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
+      const matching=forceType?entries.filter(e=>e.type===forceType):[];
+      const entry=pickByProbability(matching.length?matching:entries,settings.probability);
+      return {text:`${entry.seconds}秒`,type:entry.type,entry};
+    }
+    const src=settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx;
+    const used=usedByGroup[src]=usedByGroup[src]||new Set();
+    const item=pickRandomItem(pd.cfg,forceType,used,settings.probability);
+    used.add(item.text);
+    return item;
+  });
+}
+/* 設定で「矛盾」にした2枚が一緒に出ない組み合わせになるまで引き直す。どうしても避けられないときは、いちばん少ないもの */
+function drawAll(settings,forceMap){
+  const pairs=settings.conflicts||[];
+  let best=null,least=Infinity;
+  for(let k=0;k<300&&least>0;k++){
+    const items=drawOnce(settings,forceMap),texts=new Set(items.map(it=>it.text));
+    const bad=pairs.filter(([a,b])=>texts.has(a)&&texts.has(b)).length;
+    if(bad<least){best=items;least=bad;}
+  }
+  return best;
+}
 function fire(){
   if(showingResult){
     resetToOrbit();
@@ -664,7 +695,6 @@ function fire(){
   // 仕様: 目標タイプのアイテムを持つプレートの中からランダムに ceil(n/2) 枚選び、
   //       そのプレートは「目標タイプのアイテムのみ」から抽選する。
   //       残りは確率設定に従う。演出は通常どおり determineEffect で決まる（上書きなし）。
-  let rehearsalForcedIndices=new Set(); // circle-position index → forceType
   let rehearsalForceMap={}; // pos → type
   if(settings.rehearsal&&settings.rehearsal.enabled){
     // 回数は「未設定」の回でも進める。10回を使い切ったら通常抽選
@@ -688,7 +718,6 @@ function fire(){
         [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
       }
       candidates.slice(0,k).forEach(pos=>{
-        rehearsalForcedIndices.add(pos);
         rehearsalForceMap[pos]=forced;
       });
     }
@@ -715,37 +744,13 @@ function fire(){
   coreRotSpeed=.07;
   setTimeout(()=>{coreGlow=.4;wave([[8,.6],[22,.4]]);},300);
 
-  // ── 共有グループ別の使用済みアイテム追跡 ──
-  // key=共有元インデックス, value=Set of used texts
-  const usedByGroup={};
-  function getExcludeSet(pdIdx){
-    const rawCfg=settings.plates[pdIdx]||{};
-    const srcIdx=rawCfg.shareWith!=null?rawCfg.shareWith:pdIdx;
-    if(!usedByGroup[srcIdx]) usedByGroup[srcIdx]=new Set();
-    return usedByGroup[srcIdx];
-  }
+  const drawn=drawAll(settings,rehearsalForceMap);
 
   // ── ① 時計回りに1つずつ結果確定（上→右→下→左）──
   plateData.forEach((pd,i)=>{
     setTimeout(()=>{
-      let item;
-      const thisForceType=rehearsalForcedIndices.has(i)?rehearsalForceMap[i]:null;
-      if(pd.isTimer){
-        // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
-        const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
-        let pool=entries;
-        if(thisForceType){
-          const matching=entries.filter(e=>e.type===thisForceType);
-          if(matching.length) pool=matching;
-        }
-        const entry=pickByProbability(pool,settings.probability);
-        pd.timerEntry=entry;
-        item={text:`${entry.seconds}秒`,type:entry.type};
-      } else {
-        const excludeSet=getExcludeSet(pd.cfgIdx);
-        item=pickRandomItem(pd.cfg,thisForceType,excludeSet,settings.probability);
-        excludeSet.add(item.text);
-      }
+      const item=drawn[i];
+      if(pd.isTimer) pd.timerEntry=item.entry;
       pd.assignedItem=item;
       pd.lockedType=item.type;
       pd.targetType=item.type;

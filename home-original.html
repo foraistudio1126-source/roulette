@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TV MAGNET</title>
+<link rel="stylesheet" href="cards.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#05050c;font-family:'Helvetica Neue',Arial,sans-serif;color:#e0e0e0;}
@@ -205,7 +206,6 @@ body::before{content:'';position:fixed;inset:0;
   padding:40px;text-align:center;border:1px dashed #1a1a28;border-radius:8px;color:#2a2a3a;
   font-size:14px;letter-spacing:3px;}
 /* 特殊演出（原案のルーレットだけの設定） */
-.eff-section-label{font-size:12px;color:#444;letter-spacing:3px;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid #141420;}
 .eff-mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:28px;}
 .eff-mode-card{
   position:relative;padding:18px;border:1px solid #1a1a28;border-radius:8px;background:#0d0d1c;
@@ -565,7 +565,7 @@ option{background:#0a0a14;}
           <div class="eff-mode-card eff-special-card">
             <div class="eff-mode-kicker">吸着の前</div>
             <div class="eff-mode-title">反発</div>
-            <div class="eff-mode-desc">下で登録した組み合わせが出ると、2枚がぶつかって片方だけ引き直します。OFFでも、演出なしで引き直します。</div>
+            <div class="eff-mode-desc">「内容」のカードで「矛盾」にした2枚が出ると、2枚がぶつかって片方だけ引き直します。OFFでも、演出なしで引き直します。</div>
             <label class="eff-special-ctl"><input type="checkbox" id="sp-repel"> 演出を見せる</label>
           </div>
           <div class="eff-mode-card eff-special-card">
@@ -590,9 +590,6 @@ option{background:#0a0a14;}
         <div class="rehearsal-note" style="margin-bottom:20px;">
           %はSPIN 1回あたりの頻度です。0にすると出ません。1回のSPINで起きる特殊演出は1つまでです。
         </div>
-        <div class="eff-section-label">同時に出したくない組み合わせ</div>
-        <textarea class="import-textarea" id="sp-conflicts" oninput="updateConflictNote()" placeholder="1行に1組、「×」で区切って入力&#10;&#10;例：&#10;ずっと早口 × 1分間無言"></textarea>
-        <div class="rehearsal-note" id="sp-conflict-note" style="margin:8px 0 20px;"></div>
         <button class="action-btn primary" onclick="saveSpecial()">特殊演出を保存</button>
       </div>
 
@@ -640,7 +637,7 @@ function loadSettings(){
 function saveSettings(s){
   // プレート変更を検出してヒストリーに積む
   const prev=_plateHistStack[_plateHistIdx];
-  const cur=JSON.stringify(s.plates);
+  const cur=_histSnap(s);
   if(prev!==cur){
     _plateHistStack=_plateHistStack.slice(0,_plateHistIdx+1);
     _plateHistStack.push(cur);
@@ -656,7 +653,9 @@ let S = loadSettings();
 let currentPlate = 0; // 0-indexed
 
 // ─── PLATE HISTORY ───
-let _plateHistStack=[JSON.stringify(S.plates)];
+// プレートと一緒に、カードの矛盾・関連も戻せるようにする
+function _histSnap(s){ return JSON.stringify([s.plates,s.conflicts||[],s.relations||[]]); }
+let _plateHistStack=[_histSnap(S)];
 let _plateHistIdx=0;
 
 function _updateHistBtns(){
@@ -666,7 +665,7 @@ function _updateHistBtns(){
   if(r) r.disabled=_plateHistIdx>=_plateHistStack.length-1;
 }
 function _restorePlateHist(){
-  S.plates=JSON.parse(_plateHistStack[_plateHistIdx]);
+  [S.plates,S.conflicts,S.relations]=JSON.parse(_plateHistStack[_plateHistIdx]);
   localStorage.setItem('tvmagnet',JSON.stringify(S));
   renderPlateIndicators();
   selectPlate(currentPlate);
@@ -694,7 +693,7 @@ function resetCurrentPlate(){
 function openSettings(){
   S = loadSettings();
   // ヒストリーをリセット（設定を開くたびに現在状態を起点にする）
-  _plateHistStack=[JSON.stringify(S.plates)];
+  _plateHistStack=[_histSnap(S)];
   _plateHistIdx=0;
   _updateHistBtns();
   document.getElementById('settings').classList.add('open');
@@ -848,6 +847,7 @@ function selectPlate(i){
     document.getElementById('ta-'+type).value = (pl[type]||[]).join('\n');
     updatePreview(type);
   });
+  TVCards.render();
 }
 
 function saveShare(){
@@ -937,9 +937,11 @@ function saveGenre(){
 function importItems(type){
   const raw = document.getElementById('ta-'+type).value;
   const items = raw.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+  const before = S.plates[currentPlate][type];
   S.plates[currentPlate][type] = items;
+  TVCards.imported(type,before);
   document.getElementById('count-'+type).textContent = items.length+'件';
-  saveSettings(S); renderPlateIndicators(); updatePreview(type);
+  saveSettings(S); renderPlateIndicators(); updatePreview(type); TVCards.render();
 }
 
 function updatePreview(type){
@@ -991,31 +993,10 @@ function saveProb(){
 // ─── SPECIAL EFFECTS ───
 const SPECIAL_DEFAULT={repel:true,flip1:10,flip2:3,drop:3}; // 反発の表示 / 磁極反転(1枚・2枚)と離脱の頻度(%)
 const SPECIAL_RATES=['flip1','flip2','drop'];
-/* 「A × B」の行を組にする。読めない行は bad に入れる */
-function parseConflicts(text){
-  const pairs=[],bad=[];
-  text.split('\n').map(l=>l.trim()).filter(Boolean).forEach(line=>{
-    const c=line.split('×').map(x=>x.trim());
-    if(c.length===2&&c[0]&&c[1]&&c[0]!==c[1]) pairs.push(c); else bad.push(line);
-  });
-  return {pairs,bad};
-}
-function updateConflictNote(){
-  const {pairs,bad}=parseConflicts(document.getElementById('sp-conflicts').value);
-  const known=new Set(S.plates.flatMap(pl=>['atari','futsuu','hazure'].flatMap(t=>pl[t]||[]).map(x=>x.replace(/\s+[>＞]\s+.+$/,''))));
-  const missing=[...new Set(pairs.flat().filter(x=>!known.has(x)))];
-  const lines=[`${pairs.length}組`];
-  if(missing.length) lines.push('プレートに登録されていないお題：'+missing.join('、'));
-  if(bad.length) lines.push('読み取れない行（保存されません）：'+bad.join('、'));
-  document.getElementById('sp-conflict-note').innerText=lines.join('\n');
-}
-
 function loadSpecialUI(){
   const sp=Object.assign({},SPECIAL_DEFAULT,S.effects?.special);
   document.getElementById('sp-repel').checked=!!sp.repel;
   SPECIAL_RATES.forEach(k=>{document.getElementById('sp-'+k).value=sp[k];});
-  document.getElementById('sp-conflicts').value=(S.conflicts||[]).map(c=>c.join(' × ')).join('\n');
-  updateConflictNote();
 }
 function saveSpecial(){
   const special={repel:document.getElementById('sp-repel').checked};
@@ -1024,9 +1005,7 @@ function saveSpecial(){
     special[k]=el.value=Math.min(100,Math.max(0,parseInt(el.value)||0));
   });
   S.effects=Object.assign({},S.effects,{special});
-  S.conflicts=parseConflicts(document.getElementById('sp-conflicts').value).pairs;
   saveSettings(S);
-  updateConflictNote();
   const btn=event.currentTarget;const orig=btn.textContent;btn.textContent='✓ 保存しました';
   setTimeout(()=>btn.textContent=orig,1500);
 }
@@ -1087,6 +1066,7 @@ function clearRehearsal(){
 }
 
 </script>
+<script src="cards.js"></script>
 <script>
 (function(){
   function fit(){

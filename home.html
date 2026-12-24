@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
 <script src="design.js"></script>
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="cards.css">
 <style>
 html,body{width:1920px;height:1080px;overflow:hidden;}
 
@@ -469,7 +470,7 @@ function loadSettings(){
 function saveSettings(s){
   // プレート変更を検出してヒストリーに積む
   const prev=_plateHistStack[_plateHistIdx];
-  const cur=JSON.stringify(s.plates);
+  const cur=_histSnap(s);
   if(prev!==cur){
     _plateHistStack=_plateHistStack.slice(0,_plateHistIdx+1);
     _plateHistStack.push(cur);
@@ -487,7 +488,9 @@ let S = loadSettings();
 let currentPlate = 0; // 0-indexed
 
 // ─── PLATE HISTORY ───
-let _plateHistStack=[JSON.stringify(S.plates)];
+// プレートと一緒に、カードの矛盾・関連も戻せるようにする
+function _histSnap(s){ return JSON.stringify([s.plates,s.conflicts||[],s.relations||[]]); }
+let _plateHistStack=[_histSnap(S)];
 let _plateHistIdx=0;
 
 function _updateHistBtns(){
@@ -497,7 +500,7 @@ function _updateHistBtns(){
   if(r) r.disabled=_plateHistIdx>=_plateHistStack.length-1;
 }
 function _restorePlateHist(){
-  S.plates=JSON.parse(_plateHistStack[_plateHistIdx]);
+  [S.plates,S.conflicts,S.relations]=JSON.parse(_plateHistStack[_plateHistIdx]);
   localStorage.setItem('tvmagnet',JSON.stringify(S));
   renderPlateIndicators();
   selectPlate(currentPlate);
@@ -525,7 +528,7 @@ function resetCurrentPlate(){
 function openSettings(){
   S = loadSettings();
   // ヒストリーをリセット（設定を開くたびに現在状態を起点にする）
-  _plateHistStack=[JSON.stringify(S.plates)];
+  _plateHistStack=[_histSnap(S)];
   _plateHistIdx=0;
   _updateHistBtns();
   document.getElementById('settings').classList.add('open');
@@ -689,6 +692,7 @@ function selectPlate(i){
     document.getElementById('ta-'+type).value = (pl[type]||[]).join('\n');
     updatePreview(type);
   });
+  TVCards.render();
 }
 
 function saveShare(){
@@ -778,9 +782,11 @@ function saveGenre(){
 function importItems(type){
   const raw = document.getElementById('ta-'+type).value;
   const items = raw.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+  const before = S.plates[currentPlate][type];
   S.plates[currentPlate][type] = items;
+  TVCards.imported(type,before);
   document.getElementById('count-'+type).textContent = items.length+'件';
-  saveSettings(S); renderPlateIndicators(); updatePreview(type);
+  saveSettings(S); renderPlateIndicators(); updatePreview(type); TVCards.render();
 }
 
 function updatePreview(type){
@@ -885,6 +891,7 @@ function clearRehearsal(){
 }
 
 </script>
+<script src="cards.js"></script>
 <script>
 (function(){
   function fit(){
@@ -909,7 +916,7 @@ function clearRehearsal(){
 </script>
 <script>
 if(location.hash==='#settings') openSettings();
-addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('settings').classList.contains('open')) closeSettings(); });
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.getElementById('settings').classList.contains('open')) closeSettings(); });
 </script>
 </body>
 </html>
