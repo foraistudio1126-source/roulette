@@ -181,26 +181,40 @@ body.chrome-off #btn-show { display:block; }
 }
 #result-item span { display:inline-block; } /* お題の途中で改行させない */
 
-/* ── 全体表示（画面いっぱいにお題を縦に並べる） ── */
-#countdown { display:none; }
-#result-area.full { inset:0; width:auto; transform:none; }
-#result-area.full #result-shell { position:absolute; inset:112px 60px 116px; padding:20px 60px; display:flex; align-items:stretch; }
-#result-area.full :is(#result-kicker,#result-type,#result-telop) { display:none; }
-#result-area.full #result-item { flex:1; min-width:0; max-width:none; margin:0; display:flex; flex-direction:column; letter-spacing:4px; line-height:1.15; }
-.full-row { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; }
-.full-row + .full-row { border-top:1px solid rgba(255,255,255,.14); }
-.full-row .g { font-size:24px; font-weight:600; letter-spacing:4px; color:#a9b4d0; text-shadow:none; margin-bottom:4px; }
-#result-area.full .full-row .t { display:block; white-space:nowrap; text-wrap-style:balance; }
-/* タイマー中: 右側に残り時間。長く見続けるので点滅と揺れは止める */
-#result-area.timing #countdown { flex:none; width:640px; margin-left:50px; border-left:1px solid rgba(255,255,255,.2); display:flex; flex-direction:column; align-items:center; justify-content:center; }
-#result-area.timing :is(#result-shell,#result-item,.edge-scroll) { animation:none !important; } /* 演出ごとの指定より優先 */
-#countdown-num { font-size:300px; font-weight:900; line-height:1; letter-spacing:0; font-variant-numeric:tabular-nums; color:#fff; }
-#countdown-num.min { font-size:210px; }
-#countdown-num.end { font-size:220px; color:#ffcc66; }
-#countdown-num.last { color:#ff5566; animation:countPop .3s ease-out; }
-#countdown-note { height:64px; margin-top:24px; font-size:44px; font-weight:800; letter-spacing:3px; color:#ffcc66; opacity:0; transition:opacity .4s; }
-#countdown-note.on { opacity:1; }
-@keyframes countPop { from { transform:scale(1.25); } to { transform:scale(1); } }
+/* ── 全体表示（種別の色のカードを敷き詰める。あたりは左の大きな枠） ── */
+#full-view { position:fixed; inset:0; z-index:60; pointer-events:none; visibility:hidden; opacity:0; transition:opacity .25s; background:rgba(4,6,14,.72); }
+#full-view.visible { visibility:visible; opacity:1; }
+#full-view.lv-2 { background:linear-gradient(rgba(64,48,0,.8),rgba(18,13,0,.8)); }
+#full-view.lv-3 { background:linear-gradient(rgba(112,8,24,.84),rgba(40,2,10,.84)); }
+#full-head { position:absolute; left:212px; top:18px; height:80px; display:flex; align-items:center; gap:22px; font-size:62px; font-weight:900; letter-spacing:4px; color:#dfe8ff; }
+#full-head svg { width:80px; height:80px; }
+.lv-2 #full-head { color:#ffd84a; }
+.lv-3 #full-head { color:#ff8d98; }
+#countdown-note { display:none; color:#fff; }
+#full-view.noting #countdown-note { display:block; }
+#full-view.noting #full-word { display:none; }
+#full-cards { position:absolute; left:48px; right:48px; top:116px; bottom:100px; display:flex; gap:22px; }
+.grp { flex:1 1 0; min-width:0; display:grid; grid-auto-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); gap:22px; }
+.grp.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.grp.two .card:first-child:nth-last-child(odd) { grid-column:1/-1; }
+.card { position:relative; overflow:hidden; min-width:0; border-radius:28px; padding:24px 38px 26px; display:flex; flex-direction:column; justify-content:space-between; }
+.card.atari { background:#f9ca4b; color:#241900; box-shadow:0 0 38px rgba(255,200,68,.35); }
+.card.futsuu { background:#79adff; color:#03153c; box-shadow:0 0 38px rgba(80,150,255,.32); }
+.card.hazure { background:#aab4cc; color:#121829; }
+.card .shape { position:absolute; right:-70px; top:50%; height:min(125%,560px); aspect-ratio:1; transform:translateY(-44%); fill:rgba(255,255,255,.3); stroke:rgba(255,255,255,0); }
+.card .h { position:relative; display:flex; align-items:center; gap:14px; font-size:28px; font-weight:500; white-space:nowrap; }
+.card .h b { font-weight:800; }
+.card .h svg { flex:none; width:32px; height:32px; }
+.card .h span { overflow:hidden; text-overflow:ellipsis; }
+.card .t { position:relative; font-weight:900; line-height:1.14; letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums; text-wrap-style:balance; }
+.card.wrap .t { white-space:normal; overflow-wrap:anywhere; }
+#full-view.enter .card { animation:cardIn .42s cubic-bezier(.2,.9,.25,1.15) backwards; animation-delay:calc(var(--i)*70ms); }
+@keyframes cardIn { from { opacity:0; transform:scale(.86) translateY(26px); } }
+/* タイマー中: 制限時間のカードがそのまま数字のカウントダウンになる */
+.card.counting { box-shadow:inset 0 0 0 7px #fff,0 0 60px rgba(255,255,255,.35); }
+.card.counting.last { background:#ff6674; color:#2b0007; }
+.card.counting.last .t { transform-origin:left bottom; animation:countPop .3s ease-out; }
+@keyframes countPop { from { transform:scale(1.18); } }
 
 /* ── result reveal ── */
 @keyframes resultReveal {
@@ -367,8 +381,11 @@ body.chrome-off #btn-show { display:block; }
     <div id="result-type"></div>
     <div id="result-telop"></div>
     <div id="result-item"></div>
-    <div id="countdown"><div id="countdown-num"></div><div id="countdown-note"></div></div>
   </div>
+</div>
+<div id="full-view">
+  <div id="full-head"><span id="full-icon" style="display:flex"></span><span id="full-word"></span><span id="countdown-note"></span></div>
+  <div id="full-cards"></div>
 </div>
 <a href="home.html" id="back">← HOME</a>
 <button class="corner-btn" id="btn-settings" aria-controls="fx-panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>設定</button>
@@ -381,8 +398,8 @@ body.chrome-off #btn-show { display:block; }
   <h3>結果表示の演出</h3>
   <div class="fx-grid">
     <label class="fx-opt view"><input type="radio" name="fx-view" value="full">
-      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><rect x="6" y="9" width="148" height="72" fill="#1a2036" stroke="#8a9cc6"/><path d="M34 21h92M44 37h72M30 53h100M48 69h64" stroke="#fff" stroke-width="7"/></svg>
-      <span>全体表示<small>画面いっぱいにお題を出す。タイマーは数字のカウントダウン</small></span></label>
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M8 11h46" stroke="#dfe8ff" stroke-width="7"/><path d="M8 20h94v28H8zM8 52h94v28H8z" fill="#f9ca4b"/><path d="M106 20h46v28h-46zM106 52h46v28h-46z" fill="#79adff"/><path d="M14 39h70M14 71h34M112 39h32M112 71h22" stroke="#10142a" stroke-width="7"/></svg>
+      <span>全体表示<small>画面いっぱいのカードでお題を出す。タイマーは数字のカウントダウン</small></span></label>
     <label class="fx-opt view"><input type="radio" name="fx-view" value="part">
       <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M66 32a14 14 0 0 1 28 0z" fill="#c2203c"/><path d="M66 32a14 14 0 0 0 28 0z" fill="#2050d0"/><path d="M69 8h22v9H69zM42 27h22v9H42zM96 27h22v9H96z" fill="#1a2036" stroke="#8a9cc6"/><rect x="6" y="52" width="148" height="28" fill="#1a2036" stroke="#8a9cc6"/><path d="M20 66h120" stroke="#fff" stroke-width="7"/></svg>
       <span>部分表示<small>磁石の下にお題を出す。タイマーは磁石が1周する</small></span></label>
@@ -854,6 +871,7 @@ function startSparks(){
 function clearResultPanel(){
   const ra=document.getElementById('result-area');
   ra.className='';
+  document.getElementById('full-view').className='';
   document.getElementById('result-kicker').textContent='ROULETTE RESULT';
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
@@ -1395,7 +1413,7 @@ function playEffect(eff,settings){
 let resultLevel=1;
 function showResult(eff){
   resultLevel=eff.level;
-  renderResult();
+  renderResult(true);
   busy=false;
   showingResult=true;
   document.getElementById('btn-spin').disabled=false;
@@ -1405,42 +1423,75 @@ function showResult(eff){
     btn.disabled=false;btn.classList.add('ready');
   }
 }
-/* 全体表示: お題を縦に並べる。ジャンル名は初期値（プレート1 など）のままなら出さない */
-function fullRows(shown){
-  return shown.map(pd=>{
-    const row=document.createElement('div');row.className='full-row';
-    const g=pd.cfg.genre||'';
-    if(g&&!/^プレート\d+$/.test(g)){
-      const el=document.createElement('div');el.className='g';el.textContent=g;row.appendChild(el);
-    }
-    const t=document.createElement('div');t.className='t';t.textContent=pd.assignedItem?.text??'?';
-    row.appendChild(t);
-    return row;
-  });
+const burstPoints=(n,out,inn)=>Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n-Math.PI/2,r=i%2?inn:out;return `${(50+Math.cos(a)*r).toFixed(1)},${(50+Math.sin(a)*r).toFixed(1)}`;}).join(' ');
+const TYPE_SHAPE={
+  atari:`<polygon points="${burstPoints(8,50,39)}"/>`,
+  futsuu:'<circle cx="50" cy="50" r="50"/>',
+  hazure:'<polygon points="50,0 100,50 50,100 0,50"/>'
+};
+const TYPE_MARK={
+  atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="currentColor"/>',
+  futsuu:'<circle cx="12" cy="12" r="8.5"/>',
+  hazure:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const markSvg=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${TYPE_MARK[t]}</svg>`;
+/* 1枚のカード。ジャンル名は初期値（プレート1 など）のままなら出さない */
+function makeCard(pd,i,settings){
+  const type=pd.lockedType||'hazure',el=document.createElement('div');
+  el.className='card '+type;el.style.setProperty('--i',i);
+  el.innerHTML=`<svg class="shape" viewBox="0 0 100 100" aria-hidden="true">${TYPE_SHAPE[type]}</svg><div class="h">${markSvg(type)}<b></b><span></span></div><div class="t"></div>`;
+  el.querySelector('b').textContent=getTypeName(type,settings);
+  const g=pd.cfg.genre||'';
+  el.querySelector('span').textContent=/^プレート\d+$/.test(g)?'':g;
+  el.querySelector('.t').textContent=pd.assignedItem?.text??'?';
+  if(pd===timerPlate()) el.dataset.timer='';
+  return el;
 }
-function fitFullRows(){
-  const rows=[...document.querySelectorAll('.full-row .t')];
-  const base=[150,150,150,124,104,86,72][rows.length]||72;
-  rows.forEach(el=>{
-    let fs=base;el.style.whiteSpace='';el.style.fontSize=fs+'px';
-    while(el.scrollWidth>el.clientWidth&&fs>32){fs-=2;el.style.fontSize=fs+'px';}
-    if(el.scrollWidth>el.clientWidth) el.style.whiteSpace='normal';
-  });
+/* 1行で大きく出し、小さくなりすぎるときは折り返して高さに収める */
+function fitCard(card){
+  const t=card.querySelector('.t'),st=getComputedStyle(card);
+  const room=card.clientHeight-parseFloat(st.paddingTop)-parseFloat(st.paddingBottom)-card.querySelector('.h').offsetHeight-8;
+  const ok=()=>t.scrollWidth<=t.clientWidth&&t.offsetHeight<=room;
+  let fs=140;card.classList.remove('wrap');t.style.fontSize=fs+'px';
+  while(!ok()&&fs>46){fs-=2;t.style.fontSize=fs+'px';}
+  if(ok()) return;
+  card.classList.add('wrap');fs=92;t.style.fontSize=fs+'px';
+  while(!ok()&&fs>24){fs-=2;t.style.fontSize=fs+'px';}
 }
-function renderResult(){
-  const eff={level:resultLevel},full=fx.view==='full';
+function renderFullView(shown){
+  const settings=loadSettings(),view=document.getElementById('full-view');
+  const big=shown.filter(pd=>pd.lockedType==='atari'),rest=shown.filter(pd=>pd.lockedType!=='atari');
+  const both=big.length&&rest.length,box=document.getElementById('full-cards');
+  let i=0;
+  box.replaceChildren(...[big,rest].filter(l=>l.length).map(list=>{
+    const g=document.createElement('div');
+    g.className='grp'+(list.length>3||(!both&&list.length>2)?' two':'');
+    // 左の枠の幅は、お題の長さに合わせて右の 1.2〜2.2 倍にする
+    const len=l=>Math.max(...l.map(pd=>(pd.assignedItem?.text||'').length),1);
+    if(both&&list===big) g.style.flexGrow=Math.min(2.2,Math.max(1.2,len(big)/len(rest)));
+    g.append(...list.map(pd=>makeCard(pd,i++,settings)));
+    return g;
+  }));
+  document.getElementById('full-word').textContent=['','RESULT','CAUTION','WARNING'][resultLevel];
+  document.getElementById('full-icon').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${resultLevel===1?'<circle cx="50" cy="50" r="46" fill="#79adff"/><path d="M28 36h44M28 50h44M28 64h28" stroke="#03153c" stroke-width="8" stroke-linecap="round"/>':`<polygon points="${burstPoints(12,50,38)}" fill="#f9ca4b"/><path d="M50 29L73 68H27zM50 44v11M50 61.5v.5" fill="none" stroke="#241900" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
+  view.className=`visible lv-${resultLevel}`;
+  box.querySelectorAll('.card').forEach(fitCard);
+}
+function renderResult(enter){
+  const eff={level:resultLevel};
   const shown=plateData.filter(pd=>!pd.dropped);
-  const box=document.getElementById('result-item');
-  if(full){
-    box.style.fontSize='';
-    box.replaceChildren(...fullRows(shown));
-  }else{
-    box.style.fontSize=(shown.length<=2?88:shown.length<=4?72:56)+'px';
-    box.replaceChildren(...shown.flatMap((pd,i)=>{
-      const el=document.createElement('span');el.textContent=pd.assignedItem?pd.assignedItem.text:'?';
-      return i?['  ×  ',el]:[el];
-    }));
+  clearResultPanel();
+  if(fx.view==='full'){
+    renderFullView(shown);
+    if(enter) document.getElementById('full-view').classList.add('enter');
+    return;
   }
+  const box=document.getElementById('result-item');
+  box.style.fontSize=(shown.length<=2?88:shown.length<=4?72:56)+'px';
+  box.replaceChildren(...shown.flatMap((pd,i)=>{
+    const el=document.createElement('span');el.textContent=pd.assignedItem?pd.assignedItem.text:'?';
+    return i?['  ×  ',el]:[el];
+  }));
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
   document.getElementById('result-kicker').textContent='';
@@ -1453,16 +1504,16 @@ function renderResult(){
   const txt=(edgeTexts[eff.level]||'').repeat(2);
   document.querySelector('#edge-top span').textContent=txt;
   document.querySelector('#edge-bottom span').textContent=txt;
-  document.getElementById('result-area').className=`visible eff-${eff.level}${full?' full':''}`;
-  if(full) fitFullRows();
+  document.getElementById('result-area').className=`visible eff-${eff.level}`;
 }
 
 /* ══════════════════════════════════════════════════
    TIMER
    ══════════════════════════════════════════════════ */
+const timerPlate=()=>plateData.find(p=>p.isTimer&&p.timerEntry);
 function startTimer(){
   if(timerActive) return;
-  const pd=plateData.find(p=>p.isTimer&&p.timerEntry);
+  const pd=timerPlate();
   if(!pd) return;
   timerDuration=pd.timerEntry.seconds;
   timerMilestone=pd.timerEntry.milestone;
@@ -1472,13 +1523,12 @@ function startTimer(){
   document.getElementById('screen-vignette').className='';
   timerFull=fx.view==='full';
   if(timerFull){
-    // 全体表示: お題を出したまま、右側で数字をカウントダウンする
+    // 全体表示: お題を出したまま、制限時間のカードの数字をカウントダウンする
     if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
     renderResult();
-    document.getElementById('result-area').classList.add('timing');
-    fitFullRows();
-    timerShown=null;document.getElementById('countdown-note').className='';
-    updateCountdown(timerDuration);
+    document.querySelector('.card[data-timer]').classList.add('counting');
+    timerShown=null;updateCountdown(timerDuration);
+    fitCard(document.querySelector('.card[data-timer]'));
   }else{
     // 部分表示: テロップを閉じ、磁石を1周させる
     clearResultPanel();
@@ -1506,19 +1556,19 @@ function updateCountdown(rest){
   const sec=Math.max(0,Math.ceil(rest));
   if(sec===timerShown) return;
   timerShown=sec;
-  const el=document.getElementById('countdown-num');
+  const card=document.querySelector('.card[data-timer]'),t=card.querySelector('.t');
   const last=sec>0&&sec<=fx.countFrom&&sec<timerDuration;
-  el.textContent=sec?clockText(sec):'終了';
-  el.className='';void el.offsetWidth; // 1秒ごとに動きをやり直す
-  el.className=!sec?'end':[sec>=60?'min':'',last?'last':''].join(' ').trim();
+  t.textContent=sec?clockText(sec):'終了';
+  card.classList.remove('last');void t.offsetWidth; // 1秒ごとに動きをやり直す
+  card.classList.toggle('last',last);
   if(last) playSE('reveal',.8);
 }
 function notifyTimer(rest){
-  const sec=Math.ceil(rest),note=document.getElementById('countdown-note');
+  const sec=Math.ceil(rest),note=document.getElementById('countdown-note'),view=document.getElementById('full-view');
   const m=Math.floor(sec/60),r=sec%60;
   note.textContent=`残り ${m?m+'分':''}${r||!m?r+'秒':''}`;
-  note.className='on';playSE('last',.9);
-  clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note.className='';},2500);
+  view.classList.add('noting');playSE('last',.9);
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>view.classList.remove('noting'),2500);
 }
 function fireMilestoneSparks(){
   // N極・S極の位置を回転角度から算出
@@ -1649,7 +1699,7 @@ fxPanel.addEventListener('change',({target:t})=>{
   }else if(t.name==='fx-view'){
     fx.view=t.value;saveFx();
     // 結果を出している最中なら、その場で表示を切り替える
-    if(document.getElementById('result-area').classList.contains('visible')&&!timerActive) renderResult();
+    if(document.querySelector('#result-area.visible,#full-view.visible')&&!timerActive) renderResult();
   }else if(t.id==='fx-count'){
     fx.countFrom=clamp(0,60);saveFx();
   }else if(t.dataset.entry){
