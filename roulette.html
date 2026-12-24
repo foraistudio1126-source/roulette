@@ -112,15 +112,12 @@ body.chrome-off #btn-show { display:block; }
 
 /* ── snap animation (scale + bounce + glow) ── */
 @keyframes plateSnap {
-  0%   { transform:scale(1);    filter:brightness(1) drop-shadow(0 0 0px transparent); }
-  10%  { transform:scale(1.32); filter:brightness(5.5) drop-shadow(0 0 24px #fff); }
-  28%  { transform:scale(0.88); filter:brightness(1.8) drop-shadow(0 0 12px #aacfff); }
-  50%  { transform:scale(1.12); filter:brightness(1.25) drop-shadow(0 0 8px #88aaff); }
-  70%  { transform:scale(0.96); filter:brightness(1.05); }
-  85%  { transform:scale(1.03); filter:brightness(1); }
-  100% { transform:scale(1);    filter:brightness(1); }
+  0%   { transform:scale(1);     filter:brightness(2.2); }
+  35%  { transform:scale(.965);  filter:brightness(1.3); }
+  70%  { transform:scale(1.012); filter:brightness(1); }
+  100% { transform:scale(1);     filter:brightness(1); }
 }
-.plate-box.snap-anim { animation:plateSnap .58s cubic-bezier(.18,.1,.22,1); }
+.plate-box.snap-anim { animation:plateSnap .24s ease-out; }
 
 /* ── special effects (反発 / 磁極反転 / 離脱) ── */
 .plate-box.locked.sp-ng { border-color:#ff3344; background:linear-gradient(180deg,#3a1018,#1c070c); box-shadow:0 0 44px rgba(255,51,68,.6), 0 0 100px rgba(255,20,40,.25); }
@@ -501,9 +498,11 @@ function getAngles(n){return Array.from({length:n},(_,i)=>-Math.PI/2+(i/n)*Math.
 const TIMING={
   SHUFFLE_DUR:1200,    // シャッフル後のタメ（ms）
   REVEAL_GAP:420,      // 1プレートごとの結果確定間隔（ms）
-  POST_REVEAL:550,     // 全結果出揃い後の余韻（ms）
-  POST_SNAP:450,       // 吸着後→テロップまでの待ち（ms）
-  FLIP_DELAY:380,      // 吸着開始→磁極反転（ms）。吸着の動きが約340msなので触れた直後
+  STOP_AFTER:1350,     // 最後のお題が出てから磁石が止まるまで（ms）
+  BRAKE:1200,          // 磁石が減速にかける時間（ms）
+  PULL:270,            // 引き寄せられて磁石に当たるまで（ms）
+  POST_SNAP:250,       // 当たった後→演出までの待ち（ms）
+  FLIP_DELAY:90,       // 当たった後→磁力反転（ms）
   SPECIAL_READ:1000    // 特殊演出でお題が変わった後、読ませる時間（ms）
 };
 
@@ -512,8 +511,8 @@ cv.width=1920;cv.height=1080;
 let n=4,busy=false,plateData=[],shockwaves=[],pShocks=[],sparks=[],sparkIv=null,coreGlow=0,globalT=0;
 let showingResult=false,resetting=false;
 let coreAngle=0,coreRotSpeed=0;
-let snapOnFullRotation=false,snapCallback=null,snapTargetAngle=0;
-let repelActive=false,repelBolt=null,coreTween=null; // 特殊演出の状態
+let coreSpin=null; // 抽選中の回転 {t0,cruise,brake,speed,done}
+let repelBolt=null,coreTween=null; // 特殊演出の状態
 let timerActive=false,timerStartTime=0,timerDuration=0,timerMilestone=0,timerLastMilestoneCount=-1;
 
 /* ══════════════════════════════════════════════════
@@ -553,6 +552,13 @@ function playSE(key,vol){
   }else{
     src.start();
   }
+}
+/* 磁石の減速に合わせて、回転音も遅く・小さくしていく */
+function slowRotationSE(ms){
+  if(!_rotNode) return;
+  const now=_actx.currentTime,rate=_rotNode.playbackRate;
+  rate.setValueAtTime(1,now);rate.linearRampToValueAtTime(.4,now+ms/1000);
+  stopSE('rotation',ms);
 }
 function stopSE(key,fadeMs){
   if(key==='rotation'){
@@ -759,7 +765,7 @@ function drawFrame(){
     }
     // 終了チェック
     if(elapsed>=timerDuration){
-      timerActive=false;coreAngle=0;coreRotSpeed=0;
+      timerActive=false;coreAngle=0;
       stopSE('rotation',100);playSE('snap',1);
       const btn=document.getElementById('btn-timer');
       btn.textContent='TIMER START';btn.classList.remove('running');btn.disabled=true;
@@ -772,15 +778,11 @@ function drawFrame(){
       coreAngle=coreTween.from+(coreTween.to-coreTween.from)*(1-(1-u)**3);
       if(u>=1){coreAngle=coreTween.to%(Math.PI*2);coreTween=null;}
     }
-    coreAngle+=coreRotSpeed;
-    // N/Sが元の位置（2πの倍数）に達したら → スナップ発動
-    // （反発の演出中なら、次の1回転まで待つ）
-    if(snapOnFullRotation&&coreAngle>=snapTargetAngle&&repelActive){
-      snapTargetAngle+=Math.PI*2;
-    }else if(snapOnFullRotation&&coreAngle>=snapTargetAngle){
-      snapOnFullRotation=false;
-      coreAngle=0;coreRotSpeed=0;
-      if(snapCallback){snapCallback();snapCallback=null;}
+    if(coreSpin){
+      // 一定の速さで回り、一定のブレーキで止まる。止まる時刻に N/S がちょうど正位置へ来る
+      const {t0,cruise,brake,speed,done}=coreSpin,t=(performance.now()-t0)/1000,b=Math.min(brake,Math.max(0,t-cruise));
+      coreAngle=speed*(Math.min(t,cruise)+b-b*b/(2*brake));
+      if(t>=cruise+brake){coreSpin=null;coreAngle=0;done();}
     }
   }
 
@@ -887,10 +889,9 @@ function clearStageEffects(){
   pShocks=[];
   sparks=[];
   coreGlow=0;
-  coreAngle=0;coreRotSpeed=0;
-  repelActive=false;repelBolt=null;coreTween=null;
+  coreAngle=0;
+  repelBolt=null;coreTween=null;coreSpin=null;
   hideSpecialTelop();
-  snapOnFullRotation=false;snapCallback=null;snapTargetAngle=0;
   timerActive=false;
   const tb=document.getElementById('btn-timer');
   if(tb){tb.disabled=true;tb.classList.remove('ready','running');tb.textContent='TIMER START';}
@@ -994,7 +995,6 @@ function fire(){
 
   // ── シャッフル開始 + 磁石回転 ──
   startCycle(80);
-  coreRotSpeed=.07;
   setTimeout(()=>{coreGlow=.4;shockwaves.push({r:8,a:.6,col:'150,180,255'},{r:22,a:.4,col:'150,180,255'});},300);
 
   // ── 抽選（結果と特殊演出をここで全部決め、以降は見せるだけ）──
@@ -1023,39 +1023,36 @@ function fire(){
   });
 
   // ── ② すべて出揃い → N/Sが元の位置に戻る瞬間に吸着 ──
-  const ALL_REVEALED=TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP;
+  //    最後のお題が出たら一定のブレーキで減速し、N極が真上に来たところで止まる。余計に回らないよう速さを先に決めておく
+  //    反発があるときは、変わったお題を読ませている間に減速を始める
+  const LAST=TIMING.SHUFFLE_DUR+(n-1)*TIMING.REVEAL_GAP,REPEL_AT=LAST+TIMING.REVEAL_GAP;
+  const stopAt=(plan.repel?REPEL_AT+REPEL_MS+300:LAST+TIMING.STOP_AFTER)/1000,brake=TIMING.BRAKE/1000;
+  const spinTime=stopAt-brake/2; // 等速に換算した回転時間
+  const turns=Math.max(1,Math.round(4.2*spinTime/(Math.PI*2)));
   if(plan.repel){
-    repelActive=true;
-    setTimeout(()=>playRepel(plan.repel,settings),ALL_REVEALED);
+    setTimeout(()=>playRepel(plan.repel,settings),REPEL_AT);
   }
 
-  setTimeout(()=>{
-    // 次の2πの倍数（N/S正位置）を計算 — 少なくとも1回転先
-    const minTarget=coreAngle+Math.PI*2;
-    snapTargetAngle=Math.ceil(minTarget/(Math.PI*2))*(Math.PI*2);
-    coreRotSpeed=.065;
-    snapOnFullRotation=true;
-    snapCallback=()=>{
-      stopCycle();
-      hideSpecialTelop();
-      // SE: 回転音フェードアウト + 吸着音
-      stopSE('rotation',200);
+  setTimeout(()=>slowRotationSE(TIMING.BRAKE),(stopAt-brake)*1000);
+  coreSpin={t0:performance.now(),cruise:stopAt-brake,brake,speed:turns*Math.PI*2/spinTime,done:()=>{
+    stopCycle();
+    hideSpecialTelop();
+    // 磁石に近いほど強く引かれるので、だんだん速くなって当たる
+    plateData.forEach(pd=>movePlate(pd,pd.ix,pd.iy,TIMING.PULL,'cubic-bezier(.55,0,.9,.45)'));
+    setTimeout(()=>{
       playSE('snap',1);
       // 全プレート同時にガチャン！
       plateData.forEach(pd=>{
         pd.state='locked';
         pd.locked=true;
         pd.fx=pd.fy=null;
-        pd.wrap.style.transition='left .34s cubic-bezier(.18,.85,.1,1.22),top .34s cubic-bezier(.18,.85,.1,1.22)';
-        pd.wrap.style.left=pd.ix+'px';
-        pd.wrap.style.top=pd.iy+'px';
         const col=pd.lockedType==='atari'?'255,200,68':pd.lockedType==='futsuu'?'60,140,255':'70,90,140';
         pShocks.push(
           {x:pd.ix,y:pd.iy,r:8,a:1,col},{x:pd.ix,y:pd.iy,r:22,a:.9,col},
           {x:pd.ix,y:pd.iy,r:42,a:.65,col},{x:pd.ix,y:pd.iy,r:68,a:.4,col}
         );
         pd.box.classList.add('snap-anim');
-        setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+        setTimeout(()=>pd.box.classList.remove('snap-anim'),260);
       });
       coreGlow=1;
       shockwaves.push(
@@ -1073,8 +1070,8 @@ function fire(){
       };
       if(plan.special) setTimeout(()=>playFlip(plan.special,settings,finish),TIMING.FLIP_DELAY);
       else setTimeout(finish,TIMING.POST_SNAP);
-    };
-  },ALL_REVEALED+TIMING.POST_REVEAL);
+    },TIMING.PULL);
+  }};
 }
 
 /* ══════════════════════════════════════════════════
@@ -1200,6 +1197,7 @@ function planSpecial(settings,items,forceMap){
 /* ══════════════════════════════════════════════════
    SPECIAL EFFECTS（反発 / 磁極反転 / 離脱）
    ══════════════════════════════════════════════════ */
+const REPEL_MS=1300+TIMING.SPECIAL_READ; // 反発の演出の長さ
 const REPEL_R=330; // 反発・反転でプレートを置く半径。下のテロップと重ならない距離
 function clearSpecialState(pd){
   pd.fx=pd.fy=null;pd.dropped=false;
@@ -1282,7 +1280,7 @@ function playRepel(rp,settings){
     setDim([t]);
     showSpecialTelop('引き直し',[{old},'→',rp.item.text],true);
   },1300);
-  setTimeout(()=>{setDim(null);repelActive=false;},1300+TIMING.SPECIAL_READ);
+  setTimeout(()=>{setDim(null);},REPEL_MS);
 }
 /* 磁極反転・離脱: くっついた瞬間に極が反転し、全プレートが一瞬浮いて targets だけ弾き飛ぶ */
 function playFlip(sp,settings,done){
@@ -1320,9 +1318,9 @@ function playFlip(sp,settings,done){
       movePlate(pd,pd.ix,pd.iy,340,'cubic-bezier(.18,.85,.1,1.22)');
       pShocks.push({x:pd.ix,y:pd.iy,r:8,a:1,col:'255,170,68'},{x:pd.ix,y:pd.iy,r:42,a:.65,col:'255,170,68'});
       pd.box.classList.add('snap-anim');
-      setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+      setTimeout(()=>pd.box.classList.remove('snap-anim'),260);
     });
-    setTimeout(done,TIMING.POST_SNAP);
+    setTimeout(done,340);
   },at);
 }
 function playDrop(pd,done){
@@ -1368,7 +1366,7 @@ function playEffect(eff,settings){
     },420);
     // vignette on
     setTimeout(()=>{ document.getElementById('screen-vignette').className='on'; },80);
-    setTimeout(()=>showResult(eff,settings),1600);
+    setTimeout(()=>showResult(eff,settings),650);
   } else if(eff.level===2){
     // yellow → purple transition shockwaves
     setTimeout(()=>{
@@ -1394,7 +1392,7 @@ function playEffect(eff,settings){
         {r:100,a:.45,col:'130,20,220'}
       );
     },550);
-    setTimeout(()=>showResult(eff,settings),1000);
+    setTimeout(()=>showResult(eff,settings),450);
   } else {
     // wider white/blue ripple for eff-1
     setTimeout(()=>{
@@ -1406,7 +1404,7 @@ function playEffect(eff,settings){
         {r:400,a:.1,col:'100,130,220'}
       );
     },80);
-    setTimeout(()=>showResult(eff,settings),780);
+    setTimeout(()=>showResult(eff,settings),300);
   }
 }
 
@@ -1542,7 +1540,7 @@ function startTimer(){
 function stopTimer(){
   if(!timerActive) return;
   timerActive=false;
-  coreAngle=0;coreRotSpeed=0;
+  coreAngle=0;
   stopSE('rotation',300);
   if(timerFull) renderResult();
   const btn=document.getElementById('btn-timer');
