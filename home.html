@@ -25,7 +25,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;}
 .design-card p{position:relative;font-size:24px;line-height:1.5;margin:8px 0 32px;white-space:nowrap;}
 .card-start{position:relative;display:flex;align-items:center;gap:14px;height:84px;padding:0 44px 0 36px;font-size:30px;font-weight:700;white-space:nowrap;}
 .card-last{position:absolute;left:32px;top:32px;z-index:1;display:none;align-items:center;height:48px;padding:0 22px;border-radius:24px;font-size:20px;font-weight:600;}
-[data-picked][data-design=original] .d-original .card-last,[data-picked][data-design=hig] .d-hig .card-last,[data-picked][data-design=fluent] .d-fluent .card-last,[data-picked][data-design=m3] .d-m3 .card-last{display:flex;}
+[data-picked][data-design=original] .d-original .card-last,[data-picked][data-design=hig] .d-hig .card-last,[data-picked][data-design=m3] .d-m3 .card-last{display:flex;}
 .d-original{background:#0a0a16 linear-gradient(135deg,#0c0c1a,#080810);color:#e0e0e0;border-radius:10px;box-shadow:inset 0 0 0 2px #2a2a4a;font-family:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;}
 .d-original h2{font-weight:900;}.d-original p{color:#a6a6bc;}
 .d-original .card-start{background:#0a0f1e;color:#66aaff;border-radius:4px;box-shadow:inset 0 0 0 2px #3388ff;}
@@ -37,10 +37,6 @@ html,body{width:1920px;height:1080px;overflow:hidden;}
 .d-hig p{color:rgba(255,255,255,.78);}
 .d-hig .card-start{background:#fff;color:#0a0b12;border-radius:42px;}
 .d-hig .card-last{background:rgba(255,255,255,.18);}
-.d-fluent{background:#fff;color:#242424;border-radius:12px;box-shadow:0 0 2px rgba(0,0,0,.2),0 8px 16px rgba(0,0,0,.14);font-family:'Segoe UI Variable Display','Segoe UI','Noto Sans JP',sans-serif;}
-.d-fluent h2{font-weight:700;}.d-fluent p{color:#616161;}
-.d-fluent .card-start{background:#0f6cbd;color:#fff;border-radius:8px;}
-.d-fluent .card-last{background:#fff;color:#0f548c;box-shadow:inset 0 0 0 1px #b4d6fa;}
 .d-m3{background:#fda499;color:#3b0906;border-radius:64px;font-family:Roboto,'Noto Sans JP',sans-serif;}
 [data-design=m3] .d-m3{box-shadow:none;}
 .d-m3 h2{font-weight:900;}.d-m3 p{font-weight:500;}
@@ -177,7 +173,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .rehearsal-slot{padding:22px;}
 .slot-num{font-size:20px;color:var(--fg2);margin-bottom:10px;}
 .slot-select{width:100%;}
-[data-design]:not([data-design=fluent]) .rehearsal-slot .slot-select{background:var(--field);}
 
 /* ═══ 原案 ═══ */
 [data-design=original] .plate-pill.active{background:#17233f;box-shadow:inset 0 0 0 2px var(--accent);}
@@ -187,17 +182,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 [data-design=hig] .plate-pill.active{background:#fff;color:#0a0b12;}
 [data-design=hig] .plate-pill.active :is(.pill-label,.pill-counts,.pill-shared,.pill-timer,.pill-noun){color:#4a4a52;}
 [data-design=hig] .import-btn.hazure{color:var(--fg);}
-/* ═══ Fluent 2 ═══ */
-[data-design=fluent] .nav-item.active::before{content:'';position:absolute;left:0;top:18px;width:4px;height:24px;border-radius:2px;background:var(--accent);}
-[data-design=fluent] .nav-item.active{background:#e6e6e6;}
-[data-design=fluent] .nav-item.active .ic{color:var(--accent);}
-[data-design=fluent] :is(.import-btn,.action-btn:not(.primary),.timer-add-btn,.plate-reset-btn,.plate-hist-btn,#settings-close,#gear-btn){background:#fff;box-shadow:inset 0 0 0 1px #d1d1d1;}
-[data-design=fluent] :is(.genre-input,.share-select,.bulk-map-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.eff-name-input,.import-textarea,.bulk-paste-area){border-bottom:2px solid #616161;}
-[data-design=fluent] .type-label{padding:4px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;}
-[data-design=fluent] .type-label.atari{background:var(--atari-bg);}[data-design=fluent] .type-label.futsuu{background:var(--futsuu-bg);}[data-design=fluent] .type-label.hazure{background:var(--hazure-bg);}
-[data-design=fluent] .plate-pill.active{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent);}
-[data-design=fluent] .tab-btn{border-radius:0;}
-[data-design=fluent] .tab-btn.active{background:transparent;box-shadow:inset 0 -4px 0 var(--accent);}
 /* ═══ Material 3 ═══ */
 [data-design=m3] .plate-pill.active{background:var(--accent);color:#fff;border-radius:64px;}
 [data-design=m3] .plate-pill.active :is(.pill-label,.pill-counts,.pill-shared,.pill-timer,.pill-noun){color:#ffd3cd;}
@@ -214,14 +198,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 [data-design=m3] #settings-close{background:#fda499;color:#3b0906;}
 
 @media (min-width:960px){
-  /* Fluent は一覧＋詳細 */
-  [data-design=fluent] #page-plates.active{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:20px 24px;}
-  [data-design=fluent] #page-plates>:is(.section-title-row,.section-sub){grid-column:1/-1;}
-  [data-design=fluent] #plate-indicators{grid-column:1;grid-row:3/5;display:flex;flex-direction:column;gap:4px;padding:12px;background:#fff;border-radius:12px;box-shadow:var(--card-shadow);align-self:start;}
-  [data-design=fluent] .plate-pill{min-height:112px;border-radius:8px;box-shadow:none;padding:12px 18px;}
-  [data-design=fluent] .plate-pill.active{box-shadow:inset 0 0 0 2px var(--accent);}
-  [data-design=fluent] #bulk-import{grid-column:2;}
-  [data-design=fluent] #plate-editor{grid-column:2;align-self:start;}
   /* M3 はナビゲーションレール */
   [data-design=m3] #settings-nav{width:220px;padding:40px 14px 24px;}
   [data-design=m3] .nav-item{font-size:20px;}
@@ -243,7 +219,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .d-original .card-last{left:auto;right:18px;}
   .d-hig{border-radius:28px;}.d-m3{border-radius:36px;}
   .design-card .art{left:auto;right:-160px;top:0;width:440px;height:240px;transform:none;}
-  .d-fluent{background:#ebf3fc;}.d-fluent p{color:#424242;}
   .design-card .art svg{overflow:visible;}
   .d-hig .art{-webkit-mask:linear-gradient(90deg,transparent,#000 35%);mask:linear-gradient(90deg,transparent,#000 35%);}
   .design-card h2{font-size:32px;}
@@ -252,7 +227,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .card-last{left:18px;top:18px;height:32px;font-size:13px;padding:0 14px;}
   #settings.open{flex-direction:column;}
   #settings-nav,[data-design=hig] #settings-nav{width:100%;margin:0;border-radius:0;box-shadow:none;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px;gap:4px;}
-  .nav-section,.nav-item .ic,[data-design=fluent] .nav-item.active::before{display:none;}
+  .nav-section,.nav-item .ic{display:none;}
   .nav-item{min-height:44px;padding:0 9px;font-size:14px!important;}
   #settings-close{order:9;margin:0 0 0 auto;min-height:44px;padding:0 12px;font-size:14px;white-space:nowrap;}
   #design-pick{display:none;}
@@ -274,7 +249,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .bulk-preview-row{flex-wrap:wrap;gap:4px 14px;padding:10px 0;font-size:15px;}
   .bulk-preview-target,.bulk-skip-note,.bulk-done-msg,.err{font-size:14px;}
   [data-design=m3] .plate-pill.active{border-radius:32px;}
-  [data-design=fluent] .prob-table .type-label{padding:0;background:transparent;box-shadow:none;}
   #plate-editor{grid-template-columns:minmax(0,1fr);padding:18px;gap:16px;}
   .genre-label,.share-label,.timer-mode-row,.noun-mode-row{font-size:15px;}
   .noun-mode-row{flex-wrap:wrap;}.noun-mode-hint{font-size:13px;}
@@ -325,13 +299,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
       <p>磁力線が走る、暗い舞台</p>
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
-    <a class="design-card d-fluent" href="roulette-design.html?design=fluent">
-      <span class="card-last">前回の選択</span>
-      <span class="art" data-art="fluent"></span>
-      <h2>Fluent 2</h2>
-      <p>順番と結果を見渡せる操作盤</p>
-      <span class="card-start"><i data-ic="play"></i>はじめる</span>
-    </a>
     <a class="design-card d-m3" href="roulette-design.html?design=m3">
       <span class="card-last">前回の選択</span>
       <span class="art" data-art="m3"></span>
@@ -354,7 +321,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
         <legend>デザイン</legend>
         <label><input type="radio" name="design" value="original">原案</label>
         <label><input type="radio" name="design" value="hig">HIG</label>
-        <label><input type="radio" name="design" value="fluent">Fluent 2</label>
         <label><input type="radio" name="design" value="m3">Material 3</label>
       </fieldset>
       <button id="settings-close" onclick="closeSettings()">閉じる</button>
@@ -725,8 +691,6 @@ function openSettings(){
   loadBulkMappingUI();
 }
 function closeSettings(){
-  // ルーレットから開いた設定は、閉じるとルーレットに戻る
-  if(location.hash==='#settings-play'){ location.replace(TVDesign.get()==='original'?'roulette.html':'roulette-design.html'); return; }
   document.getElementById('settings').classList.remove('open');
   if(location.hash==='#settings') history.replaceState(null,'',location.pathname+location.search);
 }
@@ -746,7 +710,6 @@ window.addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
   const ART={
     original:NS('-550 -310 1100 600','<defs><linearGradient id="on" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d83c50"/><stop offset=".55" stop-color="#a8142c"/><stop offset="1" stop-color="#5a0514"/></linearGradient><linearGradient id="os" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3c5ac8"/><stop offset=".55" stop-color="#143cc0"/><stop offset="1" stop-color="#05198c"/></linearGradient><radialGradient id="oh"><stop stop-color="#ff3246" stop-opacity=".3"/><stop offset="1" stop-color="#ff3246" stop-opacity="0"/></radialGradient><radialGradient id="oi"><stop stop-color="#1e64ff" stop-opacity=".35"/><stop offset="1" stop-color="#1e64ff" stop-opacity="0"/></radialGradient></defs><path d="M0-310V290M-550 0H550" stroke="#3a3f5c" stroke-width="2" stroke-dasharray="8 10"/><circle cy="-70" r="340" fill="url(#oh)"/><circle cy="70" r="340" fill="url(#oi)"/>'+half('url(#on)','url(#os)',0)+'<path d="M-190 0H190" stroke="#d2dcff" stroke-width="7"/><circle r="190" fill="none" stroke="#b4bee6" stroke-width="3"/><g font-size="84" font-weight="900" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif"><text y="-54" fill="#ffbec8">N</text><text y="112" fill="#8cc8ff">S</text></g>'),
     hig:NS('-550 -310 1100 600','<defs><linearGradient id="fl" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="300"><stop offset=".47" stop-color="#ff4245"/><stop offset=".53" stop-color="#0091ff"/></linearGradient></defs><path d="'+TVDesign.fieldPath(190,[220,270,340,440,580,800,1200])+'" fill="none" stroke="url(#fl)" stroke-width="3" opacity=".6"/>'+half('#ff4245','#0091ff',0)+ns(800,'Inter,sans-serif')),
-    fluent:NS('-550 -310 1100 600','<rect x="-550" y="-310" width="1100" height="600" fill="#ebf3fc"/><g fill="none" stroke="#b4d6fa" stroke-width="2"><circle r="250"/><circle r="330"/><circle r="420"/></g>'+half('#c50f1f','#0f6cbd',4)+ns(600,'Segoe UI,Noto Sans JP,sans-serif')),
     m3:NS('-550 -310 1100 600','<g fill="#ffd3cd" transform="scale(2.1) translate(-160 -165)"><path d="'+burst+'"/></g><g transform="rotate(-14)"><clipPath id="ck"><path transform="scale(1.3) translate(-160 -160)" d="'+cookie+'"/></clipPath><g clip-path="url(#ck)"><rect x="-220" y="-220" width="440" height="220" fill="#914b43"/><rect x="-220" y="0" width="440" height="220" fill="#485e92"/></g>'+ns(900,'Roboto,sans-serif')+'</g><path fill="#fadca3" transform="translate(-300 60) scale(.42)" d="'+sunny+'"/><path fill="#adc3fe" transform="translate(150 -250) scale(.36)" d="'+clover+'"/>')
   };
   document.querySelectorAll('[data-art]').forEach(e=>{e.innerHTML=ART[e.dataset.art];});
@@ -1296,8 +1259,7 @@ document.addEventListener('change',e=>{
 })();
 </script>
 <script>
-if(location.hash.startsWith('#settings')) openSettings();
-if(location.hash==='#settings-play') document.getElementById('settings-close').textContent='ルーレットに戻る';
+if(location.hash==='#settings') openSettings();
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('settings').classList.contains('open')) closeSettings(); });
 </script>
 </body>

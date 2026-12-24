@@ -1,5 +1,5 @@
 /* TV MAGNET — デザインごとの共通トークン
-   original: 原案の配色 / hig: Apple HIG / fluent: Fluent 2 / m3: Material 3 */
+   original: 原案の配色 / hig: Apple HIG / m3: Material 3 */
 *{margin:0;padding:0;box-sizing:border-box;}
 :root[data-design=original]{
   color-scheme:dark;
@@ -18,15 +18,6 @@
   --r-card:28px;--r-field:16px;--r-btn:999px;
   --atari:#ffd600;--futsuu:#fff;--hazure:#aeaeb2;--atari-bg:transparent;--futsuu-bg:transparent;--hazure-bg:transparent;
   --card-shadow:none;
-}
-:root[data-design=fluent]{
-  color-scheme:light;
-  --font:'Segoe UI Variable Display','Segoe UI','Noto Sans JP','Yu Gothic UI',sans-serif;
-  --bg:#f5f5f5;--panel:#f5f5f5;--nav:#f0f0f0;--card:#fff;--field:#fff;--fg:#242424;--fg2:#616161;--line:#e0e0e0;--ctl-line:#d1d1d1;
-  --accent:#0f6cbd;--on-accent:#fff;--soft:#ebf3fc;--focus:#0f6cbd;--on:#0f6cbd;--off:#616161;--danger:#c50f1f;--ok:#0e700e;
-  --r-card:12px;--r-field:8px;--r-btn:8px;
-  --atari:#8a3707;--futsuu:#0f548c;--hazure:#424242;--atari-bg:#fff9f5;--futsuu-bg:#ebf3fc;--hazure-bg:#f0f0f0;
-  --card-shadow:0 0 2px rgba(0,0,0,.14),0 2px 4px rgba(0,0,0,.1);
 }
 /* 色は Material 3 Design Kit の Red LT / Blue LT */
 :root[data-design=m3]{

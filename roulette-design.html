@@ -43,8 +43,7 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 .ri-head b{display:flex;align-items:center;gap:.4em;font-weight:700;}
 .ri-text{min-width:0;overflow:hidden;word-break:break-word;line-height:1.2;}
 
-#order,#band-icon:empty{display:none!important;}
-[data-design=fluent] #order{display:block!important;}
+#band-icon:empty{display:none;}
 
 /* ═══════════ HIG ═══════════ */
 [data-design=hig] .glass,[data-design=hig] #count,[data-design=hig] #btn-timer,[data-design=hig] #back,[data-design=hig] #rehearsal-badge{
@@ -52,7 +51,6 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.35);}
 [data-design=hig] #topbar{top:60px;padding:0 80px;display:flex;align-items:center;justify-content:space-between;}
 [data-design=hig] #back{height:80px;padding:0 34px 0 24px;gap:10px;border-radius:40px;font-size:28px;font-weight:600;}
-[data-design=hig] :is(#title,#to-settings){display:none;}
 [data-design=hig] .plate-box{width:420px;height:144px;border-radius:32px;background:#2c2c32;padding:0 24px;align-items:center;text-align:center;transition:background .3s,color .3s;}
 [data-design=hig] .p-head{justify-content:center;font-size:24px;color:rgba(255,255,255,.74);margin-bottom:6px;}
 [data-design=hig] .plate-box.atari{background:#ffd600;color:#0a0b12;}
@@ -82,63 +80,12 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 [data-design=hig] .ri-head{font-size:33px;font-weight:600;max-width:100%;}
 [data-design=hig] .ri-text{width:100%;max-height:200px;font-weight:800;}
 [data-design=hig] #result-band{position:absolute;left:0;right:0;top:492px;height:96px;justify-content:center;gap:22px;font-size:48px;background:#0a0b12;color:var(--hb);}
-[data-design=hig] #result-tally{display:none;}
 [data-design=hig] .eff-1{--hn:#26262c;--hs:#1c1c21;--hb:#fff;}
 [data-design=hig] .eff-2{--hn:#6e1a20;--hs:#0b3a6b;--hb:#ffd600;}
 [data-design=hig] .eff-3{--hn:#e2262e;--hs:#006cd6;--hb:#ffd600;}
 
-/* ═══════════ Fluent 2 ═══════════ */
-[data-design=fluent] #topbar{height:72px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;gap:12px;padding:0 24px;font-size:20px;}
-[data-design=fluent] #back,[data-design=fluent] #to-settings{gap:8px;height:48px;padding:0 16px;border-radius:8px;color:#424242;}
-[data-design=fluent] #back:hover,[data-design=fluent] #to-settings:hover{background:#f0f0f0;}
-[data-design=fluent] #title{font-size:22px;font-weight:600;padding-left:24px;border-left:1px solid #d1d1d1;}
-[data-design=fluent] #to-settings{margin-left:auto;}
-[data-design=fluent] #rehearsal-badge{height:40px;font-size:18px;color:#0f548c;margin-left:16px;padding:0 18px;}
-[data-design=fluent] .plate-box{width:380px;height:132px;border-radius:12px;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.12),0 8px 16px rgba(0,0,0,.14);padding:0 18px;align-items:center;text-align:center;transition:background .2s,box-shadow .2s;}
-[data-design=fluent] .p-head{justify-content:center;font-size:20px;color:#616161;margin-bottom:4px;}
-[data-design=fluent] .plate-box.atari{background:#fff9f5;box-shadow:inset 0 0 0 3px #bc4b09,0 14px 28px rgba(0,0,0,.2);}
-[data-design=fluent] .plate-box.futsuu{background:#ebf3fc;box-shadow:inset 0 0 0 3px #0f6cbd,0 8px 16px rgba(0,0,0,.14);}
-[data-design=fluent] .plate-box.hazure{background:#f0f0f0;box-shadow:inset 0 0 0 2px #8a8a8a;}
-[data-design=fluent] .p-type{color:#424242;}
-[data-design=fluent] .atari .p-type{color:#8a3707;}[data-design=fluent] .futsuu .p-type{color:#0f548c;}
-[data-design=fluent] #ui{position:fixed;right:0;top:72px;bottom:0;width:440px;z-index:100;background:#fff;border-left:1px solid #e0e0e0;padding:32px;display:flex;flex-direction:column;gap:16px;}
-[data-design=fluent] #btn-spin{height:96px;border-radius:8px;background:#0f6cbd;color:#fff;font-size:34px;font-weight:700;}
-[data-design=fluent] #btn-spin:not(:disabled):hover{background:#115ea3;}
-[data-design=fluent] #btn-timer{height:72px;border-radius:8px;font-size:22px;font-weight:600;background:#0f6cbd;color:#fff;}
-[data-design=fluent] #ui button:disabled{background:#f0f0f0;color:#707070;box-shadow:inset 0 0 0 1px #e0e0e0;}
-[data-design=fluent]:has(#btn-timer:not(:disabled)) #btn-spin:not(:disabled){background:#fff;color:#242424;box-shadow:inset 0 0 0 1px #d1d1d1;}
-[data-design=fluent] #count{display:flex;align-items:center;justify-content:space-between;font-size:22px;margin-top:16px;}
-[data-design=fluent] .step{display:flex;align-items:center;border:1px solid #d1d1d1;border-radius:8px;height:58px;}
-[data-design=fluent] .step button{width:56px;height:56px;border-radius:8px;background:transparent;font-size:22px;}
-[data-design=fluent] .step button:hover{background:#f0f0f0;}
-[data-design=fluent] #cnt{width:48px;text-align:center;font-size:26px;font-weight:600;}
-[data-design=fluent] #order{margin-top:24px;font-size:22px;}
-#order h2{font-size:18px;font-weight:400;color:var(--fg2);}
-#order ol{list-style:none;}
-#order li{display:flex;align-items:center;height:72px;border-bottom:1px solid var(--line);}
-#order .o-n{width:36px;color:var(--fg2);flex:none;}
-#order .o-g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px;}
-#order .o-s{font-size:18px;color:var(--fg2);}
-.badge{display:inline-flex;align-items:center;gap:8px;height:1.8em;padding:0 .7em;border-radius:999px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px currentColor;}
-.badge.atari{background:var(--atari-bg);color:var(--atari);}.badge.futsuu{background:var(--futsuu-bg);color:var(--futsuu);}.badge.hazure{background:var(--hazure-bg);color:var(--hazure);}
-@keyframes riseIn{from{opacity:0;transform:translateY(24px)}}
-[data-design=fluent] #result-area{left:0;top:72px;width:1480px;bottom:0;background:#f5f5f5;padding:40px 48px 40px;display:flex;flex-direction:column;gap:20px;}
-[data-design=fluent] #result-band{height:88px;flex:none;border-radius:12px;padding:0 36px;gap:20px;font-size:36px;background:#0f6cbd;color:#fff;}
-[data-design=fluent] .eff-2 #result-band{background:#fde300;color:#242424;}
-[data-design=fluent] .eff-3 #result-band{background:#c50f1f;}
-[data-design=fluent] #result-tally{margin-left:auto;font-size:24px;font-weight:600;}
-[data-design=fluent] #result-items{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px;}
-[data-design=fluent] .ri{flex:1;max-height:260px;border-radius:12px;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.14),0 2px 4px rgba(0,0,0,.1);display:flex;align-items:center;gap:28px;padding:0 36px;}
-[data-design=fluent] .visible .ri{animation:riseIn .36s cubic-bezier(.1,.9,.2,1) backwards;animation-delay:calc(var(--i)*70ms);}
-[data-design=fluent] .ri.atari{box-shadow:0 0 2px rgba(0,0,0,.12),0 14px 28px rgba(0,0,0,.14);}
-[data-design=fluent] .ri-head{display:contents;font-size:26px;}
-[data-design=fluent] .ri-genre{width:190px;flex:none;color:#616161;font-size:26px;overflow:hidden;text-overflow:ellipsis;}
-[data-design=fluent] .ri-text{flex:1;order:1;font-weight:700;max-height:calc(100% - 16px);}
-[data-design=fluent] .ri-head b{order:2;font-size:26px;flex:none;}
-
 /* ═══════════ Material 3 ═══════════ */
 [data-design=m3] #back{position:fixed;left:48px;bottom:48px;width:196px;height:96px;gap:8px;border-radius:48px;font-size:28px;font-weight:700;background:#ffd3cd;color:#5d3f3b;}
-[data-design=m3] :is(#title,#to-settings){display:none;}
 [data-design=m3] #topbar{padding:48px;display:flex;justify-content:flex-end;}
 [data-design=m3] #rehearsal-badge{background:#d9dff6;color:#001946;}
 [data-design=m3] .plate-box{width:500px;height:160px;border-radius:48px;background:var(--pb);color:var(--pf);align-items:center;gap:20px;padding:0 24px;transition:border-radius .35s cubic-bezier(.3,1.6,.5,1),background .25s,color .25s;}
@@ -179,7 +126,6 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 [data-design=m3] #band-icon{position:relative;width:112px;height:112px;display:grid;place-items:center;font-size:46px;color:#261a00;}
 [data-design=m3] #band-icon .shape{position:absolute;inset:0;width:100%;height:100%;color:#fadca3;}
 [data-design=m3] #band-icon .ic{position:relative;}
-[data-design=m3] #result-tally{display:none;}
 [data-design=m3] #result-items{position:absolute;left:48px;right:48px;top:184px;height:712px;display:flex;gap:24px;}
 [data-design=m3] .grp{display:grid;gap:24px;min-width:0;grid-auto-rows:minmax(0,1fr);}
 [data-design=m3] .grp.big{flex:2.2;}
@@ -207,12 +153,10 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 <canvas id="c"></canvas>
 <div id="topbar">
   <a href="home.html" id="back" aria-label="ホームに戻る"><i data-ic="back"></i><span>ホーム</span></a>
-  <div id="title">磁砲</div>
   <div id="rehearsal-badge">REHEARSAL</div>
-  <a href="home.html#settings-play" id="to-settings"><i data-ic="gear"></i>設定</a>
 </div>
 <div id="result-area" aria-live="polite">
-  <div id="result-band"><span id="band-icon"></span><span id="result-word"></span><span id="result-tally"></span></div>
+  <div id="result-band"><span id="band-icon"></span><span id="result-word"></span></div>
   <div id="result-items"></div>
 </div>
 <div id="ui">
@@ -226,7 +170,6 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
       <button id="btn-p" aria-label="プレートを増やす"><i data-ic="plus"></i></button>
     </span>
   </div>
-  <div id="order"><h2>開示する順番</h2><ol id="order-list"></ol></div>
 </div>
 <script>
 /* ══════════════════════════════════════════════════
@@ -289,9 +232,6 @@ const DESIGN={
   hig:{CX:960,CY:462,R:150,OX:600,OY:330,W:420,H:144,TEXT:[33,372],font:"-apple-system,Inter,'Noto Sans JP',sans-serif",
     n:'255,66,69',s:'0,145,255',atari:'255,214,0',futsuu:'255,255,255',hazure:'142,142,147',wave:'255,255,255',
     spark:['255,255,255','255,214,0','255,66,69'],sparkN:14},
-  fluent:{CX:740,CY:576,R:148,OX:490,OY:390,W:380,H:132,TEXT:[30,344],font:"'Segoe UI','Noto Sans JP',sans-serif",
-    n:'197,15,31',s:'15,108,189',atari:'188,75,9',futsuu:'15,108,189',hazure:'138,138,138',wave:'15,108,189',
-    spark:['188,75,9','15,108,189','197,15,31'],sparkN:4},
   m3:{CX:960,CY:512,R:190,OX:600,OY:380,W:500,H:160,TEXT:[30,340],font:"Roboto,'Noto Sans JP',sans-serif",
     n:'145,75,67',s:'72,94,146',atari:'223,195,140',futsuu:'146,168,225',hazure:'216,194,190',wave:'253,164,153',
     spark:['253,164,153','250,220,163','173,195,254','145,75,67'],sparkN:5}
@@ -464,10 +404,6 @@ function setPlateType(pd,settings){
   el.innerHTML=t?icon(t)+esc(getTypeName(t,settings)):'';
   b.outerHTML=shape(t?TYPE_SHAPE[t]:PLATE_COLORS[pd.cfgIdx%6][2]);
 }
-function renderOrder(spinning){
-  const settings=loadSettings();
-  document.getElementById('order-list').innerHTML=plateData.map((pd,i)=>`<li><span class="o-n">${i+1}</span><span class="o-g">${esc(pd.cfg.genre||`プレート${pd.cfgIdx+1}`)}</span><span class="o-s">${pd.lockedType?`<span class="badge ${pd.lockedType}">${icon(pd.lockedType)}${esc(getTypeName(pd.lockedType,settings))}</span>`:spinning?'抽選中':'待機中'}</span></li>`).join('');
-}
 function build(){
   document.querySelectorAll('.plate-wrap').forEach(e=>e.remove());
   plateData=[];
@@ -506,7 +442,6 @@ function build(){
     wrap.appendChild(box);document.body.appendChild(wrap);
     plateData.push({wrap,box,ox,oy,ix,iy,angle:ang,cfg,allItems,isN,cycleIdx:0,state:'idle',locked:false,lockedType:null,assignedItem:null,isTimer,timerEntry:null,timerEntries:rawCfg.timerEntries||[],cfgIdx:i});
   });
-  renderOrder();
   coreGlow=0;
   const _reh=loadSettings().rehearsal;
   document.getElementById('rehearsal-badge').className=(_reh?.enabled && _reh?.showBadge!==false)?'active':'';
@@ -533,15 +468,6 @@ function drawBackdrop(ang){
   ctx.save();ctx.translate(CX,CY);
   if(D==='hig'){
     ctx.rotate(ang);ctx.globalAlpha=Math.min(1,.55+coreGlow*.4);ctx.strokeStyle=fieldGrad;ctx.lineWidth=2.5+coreGlow*1.5;ctx.stroke(FIELD);
-  }else if(D==='fluent'){
-    [230,320,410].forEach(r=>outline(r,'#dedede',2));
-    plateData.forEach(pd=>{
-      if(pd.locked)return;
-      const x=pd.ox-CX,y=pd.oy-CY,l=Math.hypot(x,y);
-      ctx.beginPath();ctx.moveTo(x/l*(CORE_R+14),y/l*(CORE_R+14));ctx.lineTo(x,y);
-      ctx.strokeStyle=pd.lockedType?`rgb(${G[pd.lockedType]})`:Math.abs(y)<1?'#8a8a8a':`rgb(${pd.isN?G.n:G.s})`;
-      ctx.lineWidth=pd.lockedType?6:4;ctx.stroke();
-    });
   }else{
     ctx.rotate(ang*.15);ctx.scale(3,3);ctx.translate(-160,-160);ctx.fillStyle='#fceae7';ctx.fill(COOKIE);
   }
@@ -552,11 +478,10 @@ function drawCore(ang){
   const k=1+coreGlow*.03;ctx.scale(k,k);
   if(COOKIE){ctx.save();ctx.scale(CORE_R/160,CORE_R/160);ctx.translate(-160,-160);ctx.clip(COOKIE);ctx.fillStyle=`rgb(${G.n})`;ctx.fillRect(0,0,320,160);ctx.fillStyle=`rgb(${G.s})`;ctx.fillRect(0,160,320,160);ctx.restore();}
   else{
-    const gap=D==='fluent'?5:0;
-    ctx.fillStyle=`rgb(${G.n})`;ctx.beginPath();ctx.arc(0,-gap,CORE_R-gap,Math.PI,0);ctx.closePath();ctx.fill();
-    ctx.fillStyle=`rgb(${G.s})`;ctx.beginPath();ctx.arc(0,gap,CORE_R-gap,0,Math.PI);ctx.closePath();ctx.fill();
+    ctx.fillStyle=`rgb(${G.n})`;ctx.beginPath();ctx.arc(0,0,CORE_R,Math.PI,0);ctx.closePath();ctx.fill();
+    ctx.fillStyle=`rgb(${G.s})`;ctx.beginPath();ctx.arc(0,0,CORE_R,0,Math.PI);ctx.closePath();ctx.fill();
   }
-  ctx.font=`${D==='fluent'?600:D==='hig'?800:900} ${Math.round(CORE_R*.54)}px ${G.font}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+  ctx.font=`${D==='hig'?800:900} ${Math.round(CORE_R*.54)}px ${G.font}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
   ctx.fillText('N',0,-CORE_R*.46);ctx.fillText('S',0,CORE_R*.5);
   ctx.restore();
 }
@@ -641,7 +566,7 @@ function startSparks(){
   const cols=G.spark;
   sparkIv=setInterval(()=>{
     elapsed+=20;
-    if(elapsed>(D==='fluent'?2400:1600)){clearInterval(sparkIv);sparkIv=null;return;}
+    if(elapsed>(1600)){clearInterval(sparkIv);sparkIv=null;return;}
     // core burst sparks — fast, screen-spanning
     for(let i=0;i<G.sparkN;i++){
       const ang=Math.random()*Math.PI*2;
@@ -687,7 +612,7 @@ function clearStageEffects(){
   timerActive=false;
   const tb=document.getElementById('btn-timer');
   tb.disabled=true;setTimerLabel('タイマー開始');
-  renderOrder();setState('idle');
+  setState('idle');
   // SE全停止
   stopSE('rotation');
 }
@@ -776,7 +701,7 @@ function fire(){
     pd.wrap.style.transition='none';pd.wrap.style.left=pd.ox+'px';pd.wrap.style.top=pd.oy+'px';
   });
   coreGlow=0;pShocks=[];shockwaves=[];sparks=[];
-  renderOrder(true);setState('spinning');
+  setState('spinning');
   if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
 
   // ── SE: スタート音 + 回転音ループ ──
@@ -823,7 +748,7 @@ function fire(){
       pd.lockedType=item.type;
       pd.targetType=item.type;
       pd.state='revealed';
-      setPlateText(pd.box,item.text);setPlateType(pd,settings);renderOrder(true);
+      setPlateText(pd.box,item.text);setPlateType(pd,settings);
       pd.box.classList.add('locked',item.type);
       const col=G[item.type];
       pShocks.push({x:pd.ox,y:pd.oy,r:6,a:.8,col},{x:pd.ox,y:pd.oy,r:18,a:.5,col});
@@ -916,28 +841,27 @@ function showResult(eff,settings){
   const area=document.getElementById('result-area'),box=document.getElementById('result-items');
   const lv=LEVEL[eff.level];
   const list=plateData.map(pd=>({t:pd.lockedType||'hazure',x:pd.assignedItem?pd.assignedItem.text:'?',g:pd.cfg.genre||`プレート${pd.cfgIdx+1}`}));
-  const item=(p,i)=>`<div class="ri ${p.t}" style="--i:${i}">${D==='m3'?shape(TYPE_SHAPE[p.t]):''}<div class="ri-head"><b class="${D==='fluent'?'badge '+p.t:''}">${icon(p.t)}${esc(getTypeName(p.t,settings))}</b><span class="ri-genre">${esc(p.g)}</span></div><div class="ri-text">${esc(p.x)}</div></div>`;
+  const item=(p,i)=>`<div class="ri ${p.t}" style="--i:${i}">${D==='m3'?shape(TYPE_SHAPE[p.t]):''}<div class="ri-head"><b>${icon(p.t)}${esc(getTypeName(p.t,settings))}</b><span class="ri-genre">${esc(p.g)}</span></div><div class="ri-text">${esc(p.x)}</div></div>`;
   if(D==='hig'){
     const k=Math.ceil(list.length/2);
     box.innerHTML=`<div class="half n">${list.slice(0,k).map(item).join('')}</div><div class="half s">${list.slice(k).map(item).join('')}</div>`;
-  }else if(D==='m3'){
+  }else{
     // あたりは大きな枠へ。片方しかないときは全幅で並べる
     const a=list.filter(p=>p.t==='atari'),r=list.filter(p=>p.t!=='atari');
     const grp=(l,cls)=>l.length?`<div class="grp ${cls}${!(a.length&&r.length)&&l.length>3?' two':''}" data-n="${l.length}">${l.map((p,i)=>item(p,cls==='rest'?a.length+i:i)).join('')}</div>`:'';
     box.innerHTML=grp(a,'big')+grp(r,'rest');
-  }else box.innerHTML=list.map(item).join('');
+  }
   document.getElementById('band-icon').innerHTML=(D==='m3'?shape(lv.shape):'')+(eff.level>1?icon('warn'):D==='m3'?icon('list'):'');
   document.getElementById('result-word').textContent=lv.word;
-  document.getElementById('result-tally').textContent=['atari','futsuu','hazure'].map(t=>`${getTypeName(t,settings)} ${list.filter(p=>p.t===t).length}`).join(' ／ ');
   busy=false;
   showingResult=true;
   document.getElementById('btn-spin').disabled=false;
   // タイマープレートがあればタイマーを押せるようにする
   const timed=plateData.find(pd=>pd.isTimer&&pd.timerEntry);
   if(timed){document.getElementById('btn-timer').disabled=false;setTimerLabel(`タイマー開始 ${timed.timerEntry.seconds}秒`);}
-  renderOrder();setState('result');
+  setState('result');
   area.className=`eff-${eff.level}`;
-  const [max,one,min]={hig:[132,64,30],fluent:[84,50,24],m3:[132,42,22]}[D];
+  const [max,one,min]={hig:[132,64,30],m3:[132,42,22]}[D];
   box.querySelectorAll('.ri-text').forEach(el=>{fitText(el,max,one,min);el.classList.add('fitted');});
   // 同じ段で大きさが近いものは、小さいほうに揃える
   box.querySelectorAll('.half').forEach(h=>{
