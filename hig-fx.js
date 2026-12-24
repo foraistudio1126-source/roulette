@@ -225,7 +225,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   // ══ お題クリア ══
   /* 司会者が結果のお題を押して判定する。結果が出てから次の回に進むまで、いつでも押せる（もう一度押すと取り消し）。
      クリア型: はじめは未達成で、押した時点で「達成」 / 制限型: はじめは守れている扱いで、押した時点で「違反」 */
-  const KIND={clear:['クリア型','達成','check'],limit:['制限型','違反','hazure']};
+  const KIND={clear:[TVShow.LABEL.clear,'達成','check'],limit:[TVShow.LABEL.limit,'違反','hazure']};
   const genre=pd=>pd.cfg.genre||`プレート${pd.cfgIdx+1}`;
   /* 型はホームの「内容」と同じ値（plates[i].genreType）。型のないジャンルと時間のプレートは押せない */
   const kindOf=pd=>!pd.isTimer&&KIND[pd.cfg.genreType]?pd.cfg.genreType:null;
@@ -258,7 +258,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
       el.setAttribute('aria-label',`${genre(pd)}　${pd.assignedItem.text}　${on?done:name}`);
       el._pd=pd;
       if(el.tagName==='B')return; // 帯の文字は色と線だけで示す（幅を変えない）
-      if(on||(el!==pd.box&&pt!=null))el.insertAdjacentHTML('beforeend',`<span class="jd-tag${on?' on':''}${on&&hit===pd&&!HigScore.quiet()?' pop':''}">${on?icon(ic)+done+(k==='clear'&&pt!=null?` +${pt}点`:''):`${pt}点`}</span>`);
+      if(on||el!==pd.box)el.insertAdjacentHTML('beforeend',`<span class="jd-tag${on?' on':''}${on&&hit===pd&&!HigScore.quiet()?' pop':''}">${on?icon(ic)+done+(k==='clear'&&pt!=null?` +${pt}点`:''):name+(pt!=null?`　${pt}点`:'')}</span>`);
     });
     HigScore.update();
   }

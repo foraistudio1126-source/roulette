@@ -10,6 +10,7 @@
      repel=反発 / flip=磁力反転 / drop=離脱。それぞれの確率で別々に決まり、重なることもある */
 window.TVShow=(function(){
   const KEY='tvmagnet-show',RANK='tvmagnet-ranking',KINDS=['repel','flip','drop'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
+  const LABEL={clear:'達成',limit:'条件'}; // お題の画面に出す、型の名前（クリア型・制限型）
   const COUNT=[1,2,3,4,5,6]; // プレートの枚数
   const SPIN=[3,60]; // 回転の長さで選べる秒数
   const COUNTS=[[0,'なし'],[3,'最後の3秒'],[5,'最後の5秒'],[10,'最後の10秒'],[3600,'毎秒']];
@@ -212,5 +213,5 @@ window.TVShow=(function(){
       draw();
     });
   }
-  return {now,save,roll,pace,goal,promote,lastSec,FLIP_TWO,mount,draw,HOME:'home.html#settings-show'};
+  return {LABEL,now,save,roll,pace,goal,promote,lastSec,FLIP_TWO,mount,draw,HOME:'home.html#settings-show'};
 })();

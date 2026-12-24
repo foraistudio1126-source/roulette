@@ -2,7 +2,7 @@
    演出とランキングの設定は4デザイン共通の show.js（ホームの「設定 → 演出」） */
 window.FXM3=(function(){
   const {icon}=TVDesign;
-  const JUDGE={clear:{type:'クリア型',word:'達成',shape:'sunny',icon:'check'},limit:{type:'制限型',word:'違反',shape:'burst',icon:'close'}};
+  const JUDGE={clear:{type:TVShow.LABEL.clear,word:'達成',shape:'sunny',icon:'check'},limit:{type:TVShow.LABEL.limit,word:'違反',shape:'burst',icon:'close'}};
   const get=()=>TVShow.now;
 
   // ── 画面 ──
@@ -18,7 +18,7 @@ window.FXM3=(function(){
     const pd=plateData[i],k=get().clear.mode!=='none'&&kindOf(pd);
     return k?` data-judge="${i}" data-kind="${k}" role="button" tabindex="0" aria-pressed="false" aria-label="${TVDesign.esc(pd.assignedItem.text)}（${JUDGE[k].type}）を${JUDGE[k].word}にする"`:'';
   }
-  const chip=i=>{const c=get().clear,k=c.mode!=='none'&&kindOf(plateData[i]),j=JUDGE[k];if(!j)return '';const pt=TVScore.usesPoints(c)?TVScore.pointOf(plateData[i],c):null;return `<span class="chip">${pt==null?'':`<span>${pt}pt</span>`}<b>${icon(j.icon)}${j.word}${pt!=null&&k==='clear'?` +${pt}`:''}</b></span>`;};
+  const chip=i=>{const c=get().clear,k=c.mode!=='none'&&kindOf(plateData[i]),j=JUDGE[k];if(!j)return '';const pt=TVScore.usesPoints(c)?TVScore.pointOf(plateData[i],c):null;return `<span class="chip"><span>${j.type}${pt==null?'':`　${pt}pt`}</span><b>${icon(j.icon)}${j.word}${pt!=null&&k==='clear'?` +${pt}`:''}</b></span>`;};
   /* 磁石に付いたプレートも押せるようにする */
   function judgeReady(){
     plateData.forEach((pd,i)=>{

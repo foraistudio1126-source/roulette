@@ -1,5 +1,5 @@
 /* TV MAGNET — デザインごとの共通トークン
-   original: 原案の配色 / hig: Apple HIG / m3: Material 3 / steel: 写実（鉄工所の電磁石） */
+   画面での名前は original=レガシー / hig=シンプル（Apple HIG） / m3=ポップ（Material 3） / steel=写実（鉄工所の電磁石）。コードの説明では「原案」「HIG」「Material 3」とも書く */
 *{margin:0;padding:0;box-sizing:border-box;}
 :root[data-design=original]{
   color-scheme:dark;
