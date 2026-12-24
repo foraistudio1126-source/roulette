@@ -32,7 +32,7 @@ body.chrome-off :is(#back,#btn-settings,#btn-hide) { display:none; }
 body.chrome-off #btn-show { display:block; }
 
 /* ── 演出設定パネル（変更はその場で保存） ── */
-#fx-panel { position:fixed; top:0; right:0; bottom:0; width:600px; z-index:210; padding:28px 32px; overflow-y:auto; background:#090b16; border-left:1px solid #4a4a6a; color:#e0e0ee; display:none; }
+#fx-panel { position:fixed; top:0; right:0; bottom:0; width:680px; z-index:210; padding:28px 32px; overflow-y:auto; background:#090b16; border-left:1px solid #4a4a6a; color:#e0e0ee; display:none; }
 #fx-panel.open { display:block; }
 #fx-panel h2 { font-size:28px; line-height:56px; letter-spacing:2px; }
 #fx-panel h3 { font-size:20px; margin:28px 0 12px; }
@@ -49,6 +49,23 @@ body.chrome-off #btn-show { display:block; }
 .fx-row b { font-weight:400; margin-right:auto; }
 .fx-row input[type=number] { width:96px; height:46px; font:inherit; text-align:center; color:#fff; background:#10142a; border:1px solid #4a4a6a; border-radius:4px; }
 .fx-row input[type=checkbox] { width:26px; height:26px; accent-color:#3388ff; }
+
+.fx-opt.view { flex-direction:column; align-items:stretch; gap:8px; padding:12px; }
+.fx-opt.view svg { width:100%; height:auto; display:block; }
+.fx-opt.view small { display:block; font-size:15px; line-height:1.5; color:#a6a6bc; }
+#fx-panel [hidden] { display:none; }
+.fx-row.off b, .fx-row.off .rate { opacity:.5; }
+.fx-row b small { display:block; font-size:15px; line-height:1.5; color:#a6a6bc; padding:2px 0 8px; }
+.fx-row.tall { align-items:flex-start; padding-top:12px; }
+.fx-row .rate { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+#fx-panel input.sw { appearance:none; position:relative; flex:none; width:60px; height:34px; margin-top:6px; border-radius:17px; background:#3a3d52; cursor:pointer; transition:background .2s; }
+#fx-panel input.sw::after { content:''; position:absolute; left:4px; top:4px; width:26px; height:26px; border-radius:50%; background:#fff; transition:transform .2s; }
+#fx-panel input.sw:checked { background:#3388ff; }
+#fx-panel input.sw:checked::after { transform:translateX(26px); }
+#fx-panel input:disabled { opacity:.45; cursor:not-allowed; }
+#fx-panel :is(.fx-row input,.corner-btn):focus-visible { outline:3px solid #fff; outline-offset:2px; }
+#fx-panel p.warn { color:#ffcc66; }
+.fx-soon { display:flex; align-items:center; justify-content:space-between; min-height:72px; padding:0 18px; font-size:19px; color:#a6a6bc; border:1px dashed #4a4a6a; border-radius:4px; }
 
 /* ── plates ── */
 .plate-wrap { position:absolute; transform:translate(-50%,-50%); z-index:20; }
@@ -163,6 +180,27 @@ body.chrome-off #btn-show { display:block; }
   word-break:break-word;
 }
 #result-item span { display:inline-block; } /* お題の途中で改行させない */
+
+/* ── 全体表示（画面いっぱいにお題を縦に並べる） ── */
+#countdown { display:none; }
+#result-area.full { inset:0; width:auto; transform:none; }
+#result-area.full #result-shell { position:absolute; inset:112px 60px 116px; padding:20px 60px; display:flex; align-items:stretch; }
+#result-area.full :is(#result-kicker,#result-type,#result-telop) { display:none; }
+#result-area.full #result-item { flex:1; min-width:0; max-width:none; margin:0; display:flex; flex-direction:column; letter-spacing:4px; line-height:1.15; }
+.full-row { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; }
+.full-row + .full-row { border-top:1px solid rgba(255,255,255,.14); }
+.full-row .g { font-size:24px; font-weight:600; letter-spacing:4px; color:#a9b4d0; text-shadow:none; margin-bottom:4px; }
+#result-area.full .full-row .t { display:block; white-space:nowrap; text-wrap-style:balance; }
+/* タイマー中: 右側に残り時間。長く見続けるので点滅と揺れは止める */
+#result-area.timing #countdown { flex:none; width:640px; margin-left:50px; border-left:1px solid rgba(255,255,255,.2); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+#result-area.timing :is(#result-shell,#result-item,.edge-scroll) { animation:none !important; } /* 演出ごとの指定より優先 */
+#countdown-num { font-size:300px; font-weight:900; line-height:1; letter-spacing:0; font-variant-numeric:tabular-nums; color:#fff; }
+#countdown-num.min { font-size:210px; }
+#countdown-num.end { font-size:220px; color:#ffcc66; }
+#countdown-num.last { color:#ff5566; animation:countPop .3s ease-out; }
+#countdown-note { height:64px; margin-top:24px; font-size:44px; font-weight:800; letter-spacing:3px; color:#ffcc66; opacity:0; transition:opacity .4s; }
+#countdown-note.on { opacity:1; }
+@keyframes countPop { from { transform:scale(1.25); } to { transform:scale(1); } }
 
 /* ── result reveal ── */
 @keyframes resultReveal {
@@ -329,6 +367,7 @@ body.chrome-off #btn-show { display:block; }
     <div id="result-type"></div>
     <div id="result-telop"></div>
     <div id="result-item"></div>
+    <div id="countdown"><div id="countdown-num"></div><div id="countdown-note"></div></div>
   </div>
 </div>
 <a href="home.html" id="back">← HOME</a>
@@ -339,19 +378,27 @@ body.chrome-off #btn-show { display:block; }
   <h3>背景</h3>
   <div class="fx-grid" id="fx-bg"></div>
   <p>「自動」は、1回終わるごとに次の背景へ切り替わります。</p>
-  <h3>結果の演出</h3>
+  <h3>結果表示の演出</h3>
   <div class="fx-grid">
-    <label class="fx-opt"><input type="radio" name="fx-pattern" value="auto">自動（多数決）</label>
-    <label class="fx-opt"><input type="radio" name="fx-pattern" value="1">白い波紋</label>
-    <label class="fx-opt"><input type="radio" name="fx-pattern" value="2">CAUTION</label>
-    <label class="fx-opt"><input type="radio" name="fx-pattern" value="3">WARNING＋火花</label>
+    <label class="fx-opt view"><input type="radio" name="fx-view" value="full">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><rect x="6" y="9" width="148" height="72" fill="#1a2036" stroke="#8a9cc6"/><path d="M34 21h92M44 37h72M30 53h100M48 69h64" stroke="#fff" stroke-width="7"/></svg>
+      <span>全体表示<small>画面いっぱいにお題を出す。タイマーは数字のカウントダウン</small></span></label>
+    <label class="fx-opt view"><input type="radio" name="fx-view" value="part">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M66 32a14 14 0 0 1 28 0z" fill="#c2203c"/><path d="M66 32a14 14 0 0 0 28 0z" fill="#2050d0"/><path d="M69 8h22v9H69zM42 27h22v9H42zM96 27h22v9H96z" fill="#1a2036" stroke="#8a9cc6"/><rect x="6" y="52" width="148" height="28" fill="#1a2036" stroke="#8a9cc6"/><path d="M20 66h120" stroke="#fff" stroke-width="7"/></svg>
+      <span>部分表示<small>磁石の下にお題を出す。タイマーは磁石が1周する</small></span></label>
   </div>
-  <h3>特殊演出</h3>
-  <label class="fx-row"><b>反発を見せる</b><input type="checkbox" id="fx-repel"></label>
-  <label class="fx-row"><b>磁極反転（1枚）</b><input type="number" min="0" max="100" data-rate="flip1">%</label>
-  <label class="fx-row"><b>磁極反転（2枚）</b><input type="number" min="0" max="100" data-rate="flip2">%</label>
-  <label class="fx-row"><b>離脱</b><input type="number" min="0" max="100" data-rate="drop">%</label>
-  <p>%はSPIN 1回あたりの頻度です。0にすると出ません。変更は次のSPINから反映されます。</p>
+  <h3>タイマー設定</h3>
+  <div id="fx-timers"></div>
+  <label class="fx-row" id="fx-count-row"><b>終わりのカウント音</b><span class="rate"><input type="number" min="0" max="60" id="fx-count">秒前から</span></label>
+  <h3>お題クリア設定</h3>
+  <div class="fx-soon"><span>準備中</span><input type="checkbox" class="sw" disabled aria-label="お題クリア設定（準備中）"></div>
+  <h3>ルーレット中の演出</h3>
+  <div class="fx-row tall" data-fx="repel"><b>反発<small>矛盾したお題がわざと出て、反発して別のお題に変わる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="反発の確率">%</span><input type="checkbox" class="sw" aria-label="反発"></div>
+  <p class="warn" id="fx-no-conflict" hidden>矛盾する組み合わせが未登録か、今のプレートにないため、反発は出ません。ホームの設定の「同時に出したくない組み合わせ」で登録できます。</p>
+  <div class="fx-row tall" data-fx="flip"><b>磁力反転<small>くっついた時にお題が跳ね返り、より難しいお題になる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="磁力反転の確率">%</span><input type="checkbox" class="sw" aria-label="磁力反転"></div>
+  <p class="warn" id="fx-no-hard" hidden>難しい版のお題が未登録のため、同じ種別の別のお題に変わります。ホームのプレート設定で「足踏み > 全力もも上げ」のように書くと登録できます。</p>
+  <div class="fx-row tall" data-fx="drop"><b>離脱<small>磁力反転で難しくなると見せかけて、お題が1つ外れて簡単になる（プレート3枚以上）</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="離脱の確率">%</span><input type="checkbox" class="sw" aria-label="離脱"></div>
+  <p>%はSPIN 1回あたりの確率です。1回に起きる演出は1つまでで、変更は次のSPINから反映されます。</p>
 </section>
 <button class="corner-btn" id="btn-hide">非表示</button>
 <button id="btn-show">表示</button>
@@ -419,6 +466,12 @@ function loadSettings(){
   return migrateSettings(JSON.parse(JSON.stringify(DEFAULT)));
 }
 function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
+
+/* この画面だけの演出設定 */
+const FX_KEY='tvmagnet_fx';
+const fx={view:'part',repelRate:10,countFrom:5,last:{flip:[10,3],drop:3}};
+try{Object.assign(fx,JSON.parse(localStorage.getItem(FX_KEY)));}catch(e){}
+function saveFx(){try{localStorage.setItem(FX_KEY,JSON.stringify(fx));}catch(e){}}
 
 /* ══════════════════════════════════════════════════
    GEOMETRY
@@ -678,12 +731,14 @@ function drawFrame(){
   if(timerActive){
     // 時間ベース回転: 総秒数=1回転
     const elapsed=(performance.now()-timerStartTime)/1000;
-    coreAngle=(elapsed/timerDuration)*Math.PI*2;
+    if(timerFull) updateCountdown(timerDuration-elapsed);
+    else coreAngle=(elapsed/timerDuration)*Math.PI*2;
     // 節目チェック
-    const mc=Math.floor(elapsed/timerMilestone);
+    const mc=timerMilestone>0?Math.floor(elapsed/timerMilestone):0;
     if(mc>timerLastMilestoneCount&&timerLastMilestoneCount>=0){
       timerLastMilestoneCount=mc;
-      if(mc>0) fireMilestoneSparks();
+      if(!timerFull) fireMilestoneSparks();
+      else if(elapsed<timerDuration) notifyTimer(timerDuration-elapsed);
     }
     // 終了チェック
     if(elapsed>=timerDuration){
@@ -1025,6 +1080,27 @@ function redraw(settings,items,i,forced,sameTypeOnly){
   const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
   return others.length?pickByProbability(others,settings.probability):null;
 }
+/* 矛盾するお題をわざと並べられる場所の一覧。並べたあと、どちらかを引き直せるものだけ返す */
+function conflictSpots(settings,forceMap,items){
+  const spots=[];
+  const find=(i,text)=>{
+    const pd=plateData[i];if(pd.isTimer) return null;
+    const it=getAllItems(pd.cfg).find(x=>x.text===text);
+    if(!it) return null;
+    return (forceMap[i]?it.type===forceMap[i]:Number(settings.probability?.[it.type]?.pct)>0)?it:null;
+  };
+  settings.conflicts.forEach(([x,y])=>plateData.forEach((_,a)=>plateData.forEach((_,b)=>{
+    if(a===b) return;
+    const ia=find(a,x),ib=find(b,y);if(!ia||!ib) return;
+    if(items){
+      const next=[...items];next[a]=ia;next[b]=ib;
+      const clash=[a,b].some(i=>next.some((it,k)=>k!==a&&k!==b&&(it.text===next[i].text||isConflict(settings,it.text,next[i].text))));
+      if(clash||![a,b].some(i=>redraw(settings,next,i,!!forceMap[i]))) return;
+      spots.push(next);
+    }else spots.push([a,b]);
+  })));
+  return spots;
+}
 /* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁極反転・離脱（同時に起きるのは1つまで） */
 function planSpin(settings,forceMap){
   // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
@@ -1033,7 +1109,7 @@ function planSpin(settings,forceMap){
     const forceType=forceMap[i]||null;
     if(pd.isTimer){
       // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
-      const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
+      const entries=pd.timerEntries.map((e,idx)=>({...e,idx,type:e.type||'futsuu'}));
       const matching=forceType?entries.filter(e=>e.type===forceType):[];
       pd.timerEntry=pickByProbability(matching.length?matching:entries,settings.probability);
       return {text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type};
@@ -1044,6 +1120,15 @@ function planSpin(settings,forceMap){
     used.add(item.text);
     return item;
   });
+
+  // ── 反発の仕込み ── 見せるかどうかを先に確率で決める。見せる回は矛盾する組み合わせをわざと出し、
+  // 見せない回に自然に出た矛盾は、めくる前に引き直す
+  const showRepel=settings.effects.special.repel&&Math.random()*100<fx.repelRate;
+  const clashed=drawn.some((x,a)=>drawn.some((y,b)=>a<b&&isConflict(settings,x.text,y.text)));
+  if(showRepel&&!clashed){
+    const spots=conflictSpots(settings,forceMap,drawn);
+    if(spots.length) drawn.splice(0,drawn.length,...randomOf(spots));
+  }
 
   // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
   const items=[...drawn];
@@ -1057,7 +1142,7 @@ function planSpin(settings,forceMap){
       for(const i of order){
         const next=redraw(settings,items,i,!!forceMap[i]);
         if(!next) continue;
-        if(!repel&&settings.effects.special.repel) repel={pair:[a,b],target:i};
+        if(!repel&&showRepel) repel={pair:[a,b],target:i};
         else if(repel?.target!==i) drawn[i]=next;
         items[i]=next;fixed=true;break;
       }
@@ -1198,7 +1283,7 @@ function playFlip(sp,settings,done){
       setTimeout(()=>movePlate(pd,pd.ix,pd.iy,200,'ease-in'),300);
     }
   });
-  showSpecialTelop('磁極反転',hit.flatMap((pd,k)=>k?['／',pd.assignedItem.text]:[pd.assignedItem.text]));
+  showSpecialTelop('磁力反転',hit.flatMap((pd,k)=>k?['／',pd.assignedItem.text]:[pd.assignedItem.text]));
   setTimeout(()=>{setDim(hit);playSE('snap',.35);},500);
   if(sp.kind==='drop') return playDrop(hit[0],done);
 
@@ -1307,14 +1392,55 @@ function playEffect(eff,settings){
   }
 }
 
-function showResult(eff,settings){
-  const items=plateData.filter(pd=>!pd.dropped).map(pd=>pd.assignedItem?pd.assignedItem.text:'?');
-  const fs=items.length<=2?88:items.length<=4?72:56;
-  document.getElementById('result-item').style.fontSize=fs+'px';
-  document.getElementById('result-item').replaceChildren(...items.flatMap((t,i)=>{
-    const el=document.createElement('span');el.textContent=t;
-    return i?['  ×  ',el]:[el];
-  }));
+let resultLevel=1;
+function showResult(eff){
+  resultLevel=eff.level;
+  renderResult();
+  busy=false;
+  showingResult=true;
+  document.getElementById('btn-spin').disabled=false;
+  // タイマープレートがあればTIMER STARTを有効化
+  if(plateData.some(pd=>pd.isTimer)){
+    const btn=document.getElementById('btn-timer');
+    btn.disabled=false;btn.classList.add('ready');
+  }
+}
+/* 全体表示: お題を縦に並べる。ジャンル名は初期値（プレート1 など）のままなら出さない */
+function fullRows(shown){
+  return shown.map(pd=>{
+    const row=document.createElement('div');row.className='full-row';
+    const g=pd.cfg.genre||'';
+    if(g&&!/^プレート\d+$/.test(g)){
+      const el=document.createElement('div');el.className='g';el.textContent=g;row.appendChild(el);
+    }
+    const t=document.createElement('div');t.className='t';t.textContent=pd.assignedItem?.text??'?';
+    row.appendChild(t);
+    return row;
+  });
+}
+function fitFullRows(){
+  const rows=[...document.querySelectorAll('.full-row .t')];
+  const base=[150,150,150,124,104,86,72][rows.length]||72;
+  rows.forEach(el=>{
+    let fs=base;el.style.whiteSpace='';el.style.fontSize=fs+'px';
+    while(el.scrollWidth>el.clientWidth&&fs>32){fs-=2;el.style.fontSize=fs+'px';}
+    if(el.scrollWidth>el.clientWidth) el.style.whiteSpace='normal';
+  });
+}
+function renderResult(){
+  const eff={level:resultLevel},full=fx.view==='full';
+  const shown=plateData.filter(pd=>!pd.dropped);
+  const box=document.getElementById('result-item');
+  if(full){
+    box.style.fontSize='';
+    box.replaceChildren(...fullRows(shown));
+  }else{
+    box.style.fontSize=(shown.length<=2?88:shown.length<=4?72:56)+'px';
+    box.replaceChildren(...shown.flatMap((pd,i)=>{
+      const el=document.createElement('span');el.textContent=pd.assignedItem?pd.assignedItem.text:'?';
+      return i?['  ×  ',el]:[el];
+    }));
+  }
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
   document.getElementById('result-kicker').textContent='';
@@ -1327,15 +1453,8 @@ function showResult(eff,settings){
   const txt=(edgeTexts[eff.level]||'').repeat(2);
   document.querySelector('#edge-top span').textContent=txt;
   document.querySelector('#edge-bottom span').textContent=txt;
-  document.getElementById('result-area').className=`visible eff-${eff.level}`;
-  busy=false;
-  showingResult=true;
-  document.getElementById('btn-spin').disabled=false;
-  // タイマープレートがあればTIMER STARTを有効化
-  if(plateData.some(pd=>pd.isTimer)){
-    const btn=document.getElementById('btn-timer');
-    btn.disabled=false;btn.classList.add('ready');
-  }
+  document.getElementById('result-area').className=`visible eff-${eff.level}${full?' full':''}`;
+  if(full) fitFullRows();
 }
 
 /* ══════════════════════════════════════════════════
@@ -1350,10 +1469,21 @@ function startTimer(){
   timerLastMilestoneCount=0;
   timerStartTime=performance.now();
   timerActive=true;
-  // テロップを閉じて画面をスッキリさせる
-  clearResultPanel();
   document.getElementById('screen-vignette').className='';
-  playSE('rotation',.6);
+  timerFull=fx.view==='full';
+  if(timerFull){
+    // 全体表示: お題を出したまま、右側で数字をカウントダウンする
+    if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
+    renderResult();
+    document.getElementById('result-area').classList.add('timing');
+    fitFullRows();
+    timerShown=null;document.getElementById('countdown-note').className='';
+    updateCountdown(timerDuration);
+  }else{
+    // 部分表示: テロップを閉じ、磁石を1周させる
+    clearResultPanel();
+    playSE('rotation',.6);
+  }
   const btn=document.getElementById('btn-timer');
   btn.textContent='STOP / CANCEL';btn.classList.remove('ready');btn.classList.add('running');
   document.getElementById('btn-spin').disabled=true;
@@ -1364,11 +1494,32 @@ function stopTimer(){
   timerActive=false;
   coreAngle=0;coreRotSpeed=0;
   stopSE('rotation',300);
+  if(timerFull) renderResult();
   const btn=document.getElementById('btn-timer');
   btn.textContent='TIMER START';btn.classList.remove('running');btn.classList.add('ready');
   document.getElementById('btn-spin').disabled=false;
 }
 
+let timerFull=false,timerShown=null,noteTimer=null;
+const clockText=sec=>sec>=60?`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`:String(sec);
+function updateCountdown(rest){
+  const sec=Math.max(0,Math.ceil(rest));
+  if(sec===timerShown) return;
+  timerShown=sec;
+  const el=document.getElementById('countdown-num');
+  const last=sec>0&&sec<=fx.countFrom&&sec<timerDuration;
+  el.textContent=sec?clockText(sec):'終了';
+  el.className='';void el.offsetWidth; // 1秒ごとに動きをやり直す
+  el.className=!sec?'end':[sec>=60?'min':'',last?'last':''].join(' ').trim();
+  if(last) playSE('reveal',.8);
+}
+function notifyTimer(rest){
+  const sec=Math.ceil(rest),note=document.getElementById('countdown-note');
+  const m=Math.floor(sec/60),r=sec%60;
+  note.textContent=`残り ${m?m+'分':''}${r||!m?r+'秒':''}`;
+  note.className='on';playSE('last',.9);
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note.className='';},2500);
+}
 function fireMilestoneSparks(){
   // N極・S極の位置を回転角度から算出
   const nX=CX+Math.sin(coreAngle)*CORE_R*.85;
@@ -1425,39 +1576,95 @@ function nextBackground(){
   applyBackground();
 }
 
-/* 演出設定パネル。背景以外は全体設定と同じ保存先（tvmagnet の effects）を使う */
+/* 演出設定パネル。特殊演出の頻度と通知の間隔は、全体設定と同じ保存先（tvmagnet）を使う。
+   磁力反転と離脱の OFF は「頻度0」として保存し、ON に戻すときの値だけ fx.last に覚えておく */
 const fxPanel=document.getElementById('fx-panel');
-const fxRates=[...fxPanel.querySelectorAll('[data-rate]')];
 document.getElementById('fx-bg').innerHTML=[{id:'auto',name:'自動'},...BACKGROUNDS].map(b=>{
   const img=b.id==='auto'?'linear-gradient(90deg,transparent 33%,#050710 33% 34%,transparent 34% 66%,#050710 66% 67%,transparent 67%),url(bg/sand.webp) 0 0/33.4% 100% no-repeat,url(bg/studio.webp) 50% 0/33.4% 100% no-repeat,url(bg/aurora.webp) 100% 0/33.4% 100% no-repeat':`url(bg/${b.id}.webp) center/cover`;
   return `<label class="fx-opt bg" style="background:${img}"><input type="radio" name="fx-bg" value="${b.id}"><span>${b.name}</span></label>`;
 }).join('');
 function saveEffect(change){const s=loadSettings();change(s.effects);saveSettings(s);}
+const fxRow=k=>fxPanel.querySelector(`[data-fx="${k}"]`);
+function readRate(kind,e){
+  const sp=e.special,num=v=>Math.max(0,Number(v)||0);
+  if(kind==='repel') return {on:!!sp.repel,rate:fx.repelRate};
+  const rate=Math.min(100,kind==='flip'?num(sp.flip1)+num(sp.flip2):num(sp.drop));
+  const last=fx.last[kind];
+  return {on:rate>0,rate:rate||(kind==='flip'?last[0]+last[1]:last)};
+}
+function writeRate(kind,on,rate){
+  if(kind==='repel'){ fx.repelRate=rate;saveFx();saveEffect(e=>{e.special.repel=on;});return; }
+  saveEffect(({special:sp})=>{
+    if(kind==='drop'){ fx.last.drop=rate;sp.drop=on?rate:0;return; }
+    // 1枚と2枚の割合は 10:3。数値を変えていなければ、全体設定で決めた割合を保つ
+    const now=[Number(sp.flip1)||0,Number(sp.flip2)||0];
+    if(now[0]+now[1]===rate) fx.last.flip=now;
+    else if(fx.last.flip[0]+fx.last.flip[1]!==rate){const two=Math.round(rate*3/13);fx.last.flip=[rate-two,two];}
+    [sp.flip1,sp.flip2]=on?fx.last.flip:[0,0];
+  });
+  saveFx();
+}
+function renderFxPanel(){
+  const s=loadSettings();
+  const pick=(name,v)=>{const el=fxPanel.querySelector(`[name="${name}"][value="${v}"]`);if(el)el.checked=true;};
+  pick('fx-bg',bgAuto?'auto':BACKGROUNDS[bgIdx].id);
+  pick('fx-view',fx.view);
+  document.getElementById('fx-count').value=fx.countFrom;
+  document.getElementById('fx-count-row').hidden=fx.view!=='full';
+  ['repel','flip','drop'].forEach(k=>{
+    const {on,rate}=readRate(k,s.effects),row=fxRow(k),num=row.querySelector('[type=number]');
+    row.querySelector('.sw').checked=on;num.value=rate;num.disabled=!on;row.classList.toggle('off',!on);
+  });
+  const isOn=k=>readRate(k,s.effects).on;
+  document.getElementById('fx-no-conflict').hidden=!isOn('repel')||conflictSpots(s,{}).length>0;
+  document.getElementById('fx-no-hard').hidden=!isOn('flip')||plateData.some(pd=>!pd.isTimer&&getAllItems(pd.cfg).some(it=>it.hard));
+  // タイマー: 登録されている秒数ごとに、通知の間隔を決める
+  const box=document.getElementById('fx-timers');box.textContent='';
+  s.plates.forEach((pl,pi)=>{
+    if(!pl.timerMode) return;
+    (pl.timerEntries||[]).forEach((en,ei)=>{
+      const row=document.createElement('label');row.className='fx-row';
+      row.innerHTML=`<b></b><span class="rate"><input type="number" min="0" max="3600" data-plate="${pi}" data-entry="${ei}">秒ごとに通知</span>`;
+      row.querySelector('b').textContent=`${en.seconds}秒のとき`;
+      row.querySelector('input').value=en.milestone;
+      box.appendChild(row);
+    });
+  });
+  const p=document.createElement('p');
+  p.textContent=box.children.length?'0にすると通知しません。':'タイマーが未登録です。ホームのプレート設定で「時間固定モード」をONにして、時間を追加してください。';
+  box.appendChild(p);
+}
 function toggleFxPanel(open){
-  if(open){
-    const e=loadSettings().effects;
-    const pick=(name,v)=>{const el=fxPanel.querySelector(`[name="${name}"][value="${v}"]`);if(el)el.checked=true;};
-    pick('fx-bg',bgAuto?'auto':BACKGROUNDS[bgIdx].id);
-    pick('fx-pattern',e.pattern);
-    document.getElementById('fx-repel').checked=!!e.special.repel;
-    fxRates.forEach(el=>{el.value=e.special[el.dataset.rate];});
-  }
+  if(open) renderFxPanel();
   fxPanel.classList.toggle('open',open);
   document.getElementById('btn-settings').setAttribute('aria-expanded',open);
 }
 fxPanel.addEventListener('change',({target:t})=>{
+  const clamp=(lo,hi)=>Math.min(hi,Math.max(lo,parseInt(t.value)||0));
+  const row=t.closest('[data-fx]');
   if(t.name==='fx-bg'){
     bgAuto=t.value==='auto';
     if(!bgAuto) bgIdx=BACKGROUNDS.findIndex(b=>b.id===t.value);
     applyBackground();
-  }else if(t.name==='fx-pattern'){
-    saveEffect(e=>{e.pattern=t.value==='auto'?'auto':Number(t.value);});
-  }else if(t.id==='fx-repel'){
-    saveEffect(e=>{e.special.repel=t.checked;});
-  }else if(t.dataset.rate){
-    t.value=Math.min(100,Math.max(0,parseInt(t.value)||0));
-    saveEffect(e=>{e.special[t.dataset.rate]=Number(t.value);});
+  }else if(t.name==='fx-view'){
+    fx.view=t.value;saveFx();
+    // 結果を出している最中なら、その場で表示を切り替える
+    if(document.getElementById('result-area').classList.contains('visible')&&!timerActive) renderResult();
+  }else if(t.id==='fx-count'){
+    fx.countFrom=clamp(0,60);saveFx();
+  }else if(t.dataset.entry){
+    const pi=Number(t.dataset.plate),ei=Number(t.dataset.entry),v=clamp(0,3600),s=loadSettings();
+    s.plates[pi].timerEntries[ei].milestone=v;saveSettings(s);
+    // 抽選済みのタイマーにも反映する
+    plateData.filter(pd=>pd.cfgIdx===pi).forEach(pd=>{
+      pd.timerEntries[ei].milestone=v;
+      if(pd.timerEntry?.idx===ei) pd.timerEntry.milestone=v;
+    });
+  }else if(row){
+    const num=row.querySelector('[type=number]');
+    writeRate(row.dataset.fx,row.querySelector('.sw').checked,Math.min(100,Math.max(1,parseInt(num.value)||1)));
   }
+  renderFxPanel();
 });
 document.getElementById('btn-settings').onclick=()=>toggleFxPanel(true);
 document.getElementById('fx-close').onclick=()=>toggleFxPanel(false);
