@@ -1061,10 +1061,8 @@ function planTwist(kind,drawn,s){
       if(!after.every((it,k)=>k===a||k===b||(it.text!==y&&fits(s,after.filter((_,m)=>m!==b),k>b?k-1:k,it.text))))continue;
       const item=redraw(s,after,b);if(item)list.push({kind,a,b,ia,ib,item});
     }
-    if(list.length){const t=pickOne(list);drawn[t.a]=t.ia;drawn[t.b]=t.ib;return t;}
-    // 出せる組が無ければ、そのとき出た2つで見せる
-    const b=pickOne(pos.filter(i=>pos.length>1&&redraw(s,drawn,i)));
-    return b==null?null:{kind,a:pickOne(pos.filter(i=>i!==b)),b,item:redraw(s,drawn,b)};
+    if(!list.length)return null; // 矛盾の組が登録されていなければ、反発は起きない（4デザイン共通）
+    const t=pickOne(list);drawn[t.a]=t.ia;drawn[t.b]=t.ib;return t;
   }
   if(kind==='flip'){
     // 難しい版があるプレートを優先。1つもなければ、同じ種別の別のお題に変える

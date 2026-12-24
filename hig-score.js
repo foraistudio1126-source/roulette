@@ -11,9 +11,9 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
   const D=(()=>{
     let p={};try{p=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
     const pt=p.pt||{};
-    return {mode:['goal','point'].includes(p.mode)?p.mode:'none',by:p.by==='point'?'point':'count',need:num(p.need,0,0,6),goal:num(p.goal,5,1,9999),
+    return {mode:['none','goal','point'].includes(p.mode)?p.mode:'goal',by:p.by==='point'?'point':'count',need:num(p.need,2,0,6),goal:num(p.goal,5,1,9999),
       pt:{atari:num(pt.atari,3,0,9999),futsuu:num(pt.futsuu,2,0,9999),hazure:num(pt.hazure,1,0,9999)},
-      own:{...p.own},rank:!!p.rank};
+      own:{...p.own},rank:p.rank!==false};
   })();
   const R=(()=>{
     const d={users:[],now:null,by:null,log:[]};
