@@ -307,6 +307,7 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
   <button class="btn" id="btn-spin">SPIN</button>
   <button class="btn" id="btn-timer" disabled>TIMER START</button>
 </div>
+<script src="related.js"></script>
 <script>
 /* ══════════════════════════════════════════════════
    DATA
@@ -954,18 +955,18 @@ function redraw(settings,items,i,forced,sameTypeOnly){
   const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
   return others.length?pickByProbability(others,settings.probability):null;
 }
-/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁極反転・離脱（同時に起きるのは1つまで） */
-function planSpin(settings,forceMap){
+/* 全プレートを1回抽選する */
+function drawOnce(settings,forceMap){
   // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
   const usedByGroup={};
-  const drawn=plateData.map((pd,i)=>{
+  return plateData.map((pd,i)=>{
     const forceType=forceMap[i]||null;
     if(pd.isTimer){
       // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
       const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
       const matching=forceType?entries.filter(e=>e.type===forceType):[];
-      pd.timerEntry=pickByProbability(matching.length?matching:entries,settings.probability);
-      return {text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type};
+      const entry=pickByProbability(matching.length?matching:entries,settings.probability);
+      return {text:`${entry.seconds}秒`,type:entry.type,entry};
     }
     const src=settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx;
     const used=usedByGroup[src]||(usedByGroup[src]=new Set());
@@ -973,6 +974,12 @@ function planSpin(settings,forceMap){
     used.add(item.text);
     return item;
   });
+}
+/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁極反転・離脱（同時に起きるのは1つまで） */
+function planSpin(settings,forceMap){
+  // 関連のお題は一緒に出やすくする
+  const drawn=TVRelated.draw(()=>drawOnce(settings,forceMap),settings,plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx));
+  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=drawn[i].entry;});
 
   // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
   const items=[...drawn];

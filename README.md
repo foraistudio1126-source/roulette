@@ -8,6 +8,7 @@
 | `roulette.html` / `home-original.html` | 原案のルーレット / 原案のホームと設定 |
 | `roulette-design.html` | HIG・Material 3 のルーレット（`?design=hig` / `m3`） |
 | `cards.js` / `cards.css` | 設定「内容」のカードと、カードどうしの矛盾・関連 |
+| `related.js` | 「関連」にしたお題を同じ回に出やすくする処理。強さは `RATE` で調整 |
 | `back.js` | スマホなど小さい画面で出す「ホームに戻る」ボタン |
 | `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
 

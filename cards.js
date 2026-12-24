@@ -5,7 +5,7 @@ const TVCards=(function(){
   const TYPES=['atari','futsuu','hazure'],NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
   const KINDS={
     conflicts:{name:'矛盾',note:'選んだカードとは、同じ回に出ないようにします。'},
-    relations:{name:'関連',note:'つながりのあるカードとして記録します。いまは抽選には影響しません。'}
+    relations:{name:'関連',note:'選んだカードと、同じ回に出やすくします。'}
   };
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
