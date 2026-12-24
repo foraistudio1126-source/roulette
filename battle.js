@@ -1,15 +1,16 @@
 /* バトル（番組用）。登録した人が1人ずつ、決めたデザインのルーレットに出てくる。
    ホームの「設定 → バトル」で編集する。人の名簿は、ランキングと同じ tvmagnet-ranking の users を使う。
    localStorage の tvmagnet-battle に
-   {turn, rounds, by, pool, picks, person, order, intro, rank, run} の形で入る。写真は tvmagnet-photo に {人のid:画像}。
+   {turn, first, rounds, by, pool, picks, person, order, intro, rank, run} の形で入る。写真は tvmagnet-photo に {人のid:画像}。
    デザインは「original:sand」のように、4つのデザインと、その背景の組で表す。
      turn  : wheel=手番をルーレットで決める（battle-order.html）/ fixed=名簿の順
+     first : ルーレットの出目での決め方 small=小さい方が若い / big=大きい方が若い / toss=最後にコイントスで決める
      rounds: 1人が何回勝負するか（1〜9）
      by    : デザインの決め方 person=人ごと / order=順番ごと / random=ランダム / rest=すでに出たものを省いてランダム
      person: {人のid:デザイン}　order: [1番手のデザイン,...]
      pool  : ランダムの範囲 all=全部 / pick=picks に選んだものだけ
      intro : 登場演出（battle-fx.js の LIST）
-     rank  : ランキング each=一人終わるごと / last=最後に全員 / none=なし
+     rank  : ランキング each=一人終わるごと / last=最後に全員（下の順位から発表） / none=なし
      run   : 進行中のバトル。ids=出る順、at=今の人、designs=それぞれが使ったデザイン、n=それぞれが終えた勝負の数
    ルーレットは ?battle=番号 を付けて開くと、その番号の人の回になる */
 window.TVBattle=(function(){
@@ -27,7 +28,7 @@ window.TVBattle=(function(){
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const load=()=>{
     const p=read(KEY)||{},one=(v,l)=>l.includes(v)?v:l[0],picks=SKINS.filter(s=>!p.picks||p.picks.includes(s));
-    return {turn:one(p.turn,['wheel','fixed']),rounds:Math.min(9,Math.max(1,Math.round(+p.rounds)||1)),by:one(p.by,['person','order','random','rest']),
+    return {turn:one(p.turn,['wheel','fixed']),first:one(p.first,['small','big','toss']),rounds:Math.min(9,Math.max(1,Math.round(+p.rounds)||1)),by:one(p.by,['person','order','random','rest']),
       person:p.person||{},order:p.order||[],pool:one(p.pool,['all','pick']),picks:picks.length?picks:SKINS,
       intro:one(p.intro,['design','poker','legacy','thunder','flip']),rank:one(p.rank,['each','last','none']),run:p.run?.ids?.length?{designs:[],n:{},...p.run}:null};
   };
@@ -182,7 +183,7 @@ window.TVBattle=(function(){
     if(!now.length||(rank==='each'&&!end&&!now.some(u=>u.id===me)))return false;
     const all=ranked(run.ids,ok).length,two=all>8,rows=two?Math.ceil(all/2):all,h=Math.min(190,Math.floor(800/rows)),d=kind(run.designs[i]);
     const c=boardEl=document.createElement('div');c.id='battle-rank';c.dataset.d=d;c.tabIndex=-1;c.setAttribute('role','dialog');c.setAttribute('aria-label','ランキング');c.classList.toggle('two',two);
-    c.innerHTML=`<div class="st" style="--h:${h}px"><h1>ランキング</h1><ol>${now.map(u=>`<li data-u="${esc(u.id)}"><i></i><span>${esc(u.name)}</span><b>${u.v}<small>${ok?'回':d==='hig'||d==='steel'?'点':'pt'}</small></b></li>`).join('')}</ol><u></u></div>`;
+    c.innerHTML=`<div class="st" style="--h:${h}px"><h1>ランキング</h1><div class="cam"><ol>${now.map(u=>`<li data-u="${esc(u.id)}"><i></i><span>${esc(u.name)}</span><b>${u.v}<small>${ok?'回':d==='hig'||d==='steel'?'点':'pt'}</small></b></li>`).join('')}</ol></div><u></u></div>`;
     if(busy){const se=window.playSE;c.back=()=>{window.playSE=se;};window.playSE=()=>{};window.stopSE?.('rotation',200);} // 回っている途中なら、後ろの音を止める
     document.querySelector('#battle-card')?.remove();root.append(c);document.body.inert=true;
     const st=c.firstChild,fit=()=>{const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`translate(-50%,-50%) scale(${s})`;};fit();addEventListener('resize',fit);c.unfit=()=>removeEventListener('resize',fit);
@@ -195,12 +196,33 @@ window.TVBattle=(function(){
       const old=now.filter(u=>u.id!==me);lay(old.map(u=>({...u,no:1+old.filter(o=>o.v>u.v).length})));old.forEach(u=>li(u.id).classList.add('on'));
       const e=li(me);
       if(e)at(old.length?900:350,()=>{c.classList.add('move');lay(now);e.classList.add('new');F.play('reveal',.8);at(old.length?520:60,()=>{e.classList.add('on');F.play('snap',.9);if(now.find(u=>u.id===me).no===1)F.play('last',.8);});});
-    }else{ // 名前を伏せたまま間をためて、全員をいっぺんに出す
-      lay(now);c.classList.add('wait');
-      const roll=still?null:F.play('rotation',.6);
-      for(let t=0,g=520;t<3100;t+=g,g=Math.max(130,g*.86))at(t,()=>{F.play('reveal',.35+t/9000,.8+t/5000);c.classList.toggle('beat');});
-      const show=()=>{if(!skip)return;skip=null;jobs.forEach(clearTimeout);roll?.pause();c.classList.remove('wait','beat');c.classList.add('open');now.forEach(u=>li(u.id).classList.add('on'));F.play('last',.9);F.play('sparks',.8);};
-      skip=show;at(3700,show);
+    }else{ // 下の順位から発表する。3位からは、寄ってためてから名前を出す
+      lay(now);now.forEach(u=>li(u.id).classList.add('hid'));c.classList.add('last');
+      const steps=[...new Set(now.map(u=>u.no))].reverse().map(no=>now.filter(u=>u.no===no)),cam=c.querySelector('.cam'),wide='translate(0px,0px) scale(1)'; // 同じ順位は一緒に出す
+      let k=0,hush=false,roll=null,timers=[];const later=(ms,f)=>timers.push(setTimeout(f,ms)),clear=()=>{timers.forEach(clearTimeout);timers=[];roll?.pause();roll=null;};
+      const stop=c.stop;c.stop=()=>{clear();stop();};
+      /* その順位の行に寄る */
+      const zoom=l=>{
+        const b=l.map(u=>{const j=now.indexOf(u);return[(two?60:360)+(two&&j>=rows?910:0),top+(j%rows)*h];}),w=two?890:1200,x0=Math.min(...b.map(p=>p[0])),x1=Math.max(...b.map(p=>p[0]))+w,y0=Math.min(...b.map(p=>p[1])),y1=Math.max(...b.map(p=>p[1]))+h-14;
+        const z=Math.max(1,Math.min(1.9,1800/(x1-x0),900/(y1-y0)));return `translate(${960-(x0+x1)/2*z}px,${540-(y0+y1)/2*z}px) scale(${z})`;
+      };
+      const show=()=>{
+        clear();hush=false;const l=steps[k++],no=l[0].no,big=no<=3;
+        l.forEach(u=>{const e=li(u.id);e.classList.remove('hid');e.classList.add('on');});
+        if(big){F.play('last',.9);if(no===1)F.play('sparks',.8);if(!still)c.querySelector('u').animate([{opacity:no===1?.85:.45},{opacity:0}],700);}else F.play('snap',.9);
+        if(k===steps.length)skip=null; // 全員出たので、次に押したら進む
+        later(big?no===1?2400:1700:850,()=>{back();if(k<steps.length)later(big?700:0,next);});
+      };
+      const back=()=>{c.classList.remove('tame');cam.style.transform=wide;c.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));};
+      const next=()=>{
+        const l=steps[k],no=l[0].no;back();if(no>3){show();return;}
+        hush=true;l.forEach(u=>li(u.id).classList.add('now'));c.classList.add('tame');if(!still)cam.style.transform=zoom(l);
+        const T={3:2200,2:2900,1:4200}[no];roll=F.play('rotation',.6);
+        for(let t=600,g=560;t<T-250;t+=g,g=Math.max(130,g*.86))later(t,()=>{F.play('reveal',.35+t/9000,.8+t/5000);if(!still)c.querySelector('ol').animate([{transform:'scale(1.035)'},{transform:'none'}],{duration:Math.min(g,300),easing:'ease-out'});});
+        later(T,show);
+      };
+      skip=()=>{if(hush)show();else{clear();next();}}; // 押すと、ためを切り上げて次の発表へ
+      later(900,next);
     }
     return true;
   }
@@ -225,7 +247,8 @@ window.TVBattle=(function(){
       <div class="tvb-go">${k>=0?`<button type="button" class="tvs-btn main" data-act="resume">続きから　${k+1}番手 ${esc(list.find(p=>p.id===r.ids[k]).name)}</button><button type="button" class="tvs-btn" data-act="start">最初から</button>`
         :`<button type="button" class="tvs-btn main" data-act="start"${list.length?'':' disabled'}>開始</button>`}</div>
       <div>
-      <section><h3>手番</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div></section>
+      <section><h3>手番</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div>
+        ${b.turn==='wheel'?`<div class="tvs-row">${seg('first','数字での決め方',[['small','数が小さい方が若い'],['big','数が大きい方が若い'],['toss','最後に決める']],b.first)}</div>`:''}</section>
       <section><h3>何回勝負</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>
       <section><h3>デザイン</h3><div class="tvs-row">${seg('by','デザインの決め方',[['person','人ごと'],['order','順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']],b.by)}</div>
         ${b.by==='order'?list.map((p,i)=>`<div class="tvs-row"><div><b>${i+1}番手</b></div>${pick('order',`${i+1}番手のデザイン`,fix(b.order[i]),` data-i="${i}"`)}</div>`).join(''):''}
@@ -295,5 +318,5 @@ window.TVBattle=(function(){
     if(read(PHOTO))write(PHOTO,keep(photos()));if(read(KEY))edit(b=>{b.person=keep(b.person);});
     draw();
   }
-  return {on,skin,keyOf,mount,draw,people,line,go,HOME};
+  return {on,skin,keyOf,mount,draw,people,first:()=>load().first,line,go,HOME};
 })();
