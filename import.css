@@ -1,0 +1,50 @@
+/* 設定「インポート」。色は design.css の変数を使い、変数のない原案のホームでは後ろの値になる */
+#page-import{font-size:21px;line-height:1.6;color:var(--fg,#e0e0e0);}
+#page-import *{letter-spacing:normal;}
+#page-import [hidden]{display:none!important;}
+.key-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+#page-import button{min-height:56px;padding:0 28px;border:0;border-radius:var(--r-btn,4px);background:var(--soft,#17233f);color:var(--fg,#e0e0e0);font:inherit;font-weight:600;line-height:1.3;cursor:pointer;}
+#page-import button:disabled{opacity:.45;cursor:not-allowed;}
+#page-import :is(.key-main,[aria-selected=true]){background:var(--accent,#3388ff);color:var(--on-accent,#04050a);}
+#page-import :focus-visible{outline:4px solid var(--focus,#66aaff);outline-offset:3px;}
+.key-panel{display:flex;flex-direction:column;gap:20px;padding:28px 32px;background:var(--card,#0d0d1c);border-radius:var(--r-card,8px);box-shadow:var(--card-shadow,inset 0 0 0 1px #1e1e30);}
+.key-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.key-modes label{display:flex;gap:14px;padding:20px;border-radius:var(--r-field,4px);background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);cursor:pointer;}
+.key-modes label:has(:checked){box-shadow:inset 0 0 0 3px var(--focus,#66aaff);}
+.key-modes input,.key-check input{flex:none;width:24px;height:24px;margin-top:5px;accent-color:var(--on,#3388ff);}
+.key-panel small{display:block;font-size:.84em;color:var(--fg2,#a6a6bc);}
+.key-check{display:flex;gap:14px;cursor:pointer;}
+.key-row{display:flex;flex-wrap:wrap;gap:14px;}
+.key-panel textarea{display:block;width:100%;height:320px;padding:18px 20px;border:1px solid var(--ctl-line,#3a3a56);border-radius:var(--r-field,4px);background:var(--field,#08080f);color:var(--fg,#e0e0e0);font:inherit;font-size:19px;line-height:1.6;resize:vertical;}
+.key-panel textarea.key-hide{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;}
+#key-text{height:220px;}
+.key-panel summary{cursor:pointer;min-height:44px;display:list-item;padding:6px 0;}
+.key-small{font-size:.86em;color:var(--fg2,#a6a6bc);}
+.key-box{position:relative;padding:20px 24px;border-radius:var(--r-field,4px);background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+.key-box.ng{box-shadow:inset 0 0 0 3px var(--danger,#ff7f8d);}
+.key-box.ok{box-shadow:inset 0 0 0 3px var(--ok,#4fd08a);}
+.key-box h3{font-size:1.05em;}
+.key-box ul{padding-left:1.3em;overflow-wrap:anywhere;}
+.key-box .key-sum{list-style:none;padding:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 40px;}
+.key-sum li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line,#1e1e30);padding:4px 0;}
+.key-sum span{flex:none;color:var(--fg2,#a6a6bc);}
+/* 原案のホーム */
+:root:not([data-design]) #page-import{font-size:15px;}
+:root:not([data-design]) :is(.key-tabs,.key-panel){max-width:1100px;margin-bottom:20px;}
+:root:not([data-design]) #page-import button{min-height:44px;}
+:root:not([data-design]) .key-panel textarea{font-size:14px;}
+@media(max-width:959px){
+  #page-import,:root:not([data-design]) #page-import{font-size:15px;}
+  .key-tabs{gap:6px;}
+  #page-import button{min-height:46px;padding:0 16px;}
+  #page-import .key-tabs button{padding:4px 6px;font-size:13px;word-break:keep-all;}
+  .key-panel{padding:18px 16px;gap:16px;}
+  .key-modes,.key-box .key-sum{grid-template-columns:minmax(0,1fr);}
+  .key-modes label{padding:14px;}
+  .key-sum li{flex-wrap:wrap;gap:0 16px;}
+  .key-sum span{margin-left:auto;}
+  .key-panel textarea,:root:not([data-design]) .key-panel textarea{height:260px;font-size:16px;padding:12px;}
+  /* 項目が増えて横に流れても、閉じるは常に押せるようにする */
+  #settings-close{position:sticky;right:0;z-index:1;}
+  :root:not([data-design]) #settings-close{background:#07070f;}
+}

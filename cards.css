@@ -1,0 +1,71 @@
+/* 設定「内容」のジャンルの型、カード、矛盾・関連の編集画面。
+   色は design.css の変数を使い、変数のない原案のホームでは後ろの値になる */
+.tvc-list,.tvc-edit{display:none;}
+.tvc-on .tvc-list{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding:4px;margin:-4px;}
+.tvc-on .tvc-edit{display:block;width:100%;margin-top:14px;min-height:52px;border:1px dashed var(--ctl-dash,#4a4a6a);border-radius:var(--r-btn,4px);background:transparent;color:inherit;font-size:19px;cursor:pointer;}
+.tvc-on :is(.import-textarea,.import-btn,.import-items-preview){display:none;}
+:root[data-design] .tvc-edit{--ctl-dash:color-mix(in srgb,currentColor 55%,transparent);}
+.tvc-card{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:64px;justify-content:center;padding:12px 18px;border:0;border-radius:var(--r-field,4px);
+  background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#2a2a4a);color:var(--fg,#e0e0e0);font-size:22px;font-weight:600;text-align:left;cursor:pointer;}
+.tvc-card:hover{box-shadow:inset 0 0 0 2px var(--focus,#3388ff);}
+.tvc-text{max-width:100%;overflow-wrap:anywhere;}
+.tvc-hard{font-size:.78em;font-weight:400;color:var(--fg2,#a6a6bc);}
+.tvc-tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tvc-tag{font-size:.75em;font-weight:700;padding:2px 12px;border-radius:999px;}
+.gtype-row{display:flex;align-items:center;gap:12px;font-size:21px;}
+.gtype-label{flex:none;margin-right:4px;}
+.gtype-row button{flex:1;max-width:220px;min-height:60px;border:0;border-radius:var(--r-btn,4px);background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);color:var(--fg,#e0e0e0);font:inherit;font-weight:600;cursor:pointer;}
+.gtype-row button[aria-pressed=true]{background:var(--accent,#3388ff);box-shadow:none;color:var(--on-accent,#04050a);}
+.gtype-row button[aria-pressed=true]::before{content:'✓ ';}
+:root:not([data-design]) .gtype-row{margin-bottom:28px;font-size:15px;color:#a6a6bc;}
+:root:not([data-design]) .gtype-row button{min-height:44px;max-width:150px;}
+.pill-gtype{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;font-size:.86em;white-space:nowrap;}
+/* 矛盾は塗り、関連は枠。色だけで区別しない */
+.tvc-tag.conflicts,.tvc-chip.conflicts{background:#a3161f;color:#fff;}
+.tvc-tag.relations,.tvc-chip.relations{background:transparent;color:var(--fg,#e0e0e0);box-shadow:inset 0 0 0 2px currentColor;}
+
+#tvc-dialog{font:400 var(--u)/1.5 var(--font,'Helvetica Neue',Arial,'Noto Sans JP',sans-serif);color:var(--fg,#e0e0e0);background:var(--panel,#0a0a14);
+  width:min(52em,calc(100vw - 24px));height:min(44em,calc(100dvh - 24px));margin:auto;padding:1.4em 1.6em;border:1px solid var(--line,#2a2a4a);border-radius:min(var(--r-card,8px),28px);}
+#tvc-dialog[open]{display:flex;flex-direction:column;gap:.8em;}
+#tvc-dialog::backdrop{background:rgba(0,0,0,.62);}
+#tvc-dialog *{letter-spacing:normal;}
+#tvc-dialog :is(button,input){font:inherit;color:inherit;border:0;min-height:max(44px,2.4em);border-radius:var(--r-btn,4px);cursor:pointer;}
+#tvc-dialog input{width:100%;padding:0 .9em;background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);border-radius:var(--r-field,4px);cursor:text;}
+#tvc-dialog ::placeholder{color:var(--fg2,#a6a6bc);opacity:1;}
+#tvc-dialog :focus-visible{outline:3px solid var(--focus,#66aaff);outline-offset:2px;}
+#tvc-dialog header{display:flex;align-items:center;justify-content:space-between;}
+#tvc-dialog h2{font-size:1.05em;font-weight:600;color:var(--fg2,#a6a6bc);}
+#tvc-dialog .tvc-x{min-width:max(44px,2.4em);background:transparent;}
+.tvc-name{display:flex;gap:.6em;}
+#tvc-dialog #tvc-input{font-size:1.2em;font-weight:700;}
+#tvc-dialog #tvc-del{flex:none;padding:0 1.2em;background:transparent;color:var(--danger,#ff7f8d);box-shadow:inset 0 0 0 1px currentColor;}
+.tvc-seg{display:grid;grid-template-columns:1fr 1fr;gap:.5em;}
+#tvc-dialog .tvc-seg button{background:var(--soft,#17233f);font-weight:600;}
+#tvc-dialog .tvc-seg button[aria-pressed=true]{background:var(--accent,#3388ff);color:var(--on-accent,#04050a);}
+#tvc-note{font-size:.88em;color:var(--fg2,#a6a6bc);}
+#tvc-linked{display:flex;flex-wrap:wrap;gap:.5em;max-height:7em;overflow-y:auto;flex:none;}
+#tvc-linked:empty{display:none;}
+#tvc-dialog .tvc-chip{display:flex;align-items:center;gap:.6em;padding:0 1em;border-radius:999px;font-weight:600;text-align:left;}
+#tvc-dialog .tvc-chip.conflicts{color:#fff;}
+#tvc-dialog .tvc-chip.relations{box-shadow:inset 0 0 0 2px currentColor;}
+#tvc-pick{flex:1;min-height:6em;overflow-y:auto;padding:4px;margin:0 -4px;}
+#tvc-pick h3{font-size:.88em;font-weight:600;color:var(--fg2,#a6a6bc);margin:.7em 0 .4em;}
+#tvc-pick h3:first-child{margin-top:0;}
+.tvc-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(15em,100%),1fr));gap:.5em;}
+#tvc-dialog .tvc-opt{position:relative;display:flex;flex-direction:column;justify-content:center;padding:.5em 2.6em .5em .9em;text-align:left;border-radius:var(--r-field,4px);background:var(--card,#12121f);box-shadow:inset 0 0 0 1px var(--line,#2a2a4a);}
+.tvc-opt small{font-size:.76em;color:var(--fg2,#a6a6bc);}
+#tvc-dialog .tvc-opt[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--focus,#66aaff);}
+.tvc-opt[aria-pressed=true]::after{content:'✓';position:absolute;right:.9em;top:50%;transform:translateY(-50%);font-weight:700;}
+.tvc-empty{color:var(--fg2,#a6a6bc);padding:1em 0;}
+#tvc-dialog footer{display:flex;justify-content:flex-end;}
+#tvc-dialog #tvc-done{padding:0 2.4em;background:var(--accent,#3388ff);color:var(--on-accent,#04050a);font-weight:700;}
+@media(max-width:959px){
+  .gtype-row{font-size:15px;gap:8px;flex-wrap:wrap;}
+  .gtype-label{flex:1 0 100%;}
+  .gtype-row button{min-height:46px;padding:0 6px;white-space:nowrap;}
+  :root:not([data-design]) .pill-gtype{display:block;margin:2px 0;padding:0;font-size:12px;letter-spacing:0;white-space:normal;box-shadow:none;color:#dcdce8;}
+  .tvc-card{font-size:16px;min-height:52px;padding:10px 14px;}
+  .tvc-on .tvc-edit{font-size:15px;min-height:46px;}
+  .tvc-on .tvc-list{max-height:none;}
+  #tvc-dialog{padding:14px 16px;}
+}
