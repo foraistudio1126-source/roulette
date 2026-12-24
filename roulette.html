@@ -558,7 +558,7 @@ const DEFAULT={
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
     pattern:'auto', // 'auto'=多数決 / 1〜3=固定
-    special:{repel:true,flip1:10,flip2:3,drop:3} // 反発の表示 / 磁力反転(1枚・2枚)と離脱の頻度(%)
+    special:{repel:true,flip1:15,flip2:5,drop:10} // 反発の表示 / 磁力反転(1枚・2枚)と離脱の頻度(%)
   },
   conflicts:[], // 同時に出したくないお題の組 [[A,B],...]
   plateCount:4
@@ -604,7 +604,7 @@ function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
 
 /* この画面だけの演出設定 */
 const FX_KEY='tvmagnet_fx';
-const fx={view:'part',repelRate:10,countFrom:5,last:{flip:[10,3],drop:3},goal:{}};
+const fx={view:'part',repelRate:20,countFrom:5,last:{flip:[15,5],drop:10},goal:{}};
 try{Object.assign(fx,JSON.parse(localStorage.getItem(FX_KEY)));}catch(e){}
 /* お題クリア。mode: none=何もなし / goal=達成型（by: count=数 / pt=ポイント。need と needPt は目標） / point=ポイント型
    pts=種別ごとの点、own=お題ごとの点 */

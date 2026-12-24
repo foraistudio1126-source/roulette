@@ -7,7 +7,7 @@ window.FXM3=(function(){
   const timer=()=>({notify:'item',every:10,count:5});
   // clear.mode: none=なし / goal=達成型（by: count=数 / pt=ポイント、need と needPt は目標） / point=ポイント型。own はお題ごとの点
   // show: full=全体表示 / part=部分表示。notify: item=お題ごと / sec=every 秒ごと / off=なし
-  const DEF=()=>({show:'full',clear:{mode:'goal',by:'count',need:2,needPt:5,pts:{atari:3,futsuu:2,hazure:1},own:{}},timer:{full:timer(),part:timer()},twist:{repel:{on:false,pct:20},flip:{on:false,pct:20},leave:{on:false,pct:20}}});
+  const DEF=()=>({show:'full',clear:{mode:'goal',by:'count',need:2,needPt:5,pts:{atari:3,futsuu:2,hazure:1},own:{}},timer:{full:timer(),part:timer()},twist:{repel:{on:true,pct:20},flip:{on:true,pct:20},leave:{on:true,pct:10}}});
   function get(){
     const o=DEF();
     try{
@@ -144,8 +144,8 @@ window.FXM3=(function(){
     fx.querySelectorAll('.genres').forEach(e=>{const l=names(e.dataset.kind);e.innerHTML=l.length?l.map(g=>`<span>${TVDesign.esc(g)}</span>`).join(''):'まだありません';});
     $('#clear-none').textContent=(names('').length?`型が決まっていない「${names('').join('」「')}」は、押しても変わりません。`:'')+'型はホームの「内容」で、ジャンルごとに決めます。';
     const pairs=(loadSettings().conflicts||[]).length;
-    $('#repel-note').textContent=!o.twist.repel.on?'':pairs?`反発は、ホームの「内容」で矛盾にした${pairs}組から出ます`:'矛盾の組がまだ無いので、反発はそのとき出た2つで起きます。ホームの「内容」のカードで登録できます';
-    $('#twist-rest').textContent=100-total(o)+'%';
+    $('#repel-note').textContent=!o.twist.repel.on?'':pairs?`反発は、ホームの「内容」で矛盾にした${pairs}組から出ます`:'矛盾の組がまだ無いので、反発は起きません。ホームの「内容」のカードで登録できます';
+    $('#twist-rest').textContent=100-total(o,pairs?null:'repel')+'%';
   }
   /* お題ごとの点。型のあるジャンルのお題だけを並べる */
   let ownKey='';

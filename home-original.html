@@ -562,7 +562,7 @@ option{background:#0a0a14;}
       <div class="section-page" id="page-import"></div>
       <div class="section-page" id="page-special">
         <div class="section-title">特殊演出</div>
-        <div class="section-sub">原案のルーレットだけで起きる演出の頻度を設定します</div>
+        <div class="section-sub">原案のルーレットで起きる特殊演出の頻度を設定します。ほかのデザインは、それぞれのルーレット画面の「設定」で決めます</div>
         <div class="eff-mode-grid">
           <div class="eff-mode-card eff-special-card">
             <div class="eff-mode-kicker">吸着の前</div>
@@ -999,7 +999,7 @@ function saveProb(){
 }
 
 // ─── SPECIAL EFFECTS ───
-const SPECIAL_DEFAULT={repel:true,flip1:10,flip2:3,drop:3}; // 反発の表示 / 磁力反転(1枚・2枚)と離脱の頻度(%)
+const SPECIAL_DEFAULT={repel:true,flip1:15,flip2:5,drop:10}; // 反発の表示 / 磁力反転(1枚・2枚)と離脱の頻度(%)
 const SPECIAL_RATES=['flip1','flip2','drop'];
 function loadSpecialUI(){
   const sp=Object.assign({},SPECIAL_DEFAULT,S.effects?.special);
