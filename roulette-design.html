@@ -377,6 +377,9 @@ function getTypeName(type,settings){
 /* 演出レベルを多数決で決定
    同数のときは優先度（強>中>弱）、優先度も同じなら あたり>普通>外れ の順 */
 function determineEffect(settings){
+  // 演出の固定(1〜3)は、画面内に演出の設定を持つ HIG だけが使う
+  const fixed=D==='hig'?Number(settings.effects?.pattern):0;
+  if(fixed>=1&&fixed<=3) return {level:fixed};
   const LEVEL={atari:3,futsuu:2,hazure:1},RANK={strong:3,mid:2,weak:1};
   const c={atari:0,futsuu:0,hazure:0};
   plateData.forEach(pd=>{ if(pd.lockedType) c[pd.lockedType]++; });
