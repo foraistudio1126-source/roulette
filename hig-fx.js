@@ -211,11 +211,11 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   // ══ 結果の表示 ══
   let last=null;const area=$('result-area');
   /* 部分表示なら、磁石とプレートのまま結果にする */
-  function partResult(eff,lv){
+  function partResult(eff){
     last=eff;
     if(S.view!=='part')return false;
     const names=plateData.filter(p=>!p.dropped).map(p=>esc(p.assignedItem?.text||'?')),mark=['','●','▰','■'][eff.level];
-    const tape=c=>`<div class="tape ${c}" aria-hidden="true"><span>${`${mark} ${lv.word} `.repeat(32)}</span></div>`;
+    const tape=c=>`<div class="tape ${c}" aria-hidden="true"><span>${`${mark}   `.repeat(174)}</span></div>`;
     word.innerHTML=tape('t')+`<p>${names.map((t,i)=>`<span>${i?'<i>×</i>':''}<b>${t}</b></span>`).join('')}</p>`+tape('b');
     word.className='on w'+eff.level;
     fitText(word.children[1],names.length<=2?96:80,72,34);
@@ -262,7 +262,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
       el.setAttribute('aria-label',`${genre(pd)}　${pd.assignedItem.text}　${on?done:name}`);
       el._pd=pd;
       if(el.tagName==='B')return; // 帯の文字は色と線だけで示す（幅を変えない）
-      if(on||el!==pd.box)el.insertAdjacentHTML('beforeend',`<span class="jd-tag${on?' on':''}${on&&hit===pd&&!HigScore.quiet()?' pop':''}">${on?icon(ic)+done+(k==='clear'&&pt!=null?` +${pt}点`:''):name+(pt!=null?` ${pt}点`:'')}</span>`);
+      if(on||(el!==pd.box&&pt!=null))el.insertAdjacentHTML('beforeend',`<span class="jd-tag${on?' on':''}${on&&hit===pd&&!HigScore.quiet()?' pop':''}">${on?icon(ic)+done+(k==='clear'&&pt!=null?` +${pt}点`:''):`${pt}点`}</span>`);
     });
     HigScore.update();
   }

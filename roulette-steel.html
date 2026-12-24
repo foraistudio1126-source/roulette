@@ -566,12 +566,12 @@ function planSpecial(settings,items,forceMap){
    調整用の値
    ══════════════════════════════════════════════════ */
 const TIMING={
-  SHUFFLE_DUR:1200,  // 回り始めてから最初の1枚が決まるまで（ms）
-  REVEAL_GAP:420,    // 1枚ごとの間隔（ms）
-  POST_REVEAL:350,   // 全部決まってから減速を始めるまで（ms）
+  SHUFFLE_DUR:900,  // 回り始めてから最初の1枚が決まるまで（ms）
+  REVEAL_GAP:300,    // 1枚ごとの間隔（ms）
+  POST_REVEAL:200,   // 全部決まってから減速を始めるまで（ms）
   PULL_DUR:270,      // 吸い寄せられる時間（ms）
-  POST_SNAP:450,     // 吸着から照明が落ちるまで（ms）
-  SIGN_DELAY:{1:350,2:800,3:1250} // 照明が落ちてから看板が落ちるまで（ms）
+  POST_SNAP:250,     // 吸着から照明が落ちるまで（ms）
+  SIGN_DELAY:{1:200,2:450,3:700} // 照明が落ちてから看板が落ちるまで（ms）
 };
 const SPIN_SPEED=8.4;                 // 回転の速さ（rad/s）
 const LAMP={2:{col:'#ff8a10',rev:2600},3:{col:'#ff1408',rev:1900}}; // 回転灯の色と1周の時間
@@ -860,7 +860,7 @@ function frame(now){
     const left=Math.max(0,Math.ceil(timerDuration-el));if(left!==timerLeft){timerLeft=left;plateClock(left);}
     if(el>=timerDuration)endTimer();
   }else if(spin){
-    if(spin.mode==='up'){spin.v=Math.min(SPIN_SPEED,spin.v+SPIN_SPEED*dt/.7);angle+=spin.v*dt;speed=spin.v;}
+    if(spin.mode==='up'){spin.v=Math.min(spin.top,spin.v+spin.top*dt/.7);angle+=spin.v*dt;speed=spin.v;}
     else if(spin.mode==='kick'){const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+(spin.a1-spin.a0)*easeInOut(u);if(u>=1){angle=spin.a1%(Math.PI*2);spin=null;}}
     else{ // 一定の減速で、N極が真上に来たところで止まる
       const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+spin.dist*(2*u-u*u);speed=spin.v*(1-u);
@@ -953,7 +953,9 @@ function fire(){
   }
   refreshPanel();
   playSE('start');later(200,()=>playSE('rotation',.6));
-  spin={mode:'up',v:0};cycling=true;cycleAcc=0;
+  // 全部決まったとき、あと少し回ればN極が上に来る速さにする（余分な1回転で待たせない）
+  const T=Math.PI*2,sec=(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL)/1000-.35,far=angle+3.6; // .35 は回り始めの加速の分
+  spin={mode:'up',v:0,top:(Math.round((SPIN_SPEED*sec+far)/T)*T-far)/sec};cycling=true;cycleAcc=0;
 
   // 結果も演出もここで全部決め、以降は見せるだけ
   const plan=planFx(settings,forceMap);
@@ -967,7 +969,7 @@ function fire(){
 
   later(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL,()=>{
     cycling=false;
-    const T=Math.PI*2,v=spin.v,dist=Math.ceil((angle+3.6)/T)*T-angle;
+    const v=spin.v,dist=Math.ceil((angle+2.6)/T)*T-angle;
     spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>plan.repel?playRepel(plan.repel,plan.items[plan.repel.target],settings,()=>pull(settings,plan.snap)):pull(settings,plan.snap)};
     stopSE('rotation',Math.min(900,spin.dur));
   });
@@ -1249,7 +1251,7 @@ function playSnap(sp,settings,done){
 /* ── 全体表示：鉄工所の掲示板 ──
    黒い鉄の台板が下りてきて、見出しとお題の鉄板が一枚ずつ張り付く */
 const FULL={x:24,y:14,w:1872,h:928,pad:26,gap:16,head:104};
-const HEAD={3:'WARNING',2:'CAUTION',1:'RESULT'};
+const HEAD='今回のお題';
 let boards=[],fixed=[],fullAnim=0,lastLevel=0,timerFull=false,timerLeft=-1,timerWord='残り';
 const alive=()=>plateData.filter(pd=>!pd.dropped);
 const resultText=()=>alive().map(p=>p.assignedItem?p.assignedItem.text:'?').join(' × ');
@@ -1299,7 +1301,7 @@ function drawBoard(b){
     const t=pd.label||'',tw=c.measureText(t).width,bh=head*1.5;
     c.fillRect(L,hy-bh/2,tw+head,bh);
     c.save();c.globalCompositeOperation='destination-out';c.fillText(t,L+head/2,hy+1);c.restore();
-    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2-(judging()&&goalOf(pd)?head*(usesPoint()?8:5.4):0),head,18,1).rows[0],L+tw+head*1.6,hy+1);
+    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2-(judging()&&goalOf(pd)?head*5.4:0),head,18,1).rows[0],L+tw+head*1.6,hy+1);
     const top=hy+bh/2+14,room=h-top-Math.max(18,h*.08),l=layoutText(c,pd.assignedItem.text,w-L*2,Math.min(320,Math.max(Math.min(176,room*.8),room*.42)),36,2);
     let px=l.px;while(px*1.12*l.rows.length>room&&px>24)px--;
     c.font=FONT(px);l.rows.forEach((r,i)=>c.fillText(r,L-px*.04,top+room-px*.56-(l.rows.length-1-i)*px*1.12));
@@ -1309,15 +1311,9 @@ function drawBoard(b){
 function drawHead(x,{x:gx,y:gy,w,h},level){
   x.drawImage(lit(slab(IMG[level===1?'board_hazure':level===2?'board_idle':'board_atari'],w,h),{x:gx,y:gy,w,h}),0,0);
   paintText(x,w,h,level===1?'#d6d0c2':'#0f0d0c',c=>{
-    const word=HEAD[level],sp=14,cx=w/2;c.font=FONT(74);c.textAlign='left';
-    const ws=[...word].map(t=>c.measureText(t).width),tw=ws.reduce((a,b)=>a+b,0)+sp*(word.length-1),icon=level>1?104:0;
-    let l=cx-(tw+icon)/2;
-    if(icon){ // 注意の三角
-      const r=36,ix=l+38,iy=h/2-2;c.lineJoin='round';c.beginPath();c.moveTo(ix,iy-r);c.lineTo(ix+r*1.08,iy+r*.86);c.lineTo(ix-r*1.08,iy+r*.86);c.closePath();c.lineWidth=9;c.strokeStyle=c.fillStyle;c.stroke();c.fill();
-      c.save();c.globalCompositeOperation='destination-out';c.fillRect(ix-4.5,iy-13,9,24);c.beginPath();c.arc(ix,iy+20,5.5,0,7);c.fill();c.restore();
-      l+=icon;
-    }
-    const from=cx-(tw+104)/2-44,to=cx+(tw+104)/2+44;
+    const word=HEAD,sp=14,cx=w/2;c.font=FONT(74);c.textAlign='left';
+    const ws=[...word].map(t=>c.measureText(t).width),tw=ws.reduce((a,b)=>a+b,0)+sp*(word.length-1),l=cx-tw/2;
+    const from=cx-tw/2-44,to=cx+tw/2+44;
     let p=l;[...word].forEach((t,i)=>{c.fillText(t,p,h/2+3);p+=ws[i]+sp;});
     if(level===1)return;
     [[58,from],[to,w-58]].forEach(([a,b])=>{c.save();c.beginPath();
@@ -1337,7 +1333,7 @@ function buildFull(level){
   });
 }
 function hideFull(){fullAnim=0;boards=[];fixed=[];$('full').textContent='';}
-const FULL_AT=i=>i===0?0:300+(i-1)*170;             // 台板 → 見出し → お題の順（ms）
+const FULL_AT=i=>i===0?0:220+(i-1)*110;             // 台板 → 見出し → お題の順（ms）
 function stepFull(now){
   $('glow').style.opacity=fullAnim&&lamp?signGlow*.72:0;if(!fullAnim)return;if(lamp)$('glow').style.color=LAMP[lamp.level].col; // 回転灯の光が板に映る
   const calm=REDUCE.matches;
@@ -1430,14 +1426,15 @@ function inkStamp(x,w,h,right,cy,px,word,col,rot=0){
     c.globalCompositeOperation='source-over';
   });
 }
-const kindTag=pd=>KIND[goalOf(pd)].name+(usesPoint()?`　${pointOf(pd)}点`:'');
-/* 全体表示の板の右上: 押す前は型の名前、押したら印 */
+const kindTag=pd=>usesPoint()?`${pointOf(pd)}点`:'';
+/* 全体表示の板の右上: 押す前は点（ポイント制のときだけ）、押したら印 */
 function boardMark(b,L,hy,head){
   const {x2:x,w,h,pd}=b,k=judging()?goalOf(pd):null;if(!k)return;
   const dark=pd.lockedType==='hazure'?1:0;
   if(pd.marked){const s=Math.min(96,h*.27);inkStamp(x,w,h,w-L+14,hy+s*.36,s,KIND[k].word,KIND[k].ink[dark],-.09);return;}
+  const t=kindTag(pd);if(!t)return;
   paintText(x,w,h,dark?'#e9e4d8':'#100e0d',c=>{
-    c.font=FONT(head*.82);const t=kindTag(pd),tw=c.measureText(t).width+head,bh=head*1.5;
+    c.font=FONT(head*.82);const tw=c.measureText(t).width+head,bh=head*1.5;
     c.lineWidth=3;c.strokeStyle=c.fillStyle;c.beginPath();c.roundRect(w-L-tw,hy-bh/2,tw,bh,5);c.stroke();c.fillText(t,w-L-tw/2,hy+1);
   });
 }

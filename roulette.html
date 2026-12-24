@@ -168,9 +168,6 @@ body.chrome-off #btn-show { display:block; }
 #result-shell::before{
   content:'';position:absolute;inset:8px;border:1px solid rgba(255,255,255,.06);border-radius:2px;
 }
-#result-kicker{
-  font-size:12px;letter-spacing:7px;color:#6d7c9f;margin-bottom:8px;
-}
 #result-type {
   display:block;font-size:34px;font-weight:900;letter-spacing:12px;color:#edf3ff;
   text-shadow:0 0 16px rgba(255,255,255,.1);
@@ -322,8 +319,8 @@ body.chrome-off #score-chip { right:28px; }
 }
 #edge-top { top:-30px; }
 #edge-bottom { bottom:-30px; }
-#edge-top span { animation:edgeScrollR 6s linear infinite; }
-#edge-bottom span { animation:edgeScrollR 6s linear infinite reverse; }
+#edge-top span { animation:edgeScrollR 12s linear infinite; }
+#edge-bottom span { animation:edgeScrollR 12s linear infinite reverse; }
 @keyframes edgeScrollR { from{transform:translateX(0)} to{transform:translateX(-50%)} }
 @keyframes borderSweep { to{--bdr-angle:360deg} }
 
@@ -380,10 +377,10 @@ body.chrome-off #score-chip { right:28px; }
   font-size:13px;letter-spacing:5px;color:#ffd200;
   text-shadow:0 0 16px rgba(240,196,0,.8),0 0 36px rgba(255,200,0,.35);
 }
-#result-area.eff-2 #edge-top span { animation-duration:3.5s; }
-#result-area.eff-2 #edge-bottom span { animation-duration:3.5s; }
+#result-area.eff-2 #edge-top span { animation-duration:7s; }
+#result-area.eff-2 #edge-bottom span { animation-duration:7s; }
 
-/* effect 3 — red WARNING */
+/* effect 3 — red */
 @keyframes warningPulse {
   0%,100% { opacity:1; }
   50%     { opacity:.45; }
@@ -429,8 +426,8 @@ body.chrome-off #score-chip { right:28px; }
   font-size:15px;letter-spacing:6px;color:#ff3347;
   text-shadow:0 0 22px rgba(255,40,60,.95),0 0 48px rgba(255,0,30,.5);
 }
-#result-area.eff-3 #edge-top span { animation-duration:2.5s; }
-#result-area.eff-3 #edge-bottom span { animation-duration:2.5s; }
+#result-area.eff-3 #edge-top span { animation-duration:5s; }
+#result-area.eff-3 #edge-bottom span { animation-duration:5s; }
 #result-area.eff-3 #result-item {
   color:#fff0f2;
   text-shadow:0 0 24px rgba(255,30,50,.6),0 0 60px rgba(255,0,30,.3);
@@ -464,7 +461,6 @@ body.chrome-off #score-chip { right:28px; }
   <div id="result-shell">
     <div id="edge-top" class="edge-scroll"><span></span></div>
     <div id="edge-bottom" class="edge-scroll"><span></span></div>
-    <div id="result-kicker">ROULETTE RESULT</div>
     <div id="result-type"></div>
     <div id="result-telop"></div>
     <div id="result-item"></div>
@@ -962,7 +958,6 @@ function clearResultPanel(){
   const ra=document.getElementById('result-area');
   ra.className='';
   document.getElementById('full-view').className='';
-  document.getElementById('result-kicker').textContent='ROULETTE RESULT';
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
   document.getElementById('result-item').textContent='';
@@ -1578,8 +1573,8 @@ function renderFullView(shown){
     g.append(...list.map(pd=>makeCard(pd,i++,settings)));
     return g;
   }));
-  document.getElementById('full-word').textContent=['','RESULT','CAUTION','WARNING'][resultLevel];
-  document.getElementById('full-icon').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${resultLevel===1?'<circle cx="50" cy="50" r="46" fill="#79adff"/><path d="M28 36h44M28 50h44M28 64h28" stroke="#03153c" stroke-width="8" stroke-linecap="round"/>':`<polygon points="${burstPoints(12,50,38)}" fill="#f9ca4b"/><path d="M50 29L73 68H27zM50 44v11M50 61.5v.5" fill="none" stroke="#241900" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
+  document.getElementById('full-word').textContent='今回のお題';
+  document.getElementById('full-icon').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${resultLevel===1?'<circle cx="50" cy="50" r="46" fill="#79adff"/>':`<polygon points="${burstPoints(12,50,38)}" fill="#f9ca4b"/>`}<path d="M32 38h36M32 50h36M32 62h24" stroke="${resultLevel===1?'#03153c':'#241900'}" stroke-width="7" stroke-linecap="round"/></svg>`;
   view.className=`visible lv-${resultLevel}`;
   box.querySelectorAll('.card').forEach(fitCard);
 }
@@ -1601,14 +1596,8 @@ function renderResult(enter){
   }));
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
-  document.getElementById('result-kicker').textContent='';
-  // edge scroll text
-  const edgeTexts={
-    1:'● RESULT ● RESULT ● RESULT ● RESULT ● RESULT ● RESULT ● RESULT ● RESULT ',
-    2:'▰ CAUTION ▰ CAUTION ▰ CAUTION ▰ CAUTION ▰ CAUTION ▰ CAUTION ▰ CAUTION ▰ CAUTION ',
-    3:'■ WARNING ■ WARNING ■ WARNING ■ WARNING ■ WARNING ■ WARNING ■ WARNING ■ WARNING '
-  };
-  const txt=(edgeTexts[eff.level]||'').repeat(2);
+  // 上下に流れる帯は形だけ（文字は出さない）
+  const txt=`${['','●','▰','■'][eff.level]}   `.repeat(160);
   document.querySelector('#edge-top span').textContent=txt;
   document.querySelector('#edge-bottom span').textContent=txt;
   document.getElementById('result-area').className=`visible eff-${eff.level}`;
@@ -1622,7 +1611,7 @@ function renderResult(enter){
    お題クリア
    司会者がお題を押すと、クリア型は「達成」、制限型は「違反」の印が付く
    ══════════════════════════════════════════════════ */
-const GOALS={clear:{name:'クリア型',word:'達成',se:['last',.9]},limit:{name:'制限型',word:'違反',se:['caution',.85]}};
+const GOALS={clear:{word:'達成',se:['last',.9]},limit:{word:'違反',se:['caution',.85]}};
 /* 型は全体設定のプレートごと（plates[i].genreType）に入り、どのデザインでも共通。未選択のジャンルと制限時間は対象外 */
 const kindOf=pd=>!pd.isTimer&&GOALS[pd.cfg.genreType]?pd.cfg.genreType:null;
 const goalOf=pd=>fx.clear.mode==='none'||pd.dropped?null:kindOf(pd);
@@ -1642,7 +1631,7 @@ function syncMarks(){
     else ['tabindex','role','aria-pressed'].forEach(a=>el.removeAttribute(a));
     const stamp=el.querySelector('.stamp'),label=el.querySelector('.kind');
     if(stamp) stamp.textContent=kind?GOALS[kind].word:'';
-    if(label) label.textContent=kind?GOALS[kind].name+(usesPoint()?`　${pointOf(pd)}pt`:''):'';
+    if(label) label.textContent=kind?usesPoint()?`${pointOf(pd)}pt`:'':'';
   };
   plateData.forEach(pd=>show(pd.wrap,pd));
   document.querySelectorAll('.card,#result-item span').forEach(el=>show(el,el._pd));

@@ -1253,7 +1253,7 @@ function fitText(el,max,one,min){
 
 // 部分表示の帯（Material 3）。お題を × でつなぎ、1行に入らなければ × の前で折り返す
 function showTelop(list,eff,lv){
-  const e=document.getElementById('m3-telop'),run=`<div class="run" aria-hidden="true"><div>${`<span>${lv.word}${shape(lv.shape)}</span>`.repeat(28)}</div></div>`;
+  const e=document.getElementById('m3-telop'),run=`<div class="run" aria-hidden="true"><div>${`<span>${shape(lv.shape)}</span>`.repeat(116)}</div></div>`;
   e.innerHTML=`${run}<div class="mid"><div class="text"><p>${list.map((p,i)=>`<span>${i?'<i>×</i>':''}<span${FXM3.judgeAttr(p.k)}>${esc(p.x)}</span></span>`).join('<wbr>')}</p></div></div>${run}`;
   document.documentElement.dataset.telop='';
   e.className=`eff-${eff.level} on`;
@@ -1267,7 +1267,7 @@ function showTelop(list,eff,lv){
   while(over()&&f>26){f-=2;p.style.fontSize=f+'px';}
 }
 
-const LEVEL={1:{word:'RESULT',shape:'circle'},2:{word:'CAUTION',shape:'softburst'},3:{word:'WARNING',shape:'burst'}};
+const LEVEL={1:{shape:'circle'},2:{shape:'softburst'},3:{shape:'burst'}};
 function showResult(eff,settings){
   const area=document.getElementById('result-area'),box=document.getElementById('result-items');
   const lv=LEVEL[eff.level];
@@ -1277,8 +1277,8 @@ function showResult(eff,settings){
   const a=list.filter(p=>p.t==='atari'),r=list.filter(p=>p.t!=='atari');
   const grp=(l,cls)=>l.length?`<div class="grp ${cls}${!(a.length&&r.length)&&l.length>3?' two':''}" data-n="${l.length}">${l.map((p,i)=>item(p,cls==='rest'?a.length+i:i)).join('')}</div>`:'';
   box.innerHTML=grp(a,'big')+grp(r,'rest');
-  document.getElementById('band-icon').innerHTML=(D==='m3'?shape(lv.shape):'')+(eff.level>1?icon('warn'):D==='m3'?icon('list'):'');
-  document.getElementById('result-word').textContent=lv.word;
+  document.getElementById('band-icon').innerHTML=(D==='m3'?shape(lv.shape):'')+(D==='m3'?icon('list'):'');
+  document.getElementById('result-word').textContent='今回のお題';
   busy=false;
   showingResult=true;
   document.getElementById('btn-spin').disabled=false;
@@ -1287,7 +1287,7 @@ function showResult(eff,settings){
   if(timed){document.getElementById('btn-timer').disabled=false;setTimerLabel(`タイマー開始 ${timed.timerEntry.seconds}秒`);}
   if(D==='m3')FXM3.judgeReady();
   if(D==='m3'&&TVShow.now.view==='part'){box.innerHTML='';setState('done');showTelop(list,eff,lv);return;} // 部分表示: 磁石にくっつけたまま、下の帯に出す
-  if(HigFx?.partResult(eff,lv)){setState('done');return;}
+  if(HigFx?.partResult(eff)){setState('done');return;}
   HigFx?.paint();
   setState('result');
   area.className=`eff-${eff.level}`;
