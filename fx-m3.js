@@ -1,17 +1,14 @@
-/* Material 3 の抽選画面の「設定」（背景とランキング）と、お題クリアの判定。
-   演出の設定は4デザイン共通の show.js（ホームの「設定 → 演出」）を読む。ランキングの中身は score-m3.js */
+/* Material 3 の抽選画面の「設定」（背景）と、お題クリアの判定。
+   演出とランキングの設定は4デザイン共通の show.js（ホームの「設定 → 演出」） */
 window.FXM3=(function(){
   const {icon}=TVDesign;
   const JUDGE={clear:{type:'クリア型',word:'達成',shape:'sunny',icon:'check'},limit:{type:'制限型',word:'違反',shape:'burst',icon:'close'}};
   const get=()=>TVShow.now;
 
   // ── 画面 ──
-  const TABS=[['bg','背景'],['rank','ランキング']];
   const html=()=>`<header><h2 id="fx-title">設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
-    <div class="tabs" role="tablist" aria-label="設定">${TABS.map(([k,t],i)=>`<button type="button" role="tab" id="tab-${k}" aria-controls="pane-${k}" aria-selected="${!i}" tabindex="${i?-1:0}">${t}</button>`).join('')}</div>
-    <div class="pane" role="tabpanel" id="pane-bg" aria-labelledby="tab-bg"><div class="picks" role="radiogroup" aria-label="背景">${TVBack.names.map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><b>${t}</b><input type="radio" name="bg" value="${v}">${icon('check')}</label>`).join('')}</div></div>
-    <div class="pane" role="tabpanel" id="pane-rank" aria-labelledby="tab-rank" hidden></div>
-    <a id="fx-all" href="${TVShow.HOME}">演出の設定を開く</a>`;
+    <div class="pane" id="pane-bg"><div class="picks" role="radiogroup" aria-label="背景">${TVBack.names.map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><b>${t}</b><input type="radio" name="bg" value="${v}">${icon('check')}</label>`).join('')}</div></div>
+    <a id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
 
   // ── お題クリア ──
   // 型はホームの「内容」でジャンルごとに決める（plates[i].genreType）。結果が出てから次の抽選まで、お題を押すと判定が付く
@@ -62,21 +59,6 @@ window.FXM3=(function(){
   addEventListener('click',e=>{const el=e.target.closest?.('[data-judge]');if(el)judge(el);});
   addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat&&e.target.matches?.('[data-judge]')){e.preventDefault();judge(e.target);}});
 
-  let fx;
-  const $=s=>fx.querySelector(s);
-  const sync=()=>TVScore.sync();
-  function tab(k,focus){
-    for(const [v] of TABS){const b=$('#tab-'+v),on=v===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#pane-'+v).hidden=!on;if(on&&focus)b.focus();}
-  }
-  function mount(el){
-    fx=el;fx.innerHTML=html();TVScore.bind($('#pane-rank'));
-    fx.addEventListener('click',e=>{
-      const t=e.target.closest('[role=tab]');if(t)tab(t.id.slice(4));
-    });
-    $('.tabs').addEventListener('keydown',e=>{
-      const i=TABS.findIndex(([k])=>$('#tab-'+k)===document.activeElement),d={ArrowRight:1,ArrowLeft:-1}[e.key];
-      if(d&&i>=0){e.preventDefault();tab(TABS[(i+d+TABS.length)%TABS.length][0],true);}
-    });
-  }
-  return {get,mount,sync,tab,judgeAttr,chip,judgeReady,judgeReset};
+  const mount=el=>{el.innerHTML=html();TVScore.mount();};
+  return {get,mount,judgeAttr,chip,judgeReady,judgeReset};
 })();

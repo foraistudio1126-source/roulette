@@ -12,9 +12,10 @@
 .tvs :is(select,input[type=number],input[type=text]){min-height:56px;padding:0 16px;font:inherit;color:inherit;background:var(--field,#08080f);border:1px solid var(--ctl-line,#3a3a56);border-radius:var(--r-field,4px);}
 .tvs select option{color:#111;background:#fff;}
 .tvs input[type=number]{width:112px;text-align:center;}
-.tvs input[type=text]{flex:1;min-width:0;}
+.tvs input[type=text]{flex:1 1 150px;min-width:0;}
 .tvs input:disabled{opacity:.45;}
 .tvs-num{display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.tvs-pt{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg2,#a6a6bc);}
 .tvs-seg{display:flex;gap:4px;padding:4px;border-radius:var(--r-btn,4px);background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);}
 .tvs-seg label{position:relative;cursor:pointer;}
 .tvs-seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}

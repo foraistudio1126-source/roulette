@@ -1,4 +1,4 @@
-/* Material 3 の「演出の設定」と、残り時間・ルーレット中の演出の文字。--s は画面の縮尺 */
+/* Material 3 の「設定」と、ルーレット中の演出の文字。--s は画面の縮尺 */
 [data-design=m3] #fx{--u:calc(1px*var(--s));color:#231918;background:#fff0ee;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 calc(4*var(--u)) calc(16*var(--u)) rgba(59,9,6,.24);}
 [data-design=m3] #fx:not([hidden]){display:flex;flex-direction:column;gap:calc(20*var(--u));}
 [data-design=m3]:not([data-small]) #fx{top:calc(24*var(--u));bottom:calc(24*var(--u));right:calc(24*var(--u));width:calc(680*var(--u));border-radius:calc(48*var(--u));}
@@ -6,9 +6,6 @@
 [data-design=m3] #fx header{margin:0;}
 [data-design=m3] #fx h2{font-size:1.5em;}
 [data-design=m3] #fx header button{width:calc(72*var(--u));height:calc(72*var(--u));border-radius:calc(24*var(--u));background:#fda499;color:#3b0906;}
-#fx .tabs{display:flex;gap:calc(4*var(--u));padding:calc(6*var(--u));border-radius:calc(40*var(--u));background:#f7e4e2;}
-#fx .tabs button{flex:1 1 auto;min-height:max(40px,calc(64*var(--u)));padding:0 calc(10*var(--u));border:0;border-radius:calc(32*var(--u));background:none;font-weight:700;white-space:nowrap;}
-#fx .tabs [aria-selected=true]{background:#3b0906;color:#fff8f7;}
 #fx .pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(16*var(--u));}
 #fx .picks{display:flex;flex-direction:column;gap:calc(12*var(--u));}
 #fx .picks label{display:flex;align-items:center;gap:calc(24*var(--u));padding:calc(12*var(--u)) calc(32*var(--u)) calc(12*var(--u)) calc(12*var(--u));border-radius:calc(28*var(--u));background:#f7e4e2;transition:border-radius .2s;}
@@ -67,14 +64,6 @@
 [data-design=m3] #fx label:not(.stepper label):has(:focus-visible){outline:max(2px,calc(4*var(--u))) solid #3b0906;outline-offset:2px;border-radius:calc(28*var(--u));}
 
 /* 全体表示のタイマー: 見出しの横に残り時間、知らせるときと最後は大きな数字 */
-#count-left{position:fixed;z-index:70;right:168px;top:48px;height:96px;padding:0 40px;border-radius:48px;display:none;align-items:center;gap:16px;background:#3b0906;color:#fff8f7;font-size:32px;font-weight:700;}
-#count-left b{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;}
-[data-count] #count-left{display:flex;}
-#count-big{position:fixed;z-index:120;left:960px;top:540px;width:760px;height:760px;margin:-380px 0 0 -380px;display:none;place-items:center;pointer-events:none;color:#fff8f7;font-weight:900;}
-#count-big.on{display:grid;animation:countPop .9s cubic-bezier(.2,1.4,.4,1) both;}
-#count-big .shape{position:absolute;inset:0;width:100%;height:100%;color:#3b0906;}
-#count-big span{position:relative;font-size:340px;line-height:1;}
-#count-big span.word{font-size:168px;}
 @keyframes countPop{0%{transform:scale(.5) rotate(-12deg);opacity:0}25%,75%{transform:none;opacity:1}100%{transform:scale(.94);opacity:0}}
 /* ルーレット中の演出の名前。磁石の中に出す */
 #twist{position:fixed;z-index:50;left:960px;top:512px;transform:translate(-50%,-50%);display:none;padding:18px 36px;border-radius:44px;background:#3b0906;color:#fff8f7;font-size:68px;font-weight:900;white-space:nowrap;}
@@ -102,7 +91,7 @@
 [data-design=m3] .plate-box{opacity:1;}
 [data-design=m3] .plate-box.dim{opacity:.3;}
 [data-design=m3] .plate-box.fall{animation:flyFall .48s ease-in both;}
-@media (prefers-reduced-motion:reduce){#count-big.on,#twist.on{animation:none;}}
+@media (prefers-reduced-motion:reduce){#twist.on{animation:none;}}
 [data-design=m3] #fx .stepper label:has(:focus-visible){outline:none;}
 
 /* 部分表示の帯。原案のテロップと同じ構成（お題を × でつなぐ・上下を流れる文字・縞の縁）を Material 3 の色と形で */

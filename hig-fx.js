@@ -285,50 +285,30 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   document.addEventListener('click',press);document.addEventListener('keydown',press);
 
   // ══ タイマー ══
-  const clock=document.createElement('div');clock.id='fx-clock';clock.innerHTML='<small></small><strong></strong>';
-  const big=document.createElement('div');big.id='fx-big';big.setAttribute('aria-hidden','true');big.onanimationend=()=>{big.className='';};
-  $('ui').after(clock,big);
-  function pop(t,cls){big.textContent=t;big.className='';void big.offsetWidth;big.className='on '+(cls||'');}
   let full=false; // 今のタイマーが全体表示か
-  const fmt=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:String(s);
-  const say2=(small,big)=>{clock.firstChild.textContent=small;clock.lastChild.textContent=big;};
   function beep(hz,ms){
     _unlockAudio();const o=_actx.createOscillator(),g=_actx.createGain(),t=_actx.currentTime;
     o.frequency.value=hz;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);
     o.connect(g);g.connect(_actx.destination);o.start(t);o.stop(t+ms/1000);
   }
   /* 全体表示のまま始めるなら true（結果を閉じず、回る音も鳴らさない） */
-  let bell=0;
   function timerStart(){
-    full=area.classList.contains('visible');clearTimeout(bell);
-    clock.className=full?'on full':'';if(!full)clearWord();
+    full=area.classList.contains('visible');if(!full)clearWord();
     return full;
   }
   function timerTick(left){
-    if(left<1)return;
-    if(!clock.classList.contains('notify'))clock.firstChild.textContent='残り';
-    clock.lastChild.textContent=fmt(left);
-    if(!full)return;
-    clock.classList.toggle('soon',left<=5);if(left<=5)pop(left);
-    if(left<=S.count)beep(left<=3?1320:880,left<=3?160:80);
+    if(full&&left>0&&left<=S.count)beep(left<=3?1320:880,left<=3?160:80);
   }
-  /* 通知。どちらの表示でも同じ黄色の「お知らせ」と音。部分表示では磁石の火花も出す（返り値 false） */
-  function timerNotify(left){
-    clearTimeout(bell);say2('お知らせ　残り',fmt(left));clock.className=full?'on full notify':'on notify';
-    bell=setTimeout(()=>{clock.className=full?'on full':'';clock.firstChild.textContent='残り';},1500);
+  /* 通知の音。時間のカードを光らせるのは画面側。部分表示では磁石の火花も出す（返り値 false） */
+  function timerNotify(){
     if(full)playSE('sparks',.65);
     return full;
   }
-  function timerEnd(finished){
-    clearTimeout(bell);clock.className='';big.className='';
-    if(full&&finished)pop('終了','end');
-    return full;
-  }
+  const timerEnd=()=>full;
 
-  // ══ 設定パネル ══ 演出の設定は4デザイン共通なのでホームにある。ここは本番中に使うランキングだけ
-  const html=()=>'<fieldset><legend>ランキング</legend><div class="rows" id="fx-rank"></div></fieldset><a class="pill" id="fx-all" href="'+TVShow.HOME+'">演出の設定を開く</a>';
-  const sync=()=>HigScore.sync(),bind=fx=>HigScore.bind(fx);
+  // ══ 設定パネル ══ 演出とランキングの設定は4デザイン共通なので、ホームにある
+  const html=()=>'<a class="pill" id="fx-all" href="'+TVShow.HOME+'">演出・ランキングの設定（ホーム）</a>';
   function clearWord(){word.className='';plateData.forEach(p=>p.box.classList.remove('fx-under'));}
-  function clear(){clearWord();clearTimeout(bell);clock.className=big.className='';}
-  return {plan,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html,sync,bind,possible};
+  const clear=clearWord;
+  return {plan,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html,possible};
 })();

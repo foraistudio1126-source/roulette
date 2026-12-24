@@ -33,6 +33,7 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 .plate-box{position:relative;display:flex;box-sizing:border-box;}
 .p-body{min-width:0;flex:1;}
 .p-head{display:flex;align-items:center;gap:10px;}
+.plate-box.wait .p-head{display:none;}
 .p-genre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .p-type{display:none;align-items:center;gap:8px;font-weight:700;white-space:nowrap;}
 .locked .p-type{display:flex;}
@@ -214,19 +215,18 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 @keyframes fxTape{to{transform:translateX(-50%)}}
 [data-design=hig] .plate-box.fx-under{opacity:.16;}
 /* 残り時間と通知。全体表示では数え続け、部分表示では通知のときだけ出る */
-#fx-clock{position:fixed;z-index:111;left:50%;top:36px;height:128px;padding:0 44px;display:none;align-items:center;gap:22px;border-radius:64px;transform:translateX(-50%);background:#0a0b12;color:#fff;white-space:nowrap;pointer-events:none;}
-#fx-clock.on{display:flex;}
-#fx-clock.full{left:auto;right:280px;transform:none;}
-#fx-clock small{font-size:36px;font-weight:700;}
-#fx-clock small:empty{display:none;}
-#fx-clock strong{min-width:1.15em;text-align:center;font-size:112px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
-#fx-clock.soon{color:#ffd600;}
-#fx-clock.notify{background:#ffd600;color:#0a0b12;}
-/* 全体表示の最後の5秒と「終了」 */
-#fx-big{position:fixed;z-index:112;left:960px;top:540px;display:none;place-items:center;min-width:560px;height:560px;padding:0 90px;border-radius:280px;transform:translate(-50%,-50%);background:#0a0b12;color:#ffd600;font-size:400px;font-weight:800;line-height:1;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;}
-#fx-big.on{display:grid;animation:fxBig .85s ease-out both;}
-#fx-big.end{height:300px;font-size:170px;color:#fff;animation-duration:1.8s;}
-@keyframes fxBig{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}18%,60%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
+/* 残り時間: 制限時間のカードの数字がそのまま減る */
+.counting :is(.ri-text,.p-text){font-variant-numeric:tabular-nums;}
+[data-design] .plate-box.counting .p-text{font-size:62px!important;line-height:1.05;}
+[data-design=m3] .counting.last .p-badge span{color:#231918;}
+.ri.counting{outline:8px solid #fff;outline-offset:-8px;}
+.counting.last{background:var(--last)!important;color:var(--last-fg)!important;}
+.ri.counting.last .ri-text{transform-origin:left bottom;animation:timePop .3s ease-out;}
+.ri.counting.notify,.plate-box.counting.notify{animation:timeFlash .5s ease-in-out 3;}
+[data-design=hig]{--last:#0a0b12;--last-fg:#ffd600;}
+[data-design=m3]{--last:#3b0906;--last-fg:#fff8f7;}
+@keyframes timePop{from{transform:scale(1.18);}}
+@keyframes timeFlash{50%{outline:18px solid #fff;outline-offset:-4px;filter:brightness(1.12);}}
 
 /* お題クリア: 結果のお題を押すと、クリア型は「達成」（緑・✓）、制限型は「違反」（黒・取り消し線・×） */
 .jd{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
@@ -357,8 +357,6 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 </div>
 <div id="m3-telop" aria-live="polite"></div>
 <div id="twist" aria-live="polite"></div>
-<div id="count-left" role="timer">残り<b></b>秒</div>
-<div id="count-big" aria-hidden="true"></div>
 <div id="judge-pop" role="status"></div>
 <button type="button" id="btn-hide"><i data-ic="eyeoff"></i>非表示</button>
 <div id="ui">
@@ -633,6 +631,8 @@ function setPlateText(box,t){
   el.textContent=t;
   el.style.fontSize=(r<=1?max:r<=1.25?Math.floor(max/r):r<=2?Math.round(max*.8):Math.round(max*.68))+'px';
 }
+/* 回す前は、抽選前のお題を見せずにジャンル名だけを出す */
+function setWaiting(pd){pd.box.classList.add('wait');setPlateText(pd.box,pd.cfg.genre||`プレート${pd.cfgIdx+1}`);}
 function setPlateType(pd,settings){
   const t=pd.lockedType,el=pd.box.querySelector('.p-type'),b=pd.box.querySelector('.p-badge .shape');
   el.innerHTML=t?icon(t)+esc(getTypeName(t,settings)):'';
@@ -672,9 +672,9 @@ function build(){
     box.innerHTML=`<div class="p-badge">${shape(ps)}<span>${pos+1}</span></div>`+
       `<div class="p-body"><div class="p-head"><span class="p-type"></span><span class="p-genre">${esc(cfg.genre||`プレート${i+1}`)}</span></div>`+
       `<div class="p-text"></div></div>`;
-    setPlateText(box,allItems.length?allItems[0].text:'—');
     wrap.appendChild(box);document.body.appendChild(wrap);
     plateData.push({wrap,box,ox,oy,ix,iy,angle:ang,cfg,allItems,isN,cycleIdx:0,state:'idle',locked:false,lockedType:null,assignedItem:null,isTimer,timerEntry:null,timerEntries:rawCfg.timerEntries||[],cfgIdx:i});
+    setWaiting(plateData.at(-1));
   });
   coreGlow=0;
   const _reh=loadSettings().rehearsal;
@@ -758,19 +758,20 @@ function drawFrame(){
     const elapsed=(performance.now()-timerStartTime)/1000;
     coreAngle=baseAngle()+(elapsed/timerDuration)*Math.PI*2; // 磁力反転のあとは、逆さのまま回す
     const left=Math.max(0,Math.ceil(timerDuration-elapsed));
-    if(left!==timerLeft){timerLeft=left;setTimerLabel(timerFull?'停止':`停止　残り${left}秒`);if(timerFull)countDown(left);HigFx?.timerTick(left);}
+    if(left!==timerLeft){if(timerLeft<0)setTimerLabel('停止');timerLeft=left;showTime(left);if(timerFull)countDown(left);HigFx?.timerTick(left);}
     // 節目チェック
     const mc=Math.floor(elapsed/timerMilestone);
     if(mc>timerLastMilestoneCount&&timerLastMilestoneCount>=0){
       timerLastMilestoneCount=mc;
-      if(mc>0&&timerFull){if(left>timerCount){showCount(left);playSE('reveal',.9);}}
+      if(left>0)flashTime();
+      if(mc>0&&timerFull){if(left>timerCount)playSE('reveal',.9);}
       else if(mc>0&&!(HigFx&&elapsed>=timerDuration)&&!HigFx?.timerNotify(left)) fireMilestoneSparks();
     }
     // 終了チェック
     if(elapsed>=timerDuration){
       timerActive=false;coreAngle=baseAngle();
       stopSE('rotation',100);playSE(timerFull?'last':'snap',1);
-      if(timerFull)showCount('終了');
+      showTime(0);
       const btn=document.getElementById('btn-timer');
       setTimerLabel('タイマー終了');btn.disabled=true;
       busy=false;showingResult=true;endCount();setState(HigFx?.timerEnd(true)||timerFull?'result':'done');
@@ -790,7 +791,11 @@ function drawFrame(){
    CYCLE
    ══════════════════════════════════════════════════ */
 let cycleIv;
-function startCycle(ms){clearInterval(cycleIv);cycleIv=setInterval(()=>{plateData.forEach(pd=>{if(pd.state==='idle'&&pd.allItems.length>0){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;setPlateText(pd.box,pd.allItems[pd.cycleIdx].text);}});},ms||90);}
+function startCycle(ms){
+  const tick=()=>{plateData.forEach(pd=>{if(pd.state==='idle'&&pd.allItems.length>0){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;setPlateText(pd.box,pd.allItems[pd.cycleIdx].text);}});};
+  plateData.forEach(pd=>{pd.box.classList.remove('wait');if(!pd.allItems.length)setPlateText(pd.box,'—');});
+  clearInterval(cycleIv);tick();cycleIv=setInterval(tick,ms||90);
+}
 function stopCycle(){clearInterval(cycleIv);}
 
 /* ══════════════════════════════════════════════════
@@ -847,7 +852,7 @@ function clearStageEffects(){
   sparks=[];
   coreGlow=0;
   coreAngle=0;turn=null;coreTween=null;repelBolt=null;
-  timerActive=false;endCount();showCount('');
+  timerActive=false;endCount();
   if(D==='m3')FXM3.judgeReset();
   const tb=document.getElementById('btn-timer');
   tb.disabled=true;setTimerLabel('タイマー開始');
@@ -872,7 +877,7 @@ function resetToOrbit(){
     pd.assignedItem=null;
     pd.box.className='plate-box';
     setPlateType(pd);
-    setPlateText(pd.box,pd.allItems.length?pd.allItems[0].text:'—');
+    setWaiting(pd);
     pd.wrap.style.transition='left .34s cubic-bezier(.25,.7,.2,1),top .34s cubic-bezier(.25,.7,.2,1)';
     pd.wrap.style.left=pd.ox+'px';
     pd.wrap.style.top=pd.oy+'px';
@@ -972,7 +977,7 @@ function fire(){
     pd.state='idle';pd.dropped=false;pd.wrap.style.opacity='';pd.locked=false;pd.lockedType=null;pd.assignedItem=null;pd.targetType=null;
     pd.box.className='plate-box';
     setPlateType(pd);
-    setPlateText(pd.box,pd.allItems.length?pd.allItems[0].text:'—');
+    setWaiting(pd);
     pd.wrap.style.transition='none';pd.wrap.style.left=pd.ox+'px';pd.wrap.style.top=pd.oy+'px';
   });
   coreGlow=0;pShocks=[];shockwaves=[];sparks=[];
@@ -1267,7 +1272,7 @@ function showResult(eff,settings){
   const area=document.getElementById('result-area'),box=document.getElementById('result-items');
   const lv=LEVEL[eff.level];
   const list=plateData.map((pd,k)=>({k,pd})).filter(({pd})=>!pd.dropped).map(({pd,k})=>({k,t:pd.lockedType||'hazure',x:pd.assignedItem?pd.assignedItem.text:'?',g:pd.cfg.genre||`プレート${pd.cfgIdx+1}`}));
-  const item=(p,i)=>`<div class="ri ${p.t}" style="--i:${i}"${D==='m3'?FXM3.judgeAttr(p.k):''}>${D==='m3'?shape(TYPE_SHAPE[p.t]):`<span class="deco">${icon(p.t)}</span>`}<div class="ri-head"><b>${icon(p.t)}${esc(getTypeName(p.t,settings))}</b><span class="ri-genre">${esc(p.g)}</span>${D==='m3'?FXM3.chip(p.k):''}</div><div class="ri-text">${esc(p.x)}</div></div>`;
+  const item=(p,i)=>`<div class="ri ${p.t}" style="--i:${i}"${plateData[p.k]===timePlate()?' data-timer':''}${D==='m3'?FXM3.judgeAttr(p.k):''}>${D==='m3'?shape(TYPE_SHAPE[p.t]):`<span class="deco">${icon(p.t)}</span>`}<div class="ri-head"><b>${icon(p.t)}${esc(getTypeName(p.t,settings))}</b><span class="ri-genre">${esc(p.g)}</span>${D==='m3'?FXM3.chip(p.k):''}</div><div class="ri-text">${esc(p.x)}</div></div>`;
   // あたりは大きな枠へ。片方しかないときは全幅で並べる
   const a=list.filter(p=>p.t==='atari'),r=list.filter(p=>p.t!=='atari');
   const grp=(l,cls)=>l.length?`<div class="grp ${cls}${!(a.length&&r.length)&&l.length>3?' two':''}" data-n="${l.length}">${l.map((p,i)=>item(p,cls==='rest'?a.length+i:i)).join('')}</div>`:'';
@@ -1322,18 +1327,25 @@ function stopTimer(){
   timerActive=false;
   coreAngle=baseAngle();
   stopSE('rotation',300);
-  setTimerLabel(`タイマー開始 ${timerDuration}秒`);endCount();showCount('');setState(HigFx?.timerEnd(false)||timerFull?'result':'done');
+  setTimerLabel(`タイマー開始 ${timerDuration}秒`);endCount();showTime(null);setState(HigFx?.timerEnd(false)||timerFull?'result':'done');
   document.getElementById('btn-spin').disabled=false;
 }
 
-// ── 全体表示のカウントダウン（Material 3）──
-function showCount(v){
-  const e=document.getElementById('count-big');
-  e.className='';if(v==='')return;
-  e.innerHTML=shape('sunny')+`<span class="${isNaN(v)?'word':''}">${v}</span>`;
-  void e.offsetWidth;e.className='on';clearTimeout(countEnd);countEnd=setTimeout(()=>showCount(''),900);
+// ── 残り時間は、制限時間のカード（部分表示では磁石に付いた時間のプレート）の中だけに出す ──
+const clockText=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:String(s);
+const timePlate=()=>plateData.find(p=>p.isTimer&&p.timerEntry);
+const timeCard=()=>document.querySelector('#result-area.visible .ri[data-timer]');
+/* left: 残り秒数。0 は「終了」、null は元の秒数に戻す */
+function showTime(left){
+  const pd=timePlate();if(!pd)return;
+  const card=timeCard(),e=card||pd.box,t=left==null?pd.assignedItem.text:left?clockText(left):'終了';
+  e.classList.toggle('counting',left!=null);e.classList.remove('last','notify');
+  if(card){
+    const el=card.querySelector('.ri-text');el.classList.remove('fitted');el.textContent=t;fitText(el,left==null?132:220,42,26);el.classList.add('fitted');
+  }else setPlateText(e,t);
+  if(left&&left<=TVShow.lastSec()&&left<timerDuration){void e.offsetWidth;e.classList.add('last');}
 }
-let countEnd; // 動きを減らす設定でも消えるよう、アニメーションの終わりではなく時間で消す
+function flashTime(){const e=timeCard()||timePlate().box;e.classList.remove('notify');void e.offsetWidth;e.classList.add('notify');}
 function endCount(){delete document.documentElement.dataset.count;}
 function tick(hz){
   _unlockAudio();
@@ -1342,9 +1354,7 @@ function tick(hz){
   o.connect(g);g.connect(_actx.destination);o.start(t);o.stop(t+.2);
 }
 function countDown(left){
-  document.querySelector('#count-left b').textContent=left;
   if(left<1)return;
-  if(left<=timerCount)showCount(left);
   if(left<=TVShow.now.count)tick(left===1?1320:880);
 }
 
@@ -1395,6 +1405,7 @@ if(document.fonts)document.fonts.ready.then(()=>{if(!busy&&!showingResult)build(
 </script>
 <script>(function(){function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);document.body.style.transform="scale("+s+")";document.body.style.transformOrigin="top left";document.documentElement.style.overflow="hidden";}fit();window.addEventListener("resize",fit);})();</script>
 <script src="controls.js"></script>
+<script src="onair.js"></script>
 <script src="back.js"></script>
 </body>
 </html>

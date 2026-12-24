@@ -46,7 +46,7 @@ window.TVShow=(function(){
   function refresh(){const v=clean(read(KEY)),c=Object.assign(now.clear,v.clear);Object.assign(now,v,{clear:c});}
   if(!read(KEY))write(KEY,clean(inherit()));
   refresh();
-  addEventListener('storage',e=>{if(e.key===KEY)refresh();}); // 別の画面のホームで変えたら、次の SPIN から反映する
+  addEventListener('storage',e=>{if(e.key===KEY)refresh();if(e.key===RANK&&el&&document.activeElement?.type!=='text')draw();}); // 別の画面のホームで変えたら、次の SPIN から反映する
   addEventListener('pageshow',e=>{if(e.persisted)refresh();});
   const save=()=>write(KEY,now);
 
@@ -80,7 +80,7 @@ window.TVShow=(function(){
     const c=now.clear,own=ownItems(),pt=c.mode==='point'||(c.mode==='goal'&&c.by==='pt'),st=read('tvmagnet')||{};
     const typed=plates().some(p=>!p.timerMode&&['clear','limit'].includes(p.genreType)),set=own.filter(i=>Object.hasOwn(c.own,i.text)).length;
     const hard=plates().some(p=>TYPES.some(([t])=>(p[t]||[]).some(x=>/[>＞]/.test(typeof x==='string'?x:x?.text||''))));
-    const sum=KINDS.reduce((s,k)=>s+(now[k].on?now[k].pct:0),0),d=ranking();
+    const sum=KINDS.reduce((s,k)=>s+(now[k].on?now[k].pct:0),0),d=ranking(),ok=byOk(d),last=d.log.at(-1);
     const fx=(k,t,s,warn)=>row(t,s+(now[k].on&&warn?`<em>${warn}</em>`:''),field(k+'-pct',now[k].pct,'%',t+'が出る確率',1,100,now[k].on?'':' disabled')+sw(k,t,now[k].on));
     el.innerHTML=`
       <div>
@@ -102,19 +102,27 @@ window.TVShow=(function(){
         ${fx('drop','離脱','難しくなると見せて、お題が1つ外れます。プレートが3枚以上のときに起きます','')}
         <p>1回のSPINで起きるのは1つまでです。${sum>100?'合計が100%を超えているので、割合に合わせて分けます。':`何も起きない確率は${100-sum}%です。`}</p>
       </section>
-      <section><h3>話す人</h3>
-        ${d.users.map(u=>`<div class="tvs-row" data-u="${esc(u.id)}"><div><b>${esc(u.name)}</b></div><button type="button" class="tvs-btn" data-del>削除</button>${sw('show',u.name+'をランキングに出す',u.show!==false)}</div>`).join('')}
-        <div class="tvs-row"><input type="text" id="tvs-name" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" id="tvs-add">追加</button></div>
-        <p>スイッチを入れた人がランキングに出ます。順位の表示や記録の取り消しは、ルーレット画面の「設定」でします。</p>
+      <section><h3>ランキング</h3>
+        ${c.mode==='none'?'<p>お題クリアが「なし」の間は、記録されません。</p>':''}
+        ${d.users.length?row('今の話す人','「結果発表」したとき、この人の記録になります。ルーレット画面でも選べます',`<select name="tvs-talker" aria-label="今の話す人"><option value="">選ばない</option>${d.users.map(u=>`<option value="${esc(u.id)}"${u.id===d.now?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`):''}
+        ${d.users.map(u=>`<div class="tvs-row" data-u="${esc(u.id)}"><input type="text" name="tvs-uname" maxlength="12" value="${esc(u.name)}" aria-label="名前"><span class="tvs-pt">${total(d,u.id)}${ok?'回':'点'}</span><button type="button" class="tvs-btn" data-act="del">削除</button>${sw('show',u.name+'をランキングに出す',u.show!==false)}</div>`).join('')}
+        ${d.users.length<USERS?'<div class="tvs-row"><input type="text" id="tvs-name" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
+        ${row('順位の決め方','',seg('rankby','順位の決め方',[['ok','達成した回数'],['pt','ポイント合計']],ok?'ok':'pt'))}
+        ${last?row('直前の記録',`${esc(d.users.find(u=>u.id===last.u)?.name||'名前なし')}　${last.pts}点${last.ok==null?'':last.ok?'・達成':'・未達成'}`,'<button type="button" class="tvs-btn" data-act="undo">取り消す</button><button type="button" class="tvs-btn" data-act="wipe">すべて消す</button>'):''}
+        <p>スイッチを入れた人がランキングに出ます。${d.users.length>=USERS?`登録できるのは${USERS}人までです。`:''}ランキングは、ルーレット画面の「ランキング」か R キーで出します。</p>
       </section>
       </div>`;
   }
   const ranking=()=>Object.assign({users:[],now:null,by:null,log:[]},read(RANK));
+  const USERS=16;
+  /* 順位の決め方。選んでいなければ、お題クリアの形に合わせる */
+  const byOk=d=>(d.by||(now.clear.mode==='goal'?'ok':'pt'))==='ok';
+  const total=(d,id)=>d.log.filter(l=>l.u===id).reduce((s,l)=>s+(byOk(d)?+(l.ok===true):l.pts),0);
   const editRank=f=>{const d=ranking();f(d);write(RANK,d);};
   function add(){
-    const i=el.querySelector('#tvs-name'),name=i.value.trim();if(!name){i.focus();return;}
+    const i=el.querySelector('#tvs-name');if(!i)return;const name=i.value.trim();if(!name){i.focus();return;}
     editRank(d=>{const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);d.users.push({id,name,show:true});if(!d.now)d.now=id;});
-    draw();el.querySelector('#tvs-name').focus({preventScroll:true});
+    draw();el.querySelector('#tvs-name')?.focus({preventScroll:true});
   }
   function change(t){
     const k=t.name.slice(4),c=now.clear,[g,y]=k.split('-');
@@ -126,12 +134,16 @@ window.TVShow=(function(){
     else if(g==='pts')c.pts[y]=num(t.value,c.pts[y],0,9999);
     else if(k==='own'){if(t.value==='')delete c.own[t.dataset.t];else c.own[t.dataset.t]=num(t.value,0,0,9999);}
     else if(k==='show'){const id=t.closest('[data-u]').dataset.u;editRank(d=>{d.users.find(u=>u.id===id).show=t.checked;});return;}
+    else if(k==='uname'){const id=t.closest('[data-u]').dataset.u;editRank(d=>{const u=d.users.find(u=>u.id===id);u.name=t.value.trim()||u.name;});}
+    else if(k==='talker')editRank(d=>{d.now=t.value||null;});
+    else if(k==='rankby')editRank(d=>{d.by=t.value;});
     else if(KINDS.includes(k))now[k].on=t.checked;
     else if(y==='pct')now[g].pct=num(t.value,now[g].pct,1,100);
     else return;
     save();
     // 描き直しても、キーボードの位置を保つ
-    const all=()=>[...el.querySelectorAll('input,select,button,summary')],same=e=>e.name===t.name&&(t.type!=='radio'||e.value===t.value)&&e.dataset.t===t.dataset.t;
+    const who=t.closest('[data-u]')?.dataset.u;
+    const all=()=>[...el.querySelectorAll('input,select,button,summary')],same=e=>e.name===t.name&&(t.type!=='radio'||e.value===t.value)&&e.dataset.t===t.dataset.t&&e.closest('[data-u]')?.dataset.u===who;
     const at=document.activeElement===t?null:all().indexOf(document.activeElement);
     draw();(at==null?all().find(same):all()[at])?.focus({preventScroll:true});
   }
@@ -142,11 +154,17 @@ window.TVShow=(function(){
     el.addEventListener('keydown',e=>{if(e.target.id==='tvs-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();add();}});
     el.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(b.id==='tvs-add')return add();
-      if(b.dataset.del==null)return;
-      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='記録ごと削除';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='削除';}},3000);return;}
-      const id=b.closest('[data-u]').dataset.u;
-      editRank(d=>{d.users=d.users.filter(u=>u.id!==id);d.log=d.log.filter(l=>l.u!==id);if(d.now===id)d.now=d.users[0]?.id||null;});draw();
+      const act=b.dataset.act;if(!act)return;
+      if(act==='add')return add();
+      // 消す操作は、同じボタンをもう一度押したときだけ実行する
+      if(!b.dataset.sure){const old=b.textContent;b.dataset.sure=1;b.textContent=act==='del'?'記録ごと削除':'もう一度押す';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=old;}},3000);return;}
+      const id=b.closest('[data-u]')?.dataset.u;
+      editRank(d=>{
+        if(act==='undo')d.log.pop();
+        else if(act==='wipe')d.log=[];
+        else{d.users=d.users.filter(u=>u.id!==id);d.log=d.log.filter(l=>l.u!==id);if(d.now===id)d.now=d.users[0]?.id||null;}
+      });
+      draw();
     });
   }
   return {now,save,roll,lastSec,FLIP_TWO,mount,draw,HOME:'home.html#settings-show'};

@@ -18,6 +18,9 @@ for f in sorted(os.listdir(src)):
         im=Image.composite(soft,im,mask);im.paste((0,0,0),(0,0),spin);im.save(os.path.join(dst,n+'.webp'),quality=72,method=6)
     elif n.startswith('board_'): # 全体表示の板。周りの余白を落とす
         im.crop(im.getchannel('A').point(lambda v:255*(v>250)).getbbox()).save(os.path.join(dst,n+'.webp'),quality=84,method=6)
+    elif n.startswith('bare_'): # 操作盤のない壁。上と左右の端をぼかして、背景になじませる
+        im=im.convert('RGB');w,h=im.size;m=Image.new('L',(w,h),0);ImageDraw.Draw(m).rectangle([20,20,w-21,h+60],fill=255)
+        im.putalpha(m.filter(ImageFilter.GaussianBlur(7)));im.save(os.path.join(dst,n+'.webp'),quality=86,method=6)
     else:
         if n.startswith('bg_day'):im.convert('RGB').resize((480,270)).save(os.path.join(dst,'th_'+(n[7:] or 'iron')+'.webp'),quality=80,method=6)
         im.convert('RGBA' if n.startswith(('plate_','sign_')) else 'RGB').save(os.path.join(dst,n+'.webp'),quality=90,method=6)

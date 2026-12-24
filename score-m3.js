@@ -101,70 +101,23 @@ window.TVScore=(function(){
     }
   }
 
-  // ── 右上の「話す人」 ──
+  // ── 右上の「話す人」と「ランキング」 ──（登録や順位の決め方は、ホームの「設定 → 演出」）
   function who(){
     const b=$('who');if(!b)return;
-    const d=data(),n=nameOf(d,d.now);b.hidden=!d.users.length;
-    b.innerHTML=`${shape('clover')}<span>${n?esc(n):'話す人を選ぶ'}</span>`;b.setAttribute('aria-label',n?`話す人 ${n}`:'話す人を選ぶ');
+    const d=data();b.hidden=!d.users.length;
+    b.lastElementChild.innerHTML=`<option value="">話す人を選ぶ</option>`+d.users.map(u=>`<option value="${esc(u.id)}"${u.id===d.now?' selected':''}>${esc(u.name)}</option>`).join('');
+    $('btn-rank').hidden=!d.users.some(u=>u.show!==false);
   }
-
-  // ── 設定の「ランキング」 ──
-  const html=`
-    <button type="button" class="wide" data-act="rank">ランキングを表示</button>
-    <p class="note" id="rank-note"></p>
-    <div class="box"><h4>ユーザー</h4><form class="add"><input type="text" id="user-name" maxlength="12" placeholder="名前" aria-label="追加するユーザーの名前" autocomplete="off"><button type="submit">${icon('plus')}追加</button></form>
-      <div class="uhead" id="user-head"><span>話す人</span><span>表示</span></div><div id="users" role="radiogroup" aria-label="話す人"></div></div>
-    <div class="box"><h4>順位の決め方</h4><div class="seg" role="radiogroup" aria-label="順位の決め方"><label><input type="radio" name="rank-by" value="pt">ポイント合計</label><label><input type="radio" name="rank-by" value="ok">達成した回数</label></div></div>
-    <div class="last" id="rank-last"><span></span><button type="button" data-act="undo">取り消す</button></div>
-    <button type="button" class="plain" data-act="wipe">記録をすべて消す</button>`;
-  let pane;
-  function sync(){
-    document.documentElement.toggleAttribute('data-score',!!round&&FXM3.get().clear.mode!=='none');
-    const d=data(),q=s=>pane.querySelector(s),hold=document.activeElement,key=pane.contains(hold)&&hold.closest('[data-id]')?[hold.closest('[data-id]').dataset.id,hold.dataset.f]:null;
-    q('#users').innerHTML=d.users.map(u=>`<div class="user" data-id="${u.id}"><label class="now"><input type="radio" name="now" data-f="now"${u.id===d.now?' checked':''}>${icon('check')}<b>${esc(u.name)}</b><output>${total(d,u.id)}${unit(d)}</output></label><label class="row"><input type="checkbox" role="switch" name="user-show" data-f="show" aria-label="${esc(u.name)}をランキングに表示"${u.show!==false?' checked':''}><i></i></label><button type="button" data-act="del" data-f="del" aria-label="${esc(u.name)}を削除">${icon('close')}</button></div>`).join('');
-    if(key)q(`[data-id="${key[0]}"] [data-f="${key[1]}"]`)?.focus({preventScroll:true});
-    q('#user-head').hidden=!d.users.length;
-    pane.querySelectorAll('[name=rank-by]').forEach(r=>{r.checked=r.value===byOf(d);});
-    const shown=d.users.filter(u=>u.show!==false).length,l=d.log.at(-1);
-    q('[data-act=rank]').disabled=!shown;
-    q('#rank-note').textContent=!d.users.length?'ユーザーを追加して「話す人」を選ぶと、結果発表のたびに記録されます。':!shown?'「表示」がオンの人がいません。':shown>MAX?`画面に出るのは上位${MAX}人です。`:'';
-    q('#rank-note').hidden=!q('#rank-note').textContent;
-    q('#rank-last').hidden=!l;if(l)q('#rank-last span').textContent=`直前の記録：${nameOf(d,l.u)||'名前なし'}　${l.pts}pt${l.ok==null?'':l.ok?'・達成':'・未達成'}`;
-    const w=q('[data-act=wipe]');w.hidden=!d.log.length;w.textContent='記録をすべて消す';delete w.dataset.sure;
-  }
-  const edit=fn=>{const d=data();fn(d);save(d);sync();};
-  /* 消す操作は2回押しで確定 */
-  function sure(b,text){
-    if(b.dataset.sure)return true;
-    const old=b.innerHTML;b.dataset.sure=1;b.innerHTML=text;setTimeout(()=>{if(b.isConnected&&b.dataset.sure){delete b.dataset.sure;b.innerHTML=old;}},3000);return false;
-  }
-  function bind(el){
-    pane=el;pane.innerHTML=html;
+  function mount(){
     const s=document.createElement('section');s.id='score';s.hidden=true;s.setAttribute('role','dialog');s.setAttribute('aria-modal','true');s.setAttribute('aria-labelledby','score-title');document.body.append(s);
     s.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close();else if(e.target.closest('[data-rank]'))showRank();});
     addEventListener('keydown',e=>{if(e.key==='Escape')close();});
-    const b=document.createElement('button');b.type='button';b.id='who';$('settings-link').before(b);who();
-    b.onclick=()=>{$('settings-link').click();FXM3.tab('rank');};
+    const l=document.createElement('label');l.id='who';l.innerHTML=shape('clover')+'<select aria-label="話す人"></select>';
+    l.lastElementChild.onchange=e=>{const d=data();d.now=e.target.value||null;save(d);};
+    const k=document.createElement('button');k.type='button';k.id='btn-rank';k.setAttribute('aria-label','ランキング');k.title='ランキング';k.innerHTML=icon('list');k.onclick=showRank;
+    $('settings-link').before(k,l);who();
+    addEventListener('storage',e=>{if(e.key===KEY)who();}); // 別の画面のホームで変えたら、すぐに反映する
     const f=document.createElement('button');f.type='button';f.id='btn-final';f.innerHTML=icon('list')+'結果発表';f.onclick=announce;$('ui').append(f);
-    pane.querySelector('.add').onsubmit=e=>{
-      e.preventDefault();const i=$('user-name'),name=i.value.trim();if(!name)return;
-      edit(d=>{const id='u'+Date.now().toString(36)+d.users.length;d.users.push({id,name,show:true});if(!d.now)d.now=id;});i.value='';i.focus();
-    };
-    pane.addEventListener('change',e=>{
-      e.stopPropagation();
-      const t=e.target,id=t.closest('[data-id]')?.dataset.id;
-      if(t.name==='now')edit(d=>{d.now=id;});
-      else if(t.name==='user-show')edit(d=>{d.users.find(u=>u.id===id).show=t.checked;});
-      else if(t.name==='rank-by')edit(d=>{d.by=t.value;});
-    });
-    pane.addEventListener('click',e=>{
-      const b=e.target.closest('[data-act]');if(!b)return;
-      const act=b.dataset.act,id=b.closest('[data-id]')?.dataset.id;
-      if(act==='rank'){$('fx-close').click();showRank();}
-      else if(act==='undo')edit(d=>{d.log.pop();});
-      else if(act==='wipe'){if(sure(b,'もう一度押すと、すべて消えます'))edit(d=>{d.log=[];});}
-      else if(act==='del'&&sure(b,'消す'))edit(d=>{d.users=d.users.filter(u=>u.id!==id);d.log=d.log.filter(l=>l.u!==id);if(d.now===id)d.now=d.users[0]?.id||null;});
-    });
   }
-  return {bind,sync,start,fix,usesPoints,pointOf};
+  return {mount,start,fix,usesPoints,pointOf};
 })();

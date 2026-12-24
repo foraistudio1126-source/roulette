@@ -1,6 +1,6 @@
 """鉄工所の電磁石 (roulette-steel.html) の画像部品を Blender Cycles で描き出す。
-使い方: OUT=steel FONTS=<フォントの置き場所> [THEME=rust|paint|furnace] python tools/render-steel.py [bg face plate sign board panel beam]
-THEME は背景違い。描き直すのは bg だけでよい（furnace は光が違うので panel も）
+使い方: OUT=steel FONTS=<フォントの置き場所> [THEME=rust|paint|furnace] python tools/render-steel.py [bg bare face plate sign board panel beam]
+THEME は背景違い。描き直すのは bg と bare だけでよい（furnace は光が違うので panel も）
 必要: Python 3.11, bpy 4.5, pillow / BIZ UDGothic Bold, Dela Gothic One, Oswald
 """
 import bpy,bmesh,math,random,sys,os,tempfile,numpy as np
@@ -262,7 +262,7 @@ for X,Y in LAMPS:
     cyl('rb',.50,.18,(X,Y,0),dark,.03)
     lathe('dome',[(0,.72),(.12,.71),(.24,.66),(.33,.56),(.37,.44),(.38,.18)],(X,Y,0),frost)
 # 操作盤
-yy=P(0,1003)[1];z0=.16
+yy=P(0,1003)[1];z0=.16;_before=set(s.objects)
 box('panel',9.0,.92,z0,(0,yy,0),painted('panel',(.10,.115,.11),tex('panel',900,92,[('プレート数',BIZ,20,102,46)]),(.78,.76,.68),.25,.42),.03,4,.06)
 for x in(-4.36,4.36):
     for y in(-.32,.32):hexbolt(x,yy+y,z0,.035)
@@ -283,7 +283,7 @@ x=P(824,0)[0];box('dw',.78,.60,.05,(x,yy,z0),blk,.02,3,.05);box('seg',.62,.46,.0
 def panel(spin='spinon',timer='toff',down=False):
     for k,o in BTN:
         o.hide_render=k not in('minus','plus',spin,timer);o.location[2]=z0-(.085 if down else 0)
-panel()
+panel();PANEL=[o for o in s.objects if o not in _before]
 # ---------- 照明
 LG={}
 def group(n,objs):LG[n]=objs
@@ -320,6 +320,11 @@ os.makedirs(OUT,exist_ok=True)
 fx,fy=proj(at(.77));print('face centre',fx,fy)
 if 'bg' in PARTS:
     light('day');pc=int(os.environ.get('PCT','100'));shoot('bg_day'+SUF,None,pc);light('dim');shoot('bg_dim'+SUF,None,pc)
+if 'bare' in PARTS: # 操作盤のない壁。操作盤を隠したとき、背景の上に重ねる
+    hid=[o.hide_render for o in PANEL]
+    for o in PANEL:o.hide_render=True
+    for k in('day','dim'):light(k);shoot('bare_'+k+SUF,(440,880,1050,200))
+    for o,h in zip(PANEL,hid):o.hide_render=h
 if 'panel' in PARTS:
     light('day');pc=(690,950,730,106)
     for n,k in(('p_off',dict(spin='spinoff')),('p_ready',dict(timer='tready')),('p_run',dict(spin='spinoff',timer='trun')),('p_down',dict(down=True,timer='tready')),('p_rundown',dict(down=True,spin='spinoff',timer='trun'))):

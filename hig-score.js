@@ -6,11 +6,12 @@
 var HigScore=TVDesign.get()!=='hig'?null:(function(){
   const RKEY='tvmagnet-ranking',root=document.documentElement,$=i=>document.getElementById(i);
   const icon=TVDesign.icon,esc=TVDesign.esc,MAX=16,D=TVShow.now.clear;
-  const R=(()=>{
+  const load=()=>{
     const d={users:[],now:null,by:null,log:[]};
     try{Object.assign(d,JSON.parse(localStorage.getItem(RKEY)||'{}'));}catch(e){}
     return d;
-  })();
+  };
+  const R=load();
   const save=()=>{try{localStorage.setItem(RKEY,JSON.stringify(R));}catch(e){}};
   const active=()=>HigFx.on()&&D.mode!=='none';
   const usesPoint=()=>active()&&(D.mode==='point'||D.by==='pt');
@@ -31,12 +32,12 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
   // ══ 画面に出すボタン ══
   const act=document.createElement('button');act.type='button';act.id='sc-act';act.className='glass';act.hidden=true;
   const who=document.createElement('label');who.id='sc-who';who.className='glass';who.hidden=true;
-  who.innerHTML=`<small>挑戦者</small><select aria-label="挑戦者"></select>`;
+  who.innerHTML=`<small>話す人</small><select aria-label="話す人"></select>`;
   const board=document.createElement('section');board.id='sc-board';board.hidden=true;board.setAttribute('role','dialog');board.setAttribute('aria-modal','true');
   $('ui').after(act,who,board);
   const options=()=>`<option value="">選ばない</option>`+R.users.map(u=>`<option value="${u.id}"${u.id===R.now?' selected':''}>${esc(u.name)}</option>`).join('');
   function setNow(id){R.now=id||null;save();update();}
-  who.lastChild.onchange=e=>{setNow(e.target.value);const s=$('fx-rank')?.querySelector('[name=now]');if(s)s.value=R.now;};
+  who.lastChild.onchange=e=>{setNow(e.target.value);};
   function update(){
     const st=root.dataset.state,res=st==='result'||st==='done',can=active()&&showingResult&&res&&HigFx.tasks().length>0;
     const idle=st==='idle'&&active()&&R.users.some(u=>u.show!==false);
@@ -102,48 +103,7 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
     li.forEach((e,i)=>timers.push(setTimeout(()=>{e.classList.add('in');playSE(i?'reveal':'last',.7);},300+(n-1-i)*240+(i?0:450))));
   }
 
-  // ══ 設定パネル ══
-  function drawRank(){
-    const e=$('fx-rank'),off=!active();
-    e.innerHTML=(off?'<p class="no">ホームの「設定 → 演出」でお題クリアを「達成型」か「ポイント型」にすると、記録と順位の表示が始まります。</p>':'')+
-      (R.users.length?`<label class="row"><b>今の挑戦者</b><select name="now">${options()}</select></label><div class="row"><small>スイッチを入れた人だけがランキングに出ます</small></div>`:'')+
-      R.users.map(u=>`<div class="row man" data-u="${u.id}"><input class="txt" name="uname" maxlength="12" value="${esc(u.name)}" aria-label="名前"><small>${off?'':total(u.id)+unit()}</small><label class="sw"><input type="checkbox" role="switch" name="ushow" aria-label="${esc(u.name)}をランキングに出す"${u.show!==false?' checked':''}><i></i></label><button type="button" class="del" aria-label="${esc(u.name)}を削除">${icon('close')}</button></div>`).join('')+
-      (R.users.length<MAX?`<div class="row man"><input class="txt" id="sc-new" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="pill" id="sc-add">追加</button></div>`:`<div class="row"><small>登録できるのは${MAX}人までです</small></div>`)+
-      `<div class="row acts"><button type="button" class="pill" id="sc-open"${off||!R.users.some(u=>u.show!==false)?' disabled':''}>ランキングを表示</button></div>`+
-      (R.log.length?`<div class="row acts"><button type="button" class="pill" id="sc-undo">直前を取り消す</button><button type="button" class="pill bad" id="sc-reset">すべて消す</button></div>`:'');
-  }
-  function sync(){drawRank();update();}
-  /* 消す操作は、同じボタンをもう一度押したときだけ実行する */
-  function sure(b,text){
-    if(b.dataset.sure)return true;
-    const old=b.innerHTML;b.dataset.sure=1;b.innerHTML=text;b.classList.add('sure');
-    setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.innerHTML=old;b.classList.remove('sure');}},3000);
-    return false;
-  }
-  function add(){
-    const i=$('sc-new'),name=i.value.trim();if(!name){i.focus();return;}
-    const u={id:newId(),name,show:true};R.users.push(u);if(!user())R.now=u.id;
-    save();drawRank();update();$('sc-new')?.focus({preventScroll:true});
-  }
-  function bind(fx){
-    fx.addEventListener('change',e=>{
-      const t=e.target,k=t.name,u=R.users.find(x=>x.id===t.closest('[data-u]')?.dataset.u);
-      if(k==='now')setNow(t.value);
-      else if(k==='uname'&&u){u.name=t.value.trim()||u.name;save();t.value=u.name;update();const s=fx.querySelector('[name=now]');if(s)s.innerHTML=options();}
-      else if(k==='ushow'&&u){u.show=t.checked;save();update();const b=$('sc-open');if(b)b.disabled=!active()||!R.users.some(x=>x.show!==false);}
-    });
-    fx.addEventListener('keydown',e=>{if(e.target.id==='sc-new'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();add();}});
-    fx.addEventListener('click',e=>{
-      const b=e.target.closest('button');if(!b)return;
-      if(b.id==='sc-add')add();
-      if(b.id==='sc-open'){$('fx-close').click();ranking();}
-      if(b.id==='sc-undo'&&sure(b,'もう一度押す')){R.log.pop();save();drawRank();}
-      if(b.id==='sc-reset'&&sure(b,'もう一度押す')){R.log=[];save();drawRank();}
-      if(b.classList.contains('del')&&sure(b,'削除')){
-        const id=b.closest('[data-u]').dataset.u;R.users=R.users.filter(u=>u.id!==id);R.log=R.log.filter(l=>l.u!==id);if(R.now===id)R.now=R.users[0]?.id||null;
-        save();drawRank();update();
-      }
-    });
-  }
-  return {pointsOf,raw,quiet,update,sync,bind};
+    // 別の画面のホームで変えたら、すぐに反映する
+  addEventListener('storage',e=>{if(e.key===RKEY){Object.assign(R,load());update();}});
+  return {pointsOf,raw,quiet,update};
 })();
