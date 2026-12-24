@@ -76,6 +76,12 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 .plate-box.locked.sp-ng .p-text { color:#fff; text-shadow:none; }
 .plate-box.locked.sp-up { border-color:#ffaa44; background:linear-gradient(180deg,#3d2408,#1c1004); box-shadow:0 0 44px rgba(255,170,68,.6), 0 0 100px rgba(255,140,30,.25); }
 .plate-box.locked.sp-up .p-text { color:#fff; text-shadow:none; }
+/* 磁極反転で飛んだプレート：傾きながら飛び、離れた先で震え、お題が変わる瞬間にはじける */
+@keyframes flyTilt { 0%,100% { rotate:0deg; } 50% { rotate:16deg; } }
+@keyframes flyShake { 0% { translate:3px -2px; } 25% { translate:-4px 1px; } 50% { translate:2px 4px; } 75% { translate:-2px -4px; } 100% { translate:4px 2px; } }
+@keyframes flyPop { from { scale:1.3; } to { scale:1.1; } }
+.plate-box.sp-fly { animation:flyTilt .7s ease-in-out, flyShake .11s linear .35s infinite; }
+.plate-box.sp-fly.sp-pop { animation:flyShake .11s linear infinite, flyPop .25s ease-out both; }
 .plate-box.sp-dim { filter:brightness(.5); }
 #special-telop {
   position:fixed; bottom:78px; left:50%; transform:translateX(-50%); z-index:56; pointer-events:none;
@@ -88,6 +94,7 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 #special-telop .st-label { font-size:.68em; letter-spacing:6px; color:#ff6677; }
 #special-telop.up { border-color:#ffaa44; }
 #special-telop.up .st-label { color:#ffcc66; }
+#special-telop.flip .st-label { font-size:1em; color:#ff9148; }
 #special-telop s { font-size:.76em; color:#b1c0e6; text-decoration-color:#ff3344; text-decoration-thickness:3px; }
 
 /* ── result area ── */
@@ -375,7 +382,7 @@ const TIMING={
   REVEAL_GAP:420,      // 1プレートごとの結果確定間隔（ms）
   POST_REVEAL:550,     // 全結果出揃い後の余韻（ms）
   POST_SNAP:450,       // 吸着後→テロップまでの待ち（ms）
-  FLIP_DELAY:380,      // 吸着開始→磁極反転（ms）。吸着の動きが約340msなので触れた直後
+  FLIP_DELAY:200,      // 吸着開始→磁石が反転し始めるまで（ms）。プレートはその120ms後に飛ぶ
   SPECIAL_READ:1000    // 特殊演出でお題が変わった後、読ませる時間（ms）
 };
 
@@ -387,6 +394,7 @@ let coreAngle=0,coreRotSpeed=0;
 let snapOnFullRotation=false,snapCallback=null,snapTargetAngle=0;
 let repelActive=false,repelBolt=null,coreTween=null; // 特殊演出の状態
 let timerActive=false,timerStartTime=0,timerDuration=0,timerMilestone=0,timerLastMilestoneCount=-1;
+let timerBaseAngle=0; // タイマー開始時の磁石の向き（磁極反転の後は逆さのまま回す）
 
 /* ══════════════════════════════════════════════════
    AUDIO (プリロード + 再生)
@@ -410,11 +418,12 @@ function _unlockAudio(){if(_actx.state==='suspended')_actx.resume();}
   }));
 })();
 
-function playSE(key,vol){
+function playSE(key,vol,rate){
   _unlockAudio();
   const buf=_bufs[key];if(!buf)return;
   const src=_actx.createBufferSource();
   src.buffer=buf;
+  src.playbackRate.value=rate||1;
   const gain=_actx.createGain();
   gain.gain.value=vol??1;
   src.connect(gain);gain.connect(_actx.destination);
@@ -609,7 +618,7 @@ function drawFrame(){
   if(timerActive){
     // 時間ベース回転: 総秒数=1回転
     const elapsed=(performance.now()-timerStartTime)/1000;
-    coreAngle=(elapsed/timerDuration)*Math.PI*2;
+    coreAngle=timerBaseAngle+(elapsed/timerDuration)*Math.PI*2;
     // 節目チェック
     const mc=Math.floor(elapsed/timerMilestone);
     if(mc>timerLastMilestoneCount&&timerLastMilestoneCount>=0){
@@ -618,7 +627,7 @@ function drawFrame(){
     }
     // 終了チェック
     if(elapsed>=timerDuration){
-      timerActive=false;coreAngle=0;coreRotSpeed=0;
+      timerActive=false;coreAngle=timerBaseAngle;coreRotSpeed=0;
       stopSE('rotation',100);playSE('snap',1);
       const btn=document.getElementById('btn-timer');
       btn.textContent='TIMER START';btn.classList.remove('running');btn.disabled=true;
@@ -777,7 +786,9 @@ function resetToOrbit(){
     pd.wrap.style.left=pd.ox+'px';
     pd.wrap.style.top=pd.oy+'px';
   });
+  const flipped=coreAngle!==0;
   clearStageEffects();
+  if(flipped) coreTween={from:Math.PI,to:Math.PI*2,t0:performance.now(),dur:340}; // 反転したままなら戻す
   setTimeout(()=>{
     resetting=false;
     document.getElementById('btn-spin').disabled=false;
@@ -1030,6 +1041,7 @@ function planSpecial(settings,items,forceMap){
 const REPEL_R=330; // 反発・反転でプレートを置く半径。下のテロップと重ならない距離
 function clearSpecialState(pd){
   pd.fx=pd.fy=null;pd.dropped=false;
+  pd.box.querySelector('.p-text').removeAttribute('style');
   pd.wrap.style.opacity='';
 }
 function movePlate(pd,x,y,ms,ease){
@@ -1038,12 +1050,20 @@ function movePlate(pd,x,y,ms,ease){
   pd.wrap.style.left=x+'px';pd.wrap.style.top=y+'px';
 }
 function movePlateToR(pd,r,ms,ease){movePlate(pd,CX+Math.cos(pd.angle)*r,CY+Math.sin(pd.angle)*r,ms,ease);}
+/* 特殊演出で注目させるプレートは、お題が省略されない大きさまで文字を縮める */
+function fitText(pd){
+  const el=pd.box.querySelector('.p-text');
+  el.style.transition='none';el.style.maxWidth='244px';
+  let fs=30;el.style.fontSize=fs+'px';
+  while(el.scrollWidth>el.clientWidth&&fs>14){fs--;el.style.fontSize=fs+'px';}
+}
 function setDim(keep){plateData.forEach(pd=>pd.box.classList.toggle('sp-dim',!!keep&&!keep.includes(pd)));}
 function changeItem(pd,item,settings){
   pd.assignedItem=item;pd.lockedType=item.type;pd.targetType=item.type;
   pd.box.className=`plate-box locked ${item.type} sp-up`;
   pd.box.querySelector('.p-text').textContent=item.text;
   pd.box.querySelector('.p-type').textContent=getTypeName(item.type,settings);
+  fitText(pd);
   pShocks.push({x:pd.fx,y:pd.fy,r:20,a:.9,col:'255,170,68'},{x:pd.fx,y:pd.fy,r:50,a:.6,col:'255,170,68'});
   playSE('last',.8);
 }
@@ -1053,16 +1073,15 @@ function burst(x,y,col,count){
     sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,decay:.02+Math.random()*.02,size:2+Math.random()*4,col});
   }
 }
-function turnCore(ms){coreTween={from:coreAngle,to:coreAngle+Math.PI,t0:performance.now(),dur:ms};}
 /* parts: 文字列 / {old:'変わる前のお題'}。長いときは収まるまで文字を小さくする */
-function showSpecialTelop(label,parts,up){
+function showSpecialTelop(label,parts,style){
   const el=document.getElementById('special-telop');
   el.textContent='';
   const lb=document.createElement('span');lb.className='st-label';lb.textContent=label;el.appendChild(lb);
   parts.forEach(p=>{
     const e=document.createElement(p.old?'s':'span');e.textContent=p.old||p;el.appendChild(e);
   });
-  el.className='visible'+(up?' up':'');
+  el.className='visible '+(style||'');
   let fs=52;el.style.fontSize=fs+'px';
   while(el.scrollWidth>el.clientWidth&&fs>20){fs-=2;el.style.fontSize=fs+'px';}
 }
@@ -1087,7 +1106,7 @@ function playRepel(rp,settings){
   const [a,b]=rp.pair.map(i=>plateData[i]),t=plateData[rp.target],old=t.assignedItem.text;
   plateData.forEach(pd=>movePlateToR(pd,REPEL_R,280,'ease-out'));
   setDim([a,b]);
-  [a,b].forEach(pd=>pd.box.classList.add('sp-ng'));
+  [a,b].forEach(pd=>{pd.box.classList.add('sp-ng');fitText(pd);});
   showSpecialTelop('反発',[a.assignedItem.text,'×',b.assignedItem.text]);
   playSE('sparks',.5);
   setTimeout(()=>{repelBolt=[a,b];},280);
@@ -1107,66 +1126,80 @@ function playRepel(rp,settings){
     [a,b].forEach(pd=>pd.box.classList.remove('sp-ng'));
     changeItem(t,rp.item,settings);
     setDim([t]);
-    showSpecialTelop('引き直し',[{old},'→',rp.item.text],true);
+    showSpecialTelop('引き直し',[{old},'→',rp.item.text],'up');
   },1300);
   setTimeout(()=>{setDim(null);repelActive=false;},1300+TIMING.SPECIAL_READ);
 }
-/* 磁極反転・離脱: くっついた瞬間に極が反転し、全プレートが一瞬浮いて targets だけ弾き飛ぶ */
+/* 弾き飛ばす先の半径。画面の上端と、下のテロップに掛からない範囲で遠くへ */
+function flyR(pd){
+  const s=Math.sin(pd.angle),tilted=94; // 16度傾いたときの縦の半分
+  const limit=s<-.01?(CY-tilted-6)/-s:s>.01?(890-tilted-6-CY)/s:Infinity;
+  return Math.min(PLATE_R+40,limit);
+}
+/* 磁極反転・離脱: くっついた瞬間に磁石が反転し、targets だけが弾き飛ぶ。ほかはくっついたまま */
 function playFlip(sp,settings,done){
-  const hit=sp.targets.map(t=>plateData[t.i]);
-  turnCore(200);
-  coreGlow=1;playSE('snap',.9);playSE('last',.7);
-  shockwaves.push({r:20,a:.95,col:'255,80,100'},{r:60,a:.8,col:'255,120,90'},{r:110,a:.6,col:'120,150,255'});
-  plateData.forEach(pd=>{
-    pd.box.classList.remove('snap-anim');
-    if(hit.includes(pd)){
-      pd.box.classList.add('sp-ng');
-      burst(pd.ix,pd.iy,'255,120,80',40);
-      movePlateToR(pd,REPEL_R,280,'cubic-bezier(.1,.8,.2,1)');
-    }else{
-      movePlateToR(pd,getInnerR(pd.angle)+50,180,'ease-out');
-      setTimeout(()=>movePlate(pd,pd.ix,pd.iy,200,'ease-in'),300);
-    }
-  });
-  showSpecialTelop('磁極反転',hit.flatMap((pd,k)=>k?['／',pd.assignedItem.text]:[pd.assignedItem.text]));
-  setTimeout(()=>{setDim(hit);playSE('snap',.35);},500);
-  if(sp.kind==='drop') return playDrop(hit[0],done);
-
-  let at=850;
-  sp.targets.forEach((t,k)=>{
-    setTimeout(()=>{
-      const old=hit[k].assignedItem.text;
-      changeItem(hit[k],t.item,settings);
-      showSpecialTelop(t.item.isHard?'難しくなった':'お題が変わった',[{old},'→',t.item.text],true);
-    },at);
-    at+=TIMING.SPECIAL_READ;
-  });
+  const hit=sp.targets.map(t=>plateData[t.i]),drop=sp.kind==='drop';
+  const ORANGE='255,138,61';
+  coreTween={from:coreAngle,to:coreAngle+Math.PI,t0:performance.now(),dur:450};
   setTimeout(()=>{
-    turnCore(200);setDim(null);playSE('snap',1);coreGlow=1;
+    coreGlow=1;playSE('snap',.9,.7);
     hit.forEach(pd=>{
-      movePlate(pd,pd.ix,pd.iy,340,'cubic-bezier(.18,.85,.1,1.22)');
-      pShocks.push({x:pd.ix,y:pd.iy,r:8,a:1,col:'255,170,68'},{x:pd.ix,y:pd.iy,r:42,a:.65,col:'255,170,68'});
-      pd.box.classList.add('snap-anim');
-      setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+      pd.box.classList.remove('snap-anim');
+      pd.box.classList.add(drop?'sp-ng':'sp-up','sp-fly');
+      fitText(pd);
+      for(let k=0;k<4;k++) pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.9-k*.18,col:ORANGE});
+      burst(pd.ix,pd.iy,ORANGE,70);
+      movePlateToR(pd,flyR(pd),350,'cubic-bezier(.215,.61,.355,1)');
     });
-    setTimeout(done,TIMING.POST_SNAP);
-  },at);
+    showSpecialTelop('磁極反転',[drop?hit[0].assignedItem.text:sp.targets[0].item.isHard?'お題が難しくなる':'お題が変わる'],drop?'':'up flip');
+    if(drop) playDrop(hit[0],done); else playChange();
+  },120);
+
+  function playChange(){
+    // 離れた先で、1枚ずつお題が変わる
+    let at=700;
+    sp.targets.forEach((t,k)=>{
+      setTimeout(()=>{
+        const pd=hit[k],old=pd.assignedItem.text;
+        changeItem(pd,t.item,settings);
+        pd.box.classList.add('sp-fly','sp-pop');
+        showSpecialTelop('磁極反転',[{old},'→',t.item.text],'up flip');
+      },at);
+      at+=k<sp.targets.length-1?TIMING.SPECIAL_READ:600;
+    });
+    // もう一度、強く吸着
+    setTimeout(()=>hit.forEach(pd=>movePlate(pd,pd.ix,pd.iy,200,'cubic-bezier(.55,.055,.675,.19)')),at);
+    setTimeout(()=>{
+      coreGlow=1;playSE('snap',1,.85);
+      for(let k=0;k<5;k++) shockwaves.push({r:10+k*30,a:.95-k*.15,col:ORANGE});
+      hit.forEach(pd=>{
+        pd.box.classList.remove('sp-fly','sp-pop');
+        for(let k=0;k<3;k++) pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.95-k*.2,col:'255,255,255'});
+        burst(pd.ix,pd.iy,ORANGE,90);
+        pd.box.classList.add('snap-anim');
+        setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+      });
+      setTimeout(done,TIMING.POST_SNAP);
+    },at+200);
+  }
 }
 function playDrop(pd,done){
   const text=pd.assignedItem.text;
-  setTimeout(()=>movePlateToR(pd,getInnerR(pd.angle)+16,220,'ease-in'),650);
+  setTimeout(()=>{
+    setDim([pd]);pd.box.classList.remove('sp-fly');
+    movePlateToR(pd,getInnerR(pd.angle)+16,220,'ease-in');
+  },700);
   setTimeout(()=>{
     burst(pd.ix,pd.iy,'255,90,90',30);coreGlow=.8;playSE('snap',.7);
     movePlateToR(pd,REPEL_R,220,'cubic-bezier(.1,.8,.2,1)');
-  },870);
+  },920);
   setTimeout(()=>{
     pd.dropped=true;pd.locked=false;
     movePlate(pd,pd.fx,pd.fy+520,480,'ease-in');
     pd.wrap.style.opacity='0';
     showSpecialTelop('離脱',[{old:text},`お題は${plateData.filter(p=>!p.dropped).length}つ`]);
-  },1200);
-  setTimeout(()=>{turnCore(200);setDim(null);},1200+TIMING.SPECIAL_READ);
-  setTimeout(done,1200+TIMING.SPECIAL_READ+250);
+  },1250);
+  setTimeout(()=>{setDim(null);done();},1250+TIMING.SPECIAL_READ);
 }
 
 /* ══════════════════════════════════════════════════
@@ -1275,6 +1308,7 @@ function startTimer(){
   timerDuration=pd.timerEntry.seconds;
   timerMilestone=pd.timerEntry.milestone;
   timerLastMilestoneCount=0;
+  timerBaseAngle=coreAngle;
   timerStartTime=performance.now();
   timerActive=true;
   // テロップを閉じて画面をスッキリさせる
@@ -1289,7 +1323,7 @@ function startTimer(){
 function stopTimer(){
   if(!timerActive) return;
   timerActive=false;
-  coreAngle=0;coreRotSpeed=0;
+  coreAngle=timerBaseAngle;coreRotSpeed=0;
   stopSE('rotation',300);
   const btn=document.getElementById('btn-timer');
   btn.textContent='TIMER START';btn.classList.remove('running');btn.classList.add('ready');
