@@ -7,7 +7,7 @@ window.FXM3=(function(){
 
   // ── 画面 ──
   const html=()=>`<header><h2 id="fx-title">設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
-    <div class="pane" id="pane-bg"><div class="picks" role="radiogroup" aria-label="背景">${TVBack.names.map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><b>${t}</b><input type="radio" name="bg" value="${v}">${icon('check')}</label>`).join('')}</div></div>
+    <div class="pane" id="pane-bg"><div class="picks" role="radiogroup" aria-label="背景">${[['auto','自動'],...TVBack.names].map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><b>${t}</b><input type="radio" name="bg" value="${v}">${icon('check')}</label>`).join('')}</div></div>
     <a id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
 
   // ── お題クリア ──

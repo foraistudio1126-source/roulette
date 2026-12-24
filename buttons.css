@@ -1,0 +1,13 @@
+/* 操作のボタンの位置。4デザイン共通で、待機中・回転中・結果・タイマー中のどれでも動かさない。
+   写実の操作盤（枚数・SPIN・TIMER）は背景の絵に描いてあるので、ほかの3つをそれに合わせている。座標は 1920×1080。
+   高さだけはデザインごと: --top-h=上の段、--row-h=下の段 */
+:root:root:root :is(#stage #back,#back:not(#stage *),#btn-settings,#settings-link,#fx-open){position:fixed;top:calc(68px - var(--top-h,72px)/2);width:180px;height:var(--top-h,72px);margin:0;padding:0;justify-content:center;}
+:root:root:root #back{left:40px;right:auto;}
+:root:root:root :is(#btn-settings,#settings-link,#fx-open){left:auto;right:40px;}
+:root:root:root :is(#btn-hide,#hide,#ui #btn-spin,#ui #btn-timer,#ui #btn-m,#ui #btn-p,#ui #talker,#ui>#battle-next,#ui #btn-final,#btn-rank,#sc-who,#who,#sc-act,#sc-close):not(.small>#sc *){position:fixed;top:calc(1000px - var(--row-h,84px)/2);right:auto;bottom:auto;height:var(--row-h,84px);margin:0;}
+:root:root:root :is(#btn-hide,#hide){left:40px;width:240px;padding:0;}
+:root:root:root #ui #btn-spin{left:964px;width:243px;padding:0;}
+:root:root:root #ui #btn-timer{left:1217px;width:250px;padding:0;}
+:root:root:root :is(#ui #talker,#ui>#battle-next,#sc-who,#who,#sc-close):not(.small>#sc *){left:1477px;width:210px;max-width:none;}
+:root:root:root :is(#ui #btn-final,#btn-rank,#sc-act):not(.small>#sc *){left:1697px;width:183px;padding:0;}
+:root:root:root :is(#btn-hide,#hide,#btn-spin,#btn-timer,#btn-final,#btn-rank,#sc-act,#sc-who,#who,#battle-next){white-space:nowrap;}

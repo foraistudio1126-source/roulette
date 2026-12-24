@@ -16,7 +16,7 @@ if(TVDesign.get()==='m3')window.TVBack=(function(){
     c.fillStyle=color;c.fill(PATHS[name]=PATHS[name]||new Path2D(d));c.restore();
   }
   // 待機中のプレートの位置（roulette-design.html の build と同じ楕円）
-  const plates=n=>Array.from({length:n},(_,i)=>{const a=-Math.PI/2+i/n*Math.PI*2;return [X+600*Math.cos(a),Y+380*Math.sin(a)];});
+  const plates=n=>Array.from({length:n},(_,i)=>{const a=-Math.PI/2+i/n*Math.PI*2;return [X+600*Math.cos(a),Y+348*Math.sin(a)];});
 
   // 二極: 境目が波打つ赤と青の面
   function drawPoles(c){
@@ -28,7 +28,7 @@ if(TVDesign.get()==='m3')window.TVBack=(function(){
   // シェイプの磁場: 磁石から離れるほど小さく淡い図形。プレートとボタンの下は空ける
   function drawShapes(c,n){
     const kinds=['cookie','clover','burst','pentagon','circle','sunny'];
-    const avoid=[...plates(n).map(([x,y])=>[x-250,y-80,x+250,y+80]),[48,48,144,144],[1776,48,1872,144],[48,936,642,1032],[1532,812,1872,1032]];
+    const avoid=[...plates(n).map(([x,y])=>[x-250,y-80,x+250,y+80]),[40,32,220,104],[1700,32,1880,104],[40,958,280,1042],[688,958,1880,1042]];
     let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;for(let i=0;i<9;i++)rnd();
     for(let ring=1;ring<9;ring++){
       const r=200+128*(ring-.35),cnt=Math.round(2*Math.PI*r/143),size=96*Math.max(.34,1-.13*(ring-1));
@@ -66,6 +66,6 @@ if(TVDesign.get()==='m3')window.TVBack=(function(){
     x.save();x.beginPath();x.rect(0,Y,W,H);x.clip();shape(x,'cookie',X,Y,380,'#485e92');x.restore();
     plates(4).forEach(([a,b],i)=>{x.fillStyle=['#fda499','#fadca3','#adc3fe','#f1dedc'][i];x.beginPath();x.roundRect(a-250,b-80,500,160,48);x.fill();x.fillStyle=BASE;x.beginPath();x.arc(a-184,b,42,0,7);x.fill();});
   }
-  const api={get,set,draw,paint,preview,names,now:get()};
+  const api={KEY,LIST,get,set,draw,paint,preview,names,now:get()};
   return api;
 })();
