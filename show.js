@@ -1,13 +1,15 @@
 /* 演出の設定。4つのデザインで共通（デザインは見た目だけを変える）。
    ホームの「設定 → 演出」で編集し、ルーレットはどのデザインもここの値を読む。
    localStorage の tvmagnet-show に
-   {view, count, clear:{mode,by,need,needPt,pts,own}, repel|flip|drop:{on,pct}} の形で入る。
+   {view, count, spin, clear:{mode,by,need,needPt,pts,own}, repel|flip|drop:{on,pct}} の形で入る。
      view  : full=全体表示 / part=部分表示
      count : 残り何秒からカウント音を鳴らすか（0=鳴らさない、3600=毎秒）
+     spin  : SPIN から吸着までの秒数（0=標準。枚数に合わせて変わる）
      clear : mode none=なし・goal=達成型・point=ポイント型 / by count=お題の数・pt=ポイント / own=お題ごとの点
-     repel=反発 / flip=磁力反転 / drop=離脱。1回の SPIN で起きるのは多くて1つ */
+     repel=反発 / flip=磁力反転 / drop=離脱。それぞれの確率で別々に決まり、重なることもある */
 window.TVShow=(function(){
   const KEY='tvmagnet-show',RANK='tvmagnet-ranking',KINDS=['repel','flip','drop'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
+  const SPIN=[3,60]; // 回転の長さで選べる秒数
   const COUNTS=[[0,'なし'],[3,'最後の3秒'],[5,'最後の5秒'],[10,'最後の10秒'],[3600,'毎秒']];
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
@@ -16,7 +18,7 @@ window.TVShow=(function(){
   function clean(p){
     p=p||{};const c=p.clear||{},one=(k,pct)=>({on:p[k]?.on!==false,pct:num(p[k]?.pct,pct,1,100)});
     return {
-      view:p.view==='part'?'part':'full',count:num(p.count,5,0,3600),
+      view:p.view==='part'?'part':'full',count:num(p.count,5,0,3600),spin:num(p.spin,0,0,60)&&num(p.spin,0,...SPIN),
       clear:{mode:['none','point'].includes(c.mode)?c.mode:'goal',by:c.by==='pt'?'pt':'count',need:num(c.need,2,1,6),needPt:num(c.needPt,5,1,9999),
         pts:{atari:num(c.pts?.atari,3,0,9999),futsuu:num(c.pts?.futsuu,2,0,9999),hazure:num(c.pts?.hazure,1,0,9999)},
         own:Object.fromEntries(Object.entries(c.own||{}).map(([t,v])=>[t,num(v,0,0,9999)]))},
@@ -50,11 +52,14 @@ window.TVShow=(function(){
   addEventListener('pageshow',e=>{if(e.persisted)refresh();});
   const save=()=>write(KEY,now);
 
-  /* どの演出を起こすか。can は今のプレートで起こせるもの（省略可） */
-  function roll(can){
-    let r=Math.random()*Math.max(100,KINDS.reduce((s,k)=>s+(now[k].on?now[k].pct:0),0));
-    for(const k of KINDS)if(now[k].on&&(r-=now[k].pct)<0)return !can||can[k]?k:null;
-    return null;
+  /* どの演出を起こすかを、それぞれの確率で別々に決める。返り値は {repel,flip,drop}。can は今のプレートで起こせるもの（省略可） */
+  const roll=can=>Object.fromEntries(KINDS.map(k=>[k,now[k].on&&Math.random()*100<now[k].pct&&(!can||!!can[k])]));
+  /* 回転の長さに合わせた、最初の1枚までの時間と1枚ごとの間隔（ms）。
+     base は標準の値、tail は最後の1枚が決まってから吸着するまで。長くした分は、間隔が2秒を超えないように、最初の1枚までに回す */
+  function pace(base,n,tail){
+    if(!now.spin)return base;
+    const {SHUFFLE_DUR:s,REVEAL_GAP:g}=base,lead=Math.max(600,now.spin*1000-tail),gap=Math.min(2000,g*lead/(s+(n-1)*g));
+    return {SHUFFLE_DUR:lead-(n-1)*gap,REVEAL_GAP:gap};
   }
   const FLIP_TWO=.25; // 磁力反転が2枚になる割合
   /* 大きな数字などの見た目を付ける、終わりの秒数 */
@@ -80,7 +85,7 @@ window.TVShow=(function(){
     const c=now.clear,own=ownItems(),pt=c.mode==='point'||(c.mode==='goal'&&c.by==='pt'),st=read('tvmagnet')||{};
     const typed=plates().some(p=>!p.timerMode&&['clear','limit'].includes(p.genreType)),set=own.filter(i=>Object.hasOwn(c.own,i.text)).length;
     const hard=plates().some(p=>TYPES.some(([t])=>(p[t]||[]).some(x=>/[>＞]/.test(typeof x==='string'?x:x?.text||''))));
-    const sum=KINDS.reduce((s,k)=>s+(now[k].on?now[k].pct:0),0),d=ranking(),ok=byOk(d),last=d.log.at(-1);
+    const d=ranking(),ok=byOk(d),last=d.log.at(-1);
     const fx=(k,t,s,warn)=>row(t,s+(now[k].on&&warn?`<em>${warn}</em>`:''),field(k+'-pct',now[k].pct,'%',t+'が出る確率',1,100,now[k].on?'':' disabled')+sw(k,t,now[k].on));
     el.innerHTML=`
       <div>
@@ -97,10 +102,11 @@ window.TVShow=(function(){
       </section>
       </div><div>
       <section><h3>ルーレット中の演出</h3>
+        ${row('回転の長さ','',seg('spinby','回転の長さ',[['std','標準'],['sec','秒数で決める']],now.spin?'sec':'std'))}
+        ${now.spin?row('回す秒数','',field('spin',now.spin,'秒','回す秒数',...SPIN)):''}
         ${fx('repel','反発','矛盾した2つのお題がぶつかり、片方が別のお題に変わります',(st.conflicts||[]).length?'':'矛盾の組がまだ無いので起きません。「内容」のカードで登録できます')}
         ${fx('flip','磁力反転','くっついた瞬間にお題が弾かれ、難しい版に変わります',hard?'':'難しい版がまだ無いので、同じ種別の別のお題に変わります。「足踏み > もも上げ」のように書くと登録できます')}
         ${fx('drop','離脱','難しくなると見せて、お題が1つ外れます。プレートが3枚以上のときに起きます','')}
-        <p>1回のSPINで起きるのは1つまでです。${sum>100?'合計が100%を超えているので、割合に合わせて分けます。':`何も起きない確率は${100-sum}%です。`}</p>
       </section>
       <section><h3>ランキング</h3>
         ${c.mode==='none'?'<p>お題クリアが「なし」の間は、記録されません。</p>':''}
@@ -128,6 +134,8 @@ window.TVShow=(function(){
     const k=t.name.slice(4),c=now.clear,[g,y]=k.split('-');
     if(k==='view')now.view=t.value;
     else if(k==='count')now.count=Number(t.value);
+    else if(k==='spinby')now.spin=t.value==='sec'?now.spin||8:0;
+    else if(k==='spin')now.spin=num(t.value,now.spin,...SPIN);
     else if(k==='mode'||k==='by')c[k]=t.value;
     else if(k==='need')c.need=num(t.value,c.need,1,6);
     else if(k==='needPt')c.needPt=num(t.value,c.needPt,1,9999);
@@ -167,5 +175,5 @@ window.TVShow=(function(){
       draw();
     });
   }
-  return {now,save,roll,lastSec,FLIP_TWO,mount,draw,HOME:'home.html#settings-show'};
+  return {now,save,roll,pace,lastSec,FLIP_TWO,mount,draw,HOME:'home.html#settings-show'};
 })();
