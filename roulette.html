@@ -44,6 +44,7 @@ body.chrome-off #btn-show { display:block; }
 .fx-opt:has(:checked) { border-color:#66aaff; box-shadow:inset 0 0 0 2px #66aaff; }
 .fx-opt:has(:focus-visible) { outline:3px solid #fff; outline-offset:2px; }
 .fx-opt.bg { height:128px; align-items:flex-end; padding:0; background-size:cover; overflow:hidden; }
+.fx-opt.bg.auto { grid-column:1/-1; }
 .fx-opt.bg span { width:100%; padding:8px 14px; background:rgba(5,7,16,.82); }
 .fx-row { display:flex; align-items:center; gap:12px; min-height:60px; font-size:19px; border-top:1px solid #2a2a44; }
 .fx-row b { font-weight:400; margin-right:auto; }
@@ -1602,7 +1603,8 @@ function flashScreen(bg){
 const BACKGROUNDS=[
   {id:'sand',name:'砂鉄'},
   {id:'studio',name:'スタジオ'},
-  {id:'aurora',name:'オーロラ'}
+  {id:'aurora',name:'オーロラ'},
+  {id:'plain',name:'元の背景（黒）'} // 画像なし。ページの地の色がそのまま見える
 ];
 const readView=key=>{try{return localStorage.getItem(key);}catch(e){return null;}};
 const writeView=(key,v)=>{try{localStorage.setItem(key,v);}catch(e){}};
@@ -1610,7 +1612,7 @@ let bgAuto=readView('tvmagnet_bg_fixed')!=='1'; // 自動: 1回終わるごと�
 let bgIdx=Math.max(0,BACKGROUNDS.findIndex(b=>b.id===readView('tvmagnet_bg')));
 BACKGROUNDS.forEach(b=>{
   b.el=document.createElement('div');b.el.className='bg-layer';
-  b.el.style.backgroundImage=`url(bg/${b.id}.webp)`;
+  if(b.id!=='plain') b.el.style.backgroundImage=`url(bg/${b.id}.webp)`;
   document.body.prepend(b.el);
 });
 function applyBackground(){
@@ -1628,8 +1630,10 @@ function nextBackground(){
    磁力反転と離脱の OFF は「頻度0」として保存し、ON に戻すときの値だけ fx.last に覚えておく */
 const fxPanel=document.getElementById('fx-panel');
 document.getElementById('fx-bg').innerHTML=[{id:'auto',name:'自動'},...BACKGROUNDS].map(b=>{
-  const img=b.id==='auto'?'linear-gradient(90deg,transparent 33%,#050710 33% 34%,transparent 34% 66%,#050710 66% 67%,transparent 67%),url(bg/sand.webp) 0 0/33.4% 100% no-repeat,url(bg/studio.webp) 50% 0/33.4% 100% no-repeat,url(bg/aurora.webp) 100% 0/33.4% 100% no-repeat':`url(bg/${b.id}.webp) center/cover`;
-  return `<label class="fx-opt bg" style="background:${img}"><input type="radio" name="fx-bg" value="${b.id}"><span>${b.name}</span></label>`;
+  // 「自動」は4つを並べて見せる。4つ目（元の背景）は地の色のまま
+  const strip=['sand','studio','aurora'].map((id,k)=>`url(bg/${id}.webp) ${k*100/3}% 0/25% 100% no-repeat`);
+  const img=b.id==='auto'?`${strip},#04050a`:b.id==='plain'?'#04050a':`url(bg/${b.id}.webp) center/cover`;
+  return `<label class="fx-opt bg ${b.id}" style="background:${img}"><input type="radio" name="fx-bg" value="${b.id}"><span>${b.name}</span></label>`;
 }).join('');
 function saveEffect(change){const s=loadSettings();change(s.effects);saveSettings(s);}
 const fxRow=k=>fxPanel.querySelector(`[data-fx="${k}"]`);
