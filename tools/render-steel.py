@@ -1,5 +1,6 @@
 """鉄工所の電磁石 (roulette-steel.html) の画像部品を Blender Cycles で描き出す。
-使い方: OUT=steel FONTS=<フォントの置き場所> python tools/render-steel.py [bg face plate sign panel beam]
+使い方: OUT=steel FONTS=<フォントの置き場所> [THEME=rust|paint|furnace] python tools/render-steel.py [bg face plate sign board panel beam]
+THEME は背景違い。描き直すのは bg だけでよい（furnace は光が違うので panel も）
 必要: Python 3.11, bpy 4.5, pillow / BIZ UDGothic Bold, Dela Gothic One, Oswald
 """
 import bpy,bmesh,math,random,sys,os,tempfile,numpy as np
@@ -196,7 +197,25 @@ def painted(name,colr,mask=None,ink=(.02,.02,.02),chip=.5,rough=.38,split=None,s
     c=m.mix(ch,c,m.mix(m.ramp(m.noise(11,5),.45,.6),(.42,.41,.40),(.13,.045,.018)))
     m.set(col=c,metal=m.math('MULTIPLY',ch,.85),rough=m.math('ADD',m.math('MULTIPLY',m.noise(5,6),.25),rough-.1),coat=.15,coatr=.25)
     m.bump(ch,.35,.012,True);m.bump(m.noise(22,3),.05,.02);return m.m
-floor=rusty('floor',(.10,.105,.11),.20,.46,.8)
+THEME=os.environ.get('THEME','');SUF='_'+THEME if THEME else ''
+if THEME=='rust':                                                        # 赤錆
+    floor=M('floor');fl=floor
+    big,mid,run=fl.noise(.45,8,.72),fl.noise(3.2,9,.75),fl.noise(1.1,7,.7,(2.6,.28,1),.6)
+    old=fl.mix(fl.ramp(mid,.36,.66),(.030,.012,.008),(.155,.050,.020))
+    new=fl.mix(fl.ramp(fl.noise(8,7,.75),.35,.7),(.16,.050,.017),(.36,.135,.045))
+    c_=fl.mix(fl.ramp(fl.math('ADD',fl.math('MULTIPLY',big,.55),fl.math('MULTIPLY',mid,.45)),.46,.60),old,new)
+    c_=fl.mix(fl.math('MULTIPLY',fl.ramp(run,.52,.70),.7),c_,(.030,.014,.010))
+    bare=fl.ramp(fl.math('ADD',fl.math('MULTIPLY',fl.noise(.8,9,.7),.6),fl.math('MULTIPLY',mid,.4)),.60,.64)
+    fl.set(col=fl.mix(bare,c_,(.17,.165,.165)),metal=fl.math('MULTIPLY',bare,.9),rough=fl.math('SUBTRACT',.86,fl.math('MULTIPLY',bare,.42)))
+    fl.bump(mid,.35,.03);fl.bump(fl.noise(30,5,.75),.22,.012)
+elif THEME=='paint':                                                     # 塗装のはげた緑の壁
+    floor=M('floor');fl=floor
+    n1=fl.noise(.9,9,.7);n2=fl.noise(6,8,.72);ch=fl.ramp(fl.math('ADD',fl.math('MULTIPLY',n1,.6),fl.math('MULTIPLY',n2,.4)),.555,.575)
+    gr=fl.mix(fl.ramp(fl.noise(1.3,7,.7),.35,.75),(.045,.150,.115),(.020,.070,.055))
+    fl.set(col=fl.mix(ch,gr,fl.mix(fl.noise(9,6,.7),(.06,.02,.009),(.26,.10,.036))),metal=fl.math('MULTIPLY',ch,.35),rough=fl.math('ADD',fl.math('MULTIPLY',fl.noise(4,6),.22),.30),coat=.12,coatr=.3)
+    fl.bump(ch,.45,.02,True);fl.bump(fl.noise(26,4),.07,.02)
+elif THEME=='furnace': floor=rusty('floor',(.060,.056,.056),.35,.40,.8) # 溶鉱炉のそば
+else: floor=rusty('floor',(.10,.105,.11),.20,.46,.8)
 # 床: 鋼板を継ぎ合わせる
 fm=floor.m
 for ix in range(-3,3):
@@ -270,6 +289,11 @@ LG={}
 def group(n,objs):LG[n]=objs
 group('day',[area((-8.5,6.5,6.2),(0,0,0),1.4,1500,(1.,.80,.56)),area((9,-3,8),(0,-1,0),5,260,(.55,.72,1.)),area((-3,-8,7),(0,-3,0),3,160,(1.,.9,.8))])
 group('dim',[area((-6,7,9),(0,0,0),2.2,760,(1.,.72,.45)),area((6,-5,9),(0,-2,0),5,340,(.6,.75,1.))])
+if THEME=='furnace': # 下から炉の火が照らす
+    for v in LG.values():
+        for o in v:bpy.data.objects.remove(o)
+    group('day',[area((-3.5,-8.6,3.0),(0,1,0),6,1500,(1.,.30,.055),1.2),area((7.5,-7.5,2.6),(1,1,0),3,620,(1.,.22,.03)),area((-6,8,9),(0,1,0),3,330,(.50,.66,1.)),area((0,-2,11),(0,-1,0),4,210,(1.,.78,.58))])
+    group('dim',[area((-3.5,-8.6,3.0),(0,1,0),6,900,(1.,.28,.05),1.2),area((7.5,-7.5,2.6),(1,1,0),3,380,(1.,.22,.03)),area((-6,8,9),(0,1,0),3,230,(.50,.62,1.)),area((0,-2,11),(0,-1,0),4,260,(1.,.70,.48))])
 spots=[]
 for X,Y in LAMPS:
     d=bpy.data.lights.new('bm','SPOT');d.energy=5200;d.spot_size=math.radians(74);d.spot_blend=1.;d.shadow_soft_size=.10
@@ -295,11 +319,11 @@ ROT=[o for o in ALL if o.name.split('.')[0] in('face','seam','boss','bosshex')]
 os.makedirs(OUT,exist_ok=True)
 fx,fy=proj(at(.77));print('face centre',fx,fy)
 if 'bg' in PARTS:
-    light('day');shoot('bg_day');light('dim');shoot('bg_dim')
+    light('day');pc=int(os.environ.get('PCT','100'));shoot('bg_day'+SUF,None,pc);light('dim');shoot('bg_dim'+SUF,None,pc)
 if 'panel' in PARTS:
     light('day');pc=(690,950,730,106)
     for n,k in(('p_off',dict(spin='spinoff')),('p_ready',dict(timer='tready')),('p_run',dict(spin='spinoff',timer='trun')),('p_down',dict(down=True,timer='tready')),('p_rundown',dict(down=True,spin='spinoff',timer='trun'))):
-        panel(**k);shoot(n,pc)
+        panel(**k);shoot(n+SUF,pc)
     panel()
 if 'face' in PARTS:
     light('day')
@@ -316,7 +340,7 @@ if 'beam' in PARTS:
         for q,(X,Y) in enumerate(LAMPS):
             th=math.radians(-90+(1 if q==0 else -1)*15*k);v=Vector((math.cos(th),math.sin(th),-.42));spots[q*2].rotation_euler=v.to_track_quat('-Z','Y').to_euler()
         shoot('beam_%02d'%k,None,50,16)
-if 'plate' in PARTS or 'sign' in PARTS:
+if {'plate','sign','board'}&set(PARTS):
     for o in ALL:o.hide_render=True
     s.render.film_transparent=True
 if 'plate' in PARTS:
@@ -341,4 +365,15 @@ if 'sign' in PARTS:
         for sx in(-7.32,7.32):
             for sy in(-.55,.55):hexbolt(x+sx,y+sy,z+.1,.05)
         print('sign centre',proj((x,y,z+.1)));shoot('sign_'+n,(160,710,1600,240),100,48)
+        for o in set(s.objects)-before:o.hide_render=True
+if 'board' in PARTS: # 全体表示の板。大きさは画面側で切り貼りして変えるので、隅だけにボルトを置く
+    # 正面から均一な光で描く。四角のまま切り貼りでき、明るさのむらは画面側でまとめて付ける
+    light('day');camera(0,70);W,Hh=1440,860;x,y=P(960,500)[:2];z=.3
+    for o in LG['day']:o.hide_render=True
+    area((-4,16,15),(0,0,0),9,2300,(1.,.93,.82));area((3,-3,22),(0,0,0),16,900,(.9,.95,1.))
+    for n,cl in(('atari',(.80,.40,.012)),('idle',(.60,.60,.56)),('hazure',(.075,.078,.082))):
+        before=set(s.objects);box('board',W/100,Hh/100,.12,(x,y,z),painted('board',cl,None,chip=.36,rough=.42,sc=1.1),.022,4,.08)
+        for sx in(-1,1):
+            for sy in(-1,1):hexbolt(x+sx*(W/200-.26),y+sy*(Hh/200-.26),z+.12,.06)
+        shoot('board_'+n,(200,30,1520,940),100,24)
         for o in set(s.objects)-before:o.hide_render=True

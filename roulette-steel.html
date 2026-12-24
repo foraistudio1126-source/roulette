@@ -58,16 +58,76 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 #credit { position:absolute; right:0; bottom:0; padding:14px 22px; font-size:15px; letter-spacing:1px; color:#a9a59b; text-decoration:none; text-shadow:0 1px 3px #000; transition:opacity .45s; }
 .dim #credit { opacity:0; pointer-events:none; }
 #credit:focus-visible { outline:3px solid #ffd24a; }
-#rehearsal-badge { position:absolute; right:0; top:0; padding:20px 30px; font-size:17px; letter-spacing:3px; color:#ffcf3a; text-shadow:0 1px 3px #000; display:none; }
+#rehearsal-badge { position:absolute; right:110px; top:0; padding:20px 30px; font-size:17px; letter-spacing:3px; color:#ffcf3a; text-shadow:0 1px 3px #000; display:none; }
 #rehearsal-badge.active { display:block; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+/* ── 全体表示：お題の板で画面を埋める ── */
+#full { position:absolute; inset:0; pointer-events:none; }
+.fb { position:absolute; opacity:0; will-change:transform; }
+.fb canvas { position:absolute; left:0; top:0; }
+.fb::before { content:''; position:absolute; inset:10px; background:#000; border-radius:12px; filter:blur(16px); transform:translate(8px,16px); opacity:.6; }
+#glow { position:absolute; inset:0; opacity:0; pointer-events:none; mix-blend-mode:hard-light; background:radial-gradient(900px 760px at 0 18%,currentColor,transparent 70%),radial-gradient(900px 760px at 100% 18%,currentColor,transparent 70%); }
+/* ── 演出の説明板（操作盤の上にかぶさる） ── */
+#telop { position:absolute; left:420px; top:934px; width:1080px; height:136px; opacity:0; transform:translateY(170px); transition:transform .28s cubic-bezier(.2,.9,.3,1.12),opacity .2s; pointer-events:none; filter:drop-shadow(0 10px 14px rgba(0,0,0,.7)); }
+#telop.on { opacity:1; transform:none; }
+.pl.off .pl-face { filter:brightness(.4)!important; }
+.pl.ng .pl-face { filter:brightness(1.1) drop-shadow(0 0 12px rgba(255,70,20,.95))!important; }
+.fb.back::before { inset:0; filter:blur(26px); opacity:.8; }
+.full #credit { opacity:0; pointer-events:none; }
+/* 溶鉱炉の背景では、別に描いた部品も炎の色に寄せる */
+[data-wall=furnace] #core { filter:sepia(.35) saturate(1.5) hue-rotate(-12deg) brightness(.86); }
+[data-wall=furnace] .pl-face { filter:sepia(.42) saturate(1.35) hue-rotate(-10deg) brightness(.88); }
+[data-wall=furnace] .dim #core { filter:sepia(.35) saturate(1.4) hue-rotate(-12deg) brightness(.7); }
+[data-wall=furnace] .dim .pl-face { filter:sepia(.35) saturate(1.3) hue-rotate(-10deg) brightness(.76); }
+
+/* ── 演出の設定 ── */
+#fx-open { position:absolute; right:0; top:0; padding:20px 30px 24px; border:0; background:none; font:inherit; font-size:17px; letter-spacing:2px; color:#d9d5cb; cursor:pointer; text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.6); }
+#fx-open:hover { color:#ffcf3a; }
+#fx-small { position:fixed; right:8px; top:8px; display:none; min-width:48px; height:48px; padding:0 16px; border:0; border-radius:8px; background:#33373b; box-shadow:inset 0 0 0 1px #6b7075; font:inherit; font-size:16px; color:#f0ede6; }
+.small #fx-open { display:none; } .small #fx-small { display:block; }
+#fx { position:fixed; right:0; top:0; bottom:0; z-index:20; width:min(31em,100vw); font-size:var(--fs,16px); font-weight:500; font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif; color:#f0ede6; background:#202326 linear-gradient(100deg,#34383c,#1d2023 22%,#25292c 60%,#1b1e20); box-shadow:inset 2px 0 0 #565c62,-18px 0 50px rgba(0,0,0,.65); display:flex; flex-direction:column; }
+#fx[hidden] { display:none; }
+#fx header { flex:none; display:flex; align-items:center; justify-content:space-between; padding:.9em 1.2em; border-bottom:.35em solid; border-image:repeating-linear-gradient(-45deg,#e0a81c 0 .7em,#17191b .7em 1.4em) 6; }
+#fx h2 { font-size:1.3em; font-weight:800; }
+#fx-close { min-width:44px; min-height:2.75em; padding:0 1.1em; border:0; border-radius:.4em; background:#44494e; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+#fx .body { overflow-y:auto; padding:1.2em; display:flex; flex-direction:column; gap:1.5em; overscroll-behavior:contain; }
+#fx fieldset { border:0; min-width:0; }
+#fx legend { font-size:1.05em; font-weight:800; padding:0 0 .6em; }
+#fx small { font-size:.88em; line-height:1.5; color:#c6c3ba; display:block; font-weight:400; }
+#fx .walls,#fx .views { display:grid; grid-template-columns:1fr 1fr; gap:.7em; }
+#fx .walls label,#fx .views label { position:relative; display:block; cursor:pointer; border-radius:.5em; overflow:hidden; background:#14171a; box-shadow:0 0 0 1px #4d5359; }
+#fx .walls img,#fx .views img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+#fx .walls span,#fx .views span { display:block; padding:.5em .8em .6em; font-weight:700; }
+#fx .walls input,#fx .views input { position:absolute; opacity:0; inset:0; }
+#fx label:has(input[type=radio]:checked) { box-shadow:0 0 0 .2em #ffc42e; }
+#fx label:has(input[type=radio]:checked) span { background:#ffc42e; color:#1a1508; }
+#fx .rows { border-radius:.5em; background:#15181a; box-shadow:0 0 0 1px #3f454a; }
+#fx .row { display:flex; align-items:center; justify-content:space-between; gap:1em; min-height:3em; padding:.65em .9em; }
+#fx .rows>*+* { border-top:1px solid #363b40; }
+#fx .row b { font-weight:700; }
+#fx .row.dis { opacity:.62; }
+#fx select { flex:none; min-height:2.6em; padding:0 .7em; border:1px solid #6b7177; border-radius:.35em; background:#2d3236; color:inherit; font:inherit; font-size:max(1em,16px); }
+#fx .sw { flex:none; position:relative; width:3.6em; height:2em; cursor:pointer; }
+#fx .sw input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:inherit; }
+#fx .sw i { position:absolute; inset:0; border-radius:.35em; background:#0c0e0f; box-shadow:inset 0 .1em .3em #000,0 0 0 1px #5b6167; pointer-events:none; }
+#fx .sw i::after { content:'OFF'; position:absolute; left:.2em; top:.2em; bottom:.2em; width:52%; border-radius:.25em; background:linear-gradient(#8b9196,#565c61); color:#101213; font:800 .68em/2.35 Arial,sans-serif; text-align:center; transition:left .15s; }
+#fx .sw input:checked+i::after { content:'ON'; left:calc(48% - .3em); background:linear-gradient(#ffd563,#d99a10); box-shadow:0 0 .8em rgba(255,180,30,.5); }
+#fx .pct { display:flex; align-items:center; gap:.8em; padding:0 .9em .5em; }
+#fx .pct input { flex:1; min-width:0; height:2.6em; accent-color:#ffc42e; }
+#fx .pct output { width:3.2em; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
+#fx .off .pct { opacity:.45; }
+#fx .no { padding:0 .9em .8em; font-size:.88em; line-height:1.55; color:#ffd27a; }
+#fx .no[hidden] { display:none; }
+#fx :focus-visible,#fx label:has(:focus-visible),#fx .sw:has(:focus-visible) { outline:3px solid #ffd24a; outline-offset:2px; }
+@media (max-width:600px) and (orientation:portrait) { #fx { left:0; top:auto; width:100vw; height:72dvh; box-shadow:0 -18px 50px rgba(0,0,0,.65); } }
+@media (prefers-reduced-motion:reduce) { #telop { transition:none; } }
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="world">
-    <img class="bg" src="steel/bg_day.webp" alt="">
-    <img class="bg" id="bg-dim" src="steel/bg_dim.webp" alt="">
+    <img class="bg" id="bg-day" alt="">
+    <img class="bg" id="bg-dim" alt="">
     <canvas id="core"></canvas>
     <div id="plates"></div>
     <div id="cnt">4</div>
@@ -77,14 +137,23 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
     <button class="ctl" id="btn-timer" aria-label="TIMER START" disabled></button>
     <canvas id="beam" width="960" height="540"></canvas>
     <div id="sign"><div id="sign-shadow"></div><canvas id="sign-c" width="1600" height="240"></canvas></div>
+    <div id="full"></div>
+    <div id="glow"></div>
+    <canvas id="telop" width="1080" height="136"></canvas>
     <canvas id="sparks" width="1920" height="1080"></canvas>
   </div>
   <a href="home.html" id="back">← HOME</a>
   <a id="credit" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a>
+  <button type="button" id="fx-open" aria-haspopup="dialog">設定</button>
   <div id="rehearsal-badge">REHEARSAL</div>
   <div class="sr" id="live" aria-live="polite"></div>
 </div>
 <a href="home.html" id="back-small" aria-label="ホームに戻る">←</a>
+<button type="button" id="fx-small" aria-haspopup="dialog">設定</button>
+<section id="fx" role="dialog" aria-labelledby="fx-title" hidden>
+  <header><h2 id="fx-title">演出の設定</h2><button type="button" id="fx-close">閉じる</button></header>
+  <div class="body"></div>
+</section>
 <script>
 /* ══════════════════════════════════════════════════
    DATA（roulette.html と同じ設定を読む）
@@ -399,7 +468,7 @@ BLANK.width=BLANK.height=1;
 const IMG=new Proxy({},{get:(o,k)=>o[k]||BLANK});
 const BEAMS=24;
 function loadImages(){
-  const names=['face','p_off','p_ready','p_run','p_down','p_rundown','sign_atari','sign_futsuu','sign_hazure'];
+  const names=['face','p_off','p_ready','p_run','p_down','p_rundown','sign_atari','sign_futsuu','sign_hazure','board_atari','board_idle','board_hazure'];
   ['idle','atari','hazure'].forEach(k=>names.push('plate_'+k+'0','plate_'+k+'1'));
   for(let i=0;i<BEAMS;i++)names.push('beam_'+String(i).padStart(2,'0'));
   return Promise.all(names.map(k=>new Promise(res=>{
@@ -456,11 +525,11 @@ function layoutText(x,text,maxW,maxPx,minPx,maxLines,sep){
   let t=text;while(t.length>1&&x.measureText(t+'…').width>maxW)t=t.slice(0,-1);
   return{px:minPx,rows:[t+'…']};
 }
-const inkC=mkCanvas(1600,360),inkX=inkC.getContext('2d');
+const inkC=mkCanvas(1900,940),inkX=inkC.getContext('2d');
 function paintText(dst,w,h,color,draw){
   inkX.setTransform(1,0,0,1,0,0);inkX.globalCompositeOperation='source-over';inkX.clearRect(0,0,w,h);
   inkX.fillStyle=color;inkX.textAlign='center';inkX.textBaseline='middle';draw(inkX);
-  inkX.setTransform(1,0,0,1,0,0);inkX.globalCompositeOperation='destination-out';inkX.drawImage(WEAR,0,0);
+  inkX.setTransform(1,0,0,1,0,0);inkX.globalCompositeOperation='destination-out';for(let y=0;y<h;y+=360)for(let x=0;x<w;x+=1600)inkX.drawImage(WEAR,x,y);
   dst.globalAlpha=.93;dst.drawImage(inkC,0,0,w,h,0,0,w,h);dst.globalAlpha=1;
 }
 /* プレート1枚を描く。type が null なら抽選中（白） */
@@ -530,7 +599,7 @@ function build(){
 const PANEL={x:690,y:950};
 function setCtl(b,key){
   if(b.dataset.k===key)return;b.dataset.k=key||'';
-  b.style.backgroundImage=key?`url(steel/${key}.webp)`:'none';
+  b.style.backgroundImage=key?`url(steel/${ctlFile(key)}.webp)`:'none';
   b.style.backgroundPosition=`${PANEL.x-b.offsetLeft}px ${PANEL.y-b.offsetTop}px`;
 }
 const pressed=new Set();
@@ -643,7 +712,8 @@ function frame(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;
   let speed=0;
   // ── 回転 ──
-  if(timerActive){
+  if(timerActive&&timerFull)tickFull();
+  else if(timerActive){
     const el=(performance.now()-timerStartTime)/1000;
     angle=el/timerDuration*Math.PI*2;
     const mc=timerMilestone>0?Math.floor(el/timerMilestone):0;
@@ -651,6 +721,7 @@ function frame(now){
     if(el>=timerDuration)endTimer();
   }else if(spin){
     if(spin.mode==='up'){spin.v=Math.min(SPIN_SPEED,spin.v+SPIN_SPEED*dt/.7);angle+=spin.v*dt;speed=spin.v;}
+    else if(spin.mode==='kick'){const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+(spin.a1-spin.a0)*easeOut(u);if(u>=1){angle=spin.a1%(Math.PI*2);spin=null;}}
     else{ // 一定の減速で、N極が真上に来たところで止まる
       const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+spin.dist*(2*u-u*u);speed=spin.v*(1-u);
       if(u>=1){angle=0;speed=0;const cb=spin.done;spin=null;cb(now);}
@@ -677,7 +748,7 @@ function frame(now){
       if(u>=1){pd.flipT=0;burst(pd.x,pd.y+64,calm?0:7,260,null,0,.8);}
     }
     // 磁力に引かれて震える
-    const tr=calm||pd.lift>.5?0:Math.min(1,speed/SPIN_SPEED),jx=(Math.random()-.5)*2.4*tr,jy=(Math.random()-.5)*2.4*tr;
+    const tr=calm?0:pd.jitter?1.6:pd.lift>.5?0:Math.min(1,speed/SPIN_SPEED),jx=(Math.random()-.5)*2.4*tr,jy=(Math.random()-.5)*2.4*tr;
     const r=pd.rot0+(pd.rot1-pd.rot0)*pd.lift+(Math.random()-.5)*.5*tr,h=pd.lift*.8+hop*.6,sc=1+pd.lift*.012+hop*.07;
     pd.el.style.transform=`translate(${pd.x+jx}px,${pd.y+jy}px) rotate(${r}deg) scale(${sc})`;
     pd.el.style.zIndex=pd.move||pd.flipT?5:1;
@@ -695,8 +766,9 @@ function frame(now){
     const g=lamp?signGlow*(lamp.level===3?.34:.22):0;
     $('sign').style.filter=g?`brightness(${.92+g})`:'';
   }
+  stepFull(now);
   // ── あたりの火花 ──
-  if(now<sparkUntil&&!calm){
+  if(now<sparkUntil&&!calm&&!fullAnim){
     const k=(sparkUntil-now)/2600;
     for(let q=0;q<3;q++){const a=Math.random()*Math.PI*2;burst(FACE.x+Math.cos(a)*150,FACE.y+Math.sin(a)*150,Math.round(2+5*k),900,a,1.0,1.15);}
   }
@@ -714,7 +786,8 @@ function moveTo(pd,x1,y1,l1,dur,ease,done){pd.move={x0:pd.x,y0:pd.y,l0:pd.lift,x
    SPIN
    ══════════════════════════════════════════════════ */
 function later(ms,fn){const id=run;setTimeout(()=>{if(id===run)fn();},ms);}
-function clearResult(){hideSign();lamp=null;sparkUntil=0;beamC.classList.remove('on');$('stage').classList.remove('dim');}
+function clearResult(){
+  hideFull();hideTelop();spotlight(null);timerFull=false;timerLeft=-1;$('stage').classList.remove('full');hideSign();lamp=null;sparkUntil=0;beamC.classList.remove('on');$('stage').classList.remove('dim');}
 
 function fire(){
   if(timerActive||resetting)return;
@@ -742,9 +815,8 @@ function fire(){
   playSE('start');later(200,()=>playSE('rotation',.6));
   spin={mode:'up',v:0};cycling=true;cycleAcc=0;
 
-  // 結果はここで全部決め、以降は見せるだけ。特殊演出（反発・磁極反転・離脱）はこのデザインにはないので、
-  // 同時に出したくない組み合わせは、めくる前に引き直しておく
-  const plan=planSpin({...settings,effects:{...settings.effects,special:{repel:false,flip1:0,flip2:0,drop:0}}},forceMap);
+  // 結果も演出もここで全部決め、以降は見せるだけ
+  const plan=planFx(settings,forceMap);
 
   plateData.forEach((pd,i)=>later(TIMING.SHUFFLE_DUR+i*TIMING.REVEAL_GAP,()=>{
     const item=plan.shown[i];
@@ -756,12 +828,12 @@ function fire(){
   later(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL,()=>{
     cycling=false;
     const T=Math.PI*2,v=spin.v,dist=Math.ceil((angle+3.6)/T)*T-angle;
-    spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>pull(settings)};
+    spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>plan.repel?playRepel(plan.repel,plan.items[plan.repel.target],settings,()=>pull(settings,plan.snap)):pull(settings,plan.snap)};
     stopSE('rotation',Math.min(900,spin.dur));
   });
 }
 
-function pull(settings){
+function pull(settings,snap){
   plateData.forEach((pd,i)=>moveTo(pd,pd.ix,pd.iy,1,REDUCE.matches?1:TIMING.PULL_DUR,easePull,i?null:()=>{
     playSE('snap',1);shake=17;
     plateData.forEach(p=>{
@@ -769,7 +841,8 @@ function pull(settings){
       const a=Math.atan2(FACE.y-p.iy,FACE.x-p.ix);
       burst(p.ix+Math.cos(a)*92,p.iy+Math.sin(a)*60,26,760,null,0);
     });
-    later(TIMING.POST_SNAP,()=>finale(settings));
+    if(snap)later(260,()=>playSnap(snap,settings,()=>later(TIMING.POST_SNAP,()=>finale(settings))));
+    else later(TIMING.POST_SNAP,()=>finale(settings));
   }));
 }
 
@@ -778,17 +851,17 @@ function finale(settings){
   $('stage').classList.add('dim');
   if(level>=2){lamp={level,t0:now};beamC.classList.add('on');if(level===3)playSE('warning',.6);else playSE('caution',.85);}
   if(level===3){sparkUntil=now+2600;playSE('sparks',.9);}
-  const text=plateData.map(p=>p.assignedItem?p.assignedItem.text:'?').join(' × ');
-  drawSign(level,text);
-  later(TIMING.SIGN_DELAY[level],()=>dropSign(performance.now()));
-  later(TIMING.SIGN_DELAY[level]+300,()=>{busy=false;showingResult=true;$('live').textContent=`結果 ${text}`;refreshPanel();});
+  later(TIMING.SIGN_DELAY[level],()=>{
+    const text=showResult(level),wait=FX.view==='full'?FULL_AT(alive().length+1)+250:300;
+    later(wait,()=>{busy=false;showingResult=true;$('live').textContent=`結果 ${text}`;refreshPanel();});
+  });
 }
 
 function resetToOrbit(){
   if(busy||resetting)return;
   resetting=true;showingResult=false;run++;clearResult();stopSE('rotation');angle=0;spin=null;
   plateData.forEach(pd=>{
-    Object.assign(pd,{state:'idle',lockedType:null,assignedItem:null,timerEntry:null,shownType:null,flipT:0,text:pd.allItems.length?pd.allItems[0].text:'—'});
+    Object.assign(pd,{dropped:false,jitter:false,state:'idle',lockedType:null,assignedItem:null,timerEntry:null,shownType:null,flipT:0,text:pd.allItems.length?pd.allItems[0].text:'—'});
     drawPlate(pd);moveTo(pd,pd.ox,pd.oy,0,REDUCE.matches?1:380,easeOut);
   });
   refreshPanel();
@@ -801,10 +874,15 @@ function resetToOrbit(){
 function startTimer(){
   const pd=plateData.find(p=>p.isTimer&&p.timerEntry);if(!pd||timerActive)return;
   timerDuration=pd.timerEntry.seconds;timerMilestone=pd.timerEntry.milestone;timerLastMilestoneCount=0;
-  timerStartTime=performance.now();timerActive=true;clearResult();playSE('rotation',.6);refreshPanel();
+  timerStartTime=performance.now();timerActive=true;
+  if(fullAnim){timerFull=true;timerLeft=-1;lamp=null;sparkUntil=0;beamC.classList.remove('on');tickFull();} // 全体表示は、板を出したまま数える
+  else{clearResult();playSE('rotation',.6);}
+  refreshPanel();
 }
-function stopTimer(){if(!timerActive)return;timerActive=false;angle=0;stopSE('rotation',300);refreshPanel();}
-function endTimer(){timerActive=false;angle=0;stopSE('rotation',100);playSE('snap',1);shake=14;plateData.forEach(p=>{p.timerEntry=null;});refreshPanel();}
+function stopTimer(){if(!timerActive)return;timerActive=false;if(timerFull){timerFull=false;timerLeft=-1;drawClock();}angle=0;stopSE('rotation',300);refreshPanel();}
+function endTimer(){
+  timerActive=false;if(timerFull){timerFull=false;timerLeft=0;timerWord='';drawClock();$('live').textContent='タイマー終了';}
+  angle=0;stopSE('rotation',100);playSE('snap',1);shake=14;plateData.forEach(p=>{p.timerEntry=null;});refreshPanel();}
 function milestone(){
   if(!REDUCE.matches)[1,-1].forEach(s=>burst(FACE.x+Math.sin(angle)*FACE.r*s,FACE.y-Math.cos(angle)*FACE.r*s,46,820,null,0,1.2));
   shake=Math.max(shake,5);playSE('sparks',.65);
@@ -826,13 +904,380 @@ $('btn-timer').onclick=()=>timerActive?stopTimer():startTimer();
 function fit(){
   const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,s=Math.min(w/1920,h/1080);
   const gap=(h-1080*s)/2>=64;
-  document.body.classList.toggle('small',s<.5);$('back-small').textContent=gap?'← ホームに戻る':'←';
+  document.body.classList.toggle('small',s<.5);document.body.style.setProperty('--fs',Math.min(40,Math.max(16,20*s))+'px');$('back-small').textContent=gap?'← ホームに戻る':'←';
   $('stage').style.transform=`translate(${(w-1920*s)/2}px,${(h-1080*s)/2}px) scale(${s})`;
 }
+/* ══════════════════════════════════════════════════
+   このデザインだけの設定（背景・結果表示・タイマーの音・ルーレット中の演出）
+   通知の間隔だけは、全体設定と同じ値（timerEntries の milestone）を使う
+   ══════════════════════════════════════════════════ */
+const FX_KEY='tvmagnet-steel',MOVES=['repel','flip','drop'];
+const WALLS=[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']];
+const FX=(()=>{
+  const d={wall:'iron',view:'part',beep:'all',repel:{on:true,pct:20},flip:{on:true,pct:20},drop:{on:true,pct:10}};
+  let p={};try{p=JSON.parse(localStorage.getItem(FX_KEY))||{};}catch(e){}
+  if(WALLS.some(w=>w[0]===p.wall))d.wall=p.wall;
+  if(p.view==='full')d.view='full';
+  if(['last','off'].includes(p.beep))d.beep=p.beep;
+  MOVES.forEach(k=>{const o=p[k];if(o){d[k].on=!!o.on;d[k].pct=Math.min(100,Math.max(5,Number(o.pct)||d[k].pct));}});
+  return d;
+})();
+const saveFx=()=>{try{localStorage.setItem(FX_KEY,JSON.stringify(FX));}catch(e){}};
+const wallFile=k=>FX.wall==='iron'?k:k+'_'+FX.wall;
+const ctlFile=k=>FX.wall==='furnace'?k+'_furnace':k; // 操作盤は、光の色が違う溶鉱炉だけ別に描いてある
+/* 背景を読み込んでから差し替える */
+let wallJob=0;
+async function setWall(){
+  const job=++wallJob,ims=['bg_day','bg_dim'].map(k=>{const i=new Image();i.src=`steel/${wallFile(k)}.webp`;return i;});
+  await Promise.all(ims.map(i=>i.decode().catch(()=>{})));
+  if(job!==wallJob)return;
+  $('bg-day').src=ims[0].src;$('bg-dim').src=ims[1].src;document.body.dataset.wall=FX.wall;
+  if(FX.wall==='furnace')['p_off','p_ready','p_run','p_down','p_rundown'].forEach(k=>{new Image().src=`steel/${ctlFile(k)}.webp`;});
+  document.querySelectorAll('.ctl').forEach(b=>{delete b.dataset.k;});refreshPanel();
+}
+
+/* ── どの演出を出すか。結果は SPIN した瞬間に全部決める ── */
+const clash=(st,a,b)=>(st.conflicts||[]).some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+/* いまのプレートで起こせる演出 */
+function possible(st){
+  const has=(pd,t)=>pd.allItems.some(it=>it.text===t),real=plateData.filter(pd=>!pd.isTimer&&pd.allItems.length);
+  return {
+    repel:(st.conflicts||[]).some(([a,b])=>real.some(p=>plateData.some(q=>p!==q&&(has(p,a)&&has(q,b)||has(p,b)&&has(q,a))))),
+    flip:real.some(pd=>pd.allItems.some(it=>it.hard)),
+    drop:real.length>=2
+  };
+}
+/* 決まったお題の1枚を、ほかのどれかと矛盾するお題に差し替えて見せる */
+function findRepel(st,items,force){
+  const c=[];
+  plateData.forEach((pd,t)=>{if(!pd.isTimer)pd.allItems.forEach(x=>{
+    if(items.some(it=>it.text===x.text)||(force[t]&&x.type!==force[t]))return;
+    items.forEach((it,k)=>{if(k!==t&&clash(st,x.text,it.text))c.push({target:t,other:k,first:x});});
+  });});
+  return c.length?randomOf(c):null;
+}
+function findSnap(st,items,kind,force){
+  const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
+  if(kind==='drop'){
+    const c=pos.filter(i=>!force[i]);            // リハーサルで種別を指定したプレートは外さない
+    return pos.length>=2&&c.length?{kind,i:randomOf(c)}:null;
+  }
+  const c=pos.filter(i=>items[i].hard&&items.every((it,k)=>k===i||(it.text!==items[i].hard&&!clash(st,it.text,items[i].hard))));
+  if(!c.length)return null;
+  const i=randomOf(c);return{kind,i,item:{text:items[i].hard,type:items[i].type}};
+}
+/* 返り値: shown=めくる時に見せるお題 / items=反発の後のお題 / repel / snap（磁力反転か離脱。同時に起きるのは片方だけ） */
+function planFx(settings,force){
+  const st={...settings,effects:{...settings.effects,special:{repel:false,flip1:0,flip2:0,drop:0}}};
+  const can=possible(st),hit=k=>FX[k].on&&can[k]&&Math.random()*100<FX[k].pct;
+  const wantRepel=hit('repel'),ks=['flip','drop'].filter(hit),kind=ks.length?randomOf(ks):null,goal=(wantRepel?1:0)+(kind?1:0);
+  let best=null,score=-1;
+  for(let k=0;k<300&&score<goal;k++){              // 出すと決めた演出が成り立つお題が出るまで引き直す
+    const items=planSpin(st,force).shown,times=plateData.map(pd=>pd.timerEntry);
+    if(k&&items.some((a,i)=>items.some((b,j)=>i<j&&clash(st,a.text,b.text))))continue;
+    const repel=wantRepel?findRepel(st,items,force):null,snap=kind?findSnap(st,items,kind,force):null,sc=(repel?1:0)+(snap?1:0);
+    if(sc>score){best={items,times,repel,snap};score=sc;}
+  }
+  plateData.forEach((pd,i)=>{pd.timerEntry=best.times[i];});
+  best.shown=[...best.items];if(best.repel)best.shown[best.repel.target]=best.repel.first;
+  return best;
+}
+
+/* ── 板を必要な大きさに切り貼りする。四隅はそのまま、間は模様をなじませてつなぐ ── */
+function slab(img,w,h){
+  const F=70,join=(src,len,size,vert)=>{
+    const c=vert?mkCanvas(src.width,len):mkCanvas(len,src.height),x=c.getContext('2d'),half=Math.round(len/2);
+    if(len===size||len>2*size-2*F){x.drawImage(src,0,0,c.width,c.height);return c;}
+    const t=mkCanvas(c.width,c.height),y=t.getContext('2d'),f=Math.min(F,half/2,(2*size-len)/2);
+    x.drawImage(src,0,0);
+    if(vert)y.drawImage(src,0,len-size);else y.drawImage(src,len-size,0);
+    const g=vert?y.createLinearGradient(0,half-f,0,half+f):y.createLinearGradient(half-f,0,half+f,0);
+    g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');y.globalCompositeOperation='destination-in';y.fillStyle=g;y.fillRect(0,0,c.width,c.height);
+    const m=x.createLinearGradient(...(vert?[0,half-f,0,half+f]:[half-f,0,half+f,0]));
+    m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(1,'#000');x.globalCompositeOperation='destination-out';x.fillStyle=m;x.fillRect(0,0,c.width,c.height);
+    x.globalCompositeOperation='lighter';x.drawImage(t,0,0);
+    return c;
+  };
+  if(img===BLANK){const c=mkCanvas(w,h),x=c.getContext('2d');x.fillStyle='#3a3d40';x.fillRect(0,0,w,h);return c;}
+  return join(join(img,w,img.width,false),h,img.height,true);
+}
+
+/* ── 演出の説明板 ── parts: 文字列 / {old:'変わる前のお題'} */
+const tpC=$('telop'),tpX=tpC.getContext('2d');let tpBase=null;
+function telop(label,parts,col){
+  tpBase=tpBase||slab(IMG.board_hazure,1080,136);
+  const x=tpX,rows=parts.map(p=>p.old?{t:p.old,old:true}:{t:p});
+  x.globalCompositeOperation='source-over';x.clearRect(0,0,1080,136);x.drawImage(tpBase,0,0);
+  x.textBaseline='middle';x.textAlign='center';x.fillStyle=col;x.font=FONT(28);x.fillText(label,540,38);
+  let px=46;const W=()=>{x.font=FONT(px);return rows.reduce((s,r)=>s+x.measureText(r.t).width,0)+(rows.length-1)*px*.5;};
+  while(W()>960&&px>18)px--;
+  let l=540-W()/2;x.textAlign='left';
+  rows.forEach(r=>{
+    const w=x.measureText(r.t).width;x.fillStyle=r.old?'#a09c93':'#f2ede1';x.fillText(r.t,l,90);
+    if(r.old){x.strokeStyle='#ff5a3c';x.lineWidth=4;x.beginPath();x.moveTo(l-4,91);x.lineTo(l+w+4,91);x.stroke();}
+    l+=w+px*.5;
+  });
+  tpC.classList.add('on');$('live').textContent=`${label} ${rows.map(r=>r.t).join(' ')}`;
+}
+function hideTelop(){tpC.classList.remove('on');}
+const HOT='#ff7a52',LIT='#ffc42e',COOL='#8fd0ff';
+const spotlight=keep=>plateData.forEach(pd=>pd.el.classList.toggle('off',!!keep&&!keep.includes(pd)));
+
+/* ── ルーレット中の動き ── */
+function swapItem(pd,item,settings){
+  pd.assignedItem=item;pd.lockedType=item.type;pd.labelNext=getTypeName(item.type,settings);pd.flipped=false;pd.flipT=performance.now();
+  burst(pd.x,pd.y,REDUCE.matches?0:34,620,null,0);playSE('last',.8);
+}
+/* 2枚が近づける位置。相手・磁石・ほかのプレートに触れる直前で止める */
+function clashPoints(a,b){
+  const W=292,H=142,hit=(p,q)=>Math.abs(p[0]-q[0])<W+4&&Math.abs(p[1]-q[1])<H+4;
+  const core=p=>Math.hypot(Math.max(0,Math.abs(p[0]-FACE.x)-W/2),Math.max(0,Math.abs(p[1]-FACE.y)-H/2))<186;
+  const rest=plateData.filter(p=>p!==a&&p!==b).map(p=>[p.ox,p.oy]),mid=(p,q,u)=>[p.ox+(q.ox-p.ox)*u,p.oy+(q.oy-p.oy)*u];
+  let r=[mid(a,b,0),mid(b,a,0)];
+  for(let u=.01;u<=.5;u+=.01){
+    const c=[mid(a,b,u),mid(b,a,u)];
+    if(c.some(p=>core(p)||rest.some(q=>hit(p,q))))break;
+    r=c;if(hit(c[0],c[1]))break;
+  }
+  return r;
+}
+/* 反発: 矛盾した2枚がぶつかって弾き合い、片方が別のお題に変わる（吸着の前） */
+function playRepel(rp,item,settings,done){
+  const t=plateData[rp.target],o=plateData[rp.other],pair=[t,o],old=t.assignedItem.text,calm=REDUCE.matches;
+  spotlight(pair);pair.forEach(p=>p.el.classList.add('ng'));
+  telop('反発　お題が矛盾しています',[o.assignedItem.text,'×',old],HOT);playSE('sparks',.5);
+  later(1100,()=>clashPoints(t,o).forEach(([x,y],k)=>moveTo(pair[k],x,y,0,calm?1:240,easePull)));
+  later(1350,()=>{
+    const x=(t.x+o.x)/2,y=(t.y+o.y)/2;
+    if(!calm)burst(x,y,120,1100,null,0,1.3);
+    shake=Math.max(shake,13);playSE('snap',.8);
+    pair.forEach(p=>{p.el.classList.remove('ng');moveTo(p,p.ox,p.oy,0,calm?1:360,easeOut);});
+  });
+  later(1850,()=>{swapItem(t,item,settings);spotlight([t]);telop('別のお題に変化',[{old},'→',item.text],LIT);});
+  later(3500,()=>{spotlight(null);hideTelop();done();});
+}
+/* 磁力反転と離脱: くっついた瞬間に1枚が跳ね返る。「？？？」までは同じ動きで、どちらになるかは最後まで分からない */
+function playSnap(sp,settings,done){
+  const pd=plateData[sp.i],old=pd.assignedItem.text,calm=REDUCE.matches,kick=(to)=>{spin={mode:'kick',a0:angle,a1:to,t0:prev,dur:calm?1:260};};
+  kick(Math.PI);playSE('snap',.9);playSE('last',.7);shake=Math.max(shake,12);
+  if(!calm)burst(pd.x,pd.y,90,1000,null,0,1.2);
+  pd.el.classList.add('ng');spotlight([pd]);moveTo(pd,pd.ox,pd.oy,0,calm?1:320,easeOut);
+  telop('磁力反転',[old],HOT);
+  later(1000,()=>{pd.text='？？？';drawPlate(pd);pd.jitter=true;telop('磁力反転',['お題が難しくなる…'],HOT);playSE('reveal',.7);});
+  if(sp.kind==='drop'){
+    later(2200,()=>{
+      pd.jitter=false;pd.dropped=true;pd.el.classList.remove('ng');pd.text=old;drawPlate(pd);
+      moveTo(pd,pd.ox+30,pd.oy+1150,0,calm?1:760,u=>u*u);playSE('last',.6);
+      telop('離脱　簡単になった',[{old},`お題は残り${plateData.filter(p=>!p.dropped&&!p.isTimer).length}つ`],COOL);
+    });
+    later(3900,()=>{kick(Math.PI*2);spotlight(null);hideTelop();});
+    later(4200,done);
+    return;
+  }
+  later(2200,()=>{pd.jitter=false;pd.el.classList.remove('ng');swapItem(pd,sp.item,settings);telop('難しくなった',[{old},'→',sp.item.text],LIT);});
+  later(3900,()=>{
+    kick(Math.PI*2);spotlight(null);hideTelop();
+    moveTo(pd,pd.ix,pd.iy,1,calm?1:TIMING.PULL_DUR,easePull,()=>{playSE('snap',1);shake=15;if(!calm)burst(pd.ix,pd.iy,50,820,null,0);});
+  });
+  later(4600,done);
+}
+
+/* ── 全体表示：鉄工所の掲示板 ──
+   黒い鉄の台板が下りてきて、見出しとお題の鉄板が一枚ずつ張り付く */
+const FULL={x:24,y:14,w:1872,h:928,pad:26,gap:16,head:104};
+const HEAD={3:'WARNING',2:'CAUTION',1:'RESULT'};
+let boards=[],fixed=[],fullAnim=0,lastLevel=0,timerFull=false,timerLeft=-1,timerWord='残り';
+const alive=()=>plateData.filter(pd=>!pd.dropped);
+const resultText=()=>alive().map(p=>p.assignedItem?p.assignedItem.text:'?').join(' × ');
+/* 板の割り付け。2列にし、文字の長い列を広くする。奇数なら1枚目を横いっぱいに使う */
+function cells(list){
+  const k=list.length,{pad,gap}=FULL,x=FULL.x+pad,w=FULL.w-pad*2,y=FULL.y+pad+FULL.head+gap,h=FULL.y+FULL.h-pad-y;
+  const wide=k<3?k:k%2,pair=list.slice(wide),rows=wide+pair.length/2,ch=(h-gap*(rows-1))/rows;
+  const len=c=>Math.max(4,...pair.filter((_,i)=>i%2===c).map(p=>Math.min(12,p.assignedItem.text.length)));
+  const left=Math.round((w-gap)*Math.min(.62,Math.max(.38,len(0)/(len(0)+len(1)))));
+  return list.map((_,i)=>{
+    const r=i<wide?i:wide+Math.floor((i-wide)/2),c=i<wide?0:(i-wide)%2;
+    return{x:x+(c?left+gap:0),y:y+r*(ch+gap),w:i<wide?w:c?w-gap-left:left,h:Math.round(ch)};
+  });
+}
+/* 掲示板全体に左上から一つの光が当たっているように、板ごとの明るさを付ける */
+function lit(img,r){
+  const c=mkCanvas(r.w,r.h),x=c.getContext('2d');x.drawImage(img,0,0);x.globalCompositeOperation='source-atop';
+  const g=x.createRadialGradient(420-r.x,-120-r.y,200,420-r.x,-120-r.y,1900);
+  g.addColorStop(0,'rgba(255,226,180,.16)');g.addColorStop(.3,'rgba(20,14,8,.06)');g.addColorStop(1,'rgba(6,7,12,.52)');x.fillStyle=g;x.fillRect(0,0,r.w,r.h);
+  return c;
+}
+function addSlab(r,draw,cls){
+  const el=document.createElement('div'),c=mkCanvas(r.w,r.h);el.className='fb '+(cls||'');
+  Object.assign(el.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
+  el.append(c);$('full').append(el);draw(c.getContext('2d'));return{...r,el,x2:c.getContext('2d'),hit:false};
+}
+const fmt=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:String(s);
+function drawBoard(b){
+  const {x2:x,w,h,pd,base}=b,dark=pd.lockedType==='hazure';
+  x.globalCompositeOperation='source-over';x.clearRect(0,0,w,h);x.drawImage(base,0,0);
+  if(timerLeft>=0&&pd===b.first){ // 時間の板は、残り時間の表示器になる
+    const px=54,py=Math.max(30,h*.1),pw=w-px*2,ph=h-py*2,g=x.createLinearGradient(0,py,0,py+ph);
+    x.fillStyle='rgba(0,0,0,.6)';x.beginPath();x.roundRect(px-7,py-7,pw+14,ph+14,16);x.fill();
+    g.addColorStop(0,'#050404');g.addColorStop(1,'#160e0a');x.fillStyle=g;x.beginPath();x.roundRect(px,py,pw,ph,10);x.fill();
+    const hot=timerLeft<=5,big=timerLeft===0?'終了':fmt(timerLeft),head=Math.min(40,h*.12);x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle='#ffb98c';x.font=FONT(head);if(timerWord)x.fillText(timerWord,w/2,py+head*1.0);
+    let s=ph*(timerWord?.74:.76);x.font=FONT(s);while(x.measureText(big).width>pw*.88&&s>20){s-=4;x.font=FONT(s);}
+    const cy=py+ph*(timerWord?.6:.52);x.shadowColor=hot?'#ff2a10':'#ff6a1a';x.shadowBlur=46;x.fillStyle=hot?'#ff7a5c':'#ffc9a6';x.fillText(big,w/2,cy);x.shadowBlur=14;x.fillText(big,w/2,cy);x.shadowBlur=0;
+    return;
+  }
+  const ink=dark?'#e9e4d8':'#100e0d',cut=dark?'#17191b':pd.lockedType==='atari'?'#e39a14':'#d3d2ca',L=62,head=Math.max(26,Math.min(36,h*.12)),hy=Math.max(40,h*.17);
+  paintText(x,w,h,ink,c=>{
+    c.textAlign='left';c.font=FONT(head);
+    const t=pd.label||'',tw=c.measureText(t).width,bh=head*1.5;
+    c.fillRect(L,hy-bh/2,tw+head,bh);
+    c.save();c.globalCompositeOperation='destination-out';c.fillText(t,L+head/2,hy+1);c.restore();
+    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2,head,18,1).rows[0],L+tw+head*1.6,hy+1);
+    const top=hy+bh/2+14,room=h-top-Math.max(18,h*.08),l=layoutText(c,pd.assignedItem.text,w-L*2,Math.min(176,room*.8),36,2);
+    let px=l.px;while(px*1.12*l.rows.length>room&&px>24)px--;
+    c.font=FONT(px);l.rows.forEach((r,i)=>c.fillText(r,L-px*.04,top+room-px*.56-(l.rows.length-1-i)*px*1.12));
+  });
+}
+function drawHead(x,{x:gx,y:gy,w,h},level){
+  x.drawImage(lit(slab(IMG[level===1?'board_hazure':level===2?'board_idle':'board_atari'],w,h),{x:gx,y:gy,w,h}),0,0);
+  paintText(x,w,h,level===1?'#d6d0c2':'#0f0d0c',c=>{
+    const word=HEAD[level],sp=14,cx=w/2;c.font=FONT(74);c.textAlign='left';
+    const ws=[...word].map(t=>c.measureText(t).width),tw=ws.reduce((a,b)=>a+b,0)+sp*(word.length-1),icon=level>1?104:0;
+    let l=cx-(tw+icon)/2;
+    if(icon){ // 注意の三角
+      const r=36,ix=l+38,iy=h/2-2;c.lineJoin='round';c.beginPath();c.moveTo(ix,iy-r);c.lineTo(ix+r*1.08,iy+r*.86);c.lineTo(ix-r*1.08,iy+r*.86);c.closePath();c.lineWidth=9;c.strokeStyle=c.fillStyle;c.stroke();c.fill();
+      c.save();c.globalCompositeOperation='destination-out';c.fillRect(ix-4.5,iy-13,9,24);c.beginPath();c.arc(ix,iy+20,5.5,0,7);c.fill();c.restore();
+      l+=icon;
+    }
+    const from=cx-(tw+104)/2-44,to=cx+(tw+104)/2+44;
+    let p=l;[...word].forEach((t,i)=>{c.fillText(t,p,h/2+3);p+=ws[i]+sp;});
+    if(level===1)return;
+    [[58,from],[to,w-58]].forEach(([a,b])=>{c.save();c.beginPath();
+      if(level===3){c.rect(a,22,b-a,h-44);c.clip();for(let i=a-h;i<b+h;i+=56){c.beginPath();c.moveTo(i,h);c.lineTo(i+28,h);c.lineTo(i+28+h,0);c.lineTo(i+h,0);c.fill();}}
+      else{c.fillRect(a,h/2-12,b-a,6);c.fillRect(a,h/2+6,b-a,6);}
+      c.restore();});
+  });
+}
+function buildFull(level){
+  hideFull();const list=alive(),first=list.find(p=>p.isTimer&&p.timerEntry),F=FULL,H={x:F.x+220,y:F.y+F.pad,w:F.w-440,h:F.head};
+  fixed=[addSlab(F,x=>{x.drawImage(lit(slab(IMG.board_hazure,F.w,F.h),F),0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(6,6,8,.5)';x.fillRect(0,0,F.w,F.h);},'back'),
+    addSlab(H,x=>drawHead(x,H,level))];
+  boards=cells(list).map((c,i)=>{
+    const pd=list[i],base=lit(slab(IMG['board_'+({atari:'atari',hazure:'hazure'}[pd.lockedType]||'idle')],c.w,c.h),c);
+    const b=addSlab(c,()=>{});Object.assign(b,{pd,base,first});drawBoard(b);return b;
+  });
+}
+function hideFull(){fullAnim=0;boards=[];fixed=[];$('full').textContent='';}
+const FULL_AT=i=>i===0?0:300+(i-1)*170;             // 台板 → 見出し → お題の順（ms）
+function stepFull(now){
+  $('glow').style.opacity=fullAnim&&lamp?signGlow*.6:0;if(!fullAnim)return;if(lamp)$('glow').style.color=LAMP[lamp.level].col; // 回転灯の光が板に映る
+  const calm=REDUCE.matches;
+  [...fixed,...boards].forEach((b,i)=>{
+    if(b.hit)return;
+    const u=Math.min(1,Math.max(0,(now-fullAnim-(calm?0:FULL_AT(i)))/(i?210:300))),e=u*u*u;
+    b.el.style.opacity=calm?u:i?Math.min(1,u*3):u>0?1:0;
+    b.el.style.transform=calm||u>=1?'':i?`translateY(${-50*(1-e)}px) scale(${1.4-.4*e})`:`translateY(${-980*(1-u*u)}px)`;
+    if(u>=1){b.hit=true;shake=Math.max(shake,i?8:13);playSE('snap',i?.5:.8);
+      if(!calm&&i)[[0,0],[b.w,0],[0,b.h],[b.w,b.h]].forEach(([a,c])=>burst(b.x+a,b.y+c,9,520,null,0));
+    }
+  });
+}
+/* 結果を出す。instant は、結果が出ている間に表示を切り替えたとき */
+function showResult(level,instant){
+  lastLevel=level;const text=resultText();hideSign();hideFull();
+  const now=performance.now();$('stage').classList.toggle('full',FX.view==='full');
+  if(FX.view==='full'){buildFull(level);fullAnim=instant?now-9999:now;if(instant)[...fixed,...boards].forEach(b=>{b.hit=true;b.el.style.opacity=1;});}
+  else{drawSign(level,text);dropSign(instant?now-9999:now);if(instant)signAnim.hit=1;}
+  return text;
+}
+
+/* ── 全体表示のタイマー：板を出したまま数字で数える ── */
+function beep(hz,ms){
+  _unlockAudio();const o=_actx.createOscillator(),g=_actx.createGain(),t=_actx.currentTime;
+  o.frequency.value=hz;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g);g.connect(_actx.destination);o.start(t);o.stop(t+ms/1000);
+}
+const drawClock=()=>boards.filter(b=>b.pd===b.first).forEach(drawBoard);
+function tickFull(){
+  const el=(performance.now()-timerStartTime)/1000,left=Math.max(0,Math.ceil(timerDuration-el));
+  if(el>=timerDuration){endTimer();return;}
+  if(left===timerLeft)return;
+  const first=timerLeft<0;timerLeft=left;timerWord='残り';
+  const mc=timerMilestone>0?Math.floor((el+.02)/timerMilestone):0;
+  if(mc>timerLastMilestoneCount){ // 通知
+    timerLastMilestoneCount=mc;timerWord='お知らせ　残り';playSE('sparks',.65);shake=Math.max(shake,6);
+    const b=boards.find(q=>q.pd===q.first);if(b&&!REDUCE.matches)[[0,b.h/2],[b.w,b.h/2]].forEach(([a,c])=>burst(b.x+a,b.y+c,40,820,null,0,1.2));
+  }else if(!first&&(FX.beep==='all'||(FX.beep==='last'&&left<=5)))beep(left<=3?1320:880,left<=3?160:80);
+  drawClock();
+}
+
+/* ── 設定パネル ── */
+const spoken=s=>s>=60?`${Math.floor(s/60)}分${s%60?s%60+'秒':''}`:`${s}秒`;
+const MOVE_TEXT={
+  repel:['反発','矛盾したお題が出てぶつかり、片方が別のお題に変わる','矛盾の組み合わせが今のプレートにないため、まだ出ません。ホームの設定で、同時に出したくない組み合わせ（矛盾）を登録すると出ます。'],
+  flip:['磁力反転','くっついた瞬間にお題が跳ね返り、難しいお題になる','難しい版のお題が今のプレートにないため、まだ出ません。ホームの設定で「足踏み > もも上げ」のように書くと登録できます。'],
+  drop:['離脱','難しくなると見せて、お題が外れて簡単になる','お題のプレートが2枚以上あるときに出ます。']
+};
+const fxEl=$('fx');
+(function(){
+  const sw=(name,label,dis)=>`<label class="sw"><input type="checkbox" role="switch" name="${name}" aria-label="${label}"${dis?' disabled':''}><i></i></label>`;
+  fxEl.querySelector('.body').innerHTML=`
+    <fieldset><legend>背景</legend><div class="walls">${WALLS.map(([v,t])=>`<label><input type="radio" name="wall" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
+    <fieldset><legend>結果表示の演出</legend><div class="views">${[['full','全体表示'],['part','部分表示']].map(([v,t])=>`<label><input type="radio" name="view" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
+    <fieldset><legend id="fx-tl"></legend><div class="rows" id="fx-timer"></div></fieldset>
+    <fieldset><legend>お題クリア設定</legend><div class="rows"><div class="row dis"><span><b>お題クリア</b><small>準備中</small></span>${sw('clear','お題クリア（準備中）',true)}</div></div></fieldset>
+    <fieldset><legend>ルーレット中の演出</legend><div class="rows">${MOVES.map(k=>{const [t,d,no]=MOVE_TEXT[k];return `<div data-k="${k}"><div class="row"><span><b>${t}</b><small>${d}</small></span>${sw(k,t)}</div><div class="pct"><span>出る確率</span><input type="range" name="${k}-pct" min="5" max="100" step="5" aria-label="${t}が出る確率"><output></output></div><p class="no">${no}</p></div>`;}).join('')}</div></fieldset>`;
+  let opener=null;
+  const close=back=>{if(fxEl.hidden)return;fxEl.hidden=true;if(back&&opener)opener.focus({preventScroll:true});};
+  const open=e=>{if(!fxEl.hidden){close();return;}opener=e.currentTarget;syncFx();fxEl.hidden=false;$('fx-close').focus({preventScroll:true});};
+  $('fx-open').onclick=$('fx-small').onclick=open;$('fx-close').onclick=()=>close(true);
+  addEventListener('keydown',e=>{if(e.key==='Escape')close(true);});
+  document.addEventListener('pointerdown',e=>{if(!fxEl.contains(e.target)&&!e.target.closest('#fx-open,#fx-small'))close();});
+  fxEl.addEventListener('input',e=>{const k=/^(\w+)-pct$/.exec(e.target.name)?.[1];if(k){FX[k].pct=Number(e.target.value);saveFx();syncMove(k);}});
+  fxEl.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.name==='wall'){FX.wall=t.value;saveFx();setWall();}
+    if(t.name==='view'){
+      FX.view=t.value;saveFx();syncTimer();
+      if(showingResult&&!timerActive&&$('stage').classList.contains('dim'))showResult(lastLevel,true); // 結果が出ている間ならその場で切り替える
+    }
+    if(t.name==='beep'){FX.beep=t.value;saveFx();}
+    if(MOVES.includes(t.name)){FX[t.name].on=t.checked;saveFx();syncMove(t.name);}
+    if(t.name==='every'){
+      const st=loadSettings(),en=st.plates[t.dataset.i].timerEntries[t.dataset.j];en.milestone=Number(t.value);saveSettings(st);
+      plateData.filter(p=>p.isTimer&&p.cfgIdx===Number(t.dataset.i)).forEach(p=>{
+        p.timerEntries[t.dataset.j].milestone=en.milestone;
+        if(p.timerEntry&&Number(p.timerEntry.seconds)===Number(en.seconds))p.timerEntry.milestone=en.milestone;
+      });
+    }
+  });
+})();
+function syncMove(k){
+  const m=fxEl.querySelector(`[data-k=${k}]`),r=m.querySelector('[type=range]');
+  m.querySelector('[type=checkbox]').checked=FX[k].on;r.value=FX[k].pct;r.disabled=!FX[k].on;m.querySelector('output').textContent=FX[k].pct+'%';m.classList.toggle('off',!FX[k].on);
+}
+/* 秒数ごとに、通知の間隔を選ぶ。「なし」は時間と同じ値で覚える */
+function syncTimer(){
+  const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),full=FX.view==='full';
+  const list=loadSettings().plates.slice(0,6).flatMap((p,i)=>p.timerMode?(p.timerEntries||[]).map((e,j)=>({s:Number(e.seconds),m:Number(e.milestone),i,j,g:p.genre||`プレート${i+1}`})):[]);
+  const many=new Set(list.map(x=>x.i)).size>1;
+  const opts=({s,m})=>{const now=m>0&&m<s?m:s,l=[1,2,3,5,10,15,20,30,60,120,180,300,600,900,1800].filter(v=>v<s);if(now<s&&!l.includes(now))l.push(now);
+    return `<option value="${s}">なし</option>`+l.sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===now?' selected':''}>${spoken(v)}ごと</option>`).join('');};
+  $('fx-tl').textContent=`タイマー設定（${full?'全体表示':'部分表示'}）`;
+  $('fx-timer').innerHTML=`<div class="row"><small>${full?'結果を出したまま、数字でカウントダウンします':'磁石が1回転して時間を知らせます'}</small></div>`+
+    (full?`<label class="row"><b>カウントの音</b><select name="beep">${[['all','毎秒'],['last','最後の5秒'],['off','なし']].map(([v,t])=>`<option value="${v}"${FX.beep===v?' selected':''}>${t}</option>`).join('')}</select></label>`:'')+
+    (list.length?list.map(o=>`<label class="row"><b>${many?esc(o.g)+' ':''}${spoken(o.s)}の通知</b><select name="every" data-i="${o.i}" data-j="${o.j}">${opts(o)}</select></label>`).join('')
+      :'<div class="row"><small>時間のプレートがありません。ホームの設定でプレートをタイマーにすると、ここに秒数が並びます。</small></div>');
+}
+function syncFx(){
+  ['wall','view'].forEach(k=>fxEl.querySelectorAll(`[name=${k}]`).forEach(r=>{r.checked=r.value===FX[k];}));
+  syncTimer();const can=possible(loadSettings());
+  MOVES.forEach(k=>{syncMove(k);fxEl.querySelector(`[data-k=${k}] .no`).hidden=can[k];});
+}
+
 fit();addEventListener('resize',fit);
 
 (async function(){
-  await Promise.all([loadImages(),document.fonts.load("900 40px 'Steel Sign'",'鉄').catch(()=>{}),...[...document.querySelectorAll('.bg')].map(i=>i.decode().catch(()=>{}))]);
+  await Promise.all([setWall(),loadImages(),document.fonts.load("900 40px 'Steel Sign'",'鉄').catch(()=>{})]);
   n=Math.min(Math.max(loadSettings().plateCount||4,1),6);$('cnt').textContent=n;
   build();refreshPanel();$('stage').classList.add('ready');
   prev=performance.now();requestAnimationFrame(frame);
