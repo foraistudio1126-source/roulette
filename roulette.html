@@ -229,7 +229,7 @@ body.chrome-off #btn-show { display:block; }
 .pressed .stamp { animation:stampIn .26s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes stampIn { from { opacity:0; transform:scale(2.1); } }
 .card .stamp { margin:-12px 0 -12px auto; }
-.card .kind { margin-left:auto; font-size:24px; font-style:normal; }
+.card .kind { margin-left:auto; font-size:24px; font-style:normal; font-weight:700; }
 :is(.mark-clear,.mark-limit) .kind { display:none; }
 .card.mark-clear { background:#42e08f; color:#00210f; box-shadow:0 0 46px rgba(60,230,140,.55); }
 .card.mark-limit { background:#8c0c20; color:#fff; box-shadow:0 0 46px rgba(255,50,75,.6); } /* 残り数秒の赤いカードと見分けられる濃い赤 */
@@ -1638,7 +1638,7 @@ function syncMarks(){
     else ['tabindex','role','aria-pressed'].forEach(a=>el.removeAttribute(a));
     const stamp=el.querySelector('.stamp'),label=el.querySelector('.kind');
     if(stamp) stamp.textContent=kind?GOALS[kind].word:'';
-    if(label) label.textContent=kind?usesPoint()?`${pointOf(pd)}pt`:'':'';
+    if(label) label.textContent=kind?TVShow.LABEL[kind]+(usesPoint()?`　${pointOf(pd)}pt`:''):'';
   };
   plateData.forEach(pd=>show(pd.wrap,pd));
   document.querySelectorAll('.card,#result-item span').forEach(el=>show(el,el._pd));

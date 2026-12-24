@@ -542,8 +542,8 @@ function planSpin(settings,forceMap){
    調整用の値
    ══════════════════════════════════════════════════ */
 const TIMING={
-  SHUFFLE_DUR:900,  // 回り始めてから最初の1枚が決まるまで（ms）
-  REVEAL_GAP:300,    // 1枚ごとの間隔（ms）
+  SHUFFLE_DUR:1200,  // 回り始めてから最初の1枚が決まるまで（ms）
+  REVEAL_GAP:420,    // 1枚ごとの間隔（ms）
   POST_REVEAL:200,   // 全部決まってから減速を始めるまで（ms）
   STOP:860,          // 減速の長さの目安（ms）
   PULL_DUR:270,      // 吸い寄せられる時間（ms）
@@ -1272,7 +1272,7 @@ function drawBoard(b){
     const t=pd.label||'',tw=c.measureText(t).width,bh=head*1.5;
     c.fillRect(L,hy-bh/2,tw+head,bh);
     c.save();c.globalCompositeOperation='destination-out';c.fillText(t,L+head/2,hy+1);c.restore();
-    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2-(judging()&&goalOf(pd)?head*5.4:0),head,18,1).rows[0],L+tw+head*1.6,hy+1);
+    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2-(judging()&&goalOf(pd)?head*(usesPoint()?7:5.4):0),head,18,1).rows[0],L+tw+head*1.6,hy+1);
     const top=hy+bh/2+14,room=h-top-Math.max(18,h*.08),l=layoutText(c,pd.assignedItem.text,w-L*2,Math.min(320,Math.max(Math.min(176,room*.8),room*.42)),36,2);
     let px=l.px;while(px*1.12*l.rows.length>room&&px>24)px--;
     c.font=FONT(px);l.rows.forEach((r,i)=>c.fillText(r,L-px*.04,top+room-px*.56-(l.rows.length-1-i)*px*1.12));
@@ -1376,8 +1376,8 @@ function syncFx(){
    型は全体設定のプレートごと（plates[i].genreType）に入り、どのデザインでも共通
    ══════════════════════════════════════════════════ */
 const KIND={
-  clear:{name:'クリア型',word:'達成',good:'達成',bad:'未達成',se:['last',.9],ink:['#0c7a3a','#35b56b']},
-  limit:{name:'制限型',word:'違反',good:'守れた',bad:'違反',se:['caution',.85],ink:['#c2180c','#e5452f']}
+  clear:{word:'達成',good:'達成',bad:'未達成',se:['last',.9],ink:['#0c7a3a','#35b56b']},
+  limit:{word:'違反',good:'守れた',bad:'違反',se:['caution',.85],ink:['#c2180c','#e5452f']}
 };
 const kindOf=pd=>!pd.isTimer&&KIND[pd.cfg.genreType]?pd.cfg.genreType:null;
 const goalOf=pd=>FX.clear.mode==='none'||pd.dropped||!pd.assignedItem?null:kindOf(pd);
@@ -1397,13 +1397,13 @@ function inkStamp(x,w,h,right,cy,px,word,col,rot=0){
     c.globalCompositeOperation='source-over';
   });
 }
-const kindTag=pd=>usesPoint()?`${pointOf(pd)}点`:'';
-/* 全体表示の板の右上: 押す前は点（ポイント制のときだけ）、押したら印 */
+const kindTag=pd=>TVShow.LABEL[goalOf(pd)]+(usesPoint()?`　${pointOf(pd)}点`:'');
+/* 全体表示の板の右上: 押す前は「達成」「条件」（ポイント制なら点も）、押したら印 */
 function boardMark(b,L,hy,head){
   const {x2:x,w,h,pd}=b,k=judging()?goalOf(pd):null;if(!k)return;
   const dark=pd.lockedType==='hazure'?1:0;
   if(pd.marked){const s=Math.min(96,h*.27);inkStamp(x,w,h,w-L+14,hy+s*.36,s,KIND[k].word,KIND[k].ink[dark],-.09);return;}
-  const t=kindTag(pd);if(!t)return;
+  const t=kindTag(pd);
   paintText(x,w,h,dark?'#e9e4d8':'#100e0d',c=>{
     c.font=FONT(head*.82);const tw=c.measureText(t).width+head,bh=head*1.5;
     c.lineWidth=3;c.strokeStyle=c.fillStyle;c.beginPath();c.roundRect(w-L-tw,hy-bh/2,tw,bh,5);c.stroke();c.fillText(t,w-L-tw/2,hy+1);
