@@ -71,6 +71,25 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 }
 .plate-box.snap-anim { animation:plateSnap .58s cubic-bezier(.18,.1,.22,1); }
 
+/* ── special effects (反発 / 磁極反転 / 離脱) ── */
+.plate-box.locked.sp-ng { border-color:#ff3344; background:linear-gradient(180deg,#3a1018,#1c070c); box-shadow:0 0 44px rgba(255,51,68,.6), 0 0 100px rgba(255,20,40,.25); }
+.plate-box.locked.sp-ng .p-text { color:#fff; text-shadow:none; }
+.plate-box.locked.sp-up { border-color:#ffaa44; background:linear-gradient(180deg,#3d2408,#1c1004); box-shadow:0 0 44px rgba(255,170,68,.6), 0 0 100px rgba(255,140,30,.25); }
+.plate-box.locked.sp-up .p-text { color:#fff; text-shadow:none; }
+.plate-box.sp-dim { filter:brightness(.5); }
+#special-telop {
+  position:fixed; bottom:78px; left:50%; transform:translateX(-50%); z-index:56; pointer-events:none;
+  display:flex; align-items:center; gap:34px; max-width:1780px; height:112px; padding:0 46px; white-space:nowrap;
+  background:linear-gradient(180deg,rgba(26,31,44,.97),rgba(8,11,18,.99));
+  border:2px solid rgba(138,156,198,.66); border-radius:6px; box-shadow:0 0 64px rgba(0,0,0,.42);
+  font-size:52px; font-weight:900; letter-spacing:4px; color:#fff; opacity:0; transition:opacity .2s;
+}
+#special-telop.visible { opacity:1; }
+#special-telop .st-label { font-size:.68em; letter-spacing:6px; color:#ff6677; }
+#special-telop.up { border-color:#ffaa44; }
+#special-telop.up .st-label { color:#ffcc66; }
+#special-telop s { font-size:.76em; color:#b1c0e6; text-decoration-color:#ff3344; text-decoration-thickness:3px; }
+
 /* ── result area ── */
 #result-area {
   position:fixed; bottom:120px; left:50%; transform:translateX(-50%);
@@ -266,6 +285,7 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 <canvas id="c"></canvas>
 <div id="screen-vignette"></div>
 <div id="standby-label">— STANDBY —</div>
+<div id="special-telop"></div>
 <div id="result-area">
   <div id="result-shell">
     <div id="edge-top" class="edge-scroll"><span></span></div>
@@ -298,8 +318,10 @@ const DEFAULT={
   rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0},
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
-    pattern:'auto' // 'auto'=多数決 / 1〜3=固定
+    pattern:'auto', // 'auto'=多数決 / 1〜3=固定
+    special:{repel:true,flip1:10,flip2:3,drop:3} // 反発の表示 / 磁極反転(1枚・2枚)と離脱の頻度(%)
   },
+  conflicts:[], // 同時に出したくないお題の組 [[A,B],...]
   plateCount:4
 };
 /* 旧バージョンの保存データを移行する。
@@ -327,7 +349,9 @@ function loadSettings(){
       if(p.effects){
         if(p.effects.names) s.effects.names=Object.assign(s.effects.names,p.effects.names);
         if(p.effects.pattern!=null) s.effects.pattern=p.effects.pattern;
+        if(p.effects.special) s.effects.special=Object.assign(s.effects.special,p.effects.special);
       }
+      if(Array.isArray(p.conflicts)) s.conflicts=p.conflicts;
       if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
       s.version=p.version;
@@ -350,7 +374,9 @@ const TIMING={
   SHUFFLE_DUR:1200,    // シャッフル後のタメ（ms）
   REVEAL_GAP:420,      // 1プレートごとの結果確定間隔（ms）
   POST_REVEAL:550,     // 全結果出揃い後の余韻（ms）
-  POST_SNAP:450        // 吸着後→テロップまでの待ち（ms）
+  POST_SNAP:450,       // 吸着後→テロップまでの待ち（ms）
+  FLIP_DELAY:380,      // 吸着開始→磁極反転（ms）。吸着の動きが約340msなので触れた直後
+  SPECIAL_READ:1000    // 特殊演出でお題が変わった後、読ませる時間（ms）
 };
 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -359,6 +385,7 @@ let n=4,busy=false,plateData=[],shockwaves=[],pShocks=[],sparks=[],sparkIv=null,
 let showingResult=false,resetting=false;
 let coreAngle=0,coreRotSpeed=0;
 let snapOnFullRotation=false,snapCallback=null,snapTargetAngle=0;
+let repelActive=false,repelBolt=null,coreTween=null; // 特殊演出の状態
 let timerActive=false,timerStartTime=0,timerDuration=0,timerMilestone=0,timerLastMilestoneCount=-1;
 
 /* ══════════════════════════════════════════════════
@@ -418,13 +445,18 @@ function stopSE(key,fadeMs){
 /* ══════════════════════════════════════════════════
    HELPERS
    ══════════════════════════════════════════════════ */
-function getAllItems(p){
-  return [...(p.atari||[]).map(t=>({text:t,type:'atari'})),...(p.futsuu||[]).map(t=>({text:t,type:'futsuu'})),...(p.hazure||[]).map(t=>({text:t,type:'hazure'}))];
+/* 「お題 > 難しい版」の行を分ける。難しい版は磁極反転のときだけ使う */
+function parseItem(raw,type){
+  const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);
+  return m?{text:m[1],type,hard:m[2]}:{text:raw,type};
 }
+function getItems(p,type){return (p[type]||[]).map(t=>parseItem(t,type));}
+function getAllItems(p){return ['atari','futsuu','hazure'].flatMap(t=>getItems(p,t));}
+function randomOf(list){return list[Math.floor(Math.random()*list.length)];}
 function pickFromPool(p,type){
-  const pool=type==='atari'?(p.atari||[]):type==='futsuu'?(p.futsuu||[]):(p.hazure||[]);
-  if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type};
-  const all=getAllItems(p);if(all.length) return all[Math.floor(Math.random()*all.length)];
+  const pool=getItems(p,type);
+  if(pool.length) return randomOf(pool);
+  const all=getAllItems(p);if(all.length) return randomOf(all);
   return {text:p.genre||'?',type};
 }
 /* 確率設定（pct）を重みにして1件選ぶ。entries は {type,...} の配列
@@ -449,8 +481,8 @@ function pickRandomItem(plate,forceType,excludeSet,probability){
     const item=pickFromPool(plate,forceType);
     if(excludeSet && excludeSet.has(item.text)){
       // 除外対象 → 同タイプの別アイテムを探す
-      const pool=(plate[forceType]||[]).filter(t=>!excludeSet.has(t));
-      if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type:forceType};
+      const pool=getItems(plate,forceType).filter(it=>!excludeSet.has(it.text));
+      if(pool.length) return randomOf(pool);
     }
     return item;
   }
@@ -472,7 +504,7 @@ function determineEffect(settings){
   if(fixed>=1&&fixed<=3) return {level:fixed};
   const LEVEL={atari:3,futsuu:2,hazure:1},RANK={strong:3,mid:2,weak:1};
   const c={atari:0,futsuu:0,hazure:0};
-  plateData.forEach(pd=>{ if(pd.lockedType) c[pd.lockedType]++; });
+  plateData.forEach(pd=>{ if(pd.lockedType&&!pd.dropped) c[pd.lockedType]++; });
   const rank=t=>RANK[settings.probability?.[t]?.priority]||0;
   const top=['atari','futsuu','hazure'].sort((a,b)=>c[b]-c[a]||rank(b)-rank(a)||LEVEL[b]-LEVEL[a])[0];
   return {level:LEVEL[top]};
@@ -532,8 +564,9 @@ function drawFrame(){
 
   // field lines
   plateData.forEach(pd=>{
+    if(pd.dropped) return;
     const sx=CX+Math.cos(pd.angle)*(CORE_R+2),sy=CY+Math.sin(pd.angle)*(CORE_R+2);
-    const tx=pd.locked?pd.ix:pd.ox,ty=pd.locked?pd.iy:pd.oy;
+    const tx=pd.fx??(pd.locked?pd.ix:pd.ox),ty=pd.fy??(pd.locked?pd.iy:pd.oy);
     if(pd.locked){
       const col=pd.lockedType==='atari'?'255,200,68':pd.lockedType==='futsuu'?'60,140,255':'55,75,120';
       const pulse=.45+.28*Math.sin(globalT*.04+pd.angle);
@@ -547,6 +580,14 @@ function drawFrame(){
       ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(tx,ty);ctx.strokeStyle=`rgba(${bc},${pulse})`;ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
     }
   });
+
+  // 反発の稲妻
+  if(repelBolt){
+    const [a,b]=repelBolt,dx=b.fx-a.fx,dy=b.fy-a.fy,len=Math.hypot(dx,dy)||1;
+    ctx.beginPath();ctx.moveTo(a.fx,a.fy);
+    for(let i=1;i<10;i++){const o=(i%2?1:-1)*(12+Math.random()*12);ctx.lineTo(a.fx+dx*i/10-dy/len*o,a.fy+dy*i/10+dx/len*o);}
+    ctx.lineTo(b.fx,b.fy);ctx.strokeStyle='rgba(255,90,110,.9)';ctx.lineWidth=6;ctx.stroke();
+  }
 
   // plate shockwaves
   pShocks=pShocks.filter(sw=>{sw.r+=10;sw.a-=.042;if(sw.a<=0)return false;ctx.beginPath();ctx.arc(sw.x,sw.y,sw.r,0,Math.PI*2);ctx.strokeStyle=`rgba(${sw.col},${sw.a})`;ctx.lineWidth=2.5;ctx.stroke();return true;});
@@ -585,9 +626,17 @@ function drawFrame(){
       document.getElementById('btn-spin').disabled=false;
     }
   } else {
+    if(coreTween){
+      const u=Math.min(1,(performance.now()-coreTween.t0)/coreTween.dur);
+      coreAngle=coreTween.from+(coreTween.to-coreTween.from)*(1-(1-u)**3);
+      if(u>=1){coreAngle=coreTween.to%(Math.PI*2);coreTween=null;}
+    }
     coreAngle+=coreRotSpeed;
     // N/Sが元の位置（2πの倍数）に達したら → スナップ発動
-    if(snapOnFullRotation&&coreAngle>=snapTargetAngle){
+    // （反発の演出中なら、次の1回転まで待つ）
+    if(snapOnFullRotation&&coreAngle>=snapTargetAngle&&repelActive){
+      snapTargetAngle+=Math.PI*2;
+    }else if(snapOnFullRotation&&coreAngle>=snapTargetAngle){
       snapOnFullRotation=false;
       coreAngle=0;coreRotSpeed=0;
       if(snapCallback){snapCallback();snapCallback=null;}
@@ -697,6 +746,8 @@ function clearStageEffects(){
   sparks=[];
   coreGlow=0;
   coreAngle=0;coreRotSpeed=0;
+  repelActive=false;repelBolt=null;coreTween=null;
+  hideSpecialTelop();
   snapOnFullRotation=false;snapCallback=null;snapTargetAngle=0;
   timerActive=false;
   const tb=document.getElementById('btn-timer');
@@ -718,6 +769,7 @@ function resetToOrbit(){
     pd.lockedType=null;
     pd.targetType=null;
     pd.assignedItem=null;
+    clearSpecialState(pd);
     pd.box.className='plate-box';
     pd.box.querySelector('.p-type').textContent='—';
     pd.box.querySelector('.p-text').textContent=pd.allItems.length?pd.allItems[0].text:'—';
@@ -753,7 +805,6 @@ function fire(){
   // 仕様: 目標タイプのアイテムを持つプレートの中からランダムに ceil(n/2) 枚選び、
   //       そのプレートは「目標タイプのアイテムのみ」から抽選する。
   //       残りは確率設定に従う。演出は通常どおり determineEffect で決まる（上書きなし）。
-  let rehearsalForcedIndices=new Set(); // circle-position index → forceType
   let rehearsalForceMap={}; // pos → type
   if(settings.rehearsal&&settings.rehearsal.enabled){
     // 回数は「未設定」の回でも進める。10回を使い切ったら通常抽選
@@ -777,7 +828,6 @@ function fire(){
         [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
       }
       candidates.slice(0,k).forEach(pos=>{
-        rehearsalForcedIndices.add(pos);
         rehearsalForceMap[pos]=forced;
       });
     }
@@ -786,6 +836,7 @@ function fire(){
   // reset plates to outer orbit
   plateData.forEach(pd=>{
     pd.state='idle';pd.locked=false;pd.lockedType=null;pd.assignedItem=null;pd.targetType=null;
+    clearSpecialState(pd);
     pd.box.className='plate-box';
     pd.box.querySelector('.p-type').textContent='—';
     pd.box.querySelector('.p-text').textContent=pd.allItems.length?pd.allItems[0].text:'—';
@@ -803,37 +854,13 @@ function fire(){
   coreRotSpeed=.07;
   setTimeout(()=>{coreGlow=.4;shockwaves.push({r:8,a:.6,col:'150,180,255'},{r:22,a:.4,col:'150,180,255'});},300);
 
-  // ── 共有グループ別の使用済みアイテム追跡 ──
-  // key=共有元インデックス, value=Set of used texts
-  const usedByGroup={};
-  function getExcludeSet(pdIdx){
-    const rawCfg=settings.plates[pdIdx]||{};
-    const srcIdx=rawCfg.shareWith!=null?rawCfg.shareWith:pdIdx;
-    if(!usedByGroup[srcIdx]) usedByGroup[srcIdx]=new Set();
-    return usedByGroup[srcIdx];
-  }
+  // ── 抽選（結果と特殊演出をここで全部決め、以降は見せるだけ）──
+  const plan=planSpin(settings,rehearsalForceMap);
 
   // ── ① 時計回りに1つずつ結果確定（上→右→下→左）──
   plateData.forEach((pd,i)=>{
     setTimeout(()=>{
-      let item;
-      const thisForceType=rehearsalForcedIndices.has(i)?rehearsalForceMap[i]:null;
-      if(pd.isTimer){
-        // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
-        const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
-        let pool=entries;
-        if(thisForceType){
-          const matching=entries.filter(e=>e.type===thisForceType);
-          if(matching.length) pool=matching;
-        }
-        const entry=pickByProbability(pool,settings.probability);
-        pd.timerEntry=entry;
-        item={text:`${entry.seconds}秒`,type:entry.type};
-      } else {
-        const excludeSet=getExcludeSet(pd.cfgIdx);
-        item=pickRandomItem(pd.cfg,thisForceType,excludeSet,settings.probability);
-        excludeSet.add(item.text);
-      }
+      const item=plan.shown[i];
       pd.assignedItem=item;
       pd.lockedType=item.type;
       pd.targetType=item.type;
@@ -854,6 +881,10 @@ function fire(){
 
   // ── ② すべて出揃い → N/Sが元の位置に戻る瞬間に吸着 ──
   const ALL_REVEALED=TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP;
+  if(plan.repel){
+    repelActive=true;
+    setTimeout(()=>playRepel(plan.repel,settings),ALL_REVEALED);
+  }
 
   setTimeout(()=>{
     // 次の2πの倍数（N/S正位置）を計算 — 少なくとも1回転先
@@ -863,6 +894,7 @@ function fire(){
     snapOnFullRotation=true;
     snapCallback=()=>{
       stopCycle();
+      hideSpecialTelop();
       // SE: 回転音フェードアウト + 吸着音
       stopSE('rotation',200);
       playSE('snap',1);
@@ -870,6 +902,7 @@ function fire(){
       plateData.forEach(pd=>{
         pd.state='locked';
         pd.locked=true;
+        pd.fx=pd.fy=null;
         pd.wrap.style.transition='left .34s cubic-bezier(.18,.85,.1,1.22),top .34s cubic-bezier(.18,.85,.1,1.22)';
         pd.wrap.style.left=pd.ix+'px';
         pd.wrap.style.top=pd.iy+'px';
@@ -888,14 +921,252 @@ function fire(){
         {r:120,a:.35,col:'100,160,255'},{r:180,a:.2,col:'80,140,255'}
       );
       // ── ③ テロップ表示（演出レベル決定 + SE）──
-      setTimeout(()=>{
+      const finish=()=>{
+        hideSpecialTelop();
         const eff=determineEffect(settings);
         if(eff.level===3) playSE('warning',.85);
         else if(eff.level===2) playSE('caution',.85);
         playEffect(eff,settings);
-      },TIMING.POST_SNAP);
+      };
+      if(plan.special) setTimeout(()=>playFlip(plan.special,settings,finish),TIMING.FLIP_DELAY);
+      else setTimeout(finish,TIMING.POST_SNAP);
     };
   },ALL_REVEALED+TIMING.POST_REVEAL);
+}
+
+/* ══════════════════════════════════════════════════
+   LOTTERY（結果と特殊演出の決定）
+   ══════════════════════════════════════════════════ */
+function isConflict(settings,a,b){
+  return settings.conflicts.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+}
+/* items[i] に text を置いても、ほかと矛盾も重複もしないか */
+function fitsWith(settings,items,i,text){
+  return items.every((it,k)=>k===i||(it.text!==text&&!isConflict(settings,it.text,text)));
+}
+/* i番目を引き直す候補から1件選ぶ。まず同じ種別から探し、forced でなければ出る確率のある他の種別からも探す */
+function redraw(settings,items,i,forced,sameTypeOnly){
+  const pd=plateData[i];
+  if(pd.isTimer) return null;
+  const ok=getAllItems(pd.cfg).filter(it=>it.text!==items[i].text&&fitsWith(settings,items,i,it.text));
+  const same=ok.filter(it=>it.type===items[i].type);
+  if(same.length) return randomOf(same);
+  if(forced||sameTypeOnly) return null;
+  const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
+  return others.length?pickByProbability(others,settings.probability):null;
+}
+/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁極反転・離脱（同時に起きるのは1つまで） */
+function planSpin(settings,forceMap){
+  // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
+  const usedByGroup={};
+  const drawn=plateData.map((pd,i)=>{
+    const forceType=forceMap[i]||null;
+    if(pd.isTimer){
+      // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
+      const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
+      const matching=forceType?entries.filter(e=>e.type===forceType):[];
+      pd.timerEntry=pickByProbability(matching.length?matching:entries,settings.probability);
+      return {text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type};
+    }
+    const src=settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx;
+    const used=usedByGroup[src]||(usedByGroup[src]=new Set());
+    const item=pickRandomItem(pd.cfg,forceType,used,settings.probability);
+    used.add(item.text);
+    return item;
+  });
+
+  // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
+  const items=[...drawn];
+  let repel=null;
+  for(let guard=0;guard<12;guard++){
+    let fixed=false;
+    for(let a=0;a<items.length&&!fixed;a++)for(let b=a+1;b<items.length&&!fixed;b++){
+      if(!isConflict(settings,items[a].text,items[b].text)) continue;
+      // 後から決まる方を優先して引き直す。すでに見せる組に入っているプレートは後回し
+      const order=[b,a].sort((x,y)=>(repel?.pair.includes(x)?1:0)-(repel?.pair.includes(y)?1:0));
+      for(const i of order){
+        const next=redraw(settings,items,i,!!forceMap[i]);
+        if(!next) continue;
+        if(!repel&&settings.effects.special.repel) repel={pair:[a,b],target:i};
+        else if(repel?.target!==i) drawn[i]=next;
+        items[i]=next;fixed=true;break;
+      }
+    }
+    if(!fixed) break;
+  }
+  if(repel&&isConflict(settings,drawn[repel.pair[0]].text,drawn[repel.pair[1]].text)){
+    return {shown:drawn,repel:{...repel,item:items[repel.target]},special:null};
+  }
+  return {shown:items,repel:null,special:planSpecial(settings,items,forceMap)};
+}
+function planSpecial(settings,items,forceMap){
+  const sp=settings.effects.special,rate=k=>Math.max(0,Number(sp[k])||0);
+  const kinds=['flip1','flip2','drop'];
+  let r=Math.random()*Math.max(100,kinds.reduce((sum,k)=>sum+rate(k),0));
+  const kind=kinds.find(k=>(r-=rate(k))<0);
+  if(!kind) return null;
+  const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer);
+  if(kind==='drop'){
+    // 2つ以上残る場合だけ。リハーサルで種別を指定したプレートは落とさない
+    const cand=pos.filter(i=>!forceMap[i]);
+    return n>=3&&cand.length?{kind:'drop',targets:[{i:randomOf(cand)}]}:null;
+  }
+  // 難しい版があるプレートを優先。1つもなければ同じ種別の別のお題に変える
+  const targets=[],after=[...items];
+  const pick=(make)=>{
+    const cand=pos.filter(i=>!targets.some(t=>t.i===i)).map(i=>({i,item:make(i)})).filter(c=>c.item);
+    if(!cand.length) return false;
+    const c=randomOf(cand);after[c.i]=c.item;targets.push(c);return true;
+  };
+  const harder=i=>{const it=after[i];return it.hard&&fitsWith(settings,after,i,it.hard)?{text:it.hard,type:it.type,isHard:true}:null;};
+  if(!pick(harder)&&!pick(i=>redraw(settings,after,i,false,true))) return null;
+  if(kind==='flip2') pick(targets[0].item.isHard?harder:i=>redraw(settings,after,i,false,true));
+  return {kind:'flip',targets};
+}
+
+/* ══════════════════════════════════════════════════
+   SPECIAL EFFECTS（反発 / 磁極反転 / 離脱）
+   ══════════════════════════════════════════════════ */
+const REPEL_R=330; // 反発・反転でプレートを置く半径。下のテロップと重ならない距離
+function clearSpecialState(pd){
+  pd.fx=pd.fy=null;pd.dropped=false;
+  pd.wrap.style.opacity='';
+}
+function movePlate(pd,x,y,ms,ease){
+  pd.fx=x;pd.fy=y;
+  pd.wrap.style.transition=`left ${ms}ms ${ease},top ${ms}ms ${ease},opacity ${ms}ms ease-in`;
+  pd.wrap.style.left=x+'px';pd.wrap.style.top=y+'px';
+}
+function movePlateToR(pd,r,ms,ease){movePlate(pd,CX+Math.cos(pd.angle)*r,CY+Math.sin(pd.angle)*r,ms,ease);}
+function setDim(keep){plateData.forEach(pd=>pd.box.classList.toggle('sp-dim',!!keep&&!keep.includes(pd)));}
+function changeItem(pd,item,settings){
+  pd.assignedItem=item;pd.lockedType=item.type;pd.targetType=item.type;
+  pd.box.className=`plate-box locked ${item.type} sp-up`;
+  pd.box.querySelector('.p-text').textContent=item.text;
+  pd.box.querySelector('.p-type').textContent=getTypeName(item.type,settings);
+  pShocks.push({x:pd.fx,y:pd.fy,r:20,a:.9,col:'255,170,68'},{x:pd.fx,y:pd.fy,r:50,a:.6,col:'255,170,68'});
+  playSE('last',.8);
+}
+function burst(x,y,col,count){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2,v=5+Math.random()*13;
+    sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,decay:.02+Math.random()*.02,size:2+Math.random()*4,col});
+  }
+}
+function turnCore(ms){coreTween={from:coreAngle,to:coreAngle+Math.PI,t0:performance.now(),dur:ms};}
+/* parts: 文字列 / {old:'変わる前のお題'}。長いときは収まるまで文字を小さくする */
+function showSpecialTelop(label,parts,up){
+  const el=document.getElementById('special-telop');
+  el.textContent='';
+  const lb=document.createElement('span');lb.className='st-label';lb.textContent=label;el.appendChild(lb);
+  parts.forEach(p=>{
+    const e=document.createElement(p.old?'s':'span');e.textContent=p.old||p;el.appendChild(e);
+  });
+  el.className='visible'+(up?' up':'');
+  let fs=52;el.style.fontSize=fs+'px';
+  while(el.scrollWidth>el.clientWidth&&fs>20){fs-=2;el.style.fontSize=fs+'px';}
+}
+function hideSpecialTelop(){document.getElementById('special-telop').className='';}
+
+/* 2枚が互いに近づける位置を返す。相手・磁石・ほかのプレートに触れる直前で止める */
+function clashPoints(a,b){
+  const hitPlate=(p,q)=>Math.abs(p.x-q.x)<PW*2+4&&Math.abs(p.y-q.y)<PH*2+4;
+  const hitCore=p=>Math.hypot(Math.max(0,Math.abs(p.x-CX)-PW),Math.max(0,Math.abs(p.y-CY)-PH))<CORE_R+4;
+  const rest=plateData.filter(pd=>pd!==a&&pd!==b).map(pd=>({x:pd.fx,y:pd.fy}));
+  let pa={x:a.fx,y:a.fy},pb={x:b.fx,y:b.fy};
+  for(let u=.01;u<=.5;u+=.01){
+    const na={x:a.fx+(b.fx-a.fx)*u,y:a.fy+(b.fy-a.fy)*u},nb={x:b.fx+(a.fx-b.fx)*u,y:b.fy+(a.fy-b.fy)*u};
+    if([na,nb].some(p=>hitCore(p)||rest.some(q=>hitPlate(p,q)))) break;
+    pa=na;pb=nb;
+    if(hitPlate(na,nb)) break;
+  }
+  return [pa,pb];
+}
+/* 反発: 吸着の前に、矛盾した2枚がぶつかって片方だけ引き直しになる */
+function playRepel(rp,settings){
+  const [a,b]=rp.pair.map(i=>plateData[i]),t=plateData[rp.target],old=t.assignedItem.text;
+  plateData.forEach(pd=>movePlateToR(pd,REPEL_R,280,'ease-out'));
+  setDim([a,b]);
+  [a,b].forEach(pd=>pd.box.classList.add('sp-ng'));
+  showSpecialTelop('反発',[a.assignedItem.text,'×',b.assignedItem.text]);
+  playSE('sparks',.5);
+  setTimeout(()=>{repelBolt=[a,b];},280);
+  setTimeout(()=>{
+    repelBolt=null;
+    const [pa,pb]=clashPoints(a,b);
+    movePlate(a,pa.x,pa.y,200,'ease-in');movePlate(b,pb.x,pb.y,200,'ease-in');
+  },750);
+  setTimeout(()=>{
+    const x=(a.fx+b.fx)/2,y=(a.fy+b.fy)/2;
+    burst(x,y,'255,90,90',40);
+    pShocks.push({x,y,r:10,a:1,col:'255,80,100'},{x,y,r:40,a:.7,col:'255,80,100'});
+    coreGlow=.8;playSE('snap',.7);
+    [a,b].forEach(pd=>movePlateToR(pd,REPEL_R,300,'cubic-bezier(.1,.8,.2,1)'));
+  },950);
+  setTimeout(()=>{
+    [a,b].forEach(pd=>pd.box.classList.remove('sp-ng'));
+    changeItem(t,rp.item,settings);
+    setDim([t]);
+    showSpecialTelop('引き直し',[{old},'→',rp.item.text],true);
+  },1300);
+  setTimeout(()=>{setDim(null);repelActive=false;},1300+TIMING.SPECIAL_READ);
+}
+/* 磁極反転・離脱: くっついた瞬間に極が反転し、全プレートが一瞬浮いて targets だけ弾き飛ぶ */
+function playFlip(sp,settings,done){
+  const hit=sp.targets.map(t=>plateData[t.i]);
+  turnCore(200);
+  coreGlow=1;playSE('snap',.9);playSE('last',.7);
+  shockwaves.push({r:20,a:.95,col:'255,80,100'},{r:60,a:.8,col:'255,120,90'},{r:110,a:.6,col:'120,150,255'});
+  plateData.forEach(pd=>{
+    pd.box.classList.remove('snap-anim');
+    if(hit.includes(pd)){
+      pd.box.classList.add('sp-ng');
+      burst(pd.ix,pd.iy,'255,120,80',40);
+      movePlateToR(pd,REPEL_R,280,'cubic-bezier(.1,.8,.2,1)');
+    }else{
+      movePlateToR(pd,getInnerR(pd.angle)+50,180,'ease-out');
+      setTimeout(()=>movePlate(pd,pd.ix,pd.iy,200,'ease-in'),300);
+    }
+  });
+  showSpecialTelop('磁極反転',hit.flatMap((pd,k)=>k?['／',pd.assignedItem.text]:[pd.assignedItem.text]));
+  setTimeout(()=>{setDim(hit);playSE('snap',.35);},500);
+  if(sp.kind==='drop') return playDrop(hit[0],done);
+
+  let at=850;
+  sp.targets.forEach((t,k)=>{
+    setTimeout(()=>{
+      const old=hit[k].assignedItem.text;
+      changeItem(hit[k],t.item,settings);
+      showSpecialTelop(t.item.isHard?'難しくなった':'お題が変わった',[{old},'→',t.item.text],true);
+    },at);
+    at+=TIMING.SPECIAL_READ;
+  });
+  setTimeout(()=>{
+    turnCore(200);setDim(null);playSE('snap',1);coreGlow=1;
+    hit.forEach(pd=>{
+      movePlate(pd,pd.ix,pd.iy,340,'cubic-bezier(.18,.85,.1,1.22)');
+      pShocks.push({x:pd.ix,y:pd.iy,r:8,a:1,col:'255,170,68'},{x:pd.ix,y:pd.iy,r:42,a:.65,col:'255,170,68'});
+      pd.box.classList.add('snap-anim');
+      setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+    });
+    setTimeout(done,TIMING.POST_SNAP);
+  },at);
+}
+function playDrop(pd,done){
+  const text=pd.assignedItem.text;
+  setTimeout(()=>movePlateToR(pd,getInnerR(pd.angle)+16,220,'ease-in'),650);
+  setTimeout(()=>{
+    burst(pd.ix,pd.iy,'255,90,90',30);coreGlow=.8;playSE('snap',.7);
+    movePlateToR(pd,REPEL_R,220,'cubic-bezier(.1,.8,.2,1)');
+  },870);
+  setTimeout(()=>{
+    pd.dropped=true;pd.locked=false;
+    movePlate(pd,pd.fx,pd.fy+520,480,'ease-in');
+    pd.wrap.style.opacity='0';
+    showSpecialTelop('離脱',[{old:text},`お題は${plateData.filter(p=>!p.dropped).length}つ`]);
+  },1200);
+  setTimeout(()=>{turnCore(200);setDim(null);},1200+TIMING.SPECIAL_READ);
+  setTimeout(done,1200+TIMING.SPECIAL_READ+250);
 }
 
 /* ══════════════════════════════════════════════════
@@ -967,8 +1238,8 @@ function playEffect(eff,settings){
 }
 
 function showResult(eff,settings){
-  const items=plateData.map(pd=>pd.assignedItem?pd.assignedItem.text:'?');
-  const fs=n<=2?88:n<=4?72:56;
+  const items=plateData.filter(pd=>!pd.dropped).map(pd=>pd.assignedItem?pd.assignedItem.text:'?');
+  const fs=items.length<=2?88:items.length<=4?72:56;
   document.getElementById('result-item').style.fontSize=fs+'px';
   document.getElementById('result-item').textContent=items.join('  ×  ');
   document.getElementById('result-type').textContent='';

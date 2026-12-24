@@ -234,6 +234,14 @@ body::before{content:'';position:fixed;inset:0;
 .eff-mode-desc{font-size:12px;color:#555;line-height:1.7;min-height:68px;}
 .eff-mode-meta{margin-top:12px;font-size:11px;letter-spacing:2px;color:#7a879f;}
 
+/* 特殊演出 — クリックで選ぶカードではないので、選択用の見た目を打ち消す */
+.eff-special-card{cursor:default;display:flex;flex-direction:column;}
+.eff-special-card:hover{border-color:#1a1a28;box-shadow:none;}
+.eff-special-card .eff-mode-desc{flex:1;margin-bottom:12px;}
+.eff-mode-card .eff-special-ctl{display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px;color:#aaa;letter-spacing:1px;cursor:pointer;}
+.eff-mode-card .eff-special-ctl input{position:static;opacity:1;pointer-events:auto;width:16px;height:16px;accent-color:#3388ff;cursor:pointer;}
+.eff-mode-card .prob-input{position:static;opacity:1;pointer-events:auto;}
+
 .prob-table{width:100%;border-collapse:collapse;}
 .prob-table th{font-size:11px;color:#333;letter-spacing:3px;padding:10px 16px;text-align:left;font-weight:400;}
 .prob-row{border-top:1px solid #0f0f1c;}
@@ -578,6 +586,9 @@ option{background:#0a0a14;}
               <div class="import-items-preview" id="preview-hazure"></div>
             </div>
           </div>
+          <div class="rehearsal-note" style="margin:20px 0 0;">
+            「ずっと足踏み > 全力もも上げ」のように、半角スペースと「>」で区切って難しい版を書けます。難しい版は磁極反転が起きたときだけ出ます。
+          </div>
           </div><!-- /import-area -->
         </div>
       </div>
@@ -683,6 +694,39 @@ option{background:#0a0a14;}
               <div class="eff-mode-meta">警報表示</div>
             </label>
           </div>
+          <div class="eff-section-label">特殊演出</div>
+          <div class="eff-mode-grid">
+            <div class="eff-mode-card eff-special-card">
+              <div class="eff-mode-kicker">吸着の前</div>
+              <div class="eff-mode-title">反発</div>
+              <div class="eff-mode-desc">下で登録した組み合わせが出ると、2枚がぶつかって片方だけ引き直します。OFFでも、演出なしで引き直します。</div>
+              <label class="eff-special-ctl"><input type="checkbox" id="sp-repel"> 演出を見せる</label>
+            </div>
+            <div class="eff-mode-card eff-special-card">
+              <div class="eff-mode-kicker">吸着した瞬間</div>
+              <div class="eff-mode-title">磁極反転（1枚）</div>
+              <div class="eff-mode-desc">1枚が弾かれて難しい版に変わります。難しい版が1つもないときは、同じ種別の別のお題に変わります。</div>
+              <div class="prob-input-wrap"><input class="prob-input" id="sp-flip1" type="number" min="0" max="100"><span class="prob-pct">%</span></div>
+            </div>
+            <div class="eff-mode-card eff-special-card">
+              <div class="eff-mode-kicker">吸着した瞬間</div>
+              <div class="eff-mode-title">磁極反転（2枚）</div>
+              <div class="eff-mode-desc">2枚が弾かれて、1枚ずつ順番に変わります。変えられるお題が1枚だけなら、1枚になります。</div>
+              <div class="prob-input-wrap"><input class="prob-input" id="sp-flip2" type="number" min="0" max="100"><span class="prob-pct">%</span></div>
+            </div>
+            <div class="eff-mode-card eff-special-card">
+              <div class="eff-mode-kicker">吸着した瞬間</div>
+              <div class="eff-mode-title">離脱</div>
+              <div class="eff-mode-desc">1枚が磁石に戻れずに落ち、お題が1つ減ります。プレートが3枚以上のときだけ起きます。</div>
+              <div class="prob-input-wrap"><input class="prob-input" id="sp-drop" type="number" min="0" max="100"><span class="prob-pct">%</span></div>
+            </div>
+          </div>
+          <div class="rehearsal-note" style="margin-bottom:20px;">
+            %はSPIN 1回あたりの頻度です。0にすると出ません。1回のSPINで起きる特殊演出は1つまでです。
+          </div>
+          <div class="eff-section-label">同時に出したくない組み合わせ</div>
+          <textarea class="import-textarea" id="sp-conflicts" oninput="updateConflictNote()" placeholder="1行に1組、「×」で区切って入力&#10;&#10;例：&#10;ずっと早口 × 1分間無言"></textarea>
+          <div class="rehearsal-note" id="sp-conflict-note" style="margin:8px 0 20px;"></div>
           <div style="margin-top:8px;">
             <button class="action-btn primary" onclick="saveEffects()">演出設定を保存</button>
           </div>
@@ -738,8 +782,10 @@ const DEFAULT = {
   importMapping:{1:'atari',2:'futsuu',3:'hazure'},
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
-    pattern:'auto' // 'auto'=多数決 / 1〜3=固定
+    pattern:'auto', // 'auto'=多数決 / 1〜3=固定
+    special:{repel:true,flip1:10,flip2:3,drop:3} // 反発の表示 / 磁極反転(1枚・2枚)と離脱の頻度(%)
   },
+  conflicts:[], // 同時に出したくないお題の組 [[A,B],...]
   plateCount:4
 };
 
@@ -1118,9 +1164,30 @@ function saveProb(){
 function showTab(id){
   document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['prob','effect'][i]===id));
   document.querySelectorAll('.tab-content').forEach((c,i)=>c.classList.toggle('active',['tab-prob','tab-effect'][i]==='tab-'+id));
+  if(id==='effect') updateConflictNote();
 }
 
 // ─── EFFECTS ───
+const SPECIAL_RATES=['flip1','flip2','drop'];
+/* 「A × B」の行を組にする。読めない行は bad に入れる */
+function parseConflicts(text){
+  const pairs=[],bad=[];
+  text.split('\n').map(l=>l.trim()).filter(Boolean).forEach(line=>{
+    const c=line.split('×').map(x=>x.trim());
+    if(c.length===2&&c[0]&&c[1]&&c[0]!==c[1]) pairs.push(c); else bad.push(line);
+  });
+  return {pairs,bad};
+}
+function updateConflictNote(){
+  const {pairs,bad}=parseConflicts(document.getElementById('sp-conflicts').value);
+  const known=new Set(S.plates.flatMap(pl=>['atari','futsuu','hazure'].flatMap(t=>pl[t]||[]).map(x=>x.replace(/\s+[>＞]\s+.+$/,''))));
+  const missing=[...new Set(pairs.flat().filter(x=>!known.has(x)))];
+  const lines=[`${pairs.length}組`];
+  if(missing.length) lines.push('プレートに登録されていないお題：'+missing.join('、'));
+  if(bad.length) lines.push('読み取れない行（保存されません）：'+bad.join('、'));
+  document.getElementById('sp-conflict-note').innerText=lines.join('\n');
+}
+
 function loadEffectUI(){
   if(!S.effects) S.effects=JSON.parse(JSON.stringify(DEFAULT.effects));
   const names=S.effects.names||DEFAULT.effects.names;
@@ -1131,6 +1198,11 @@ function loadEffectUI(){
   document.querySelectorAll('input[name="effect-mode"]').forEach(input=>{
     input.checked=input.value===pattern;
   });
+  const sp=Object.assign({},DEFAULT.effects.special,S.effects.special);
+  document.getElementById('sp-repel').checked=!!sp.repel;
+  SPECIAL_RATES.forEach(k=>{document.getElementById('sp-'+k).value=sp[k];});
+  document.getElementById('sp-conflicts').value=(S.conflicts||[]).map(c=>c.join(' × ')).join('\n');
+  updateConflictNote();
   updateEffectModeSelection();
 }
 
@@ -1152,6 +1224,12 @@ function saveEffects(){
   };
   const selected=document.querySelector('input[name="effect-mode"]:checked');
   S.effects.pattern=selected&&selected.value!=='auto'?Number(selected.value):'auto';
+  S.effects.special={repel:document.getElementById('sp-repel').checked};
+  SPECIAL_RATES.forEach(k=>{
+    const el=document.getElementById('sp-'+k);
+    S.effects.special[k]=el.value=Math.min(100,Math.max(0,parseInt(el.value)||0));
+  });
+  S.conflicts=parseConflicts(document.getElementById('sp-conflicts').value).pairs;
   saveSettings(S);
   updateEffectModeSelection();
   loadRehearsalUI();
