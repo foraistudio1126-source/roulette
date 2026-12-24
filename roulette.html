@@ -8,13 +8,65 @@
 @property --bdr-angle { syntax:'<angle>'; initial-value:0deg; inherits:false; }
 * { margin:0; padding:0; box-sizing:border-box; }
 html,body { width:1920px; height:1080px; overflow:hidden; background:#04050a; font-family:'Helvetica Neue',Arial,sans-serif; color:#e0e0e0; }
-#back { position:fixed; top:18px; left:28px; font-size:13px; color:#333; text-decoration:none; letter-spacing:2px; z-index:200; }
-#back:hover { color:#666; }
+#back { position:fixed; top:24px; left:28px; z-index:200; display:flex;align-items:center;height:56px;padding:0 24px;font-size:20px;color:#c8c8da;background:rgba(10,15,30,.85);border:1px solid #4a4a6a;border-radius:4px;text-decoration:none;letter-spacing:2px; }
+#back:hover { color:#fff; border-color:#8a8aae; }
 #title { position:fixed; top:18px; left:50%; transform:translateX(-50%); font-size:14px; color:#1e1e2a; letter-spacing:10px; z-index:200; font-weight:700; }
-#rehearsal-badge { position:fixed; top:18px; right:28px; font-size:11px; color:#444; letter-spacing:4px; z-index:200; display:none; }
+#rehearsal-badge { position:fixed; top:96px; right:28px; font-size:11px; color:#444; letter-spacing:4px; z-index:200; display:none; }
 #rehearsal-badge.active { color:#aa66ff; display:block; }
 
 canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
+
+/* ── 背景 ── */
+.bg-layer { position:absolute; inset:0; z-index:-1; background-size:cover; opacity:0; transition:opacity .9s; pointer-events:none; }
+.bg-layer.on { opacity:1; }
+
+/* ── 設定・背景・表示切り替え ── */
+.corner-btn { position:fixed; z-index:200; display:flex; align-items:center; justify-content:center; gap:10px; height:56px; padding:0 24px; font:inherit; font-size:20px; letter-spacing:2px; color:#c8c8da; background:rgba(10,15,30,.85); border:1px solid #4a4a6a; border-radius:4px; text-decoration:none; cursor:pointer; }
+.corner-btn:hover { color:#fff; border-color:#8a8aae; }
+#btn-settings { top:24px; right:28px; }
+#btn-settings svg { width:26px; height:26px; }
+#btn-hide { bottom:18px; left:28px; height:64px; padding:0 36px; font-size:24px; }
+/* 目立たせないため文字は小さく薄くし、押せる範囲だけ余白で広げる */
+#btn-show { position:fixed; bottom:0; left:0; z-index:200; display:none; padding:16px 24px 10px 12px; font:inherit; font-size:12px; line-height:1; letter-spacing:1px; color:rgba(255,255,255,.3); background:none; border:0; cursor:pointer; }
+body.chrome-off :is(#back,#btn-settings,#btn-hide) { display:none; }
+body.chrome-off #btn-show { display:block; }
+
+/* ── 演出設定パネル（変更はその場で保存） ── */
+#fx-panel { position:fixed; top:0; right:0; bottom:0; width:680px; z-index:210; padding:28px 32px; overflow-y:auto; background:#090b16; border-left:1px solid #4a4a6a; color:#e0e0ee; display:none; }
+#fx-panel.open { display:block; }
+#fx-panel h2 { font-size:28px; line-height:56px; letter-spacing:2px; }
+#fx-panel h3 { font-size:20px; margin:28px 0 12px; }
+#fx-panel p { font-size:16px; line-height:1.6; color:#a6a6bc; margin-top:10px; }
+#fx-panel #fx-close { position:absolute; top:28px; right:32px; }
+.fx-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.fx-opt { position:relative; display:flex; align-items:center; min-height:60px; padding:0 18px; font-size:19px; border:1px solid #4a4a6a; border-radius:4px; cursor:pointer; background:#10142a; }
+.fx-opt input { position:absolute; opacity:0; }
+.fx-opt:has(:checked) { border-color:#66aaff; box-shadow:inset 0 0 0 2px #66aaff; }
+.fx-opt:has(:focus-visible) { outline:3px solid #fff; outline-offset:2px; }
+.fx-opt.bg { height:128px; align-items:flex-end; padding:0; background-size:cover; overflow:hidden; }
+.fx-opt.bg.auto { grid-column:1/-1; }
+.fx-opt.bg span { width:100%; padding:8px 14px; background:rgba(5,7,16,.82); }
+.fx-row { display:flex; align-items:center; gap:12px; min-height:60px; font-size:19px; border-top:1px solid #2a2a44; }
+.fx-row b { font-weight:400; margin-right:auto; }
+.fx-row input[type=number] { width:96px; height:46px; font:inherit; text-align:center; color:#fff; background:#10142a; border:1px solid #4a4a6a; border-radius:4px; }
+.fx-row input[type=checkbox] { width:26px; height:26px; accent-color:#3388ff; }
+
+.fx-opt.view { flex-direction:column; align-items:stretch; gap:8px; padding:12px; }
+.fx-opt.view svg { width:100%; height:auto; display:block; }
+.fx-opt.view small { display:block; font-size:15px; line-height:1.5; color:#a6a6bc; }
+#fx-panel [hidden] { display:none; }
+.fx-row.off b, .fx-row.off .rate { opacity:.5; }
+.fx-row b small { display:block; font-size:15px; line-height:1.5; color:#a6a6bc; padding:2px 0 8px; }
+.fx-row.tall { align-items:flex-start; padding-top:12px; }
+.fx-row .rate { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+#fx-panel input.sw { appearance:none; position:relative; flex:none; width:60px; height:34px; margin-top:6px; border-radius:17px; background:#3a3d52; cursor:pointer; transition:background .2s; }
+#fx-panel input.sw::after { content:''; position:absolute; left:4px; top:4px; width:26px; height:26px; border-radius:50%; background:#fff; transition:transform .2s; }
+#fx-panel input.sw:checked { background:#3388ff; }
+#fx-panel input.sw:checked::after { transform:translateX(26px); }
+#fx-panel input:disabled { opacity:.45; cursor:not-allowed; }
+#fx-panel :is(.fx-row input,.corner-btn):focus-visible { outline:3px solid #fff; outline-offset:2px; }
+#fx-panel p.warn { color:#ffcc66; }
+.fx-soon { display:flex; align-items:center; justify-content:space-between; min-height:72px; padding:0 18px; font-size:19px; color:#a6a6bc; border:1px dashed #4a4a6a; border-radius:4px; }
 
 /* ── plates ── */
 .plate-wrap { position:absolute; transform:translate(-50%,-50%); z-index:20; }
@@ -45,8 +97,8 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 .plate-box.locked.hazure .p-genre { color:#2e3d50; }
 .p-text {
   font-size:28px; font-weight:800; letter-spacing:2px; color:#99aacc;
-  text-align:center; padding:0 10px; line-height:1.2;
-  max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  text-align:center; padding:0 4px; line-height:1.2;
+  max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   transition:color .3s, font-size .15s, text-shadow .3s;
   text-shadow:0 0 10px rgba(60,120,255,.3);
 }
@@ -61,15 +113,12 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 
 /* ── snap animation (scale + bounce + glow) ── */
 @keyframes plateSnap {
-  0%   { transform:scale(1);    filter:brightness(1) drop-shadow(0 0 0px transparent); }
-  10%  { transform:scale(1.32); filter:brightness(5.5) drop-shadow(0 0 24px #fff); }
-  28%  { transform:scale(0.88); filter:brightness(1.8) drop-shadow(0 0 12px #aacfff); }
-  50%  { transform:scale(1.12); filter:brightness(1.25) drop-shadow(0 0 8px #88aaff); }
-  70%  { transform:scale(0.96); filter:brightness(1.05); }
-  85%  { transform:scale(1.03); filter:brightness(1); }
-  100% { transform:scale(1);    filter:brightness(1); }
+  0%   { transform:scale(1);     filter:brightness(2.2); }
+  35%  { transform:scale(.965);  filter:brightness(1.3); }
+  70%  { transform:scale(1.012); filter:brightness(1); }
+  100% { transform:scale(1);     filter:brightness(1); }
 }
-.plate-box.snap-anim { animation:plateSnap .58s cubic-bezier(.18,.1,.22,1); }
+.plate-box.snap-anim { animation:plateSnap .24s ease-out; }
 
 /* ── special effects (反発 / 磁極反転 / 離脱) ── */
 .plate-box.locked.sp-ng { border-color:#ff3344; background:linear-gradient(180deg,#3a1018,#1c070c); box-shadow:0 0 44px rgba(255,51,68,.6), 0 0 100px rgba(255,20,40,.25); }
@@ -128,6 +177,42 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
   text-shadow:0 3px 16px rgba(0,0,0,.68);
   word-break:break-word;
 }
+#result-item span { display:inline-block; } /* お題の途中で改行させない */
+
+/* ── 全体表示（種別の色のカードを敷き詰める。あたりは左の大きな枠） ── */
+#full-view { position:fixed; inset:0; z-index:60; pointer-events:none; visibility:hidden; opacity:0; transition:opacity .25s; background:rgba(4,6,14,.72); }
+#full-view.visible { visibility:visible; opacity:1; }
+#full-view.lv-2 { background:linear-gradient(rgba(64,48,0,.8),rgba(18,13,0,.8)); }
+#full-view.lv-3 { background:linear-gradient(rgba(112,8,24,.84),rgba(40,2,10,.84)); }
+#full-head { position:absolute; left:212px; top:18px; height:80px; display:flex; align-items:center; gap:22px; font-size:62px; font-weight:900; letter-spacing:4px; color:#dfe8ff; }
+#full-head svg { width:80px; height:80px; }
+.lv-2 #full-head { color:#ffd84a; }
+.lv-3 #full-head { color:#ff8d98; }
+#countdown-note { display:none; color:#fff; }
+#full-view.noting #countdown-note { display:block; }
+#full-view.noting #full-word { display:none; }
+#full-cards { position:absolute; left:48px; right:48px; top:116px; bottom:100px; display:flex; gap:22px; }
+.grp { flex:1 1 0; min-width:0; display:grid; grid-auto-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); gap:22px; }
+.grp.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.grp.two .card:first-child:nth-last-child(odd) { grid-column:1/-1; }
+.card { position:relative; overflow:hidden; min-width:0; border-radius:28px; padding:24px 38px 26px; display:flex; flex-direction:column; justify-content:space-between; }
+.card.atari { background:#f9ca4b; color:#241900; box-shadow:0 0 38px rgba(255,200,68,.35); }
+.card.futsuu { background:#79adff; color:#03153c; box-shadow:0 0 38px rgba(80,150,255,.32); }
+.card.hazure { background:#aab4cc; color:#121829; }
+.card .shape { position:absolute; right:-70px; top:50%; height:min(125%,560px); aspect-ratio:1; transform:translateY(-44%); fill:rgba(255,255,255,.3); stroke:rgba(255,255,255,0); }
+.card .h { position:relative; display:flex; align-items:center; gap:14px; font-size:28px; font-weight:500; white-space:nowrap; }
+.card .h b { font-weight:800; }
+.card .h svg { flex:none; width:32px; height:32px; }
+.card .h span { overflow:hidden; text-overflow:ellipsis; }
+.card .t { position:relative; font-weight:900; line-height:1.14; letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums; text-wrap-style:balance; }
+.card.wrap .t { white-space:normal; overflow-wrap:anywhere; }
+#full-view.enter .card { animation:cardIn .42s cubic-bezier(.2,.9,.25,1.15) backwards; animation-delay:calc(var(--i)*70ms); }
+@keyframes cardIn { from { opacity:0; transform:scale(.86) translateY(26px); } }
+/* タイマー中: 制限時間のカードがそのまま数字のカウントダウンになる */
+.card.counting { box-shadow:inset 0 0 0 7px #fff,0 0 60px rgba(255,255,255,.35); }
+.card.counting.last { background:#ff6674; color:#2b0007; }
+.card.counting.last .t { transform-origin:left bottom; animation:countPop .3s ease-out; }
+@keyframes countPop { from { transform:scale(1.18); } }
 
 /* ── result reveal ── */
 @keyframes resultReveal {
@@ -267,17 +352,17 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
 
 /* ── UI ── */
 #ui { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:40px; z-index:100; }
-.btn { padding:11px 30px; border:1.5px solid #2a2a3a; background:linear-gradient(180deg,#141420,#0e0e1a); color:#666; font-size:14px; letter-spacing:3px; cursor:pointer; border-radius:4px; transition:all .2s; }
+.btn { padding:11px 30px; border:1.5px solid #2a2a3a; background:linear-gradient(180deg,#141420,#0e0e1a); color:#b4b4c8; font-size:14px; letter-spacing:3px; cursor:pointer; border-radius:4px; transition:all .2s; }
 .btn:hover { border-color:#444; color:#bbb; }
 #btn-spin { border-color:#ff3344; color:#ff6677; padding:13px 56px; font-size:17px; font-weight:700; letter-spacing:5px; }
 #btn-spin:hover { box-shadow:0 0 20px rgba(255,50,68,.3); border-color:#ff6677; }
 #btn-spin:disabled { border-color:#1a1a28; color:#2a2a3a; box-shadow:none; cursor:not-allowed; }
-#btn-timer { letter-spacing:2px; font-size:13px; opacity:.35; cursor:not-allowed !important; }
+#btn-timer { letter-spacing:2px; font-size:13px; opacity:.6; cursor:not-allowed !important; }
 #btn-timer.ready { opacity:1; border-color:#ffaa44; color:#ffcc66; cursor:pointer !important; animation:timerPulse .9s ease-in-out infinite; }
 #btn-timer.running { opacity:1; border-color:#ff3344; color:#ff6677; cursor:pointer !important; animation:timerBlink .6s ease-in-out infinite; }
 @keyframes timerPulse { 0%,100%{box-shadow:0 0 10px rgba(255,170,60,.2)}50%{box-shadow:0 0 26px rgba(255,170,60,.6)} }
 @keyframes timerBlink { 0%,100%{opacity:1}50%{opacity:.42} }
-.lbl { font-size:13px; color:#333; letter-spacing:3px; }
+.lbl { font-size:16px; color:#b4b4c8; letter-spacing:3px; }
 .cnt { width:52px; height:38px; background:#0a0a14; border:1px solid #1e1e2a; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; border-radius:3px; }
 </style>
 </head>
@@ -296,7 +381,42 @@ canvas { position:absolute; inset:0; z-index:0; pointer-events:none; }
     <div id="result-item"></div>
   </div>
 </div>
+<div id="full-view">
+  <div id="full-head"><span id="full-icon" style="display:flex"></span><span id="full-word"></span><span id="countdown-note"></span></div>
+  <div id="full-cards"></div>
+</div>
 <a href="home.html" id="back">← HOME</a>
+<button class="corner-btn" id="btn-settings" aria-controls="fx-panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>設定</button>
+<section id="fx-panel" aria-label="演出設定">
+  <h2>演出設定</h2>
+  <button class="corner-btn" id="fx-close">閉じる</button>
+  <h3>背景</h3>
+  <div class="fx-grid" id="fx-bg"></div>
+  <p>「自動」は、1回終わるごとに次の背景へ切り替わります。</p>
+  <h3>結果表示の演出</h3>
+  <div class="fx-grid">
+    <label class="fx-opt view"><input type="radio" name="fx-view" value="full">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M8 11h46" stroke="#dfe8ff" stroke-width="7"/><path d="M8 20h94v28H8zM8 52h94v28H8z" fill="#f9ca4b"/><path d="M106 20h46v28h-46zM106 52h46v28h-46z" fill="#79adff"/><path d="M14 39h70M14 71h34M112 39h32M112 71h22" stroke="#10142a" stroke-width="7"/></svg>
+      <span>全体表示<small>画面いっぱいのカードでお題を出す。タイマーは数字のカウントダウン</small></span></label>
+    <label class="fx-opt view"><input type="radio" name="fx-view" value="part">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M66 32a14 14 0 0 1 28 0z" fill="#c2203c"/><path d="M66 32a14 14 0 0 0 28 0z" fill="#2050d0"/><path d="M69 8h22v9H69zM42 27h22v9H42zM96 27h22v9H96z" fill="#1a2036" stroke="#8a9cc6"/><rect x="6" y="52" width="148" height="28" fill="#1a2036" stroke="#8a9cc6"/><path d="M20 66h120" stroke="#fff" stroke-width="7"/></svg>
+      <span>部分表示<small>磁石の下にお題を出す。タイマーは磁石が1周する</small></span></label>
+  </div>
+  <h3>タイマー設定</h3>
+  <div id="fx-timers"></div>
+  <label class="fx-row" id="fx-count-row"><b>終わりのカウント音</b><span class="rate"><input type="number" min="0" max="60" id="fx-count">秒前から</span></label>
+  <h3>お題クリア設定</h3>
+  <div class="fx-soon"><span>準備中</span><input type="checkbox" class="sw" disabled aria-label="お題クリア設定（準備中）"></div>
+  <h3>ルーレット中の演出</h3>
+  <div class="fx-row tall" data-fx="repel"><b>反発<small>矛盾したお題がわざと出て、反発して別のお題に変わる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="反発の確率">%</span><input type="checkbox" class="sw" aria-label="反発"></div>
+  <p class="warn" id="fx-no-conflict" hidden>矛盾する組み合わせが未登録か、今のプレートにないため、反発は出ません。ホームの設定の「同時に出したくない組み合わせ」で登録できます。</p>
+  <div class="fx-row tall" data-fx="flip"><b>磁力反転<small>くっついた時にお題が跳ね返り、より難しいお題になる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="磁力反転の確率">%</span><input type="checkbox" class="sw" aria-label="磁力反転"></div>
+  <p class="warn" id="fx-no-hard" hidden>難しい版のお題が未登録のため、同じ種別の別のお題に変わります。ホームのプレート設定で「足踏み > 全力もも上げ」のように書くと登録できます。</p>
+  <div class="fx-row tall" data-fx="drop"><b>離脱<small>磁力反転で難しくなると見せかけて、お題が1つ外れて簡単になる（プレート3枚以上）</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="離脱の確率">%</span><input type="checkbox" class="sw" aria-label="離脱"></div>
+  <p>%はSPIN 1回あたりの確率です。1回に起きる演出は1つまでで、変更は次のSPINから反映されます。</p>
+</section>
+<button class="corner-btn" id="btn-hide">非表示</button>
+<button id="btn-show">表示</button>
 <div id="title">TV MAGNET</div>
 <div id="rehearsal-badge">REHEARSAL</div>
 <div id="ui">
@@ -362,6 +482,12 @@ function loadSettings(){
 }
 function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
 
+/* この画面だけの演出設定 */
+const FX_KEY='tvmagnet_fx';
+const fx={view:'part',repelRate:10,countFrom:5,last:{flip:[10,3],drop:3}};
+try{Object.assign(fx,JSON.parse(localStorage.getItem(FX_KEY)));}catch(e){}
+function saveFx(){try{localStorage.setItem(FX_KEY,JSON.stringify(fx));}catch(e){}}
+
 /* ══════════════════════════════════════════════════
    GEOMETRY
    ══════════════════════════════════════════════════ */
@@ -373,9 +499,11 @@ function getAngles(n){return Array.from({length:n},(_,i)=>-Math.PI/2+(i/n)*Math.
 const TIMING={
   SHUFFLE_DUR:1200,    // シャッフル後のタメ（ms）
   REVEAL_GAP:420,      // 1プレートごとの結果確定間隔（ms）
-  POST_REVEAL:550,     // 全結果出揃い後の余韻（ms）
-  POST_SNAP:450,       // 吸着後→テロップまでの待ち（ms）
-  FLIP_DELAY:380,      // 吸着開始→磁極反転（ms）。吸着の動きが約340msなので触れた直後
+  STOP_AFTER:1350,     // 最後のお題が出てから磁石が止まるまで（ms）
+  BRAKE:1200,          // 磁石が減速にかける時間（ms）
+  PULL:270,            // 引き寄せられて磁石に当たるまで（ms）
+  POST_SNAP:250,       // 当たった後→演出までの待ち（ms）
+  FLIP_DELAY:90,       // 当たった後→磁力反転（ms）
   SPECIAL_READ:1000    // 特殊演出でお題が変わった後、読ませる時間（ms）
 };
 
@@ -384,8 +512,8 @@ cv.width=1920;cv.height=1080;
 let n=4,busy=false,plateData=[],shockwaves=[],pShocks=[],sparks=[],sparkIv=null,coreGlow=0,globalT=0;
 let showingResult=false,resetting=false;
 let coreAngle=0,coreRotSpeed=0;
-let snapOnFullRotation=false,snapCallback=null,snapTargetAngle=0;
-let repelActive=false,repelBolt=null,coreTween=null; // 特殊演出の状態
+let coreSpin=null; // 抽選中の回転 {t0,cruise,brake,speed,done}
+let repelBolt=null,coreTween=null; // 特殊演出の状態
 let timerActive=false,timerStartTime=0,timerDuration=0,timerMilestone=0,timerLastMilestoneCount=-1;
 
 /* ══════════════════════════════════════════════════
@@ -425,6 +553,13 @@ function playSE(key,vol){
   }else{
     src.start();
   }
+}
+/* 磁石の減速に合わせて、回転音も遅く・小さくしていく */
+function slowRotationSE(ms){
+  if(!_rotNode) return;
+  const now=_actx.currentTime,rate=_rotNode.playbackRate;
+  rate.setValueAtTime(1,now);rate.linearRampToValueAtTime(.4,now+ms/1000);
+  stopSE('rotation',ms);
 }
 function stopSE(key,fadeMs){
   if(key==='rotation'){
@@ -494,6 +629,16 @@ function pickRandomItem(plate,forceType,excludeSet,probability){
   const unused=excludeSet?base.filter(it=>!excludeSet.has(it.text)):base;
   return pickByProbability(unused.length?unused:base,probability);
 }
+/* プレートの文字。1行に収まるまで小さくし、長いお題は2行にする */
+function setPlateText(pd,text){
+  const el=pd.box.querySelector('.p-text');
+  const w=[...text].reduce((a,ch)=>a+(ch.charCodeAt(0)<128?.62:1),0);
+  const oneLine=Math.floor(232/Math.max(w,1))-2;
+  const wrap=oneLine<18;
+  el.textContent=text;
+  el.style.whiteSpace=wrap?'normal':'';
+  el.style.fontSize=wrap?(w>24?'15px':'18px'):oneLine<30?oneLine+'px':'';
+}
 function getTypeName(type,settings){
   return settings.effects?.names?.[type]||DEFAULT.effects.names[type];
 }
@@ -546,6 +691,7 @@ function build(){
     box.innerHTML=`<div class="p-genre">${cfg.genre||`プレート${i+1}`}</div>`+
       `<div class="p-text">${allItems.length?allItems[0].text:'—'}</div>`+
       `<div class="p-type">—</div><div class="p-flash"></div>`;
+    setPlateText({box},allItems.length?allItems[0].text:'—');
     wrap.appendChild(box);document.body.appendChild(wrap);
     plateData.push({wrap,box,ox,oy,ix,iy,angle:ang,cfg,allItems,isN,cycleIdx:0,state:'idle',locked:false,lockedType:null,assignedItem:null,isTimer,timerEntry:null,timerEntries:rawCfg.timerEntries||[],cfgIdx:i});
   });
@@ -609,16 +755,18 @@ function drawFrame(){
   if(timerActive){
     // 時間ベース回転: 総秒数=1回転
     const elapsed=(performance.now()-timerStartTime)/1000;
-    coreAngle=(elapsed/timerDuration)*Math.PI*2;
+    if(timerFull) updateCountdown(timerDuration-elapsed);
+    else coreAngle=(elapsed/timerDuration)*Math.PI*2;
     // 節目チェック
-    const mc=Math.floor(elapsed/timerMilestone);
+    const mc=timerMilestone>0?Math.floor(elapsed/timerMilestone):0;
     if(mc>timerLastMilestoneCount&&timerLastMilestoneCount>=0){
       timerLastMilestoneCount=mc;
-      if(mc>0) fireMilestoneSparks();
+      if(!timerFull) fireMilestoneSparks();
+      else if(elapsed<timerDuration) notifyTimer(timerDuration-elapsed);
     }
     // 終了チェック
     if(elapsed>=timerDuration){
-      timerActive=false;coreAngle=0;coreRotSpeed=0;
+      timerActive=false;coreAngle=0;
       stopSE('rotation',100);playSE('snap',1);
       const btn=document.getElementById('btn-timer');
       btn.textContent='TIMER START';btn.classList.remove('running');btn.disabled=true;
@@ -631,15 +779,11 @@ function drawFrame(){
       coreAngle=coreTween.from+(coreTween.to-coreTween.from)*(1-(1-u)**3);
       if(u>=1){coreAngle=coreTween.to%(Math.PI*2);coreTween=null;}
     }
-    coreAngle+=coreRotSpeed;
-    // N/Sが元の位置（2πの倍数）に達したら → スナップ発動
-    // （反発の演出中なら、次の1回転まで待つ）
-    if(snapOnFullRotation&&coreAngle>=snapTargetAngle&&repelActive){
-      snapTargetAngle+=Math.PI*2;
-    }else if(snapOnFullRotation&&coreAngle>=snapTargetAngle){
-      snapOnFullRotation=false;
-      coreAngle=0;coreRotSpeed=0;
-      if(snapCallback){snapCallback();snapCallback=null;}
+    if(coreSpin){
+      // 一定の速さで回り、一定のブレーキで止まる。止まる時刻に N/S がちょうど正位置へ来る
+      const {t0,cruise,brake,speed,done}=coreSpin,t=(performance.now()-t0)/1000,b=Math.min(brake,Math.max(0,t-cruise));
+      coreAngle=speed*(Math.min(t,cruise)+b-b*b/(2*brake));
+      if(t>=cruise+brake){coreSpin=null;coreAngle=0;done();}
     }
   }
 
@@ -687,7 +831,7 @@ function drawFrame(){
    CYCLE
    ══════════════════════════════════════════════════ */
 let cycleIv;
-function startCycle(ms){clearInterval(cycleIv);cycleIv=setInterval(()=>{plateData.forEach(pd=>{if(pd.state==='idle'&&pd.allItems.length>0){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;pd.box.querySelector('.p-text').textContent=pd.allItems[pd.cycleIdx].text;}});},ms||90);}
+function startCycle(ms){clearInterval(cycleIv);cycleIv=setInterval(()=>{plateData.forEach(pd=>{if(pd.state==='idle'&&pd.allItems.length>0){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;setPlateText(pd,pd.allItems[pd.cycleIdx].text);}});},ms||90);}
 function stopCycle(){clearInterval(cycleIv);}
 
 /* ══════════════════════════════════════════════════
@@ -730,6 +874,7 @@ function startSparks(){
 function clearResultPanel(){
   const ra=document.getElementById('result-area');
   ra.className='';
+  document.getElementById('full-view').className='';
   document.getElementById('result-kicker').textContent='ROULETTE RESULT';
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
@@ -745,10 +890,9 @@ function clearStageEffects(){
   pShocks=[];
   sparks=[];
   coreGlow=0;
-  coreAngle=0;coreRotSpeed=0;
-  repelActive=false;repelBolt=null;coreTween=null;
+  coreAngle=0;
+  repelBolt=null;coreTween=null;coreSpin=null;
   hideSpecialTelop();
-  snapOnFullRotation=false;snapCallback=null;snapTargetAngle=0;
   timerActive=false;
   const tb=document.getElementById('btn-timer');
   if(tb){tb.disabled=true;tb.classList.remove('ready','running');tb.textContent='TIMER START';}
@@ -772,12 +916,13 @@ function resetToOrbit(){
     clearSpecialState(pd);
     pd.box.className='plate-box';
     pd.box.querySelector('.p-type').textContent='—';
-    pd.box.querySelector('.p-text').textContent=pd.allItems.length?pd.allItems[0].text:'—';
+    setPlateText(pd,pd.allItems.length?pd.allItems[0].text:'—');
     pd.wrap.style.transition='left .34s cubic-bezier(.25,.7,.2,1),top .34s cubic-bezier(.25,.7,.2,1)';
     pd.wrap.style.left=pd.ox+'px';
     pd.wrap.style.top=pd.oy+'px';
   });
   clearStageEffects();
+  nextBackground();
   setTimeout(()=>{
     resetting=false;
     document.getElementById('btn-spin').disabled=false;
@@ -839,7 +984,7 @@ function fire(){
     clearSpecialState(pd);
     pd.box.className='plate-box';
     pd.box.querySelector('.p-type').textContent='—';
-    pd.box.querySelector('.p-text').textContent=pd.allItems.length?pd.allItems[0].text:'—';
+    setPlateText(pd,pd.allItems.length?pd.allItems[0].text:'—');
     pd.wrap.style.transition='none';pd.wrap.style.left=pd.ox+'px';pd.wrap.style.top=pd.oy+'px';
   });
   coreGlow=0;pShocks=[];shockwaves=[];sparks=[];
@@ -851,7 +996,6 @@ function fire(){
 
   // ── シャッフル開始 + 磁石回転 ──
   startCycle(80);
-  coreRotSpeed=.07;
   setTimeout(()=>{coreGlow=.4;shockwaves.push({r:8,a:.6,col:'150,180,255'},{r:22,a:.4,col:'150,180,255'});},300);
 
   // ── 抽選（結果と特殊演出をここで全部決め、以降は見せるだけ）──
@@ -865,7 +1009,7 @@ function fire(){
       pd.lockedType=item.type;
       pd.targetType=item.type;
       pd.state='revealed';
-      pd.box.querySelector('.p-text').textContent=item.text;
+      setPlateText(pd,item.text);
       pd.box.querySelector('.p-type').textContent=getTypeName(item.type,settings);
       pd.box.classList.add('locked',item.type);
       const fl=pd.box.querySelector('.p-flash');
@@ -880,39 +1024,36 @@ function fire(){
   });
 
   // ── ② すべて出揃い → N/Sが元の位置に戻る瞬間に吸着 ──
-  const ALL_REVEALED=TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP;
+  //    最後のお題が出たら一定のブレーキで減速し、N極が真上に来たところで止まる。余計に回らないよう速さを先に決めておく
+  //    反発があるときは、変わったお題を読ませている間に減速を始める
+  const LAST=TIMING.SHUFFLE_DUR+(n-1)*TIMING.REVEAL_GAP,REPEL_AT=LAST+TIMING.REVEAL_GAP;
+  const stopAt=(plan.repel?REPEL_AT+REPEL_MS+300:LAST+TIMING.STOP_AFTER)/1000,brake=TIMING.BRAKE/1000;
+  const spinTime=stopAt-brake/2; // 等速に換算した回転時間
+  const turns=Math.max(1,Math.round(4.2*spinTime/(Math.PI*2)));
   if(plan.repel){
-    repelActive=true;
-    setTimeout(()=>playRepel(plan.repel,settings),ALL_REVEALED);
+    setTimeout(()=>playRepel(plan.repel,settings),REPEL_AT);
   }
 
-  setTimeout(()=>{
-    // 次の2πの倍数（N/S正位置）を計算 — 少なくとも1回転先
-    const minTarget=coreAngle+Math.PI*2;
-    snapTargetAngle=Math.ceil(minTarget/(Math.PI*2))*(Math.PI*2);
-    coreRotSpeed=.065;
-    snapOnFullRotation=true;
-    snapCallback=()=>{
-      stopCycle();
-      hideSpecialTelop();
-      // SE: 回転音フェードアウト + 吸着音
-      stopSE('rotation',200);
+  setTimeout(()=>slowRotationSE(TIMING.BRAKE),(stopAt-brake)*1000);
+  coreSpin={t0:performance.now(),cruise:stopAt-brake,brake,speed:turns*Math.PI*2/spinTime,done:()=>{
+    stopCycle();
+    hideSpecialTelop();
+    // 磁石に近いほど強く引かれるので、だんだん速くなって当たる
+    plateData.forEach(pd=>movePlate(pd,pd.ix,pd.iy,TIMING.PULL,'cubic-bezier(.55,0,.9,.45)'));
+    setTimeout(()=>{
       playSE('snap',1);
       // 全プレート同時にガチャン！
       plateData.forEach(pd=>{
         pd.state='locked';
         pd.locked=true;
         pd.fx=pd.fy=null;
-        pd.wrap.style.transition='left .34s cubic-bezier(.18,.85,.1,1.22),top .34s cubic-bezier(.18,.85,.1,1.22)';
-        pd.wrap.style.left=pd.ix+'px';
-        pd.wrap.style.top=pd.iy+'px';
         const col=pd.lockedType==='atari'?'255,200,68':pd.lockedType==='futsuu'?'60,140,255':'70,90,140';
         pShocks.push(
           {x:pd.ix,y:pd.iy,r:8,a:1,col},{x:pd.ix,y:pd.iy,r:22,a:.9,col},
           {x:pd.ix,y:pd.iy,r:42,a:.65,col},{x:pd.ix,y:pd.iy,r:68,a:.4,col}
         );
         pd.box.classList.add('snap-anim');
-        setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+        setTimeout(()=>pd.box.classList.remove('snap-anim'),260);
       });
       coreGlow=1;
       shockwaves.push(
@@ -930,8 +1071,8 @@ function fire(){
       };
       if(plan.special) setTimeout(()=>playFlip(plan.special,settings,finish),TIMING.FLIP_DELAY);
       else setTimeout(finish,TIMING.POST_SNAP);
-    };
-  },ALL_REVEALED+TIMING.POST_REVEAL);
+    },TIMING.PULL);
+  }};
 }
 
 /* ══════════════════════════════════════════════════
@@ -955,6 +1096,27 @@ function redraw(settings,items,i,forced,sameTypeOnly){
   const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
   return others.length?pickByProbability(others,settings.probability):null;
 }
+/* 矛盾するお題をわざと並べられる場所の一覧。並べたあと、どちらかを引き直せるものだけ返す */
+function conflictSpots(settings,forceMap,items){
+  const spots=[];
+  const find=(i,text)=>{
+    const pd=plateData[i];if(pd.isTimer) return null;
+    const it=getAllItems(pd.cfg).find(x=>x.text===text);
+    if(!it) return null;
+    return (forceMap[i]?it.type===forceMap[i]:Number(settings.probability?.[it.type]?.pct)>0)?it:null;
+  };
+  settings.conflicts.forEach(([x,y])=>plateData.forEach((_,a)=>plateData.forEach((_,b)=>{
+    if(a===b) return;
+    const ia=find(a,x),ib=find(b,y);if(!ia||!ib) return;
+    if(items){
+      const next=[...items];next[a]=ia;next[b]=ib;
+      const clash=[a,b].some(i=>next.some((it,k)=>k!==a&&k!==b&&(it.text===next[i].text||isConflict(settings,it.text,next[i].text))));
+      if(clash||![a,b].some(i=>redraw(settings,next,i,!!forceMap[i]))) return;
+      spots.push(next);
+    }else spots.push([a,b]);
+  })));
+  return spots;
+}
 /* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁極反転・離脱（同時に起きるのは1つまで） */
 function planSpin(settings,forceMap){
   // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
@@ -963,7 +1125,7 @@ function planSpin(settings,forceMap){
     const forceType=forceMap[i]||null;
     if(pd.isTimer){
       // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
-      const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
+      const entries=pd.timerEntries.map((e,idx)=>({...e,idx,type:e.type||'futsuu'}));
       const matching=forceType?entries.filter(e=>e.type===forceType):[];
       pd.timerEntry=pickByProbability(matching.length?matching:entries,settings.probability);
       return {text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type};
@@ -974,6 +1136,15 @@ function planSpin(settings,forceMap){
     used.add(item.text);
     return item;
   });
+
+  // ── 反発の仕込み ── 見せるかどうかを先に確率で決める。見せる回は矛盾する組み合わせをわざと出し、
+  // 見せない回に自然に出た矛盾は、めくる前に引き直す
+  const showRepel=settings.effects.special.repel&&Math.random()*100<fx.repelRate;
+  const clashed=drawn.some((x,a)=>drawn.some((y,b)=>a<b&&isConflict(settings,x.text,y.text)));
+  if(showRepel&&!clashed){
+    const spots=conflictSpots(settings,forceMap,drawn);
+    if(spots.length) drawn.splice(0,drawn.length,...randomOf(spots));
+  }
 
   // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
   const items=[...drawn];
@@ -987,7 +1158,7 @@ function planSpin(settings,forceMap){
       for(const i of order){
         const next=redraw(settings,items,i,!!forceMap[i]);
         if(!next) continue;
-        if(!repel&&settings.effects.special.repel) repel={pair:[a,b],target:i};
+        if(!repel&&showRepel) repel={pair:[a,b],target:i};
         else if(repel?.target!==i) drawn[i]=next;
         items[i]=next;fixed=true;break;
       }
@@ -1027,6 +1198,7 @@ function planSpecial(settings,items,forceMap){
 /* ══════════════════════════════════════════════════
    SPECIAL EFFECTS（反発 / 磁極反転 / 離脱）
    ══════════════════════════════════════════════════ */
+const REPEL_MS=1300+TIMING.SPECIAL_READ; // 反発の演出の長さ
 const REPEL_R=330; // 反発・反転でプレートを置く半径。下のテロップと重ならない距離
 function clearSpecialState(pd){
   pd.fx=pd.fy=null;pd.dropped=false;
@@ -1042,7 +1214,7 @@ function setDim(keep){plateData.forEach(pd=>pd.box.classList.toggle('sp-dim',!!k
 function changeItem(pd,item,settings){
   pd.assignedItem=item;pd.lockedType=item.type;pd.targetType=item.type;
   pd.box.className=`plate-box locked ${item.type} sp-up`;
-  pd.box.querySelector('.p-text').textContent=item.text;
+  setPlateText(pd,item.text);
   pd.box.querySelector('.p-type').textContent=getTypeName(item.type,settings);
   pShocks.push({x:pd.fx,y:pd.fy,r:20,a:.9,col:'255,170,68'},{x:pd.fx,y:pd.fy,r:50,a:.6,col:'255,170,68'});
   playSE('last',.8);
@@ -1109,7 +1281,7 @@ function playRepel(rp,settings){
     setDim([t]);
     showSpecialTelop('引き直し',[{old},'→',rp.item.text],true);
   },1300);
-  setTimeout(()=>{setDim(null);repelActive=false;},1300+TIMING.SPECIAL_READ);
+  setTimeout(()=>{setDim(null);},REPEL_MS);
 }
 /* 磁極反転・離脱: くっついた瞬間に極が反転し、全プレートが一瞬浮いて targets だけ弾き飛ぶ */
 function playFlip(sp,settings,done){
@@ -1128,7 +1300,7 @@ function playFlip(sp,settings,done){
       setTimeout(()=>movePlate(pd,pd.ix,pd.iy,200,'ease-in'),300);
     }
   });
-  showSpecialTelop('磁極反転',hit.flatMap((pd,k)=>k?['／',pd.assignedItem.text]:[pd.assignedItem.text]));
+  showSpecialTelop('磁力反転',hit.flatMap((pd,k)=>k?['／',pd.assignedItem.text]:[pd.assignedItem.text]));
   setTimeout(()=>{setDim(hit);playSE('snap',.35);},500);
   if(sp.kind==='drop') return playDrop(hit[0],done);
 
@@ -1147,9 +1319,9 @@ function playFlip(sp,settings,done){
       movePlate(pd,pd.ix,pd.iy,340,'cubic-bezier(.18,.85,.1,1.22)');
       pShocks.push({x:pd.ix,y:pd.iy,r:8,a:1,col:'255,170,68'},{x:pd.ix,y:pd.iy,r:42,a:.65,col:'255,170,68'});
       pd.box.classList.add('snap-anim');
-      setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+      setTimeout(()=>pd.box.classList.remove('snap-anim'),260);
     });
-    setTimeout(done,TIMING.POST_SNAP);
+    setTimeout(done,340);
   },at);
 }
 function playDrop(pd,done){
@@ -1195,7 +1367,7 @@ function playEffect(eff,settings){
     },420);
     // vignette on
     setTimeout(()=>{ document.getElementById('screen-vignette').className='on'; },80);
-    setTimeout(()=>showResult(eff,settings),1600);
+    setTimeout(()=>showResult(eff,settings),650);
   } else if(eff.level===2){
     // yellow → purple transition shockwaves
     setTimeout(()=>{
@@ -1221,7 +1393,7 @@ function playEffect(eff,settings){
         {r:100,a:.45,col:'130,20,220'}
       );
     },550);
-    setTimeout(()=>showResult(eff,settings),1000);
+    setTimeout(()=>showResult(eff,settings),450);
   } else {
     // wider white/blue ripple for eff-1
     setTimeout(()=>{
@@ -1233,15 +1405,92 @@ function playEffect(eff,settings){
         {r:400,a:.1,col:'100,130,220'}
       );
     },80);
-    setTimeout(()=>showResult(eff,settings),780);
+    setTimeout(()=>showResult(eff,settings),300);
   }
 }
 
-function showResult(eff,settings){
-  const items=plateData.filter(pd=>!pd.dropped).map(pd=>pd.assignedItem?pd.assignedItem.text:'?');
-  const fs=items.length<=2?88:items.length<=4?72:56;
-  document.getElementById('result-item').style.fontSize=fs+'px';
-  document.getElementById('result-item').textContent=items.join('  ×  ');
+let resultLevel=1;
+function showResult(eff){
+  resultLevel=eff.level;
+  renderResult(true);
+  busy=false;
+  showingResult=true;
+  document.getElementById('btn-spin').disabled=false;
+  // タイマープレートがあればTIMER STARTを有効化
+  if(plateData.some(pd=>pd.isTimer)){
+    const btn=document.getElementById('btn-timer');
+    btn.disabled=false;btn.classList.add('ready');
+  }
+}
+const burstPoints=(n,out,inn)=>Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n-Math.PI/2,r=i%2?inn:out;return `${(50+Math.cos(a)*r).toFixed(1)},${(50+Math.sin(a)*r).toFixed(1)}`;}).join(' ');
+const TYPE_SHAPE={
+  atari:`<polygon points="${burstPoints(8,50,39)}"/>`,
+  futsuu:'<circle cx="50" cy="50" r="50"/>',
+  hazure:'<polygon points="50,0 100,50 50,100 0,50"/>'
+};
+const TYPE_MARK={
+  atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="currentColor"/>',
+  futsuu:'<circle cx="12" cy="12" r="8.5"/>',
+  hazure:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const markSvg=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${TYPE_MARK[t]}</svg>`;
+/* 1枚のカード。ジャンル名は初期値（プレート1 など）のままなら出さない */
+function makeCard(pd,i,settings){
+  const type=pd.lockedType||'hazure',el=document.createElement('div');
+  el.className='card '+type;el.style.setProperty('--i',i);
+  el.innerHTML=`<svg class="shape" viewBox="0 0 100 100" aria-hidden="true">${TYPE_SHAPE[type]}</svg><div class="h">${markSvg(type)}<b></b><span></span></div><div class="t"></div>`;
+  el.querySelector('b').textContent=getTypeName(type,settings);
+  const g=pd.cfg.genre||'';
+  el.querySelector('span').textContent=/^プレート\d+$/.test(g)?'':g;
+  el.querySelector('.t').textContent=pd.assignedItem?.text??'?';
+  if(pd===timerPlate()) el.dataset.timer='';
+  return el;
+}
+/* 1行で大きく出し、小さくなりすぎるときは折り返して高さに収める */
+function fitCard(card){
+  const t=card.querySelector('.t'),st=getComputedStyle(card);
+  const room=card.clientHeight-parseFloat(st.paddingTop)-parseFloat(st.paddingBottom)-card.querySelector('.h').offsetHeight-8;
+  const ok=()=>t.scrollWidth<=t.clientWidth&&t.offsetHeight<=room;
+  let fs=140;card.classList.remove('wrap');t.style.fontSize=fs+'px';
+  while(!ok()&&fs>46){fs-=2;t.style.fontSize=fs+'px';}
+  if(ok()) return;
+  card.classList.add('wrap');fs=92;t.style.fontSize=fs+'px';
+  while(!ok()&&fs>24){fs-=2;t.style.fontSize=fs+'px';}
+}
+function renderFullView(shown){
+  const settings=loadSettings(),view=document.getElementById('full-view');
+  const big=shown.filter(pd=>pd.lockedType==='atari'),rest=shown.filter(pd=>pd.lockedType!=='atari');
+  const both=big.length&&rest.length,box=document.getElementById('full-cards');
+  let i=0;
+  box.replaceChildren(...[big,rest].filter(l=>l.length).map(list=>{
+    const g=document.createElement('div');
+    g.className='grp'+(list.length>3||(!both&&list.length>2)?' two':'');
+    // 左の枠の幅は、お題の長さに合わせて右の 1.2〜2.2 倍にする
+    const len=l=>Math.max(...l.map(pd=>(pd.assignedItem?.text||'').length),1);
+    if(both&&list===big) g.style.flexGrow=Math.min(2.2,Math.max(1.2,len(big)/len(rest)));
+    g.append(...list.map(pd=>makeCard(pd,i++,settings)));
+    return g;
+  }));
+  document.getElementById('full-word').textContent=['','RESULT','CAUTION','WARNING'][resultLevel];
+  document.getElementById('full-icon').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${resultLevel===1?'<circle cx="50" cy="50" r="46" fill="#79adff"/><path d="M28 36h44M28 50h44M28 64h28" stroke="#03153c" stroke-width="8" stroke-linecap="round"/>':`<polygon points="${burstPoints(12,50,38)}" fill="#f9ca4b"/><path d="M50 29L73 68H27zM50 44v11M50 61.5v.5" fill="none" stroke="#241900" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>`;
+  view.className=`visible lv-${resultLevel}`;
+  box.querySelectorAll('.card').forEach(fitCard);
+}
+function renderResult(enter){
+  const eff={level:resultLevel};
+  const shown=plateData.filter(pd=>!pd.dropped);
+  clearResultPanel();
+  if(fx.view==='full'){
+    renderFullView(shown);
+    if(enter) document.getElementById('full-view').classList.add('enter');
+    return;
+  }
+  const box=document.getElementById('result-item');
+  box.style.fontSize=(shown.length<=2?88:shown.length<=4?72:56)+'px';
+  box.replaceChildren(...shown.flatMap((pd,i)=>{
+    const el=document.createElement('span');el.textContent=pd.assignedItem?pd.assignedItem.text:'?';
+    return i?['  ×  ',el]:[el];
+  }));
   document.getElementById('result-type').textContent='';
   document.getElementById('result-telop').textContent='';
   document.getElementById('result-kicker').textContent='';
@@ -1255,32 +1504,35 @@ function showResult(eff,settings){
   document.querySelector('#edge-top span').textContent=txt;
   document.querySelector('#edge-bottom span').textContent=txt;
   document.getElementById('result-area').className=`visible eff-${eff.level}`;
-  busy=false;
-  showingResult=true;
-  document.getElementById('btn-spin').disabled=false;
-  // タイマープレートがあればTIMER STARTを有効化
-  if(plateData.some(pd=>pd.isTimer)){
-    const btn=document.getElementById('btn-timer');
-    btn.disabled=false;btn.classList.add('ready');
-  }
 }
 
 /* ══════════════════════════════════════════════════
    TIMER
    ══════════════════════════════════════════════════ */
+const timerPlate=()=>plateData.find(p=>p.isTimer&&p.timerEntry);
 function startTimer(){
   if(timerActive) return;
-  const pd=plateData.find(p=>p.isTimer&&p.timerEntry);
+  const pd=timerPlate();
   if(!pd) return;
   timerDuration=pd.timerEntry.seconds;
   timerMilestone=pd.timerEntry.milestone;
   timerLastMilestoneCount=0;
   timerStartTime=performance.now();
   timerActive=true;
-  // テロップを閉じて画面をスッキリさせる
-  clearResultPanel();
   document.getElementById('screen-vignette').className='';
-  playSE('rotation',.6);
+  timerFull=fx.view==='full';
+  if(timerFull){
+    // 全体表示: お題を出したまま、制限時間のカードの数字をカウントダウンする
+    if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
+    renderResult();
+    document.querySelector('.card[data-timer]').classList.add('counting');
+    timerShown=null;updateCountdown(timerDuration);
+    fitCard(document.querySelector('.card[data-timer]'));
+  }else{
+    // 部分表示: テロップを閉じ、磁石を1周させる
+    clearResultPanel();
+    playSE('rotation',.6);
+  }
   const btn=document.getElementById('btn-timer');
   btn.textContent='STOP / CANCEL';btn.classList.remove('ready');btn.classList.add('running');
   document.getElementById('btn-spin').disabled=true;
@@ -1289,13 +1541,34 @@ function startTimer(){
 function stopTimer(){
   if(!timerActive) return;
   timerActive=false;
-  coreAngle=0;coreRotSpeed=0;
+  coreAngle=0;
   stopSE('rotation',300);
+  if(timerFull) renderResult();
   const btn=document.getElementById('btn-timer');
   btn.textContent='TIMER START';btn.classList.remove('running');btn.classList.add('ready');
   document.getElementById('btn-spin').disabled=false;
 }
 
+let timerFull=false,timerShown=null,noteTimer=null;
+const clockText=sec=>sec>=60?`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`:String(sec);
+function updateCountdown(rest){
+  const sec=Math.max(0,Math.ceil(rest));
+  if(sec===timerShown) return;
+  timerShown=sec;
+  const card=document.querySelector('.card[data-timer]'),t=card.querySelector('.t');
+  const last=sec>0&&sec<=fx.countFrom&&sec<timerDuration;
+  t.textContent=sec?clockText(sec):'終了';
+  card.classList.remove('last');void t.offsetWidth; // 1秒ごとに動きをやり直す
+  card.classList.toggle('last',last);
+  if(last) playSE('reveal',.8);
+}
+function notifyTimer(rest){
+  const sec=Math.ceil(rest),note=document.getElementById('countdown-note'),view=document.getElementById('full-view');
+  const m=Math.floor(sec/60),r=sec%60;
+  note.textContent=`残り ${m?m+'分':''}${r||!m?r+'秒':''}`;
+  view.classList.add('noting');playSE('last',.9);
+  clearTimeout(noteTimer);noteTimer=setTimeout(()=>view.classList.remove('noting'),2500);
+}
 function fireMilestoneSparks(){
   // N極・S極の位置を回転角度から算出
   const nX=CX+Math.sin(coreAngle)*CORE_R*.85;
@@ -1322,6 +1595,141 @@ function flashScreen(bg){
   document.body.appendChild(f);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.opacity='0';setTimeout(()=>f.remove(),900);}));
 }
+
+/* ══════════════════════════════════════════════════
+   背景・ボタンの表示切り替え
+   抽選設定（tvmagnet）とは別に保存し、設定画面の保存で上書きされないようにする
+   ══════════════════════════════════════════════════ */
+const BACKGROUNDS=[
+  {id:'sand',name:'砂鉄'},
+  {id:'studio',name:'スタジオ'},
+  {id:'aurora',name:'オーロラ'},
+  {id:'plain',name:'元の背景（黒）'} // 画像なし。ページの地の色がそのまま見える
+];
+const readView=key=>{try{return localStorage.getItem(key);}catch(e){return null;}};
+const writeView=(key,v)=>{try{localStorage.setItem(key,v);}catch(e){}};
+let bgAuto=readView('tvmagnet_bg_fixed')!=='1'; // 自動: 1回終わるごとに次の背景へ
+let bgIdx=Math.max(0,BACKGROUNDS.findIndex(b=>b.id===readView('tvmagnet_bg')));
+BACKGROUNDS.forEach(b=>{
+  b.el=document.createElement('div');b.el.className='bg-layer';
+  if(b.id!=='plain') b.el.style.backgroundImage=`url(bg/${b.id}.webp)`;
+  document.body.prepend(b.el);
+});
+function applyBackground(){
+  BACKGROUNDS.forEach((b,i)=>b.el.classList.toggle('on',i===bgIdx));
+  writeView('tvmagnet_bg',BACKGROUNDS[bgIdx].id);
+  writeView('tvmagnet_bg_fixed',bgAuto?'0':'1');
+}
+function nextBackground(){
+  if(!bgAuto) return;
+  bgIdx=(bgIdx+1)%BACKGROUNDS.length;
+  applyBackground();
+}
+
+/* 演出設定パネル。特殊演出の頻度と通知の間隔は、全体設定と同じ保存先（tvmagnet）を使う。
+   磁力反転と離脱の OFF は「頻度0」として保存し、ON に戻すときの値だけ fx.last に覚えておく */
+const fxPanel=document.getElementById('fx-panel');
+document.getElementById('fx-bg').innerHTML=[{id:'auto',name:'自動'},...BACKGROUNDS].map(b=>{
+  // 「自動」は4つを並べて見せる。4つ目（元の背景）は地の色のまま
+  const strip=['sand','studio','aurora'].map((id,k)=>`url(bg/${id}.webp) ${k*100/3}% 0/25% 100% no-repeat`);
+  const img=b.id==='auto'?`${strip},#04050a`:b.id==='plain'?'#04050a':`url(bg/${b.id}.webp) center/cover`;
+  return `<label class="fx-opt bg ${b.id}" style="background:${img}"><input type="radio" name="fx-bg" value="${b.id}"><span>${b.name}</span></label>`;
+}).join('');
+function saveEffect(change){const s=loadSettings();change(s.effects);saveSettings(s);}
+const fxRow=k=>fxPanel.querySelector(`[data-fx="${k}"]`);
+function readRate(kind,e){
+  const sp=e.special,num=v=>Math.max(0,Number(v)||0);
+  if(kind==='repel') return {on:!!sp.repel,rate:fx.repelRate};
+  const rate=Math.min(100,kind==='flip'?num(sp.flip1)+num(sp.flip2):num(sp.drop));
+  const last=fx.last[kind];
+  return {on:rate>0,rate:rate||(kind==='flip'?last[0]+last[1]:last)};
+}
+function writeRate(kind,on,rate){
+  if(kind==='repel'){ fx.repelRate=rate;saveFx();saveEffect(e=>{e.special.repel=on;});return; }
+  saveEffect(({special:sp})=>{
+    if(kind==='drop'){ fx.last.drop=rate;sp.drop=on?rate:0;return; }
+    // 1枚と2枚の割合は 10:3。数値を変えていなければ、全体設定で決めた割合を保つ
+    const now=[Number(sp.flip1)||0,Number(sp.flip2)||0];
+    if(now[0]+now[1]===rate) fx.last.flip=now;
+    else if(fx.last.flip[0]+fx.last.flip[1]!==rate){const two=Math.round(rate*3/13);fx.last.flip=[rate-two,two];}
+    [sp.flip1,sp.flip2]=on?fx.last.flip:[0,0];
+  });
+  saveFx();
+}
+function renderFxPanel(){
+  const s=loadSettings();
+  const pick=(name,v)=>{const el=fxPanel.querySelector(`[name="${name}"][value="${v}"]`);if(el)el.checked=true;};
+  pick('fx-bg',bgAuto?'auto':BACKGROUNDS[bgIdx].id);
+  pick('fx-view',fx.view);
+  document.getElementById('fx-count').value=fx.countFrom;
+  document.getElementById('fx-count-row').hidden=fx.view!=='full';
+  ['repel','flip','drop'].forEach(k=>{
+    const {on,rate}=readRate(k,s.effects),row=fxRow(k),num=row.querySelector('[type=number]');
+    row.querySelector('.sw').checked=on;num.value=rate;num.disabled=!on;row.classList.toggle('off',!on);
+  });
+  const isOn=k=>readRate(k,s.effects).on;
+  document.getElementById('fx-no-conflict').hidden=!isOn('repel')||conflictSpots(s,{}).length>0;
+  document.getElementById('fx-no-hard').hidden=!isOn('flip')||plateData.some(pd=>!pd.isTimer&&getAllItems(pd.cfg).some(it=>it.hard));
+  // タイマー: 登録されている秒数ごとに、通知の間隔を決める
+  const box=document.getElementById('fx-timers');box.textContent='';
+  s.plates.forEach((pl,pi)=>{
+    if(!pl.timerMode) return;
+    (pl.timerEntries||[]).forEach((en,ei)=>{
+      const row=document.createElement('label');row.className='fx-row';
+      row.innerHTML=`<b></b><span class="rate"><input type="number" min="0" max="3600" data-plate="${pi}" data-entry="${ei}">秒ごとに通知</span>`;
+      row.querySelector('b').textContent=`${en.seconds}秒のとき`;
+      row.querySelector('input').value=en.milestone;
+      box.appendChild(row);
+    });
+  });
+  const p=document.createElement('p');
+  p.textContent=box.children.length?'0にすると通知しません。':'タイマーが未登録です。ホームのプレート設定で「時間固定モード」をONにして、時間を追加してください。';
+  box.appendChild(p);
+}
+function toggleFxPanel(open){
+  if(open) renderFxPanel();
+  fxPanel.classList.toggle('open',open);
+  document.getElementById('btn-settings').setAttribute('aria-expanded',open);
+}
+fxPanel.addEventListener('change',({target:t})=>{
+  const clamp=(lo,hi)=>Math.min(hi,Math.max(lo,parseInt(t.value)||0));
+  const row=t.closest('[data-fx]');
+  if(t.name==='fx-bg'){
+    bgAuto=t.value==='auto';
+    if(!bgAuto) bgIdx=BACKGROUNDS.findIndex(b=>b.id===t.value);
+    applyBackground();
+  }else if(t.name==='fx-view'){
+    fx.view=t.value;saveFx();
+    // 結果を出している最中なら、その場で表示を切り替える
+    if(document.querySelector('#result-area.visible,#full-view.visible')&&!timerActive) renderResult();
+  }else if(t.id==='fx-count'){
+    fx.countFrom=clamp(0,60);saveFx();
+  }else if(t.dataset.entry){
+    const pi=Number(t.dataset.plate),ei=Number(t.dataset.entry),v=clamp(0,3600),s=loadSettings();
+    s.plates[pi].timerEntries[ei].milestone=v;saveSettings(s);
+    // 抽選済みのタイマーにも反映する
+    plateData.filter(pd=>pd.cfgIdx===pi).forEach(pd=>{
+      pd.timerEntries[ei].milestone=v;
+      if(pd.timerEntry?.idx===ei) pd.timerEntry.milestone=v;
+    });
+  }else if(row){
+    const num=row.querySelector('[type=number]');
+    writeRate(row.dataset.fx,row.querySelector('.sw').checked,Math.min(100,Math.max(1,parseInt(num.value)||1)));
+  }
+  renderFxPanel();
+});
+document.getElementById('btn-settings').onclick=()=>toggleFxPanel(true);
+document.getElementById('fx-close').onclick=()=>toggleFxPanel(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')toggleFxPanel(false);});
+function setChrome(visible){
+  if(!visible) toggleFxPanel(false);
+  document.body.classList.toggle('chrome-off',!visible);
+  writeView('tvmagnet_chrome',visible?'on':'off');
+}
+document.getElementById('btn-hide').onclick=()=>setChrome(false);
+document.getElementById('btn-show').onclick=()=>setChrome(true);
+applyBackground();
+setChrome(readView('tvmagnet_chrome')!=='off');
 
 /* ══════════════════════════════════════════════════
    CONTROLS
