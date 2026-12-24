@@ -66,7 +66,7 @@ body.chrome-off #btn-show { display:block; }
 #fx-panel input:disabled { opacity:.45; cursor:not-allowed; }
 #fx-panel :is(.fx-row input,.corner-btn):focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #fx-panel p.warn { color:#ffcc66; }
-.fx-soon { display:flex; align-items:center; justify-content:space-between; min-height:72px; padding:0 18px; font-size:19px; color:#a6a6bc; border:1px dashed #4a4a6a; border-radius:4px; }
+.fx-row select { width:180px; height:46px; padding:0 10px; font:inherit; color:#fff; background:#10142a; border:1px solid #4a4a6a; border-radius:4px; }
 
 /* ── plates ── */
 .plate-wrap { position:absolute; transform:translate(-50%,-50%); z-index:20; }
@@ -213,6 +213,27 @@ body.chrome-off #btn-show { display:block; }
 .card.counting.last { background:#ff6674; color:#2b0007; }
 .card.counting.last .t { transform-origin:left bottom; animation:countPop .3s ease-out; }
 @keyframes countPop { from { transform:scale(1.18); } }
+
+/* ── お題クリア（結果が出た後、司会者がお題を押す）── */
+.goal { pointer-events:auto; cursor:pointer; }
+.goal:focus-visible { outline:5px solid #fff; outline-offset:4px; }
+.stamp { display:none; flex:none; padding:4px 20px; border-radius:10px; font-size:42px; font-weight:900; line-height:1.2; letter-spacing:4px; white-space:nowrap; }
+.mark-clear .stamp { display:block; color:#fff; background:#00713a; }
+.mark-limit .stamp { display:block; color:#fff; background:#a80018; }
+.pressed .stamp { animation:stampIn .26s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes stampIn { from { opacity:0; transform:scale(2.1); } }
+.card .stamp { margin:-12px 0 -12px auto; }
+.card .kind { margin-left:auto; font-size:24px; font-style:normal; }
+:is(.mark-clear,.mark-limit) .kind { display:none; }
+.card.mark-clear { background:#42e08f; color:#00210f; box-shadow:0 0 46px rgba(60,230,140,.55); }
+.card.mark-limit { background:#8c0c20; color:#fff; box-shadow:0 0 46px rgba(255,50,75,.6); } /* 残り数秒の赤いカードと見分けられる濃い赤 */
+.card.mark-limit .shape { fill:rgba(255,255,255,.1); }
+.card.mark-limit .stamp { color:#8c0c20; background:#fff; }
+.plate-wrap .stamp { position:absolute; z-index:1; left:50%; bottom:100%; margin:0 0 -16px -70px; width:140px; padding:3px 0; font-size:32px; text-align:center; }
+.plate-wrap.mark-clear .plate-box.locked { border-color:#42e08f; box-shadow:0 0 50px rgba(60,230,140,.75); }
+.plate-wrap.mark-limit .plate-box.locked { border-color:#ff5563; box-shadow:0 0 50px rgba(255,60,80,.8); }
+#result-area #result-item .mark-clear { color:#5cf0a4; text-shadow:0 0 28px rgba(60,230,140,.7); }
+#result-area #result-item .mark-limit { color:#ff7f89; text-shadow:0 0 28px rgba(255,60,80,.7); text-decoration:line-through; text-decoration-thickness:6px; }
 
 /* ── result reveal ── */
 @keyframes resultReveal {
@@ -406,7 +427,9 @@ body.chrome-off #btn-show { display:block; }
   <div id="fx-timers"></div>
   <label class="fx-row" id="fx-count-row"><b>終わりのカウント音</b><span class="rate"><input type="number" min="0" max="60" id="fx-count">秒前から</span></label>
   <h3>お題クリア設定</h3>
-  <div class="fx-soon"><span>準備中</span><input type="checkbox" class="sw" disabled aria-label="お題クリア設定（準備中）"></div>
+  <label class="fx-row tall"><b>お題クリア<small>結果が出た後にお題を押すと印が付く。もう一度押すと取り消し</small></b><input type="checkbox" class="sw" id="goal-on"></label>
+  <div id="goal-types"></div>
+  <p>クリア型は、押すと「達成」になります。制限型は、押すと「違反」になります。</p>
   <h3>ルーレット中の演出</h3>
   <div class="fx-row tall" data-fx="repel"><b>反発<small>矛盾したお題がわざと出て、反発して別のお題に変わる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="反発の確率">%</span><input type="checkbox" class="sw" aria-label="反発"></div>
   <p class="warn" id="fx-no-conflict" hidden>矛盾する組み合わせが未登録か、今のプレートにないため、反発は出ません。ホームの設定の「同時に出したくない組み合わせ」で登録できます。</p>
@@ -484,7 +507,7 @@ function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
 
 /* この画面だけの演出設定 */
 const FX_KEY='tvmagnet_fx';
-const fx={view:'part',repelRate:10,countFrom:5,last:{flip:[10,3],drop:3}};
+const fx={view:'part',repelRate:10,countFrom:5,last:{flip:[10,3],drop:3},goal:{on:false,types:{}}};
 try{Object.assign(fx,JSON.parse(localStorage.getItem(FX_KEY)));}catch(e){}
 function saveFx(){try{localStorage.setItem(FX_KEY,JSON.stringify(fx));}catch(e){}}
 
@@ -691,6 +714,7 @@ function build(){
     box.innerHTML=`<div class="p-genre">${cfg.genre||`プレート${i+1}`}</div>`+
       `<div class="p-text">${allItems.length?allItems[0].text:'—'}</div>`+
       `<div class="p-type">—</div><div class="p-flash"></div>`;
+    wrap.insertAdjacentHTML('beforeend','<div class="stamp"></div>');
     setPlateText({box},allItems.length?allItems[0].text:'—');
     wrap.appendChild(box);document.body.appendChild(wrap);
     plateData.push({wrap,box,ox,oy,ix,iy,angle:ang,cfg,allItems,isN,cycleIdx:0,state:'idle',locked:false,lockedType:null,assignedItem:null,isTimer,timerEntry:null,timerEntries:rawCfg.timerEntries||[],cfgIdx:i});
@@ -921,6 +945,7 @@ function resetToOrbit(){
     pd.wrap.style.left=pd.ox+'px';
     pd.wrap.style.top=pd.oy+'px';
   });
+  syncMarks();
   clearStageEffects();
   nextBackground();
   setTimeout(()=>{
@@ -1201,7 +1226,7 @@ function planSpecial(settings,items,forceMap){
 const REPEL_MS=1300+TIMING.SPECIAL_READ; // 反発の演出の長さ
 const REPEL_R=330; // 反発・反転でプレートを置く半径。下のテロップと重ならない距離
 function clearSpecialState(pd){
-  pd.fx=pd.fy=null;pd.dropped=false;
+  pd.fx=pd.fy=null;pd.dropped=false;pd.marked=false;
   pd.wrap.style.opacity='';
 }
 function movePlate(pd,x,y,ms,ease){
@@ -1415,6 +1440,7 @@ function showResult(eff){
   renderResult(true);
   busy=false;
   showingResult=true;
+  syncMarks();
   document.getElementById('btn-spin').disabled=false;
   // タイマープレートがあればTIMER STARTを有効化
   if(plateData.some(pd=>pd.isTimer)){
@@ -1438,12 +1464,13 @@ const markSvg=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function makeCard(pd,i,settings){
   const type=pd.lockedType||'hazure',el=document.createElement('div');
   el.className='card '+type;el.style.setProperty('--i',i);
-  el.innerHTML=`<svg class="shape" viewBox="0 0 100 100" aria-hidden="true">${TYPE_SHAPE[type]}</svg><div class="h">${markSvg(type)}<b></b><span></span></div><div class="t"></div>`;
+  el.innerHTML=`<svg class="shape" viewBox="0 0 100 100" aria-hidden="true">${TYPE_SHAPE[type]}</svg><div class="h">${markSvg(type)}<b></b><span></span><i class="kind"></i><div class="stamp"></div></div><div class="t"></div>`;
   el.querySelector('b').textContent=getTypeName(type,settings);
   const g=pd.cfg.genre||'';
   el.querySelector('span').textContent=/^プレート\d+$/.test(g)?'':g;
   el.querySelector('.t').textContent=pd.assignedItem?.text??'?';
   if(pd===timerPlate()) el.dataset.timer='';
+  el._pd=pd;
   return el;
 }
 /* 1行で大きく出し、小さくなりすぎるときは折り返して高さに収める */
@@ -1483,12 +1510,13 @@ function renderResult(enter){
   if(fx.view==='full'){
     renderFullView(shown);
     if(enter) document.getElementById('full-view').classList.add('enter');
+    syncMarks();
     return;
   }
   const box=document.getElementById('result-item');
   box.style.fontSize=(shown.length<=2?88:shown.length<=4?72:56)+'px';
   box.replaceChildren(...shown.flatMap((pd,i)=>{
-    const el=document.createElement('span');el.textContent=pd.assignedItem?pd.assignedItem.text:'?';
+    const el=document.createElement('span');el.textContent=pd.assignedItem?pd.assignedItem.text:'?';el._pd=pd;
     return i?['  ×  ',el]:[el];
   }));
   document.getElementById('result-type').textContent='';
@@ -1504,11 +1532,54 @@ function renderResult(enter){
   document.querySelector('#edge-top span').textContent=txt;
   document.querySelector('#edge-bottom span').textContent=txt;
   document.getElementById('result-area').className=`visible eff-${eff.level}`;
+  syncMarks();
 }
 
 /* ══════════════════════════════════════════════════
    TIMER
    ══════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════
+   お題クリア
+   司会者がお題を押すと、クリア型は「達成」、制限型は「違反」の印が付く
+   ══════════════════════════════════════════════════ */
+const GOALS={clear:{name:'クリア型',word:'達成',se:['last',.9]},limit:{name:'制限型',word:'違反',se:['caution',.85]}};
+const genreOf=pd=>pd.cfg.genre||`プレート${pd.cfgIdx+1}`;
+/* 型はジャンル名ごとに覚える。未設定はクリア型、制限時間のプレートは対象外 */
+function goalOf(pd){
+  if(!fx.goal.on||pd.isTimer||pd.dropped) return null;
+  const kind=fx.goal.types[genreOf(pd)]??'clear';
+  return GOALS[kind]?kind:null;
+}
+/* カード・テロップ・磁石のまわりのプレートの印を、まとめて今の状態に合わせる */
+function syncMarks(){
+  const show=(el,pd)=>{
+    const kind=showingResult?goalOf(pd):null;
+    el.classList.toggle('goal',!!kind);
+    Object.keys(GOALS).forEach(k=>el.classList.toggle('mark-'+k,kind===k&&pd.marked));
+    if(kind){el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-pressed',pd.marked);}
+    else ['tabindex','role','aria-pressed'].forEach(a=>el.removeAttribute(a));
+    const stamp=el.querySelector('.stamp'),label=el.querySelector('.kind');
+    if(stamp) stamp.textContent=kind?GOALS[kind].word:'';
+    if(label) label.textContent=kind?GOALS[kind].name:'';
+  };
+  plateData.forEach(pd=>show(pd.wrap,pd));
+  document.querySelectorAll('.card,#result-item span').forEach(el=>show(el,el._pd));
+}
+function pressGoal(el){
+  const pd=el._pd||plateData.find(p=>p.wrap===el),kind=goalOf(pd);
+  if(!showingResult||!kind) return;
+  // 全体表示では、カードのすき間から後ろのプレートを押せないようにする
+  if(!el._pd&&document.querySelector('#full-view.visible')) return;
+  pd.marked=!pd.marked;
+  syncMarks();
+  el.classList.toggle('pressed',pd.marked);
+  if(pd.marked) playSE(...GOALS[kind].se);
+}
+document.addEventListener('click',e=>{const el=e.target.closest('.goal');if(el)pressGoal(el);});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('goal')){e.preventDefault();pressGoal(e.target);}
+});
+
 const timerPlate=()=>plateData.find(p=>p.isTimer&&p.timerEntry);
 function startTimer(){
   if(timerActive) return;
@@ -1670,6 +1741,16 @@ function renderFxPanel(){
   const isOn=k=>readRate(k,s.effects).on;
   document.getElementById('fx-no-conflict').hidden=!isOn('repel')||conflictSpots(s,{}).length>0;
   document.getElementById('fx-no-hard').hidden=!isOn('flip')||plateData.some(pd=>!pd.isTimer&&getAllItems(pd.cfg).some(it=>it.hard));
+  // お題クリア: 今出ているプレートのジャンルごとに型を決める
+  document.getElementById('goal-on').checked=fx.goal.on;
+  const types=document.getElementById('goal-types');types.hidden=!fx.goal.on;
+  types.replaceChildren(...[...new Set(plateData.filter(pd=>!pd.isTimer).map(genreOf))].map(g=>{
+    const row=document.createElement('label');row.className='fx-row';
+    row.innerHTML='<b></b><select><option value="clear">クリア型</option><option value="limit">制限型</option><option value="none">対象外</option></select>';
+    row.querySelector('b').textContent=g;
+    const sel=row.querySelector('select');sel.value=fx.goal.types[g]??'clear';sel.dataset.genre=g;
+    return row;
+  }));
   // タイマー: 登録されている秒数ごとに、通知の間隔を決める
   const box=document.getElementById('fx-timers');box.textContent='';
   s.plates.forEach((pl,pi)=>{
@@ -1702,6 +1783,10 @@ fxPanel.addEventListener('change',({target:t})=>{
     fx.view=t.value;saveFx();
     // 結果を出している最中なら、その場で表示を切り替える
     if(document.querySelector('#result-area.visible,#full-view.visible')&&!timerActive) renderResult();
+  }else if(t.id==='goal-on'){
+    fx.goal.on=t.checked;saveFx();syncMarks();
+  }else if(t.dataset.genre){
+    fx.goal.types[t.dataset.genre]=t.value;saveFx();syncMarks();
   }else if(t.id==='fx-count'){
     fx.countFrom=clamp(0,60);saveFx();
   }else if(t.dataset.entry){
