@@ -384,7 +384,10 @@ function spin(){
   });
 }
 $('spin').onclick=spin;$('next').onclick=()=>TVBattle.go(0);
-addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.target.closest?.('a'))return;e.preventDefault();$('next').hidden?spin():$('next').click();});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('a'))return;
+  if(e.code==='Space'){e.preventDefault();$('next').hidden?spin():$('next').click();}else if(e.code==='KeyN'&&!$('next').hidden)$('next').click();
+});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 function fit(){
   const k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;

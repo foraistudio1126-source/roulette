@@ -79,7 +79,7 @@ window.TVBattle=(function(){
     addEventListener('DOMContentLoaded',()=>{if(c.isConnected){lock(true);c.focus({preventScroll:true});size();}});
     const close=()=>{removeEventListener('keydown',key,true);removeEventListener('resize',size);lock(false);c.classList.add('out');setTimeout(()=>c.remove(),350);};
     const key=e=>{
-      if(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(e.key)||e.key.toLowerCase()==='n')return;
+      if(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(e.key)||e.code==='KeyN')return;
       e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&[' ','Enter','Escape'].includes(e.key))close();
     };
     addEventListener('keydown',key,true);c.onclick=close;
@@ -91,7 +91,7 @@ window.TVBattle=(function(){
     if(k>=0)b.title=ranking().users.find(u=>u.id===r.ids[k]).name;
     if(at){b.className='btn';at.after(b);}
     else box.querySelector('select').before(b); // シンプルとポップは、最後の子を「話す人」の一覧として書き直す
-    const wait=()=>busy||timerActive; // どのデザインにもある、回転中とタイマー中の印
+    const wait=()=>busy&&!timerActive; // 回転中だけ止める。タイマーは途中でも切り上げて次へ移れる
     setInterval(()=>{b.disabled=wait();},200);
     b.onclick=()=>{
       if(wait())return;

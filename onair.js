@@ -70,9 +70,10 @@
   let byTab=false;
   addEventListener('keydown',e=>{
     if(e.key==='Tab'){byTab=true;return;}
-    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest?.('input,select,textarea'))return;
-    const key=e.key.toLowerCase();
-    if(find('#fx,#fx-panel'))return;
+    // かな入力のままでも効くように、文字がかなならキーの場所で見る
+    const key=(/^[^ -~]$/.test(e.key)&&/^(?:Key|Digit)(.)$/.exec(e.code)?.[1]||e.key).toLowerCase(),next=key==='n'&&ACT.n();
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest?.(next?'input:not([type=radio],[type=checkbox]),select,textarea':'input,select,textarea'))return;
+    if(!next&&find('#fx,#fx-panel'))return; // 次の人へは、設定を開いたままでも移れる
     const board=find('#board.on,#sc-board,#score');
     let hit=null;
     if(board){
