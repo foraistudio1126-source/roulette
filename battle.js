@@ -122,7 +122,10 @@ window.TVBattle=(function(){
     const size=()=>{const h=c.querySelector('h1');h.style.fontSize='';const max=innerWidth*(me.photo&&innerWidth>innerHeight?.46:.8);if(h.scrollWidth>max)h.style.fontSize=parseFloat(getComputedStyle(h).fontSize)*max/h.scrollWidth+'px';};
     size();addEventListener('resize',size);document.fonts?.ready.then(size);c.addEventListener('ready',size);
     addEventListener('DOMContentLoaded',()=>{if(c.isConnected){lock(true);c.focus({preventScroll:true});size();}});
-    const close=()=>{removeEventListener('keydown',key,true);removeEventListener('resize',size);lock(false);c.classList.add('out');setTimeout(()=>c.remove(),350);};
+    const close=()=>{
+      if(document.readyState==='loading'){addEventListener('DOMContentLoaded',close,{once:true});return;} // ルーレットの準備ができるまでは閉じない（閉じても SPIN が効かない）
+      removeEventListener('keydown',key,true);removeEventListener('resize',size);lock(false);c.classList.add('out');setTimeout(()=>c.remove(),350);
+    };
     const key=e=>{
       const k=keyOf(e);if(e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(k)||k==='n')return;
       e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&[' ','Enter','Escape'].includes(k))close();
