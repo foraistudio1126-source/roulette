@@ -143,7 +143,7 @@ window.TVShow=(function(){
         ${d.users.length?row('今の話す人','「結果発表」したとき、この人の記録になります。ルーレット画面でも選べます',`<select name="tvs-talker" aria-label="今の話す人"><option value="">選ばない</option>${d.users.map(u=>`<option value="${esc(u.id)}"${u.id===d.now?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`):''}
         ${d.users.map(u=>`<div class="tvs-row" data-u="${esc(u.id)}"><input type="text" name="tvs-uname" maxlength="12" value="${esc(u.name)}" aria-label="名前"><span class="tvs-pt">${total(d,u.id)}${ok?'回':'点'}</span><button type="button" class="tvs-btn" data-act="del">削除</button>${sw('show',u.name+'をランキングに出す',u.show!==false)}</div>`).join('')}
         ${d.users.length<USERS?'<div class="tvs-row"><input type="text" id="tvs-name" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
-        ${row('順位の決め方','',seg('rankby','順位の決め方',[['ok','達成した回数'],['pt','ポイント合計']],ok?'ok':'pt'))}
+        ${c.mode==='goal'?row('順位の決め方','',seg('rankby','順位の決め方',[['ok','達成した回数'],['pt','ポイント合計']],ok?'ok':'pt')):''}
         ${last?row('直前の記録',`${esc(d.users.find(u=>u.id===last.u)?.name||'名前なし')}　${last.pts}点${last.ok==null?'':last.ok?'・達成':'・未達成'}`,'<button type="button" class="tvs-btn" data-act="undo">取り消す</button><button type="button" class="tvs-btn" data-act="wipe">すべて消す</button>'):''}
         <p>スイッチを入れた人がランキングに出ます。${d.users.length>=USERS?`登録できるのは${USERS}人までです。`:''}ランキングは、ルーレット画面の「ランキング」か R キーで出します。</p>
       </section>
@@ -151,8 +151,8 @@ window.TVShow=(function(){
   }
   const ranking=()=>Object.assign({users:[],now:null,by:null,log:[]},read(RANK));
   const USERS=16;
-  /* 順位の決め方。選んでいなければ、お題クリアの形に合わせる */
-  const byOk=d=>(d.by||(now.clear.mode==='goal'?'ok':'pt'))==='ok';
+  /* 順位の決め方。ポイント型は、いつもポイントの合計 */
+  const byOk=d=>now.clear.mode==='goal'&&d.by!=='pt';
   const total=(d,id)=>d.log.filter(l=>l.u===id).reduce((s,l)=>s+(byOk(d)?+(l.ok===true):l.pts),0);
   const editRank=f=>{const d=ranking();f(d);write(RANK,d);};
   function add(){
