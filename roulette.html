@@ -294,6 +294,7 @@ body.chrome-off #score-chip { right:28px; }
 #fx-panel .fx-mode small { display:block; font-size:15px; line-height:1.5; color:#a6a6bc; }
 #fx-panel .fx-mode .fx-opt { padding:10px 18px; }
 #fx-panel .fx-btn { height:46px; padding:0 18px; font:inherit; font-size:17px; color:#dcdcec; background:#1a1f3a; border:1px solid #4a4a6a; border-radius:4px; cursor:pointer; white-space:nowrap; }
+#fx-panel #fx-all { display:flex; align-items:center; justify-content:center; height:56px; margin-top:16px; text-decoration:none; }
 #fx-panel .fx-btn.sure { color:#fff; background:#a80018; border-color:#ff5563; }
 #fx-panel .fx-btn:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 #fx-panel .fx-row b { min-width:0; overflow-wrap:anywhere; }
@@ -474,42 +475,12 @@ body.chrome-off #score-chip { right:28px; }
 </div>
 <a href="home.html" id="back">← HOME</a>
 <button class="corner-btn" id="btn-settings" aria-controls="fx-panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>設定</button>
-<section id="fx-panel" aria-label="演出設定">
-  <h2>演出設定</h2>
+<section id="fx-panel" aria-label="設定">
+  <h2>設定</h2>
   <button class="corner-btn" id="fx-close">閉じる</button>
   <h3>背景</h3>
   <div class="fx-grid" id="fx-bg"></div>
   <p>「自動」は、1回終わるごとに次の背景へ切り替わります。</p>
-  <h3>結果表示の演出</h3>
-  <div class="fx-grid">
-    <label class="fx-opt view"><input type="radio" name="fx-view" value="full">
-      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M8 11h46" stroke="#dfe8ff" stroke-width="7"/><path d="M8 20h94v28H8zM8 52h94v28H8z" fill="#f9ca4b"/><path d="M106 20h46v28h-46zM106 52h46v28h-46z" fill="#79adff"/><path d="M14 39h70M14 71h34M112 39h32M112 71h22" stroke="#10142a" stroke-width="7"/></svg>
-      <span>全体表示<small>画面いっぱいのカードでお題を出す。タイマーは数字のカウントダウン</small></span></label>
-    <label class="fx-opt view"><input type="radio" name="fx-view" value="part">
-      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#050710"/><path d="M66 32a14 14 0 0 1 28 0z" fill="#c2203c"/><path d="M66 32a14 14 0 0 0 28 0z" fill="#2050d0"/><path d="M69 8h22v9H69zM42 27h22v9H42zM96 27h22v9H96z" fill="#1a2036" stroke="#8a9cc6"/><rect x="6" y="52" width="148" height="28" fill="#1a2036" stroke="#8a9cc6"/><path d="M20 66h120" stroke="#fff" stroke-width="7"/></svg>
-      <span>部分表示<small>磁石の下にお題を出す。タイマーは磁石が1周する</small></span></label>
-  </div>
-  <h3>タイマー設定</h3>
-  <div id="fx-timers"></div>
-  <label class="fx-row" id="fx-count-row"><b>終わりのカウント音</b><span class="rate"><input type="number" min="0" max="60" id="fx-count">秒前から</span></label>
-  <h3>お題クリア設定</h3>
-  <div class="fx-mode">
-    <label class="fx-opt"><input type="radio" name="goal-mode" value="none"><span>何もなし<small>判定も演出もしない</small></span></label>
-    <label class="fx-opt"><input type="radio" name="goal-mode" value="goal"><span>達成型<small>目標に届いたかで、達成したかどうかを決める</small></span></label>
-    <label class="fx-opt"><input type="radio" name="goal-mode" value="point"><span>ポイント型<small>お題にポイントを付け、獲得したポイントを記録する</small></span></label>
-  </div>
-  <div id="goal-detail">
-    <div class="fx-row" id="goal-rule-row"><b>達成の目標</b><select id="goal-by" aria-label="達成の決め方"><option value="count">お題の数</option><option value="pt">ポイント</option></select><span class="rate"><input type="number" min="1" id="goal-need" aria-label="目標"><span id="goal-unit"></span></span></div>
-    <h4>ジャンルの型</h4>
-    <div id="goal-types"></div>
-    <p>クリア型は、押すと「達成」になります。制限型は、押すと「違反」になり、押さなければ守れたものとして数えます。型はすべてのデザインで共通です。</p>
-    <div id="goal-points">
-      <h4>お題のポイント</h4>
-      <div id="goal-pts"></div>
-      <details><summary>お題ごとに変える<span id="own-count"></span></summary><div id="goal-own"></div></details>
-    </div>
-    <p>結果のお題は、タイマー中も終わった後も押せます。もう一度押すと取り消します。話し終わったら、画面下の「結果発表」を押してください。</p>
-  </div>
   <h3>ランキング</h3>
   <p style="margin-top:0">話す人を選んで「結果発表」すると記録されます。記録はすべてのデザインで共通です。</p>
   <div class="fx-row" style="margin-top:10px"><input id="user-name" maxlength="12" placeholder="名前" aria-label="追加するユーザーの名前"><button class="fx-btn" id="user-add">追加</button></div>
@@ -520,13 +491,9 @@ body.chrome-off #score-chip { right:28px; }
     <div class="fx-row" id="rank-last"><b></b><button class="fx-btn" id="rank-undo">取り消す</button></div>
     <button class="fx-btn" id="rank-wipe" style="margin-top:12px">記録をすべて消す</button>
   </div>
-  <h3>ルーレット中の演出</h3>
-  <div class="fx-row tall" data-fx="repel"><b>反発<small>矛盾したお題がわざと出て、反発して別のお題に変わる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="反発の確率">%</span><input type="checkbox" class="sw" aria-label="反発"></div>
-  <p class="warn" id="fx-no-conflict" hidden>矛盾する組み合わせが未登録か、今のプレートにないため、反発は出ません。ホームの設定の「同時に出したくない組み合わせ」で登録できます。</p>
-  <div class="fx-row tall" data-fx="flip"><b>磁力反転<small>くっついた時にお題が跳ね返り、より難しいお題になる</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="磁力反転の確率">%</span><input type="checkbox" class="sw" aria-label="磁力反転"></div>
-  <p class="warn" id="fx-no-hard" hidden>難しい版のお題が未登録のため、同じ種別の別のお題に変わります。ホームのプレート設定で「足踏み > 全力もも上げ」のように書くと登録できます。</p>
-  <div class="fx-row tall" data-fx="drop"><b>離脱<small>磁力反転で難しくなると見せかけて、お題が1つ外れて簡単になる（プレート3枚以上）</small></b><span class="rate"><input type="number" min="1" max="100" aria-label="離脱の確率">%</span><input type="checkbox" class="sw" aria-label="離脱"></div>
-  <p>%はSPIN 1回あたりの確率です。1回に起きる演出は1つまでで、変更は次のSPINから反映されます。</p>
+  <h3>演出</h3>
+  <p style="margin-top:0">結果の出し方・タイマー・お題クリア・特殊演出は、どのデザインでも共通です。</p>
+  <a class="fx-btn" id="fx-all" href="home.html#settings-show">演出の設定を開く</a>
 </section>
 <button class="corner-btn" id="btn-hide">非表示</button>
 <button id="btn-show">表示</button>
@@ -545,6 +512,7 @@ body.chrome-off #score-chip { right:28px; }
 </div>
 <div id="score-chip"><span id="chip-who"></span><div id="chip-score"></div></div>
 <div id="board" role="dialog" aria-modal="true" aria-label="結果発表とランキング"></div>
+<script src="show.js"></script>
 <script src="related.js"></script>
 <script>
 /* ══════════════════════════════════════════════════
@@ -602,15 +570,8 @@ function loadSettings(){
 }
 function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
 
-/* この画面だけの演出設定 */
-const FX_KEY='tvmagnet_fx';
-const fx={view:'part',repelRate:20,countFrom:5,last:{flip:[15,5],drop:10},goal:{}};
-try{Object.assign(fx,JSON.parse(localStorage.getItem(FX_KEY)));}catch(e){}
-/* お題クリア。mode: none=何もなし / goal=達成型（by: count=数 / pt=ポイント。need と needPt は目標） / point=ポイント型
-   pts=種別ごとの点、own=お題ごとの点 */
-fx.goal={mode:'goal',by:'count',need:2,needPt:5,...fx.goal};
-fx.goal.pts={atari:3,futsuu:2,hazure:1,...fx.goal.pts};fx.goal.own={...fx.goal.own};
-function saveFx(){try{localStorage.setItem(FX_KEY,JSON.stringify(fx));}catch(e){}}
+/* 演出の設定は4デザイン共通の show.js（ホームの「設定 → 演出」）を読む */
+const fx=TVShow.now;
 
 /* ══════════════════════════════════════════════════
    GEOMETRY
@@ -1274,7 +1235,7 @@ function planSpin(settings,forceMap){
 
   // ── 反発の仕込み ── 見せるかどうかを先に確率で決める。見せる回は矛盾する組み合わせをわざと出し、
   // 見せない回に自然に出た矛盾は、めくる前に引き直す
-  const showRepel=settings.effects.special.repel&&Math.random()*100<fx.repelRate;
+  const kind=TVShow.roll(),showRepel=kind==='repel';
   const clashed=drawn.some((x,a)=>drawn.some((y,b)=>a<b&&isConflict(settings,x.text,y.text)));
   if(showRepel&&!clashed){
     const spots=conflictSpots(settings,forceMap,drawn);
@@ -1303,14 +1264,10 @@ function planSpin(settings,forceMap){
   if(repel&&isConflict(settings,drawn[repel.pair[0]].text,drawn[repel.pair[1]].text)){
     return {shown:drawn,repel:{...repel,item:items[repel.target]},special:null};
   }
-  return {shown:items,repel:null,special:planSpecial(settings,items,forceMap)};
+  return {shown:items,repel:null,special:planSpecial(kind,settings,items,forceMap)};
 }
-function planSpecial(settings,items,forceMap){
-  const sp=settings.effects.special,rate=k=>Math.max(0,Number(sp[k])||0);
-  const kinds=['flip1','flip2','drop'];
-  let r=Math.random()*Math.max(100,kinds.reduce((sum,k)=>sum+rate(k),0));
-  const kind=kinds.find(k=>(r-=rate(k))<0);
-  if(!kind) return null;
+function planSpecial(kind,settings,items,forceMap){
+  if(kind!=='flip'&&kind!=='drop') return null;
   const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer);
   if(kind==='drop'){
     // 2つ以上残る場合だけ。リハーサルで種別を指定したプレートは落とさない
@@ -1326,7 +1283,7 @@ function planSpecial(settings,items,forceMap){
   };
   const harder=i=>{const it=after[i];return it.hard&&fitsWith(settings,after,i,it.hard)?{text:it.hard,type:it.type,isHard:true}:null;};
   if(!pick(harder)&&!pick(i=>redraw(settings,after,i,false,true))) return null;
-  if(kind==='flip2') pick(targets[0].item.isHard?harder:i=>redraw(settings,after,i,false,true));
+  if(Math.random()<TVShow.FLIP_TWO) pick(targets[0].item.isHard?harder:i=>redraw(settings,after,i,false,true));
   return {kind:'flip',targets};
 }
 
@@ -1668,12 +1625,12 @@ function renderResult(enter){
 const GOALS={clear:{name:'クリア型',word:'達成',se:['last',.9]},limit:{name:'制限型',word:'違反',se:['caution',.85]}};
 /* 型は全体設定のプレートごと（plates[i].genreType）に入り、どのデザインでも共通。未選択のジャンルと制限時間は対象外 */
 const kindOf=pd=>!pd.isTimer&&GOALS[pd.cfg.genreType]?pd.cfg.genreType:null;
-const goalOf=pd=>fx.goal.mode==='none'||pd.dropped?null:kindOf(pd);
-const usesPoint=()=>fx.goal.mode==='point'||(fx.goal.mode==='goal'&&fx.goal.by==='pt');
+const goalOf=pd=>fx.clear.mode==='none'||pd.dropped?null:kindOf(pd);
+const usesPoint=()=>fx.clear.mode==='point'||(fx.clear.mode==='goal'&&fx.clear.by==='pt');
 /* お題ごとの点 → 元のお題の点（磁力反転で難しい版になったとき） → 種別の点 */
 function pointOf(pd){
-  const {text,type}=pd.assignedItem,own=t=>Object.hasOwn(fx.goal.own,t)?fx.goal.own[t]:null;
-  return own(text)??own(pd.allItems.find(i=>i.hard===text)?.text)??fx.goal.pts[type]??0;
+  const {text,type}=pd.assignedItem,own=t=>Object.hasOwn(fx.clear.own,t)?fx.clear.own[t]:null;
+  return own(text)??own(pd.allItems.find(i=>i.hard===text)?.text)??fx.clear.pts[type]??0;
 }
 /* カード・テロップ・磁石のまわりのプレートの印を、まとめて今の状態に合わせる */
 function syncMarks(){
@@ -1694,10 +1651,10 @@ function syncMarks(){
 /* 今回の集計。クリア型は押したら、制限型は押されずに終わったら得点になる */
 function tally(){
   const items=showingResult?plateData.filter(goalOf).map(pd=>({text:pd.assignedItem.text,ok:goalOf(pd)==='clear'?!!pd.marked:!pd.marked,pts:pointOf(pd)})):[];
-  const sum=l=>l.reduce((a,i)=>a+i.pts,0),good=items.filter(i=>i.ok),{mode,by}=fx.goal;
+  const sum=l=>l.reduce((a,i)=>a+i.pts,0),good=items.filter(i=>i.ok),{mode,by}=fx.clear;
   const t={items,done:good.length,all:items.length,pts:sum(good),max:sum(items),ok:null};
   // 出ているお題で届かない目標は、全部できれば達成
-  t.need=by==='pt'?Math.min(fx.goal.needPt,t.max):Math.min(fx.goal.need,t.all);
+  t.need=by==='pt'?Math.min(fx.clear.needPt,t.max):Math.min(fx.clear.need,t.all);
   if(mode==='goal') t.ok=(by==='pt'?t.pts:t.done)>=t.need;
   return t;
 }
@@ -1716,7 +1673,7 @@ function editRank(change){
   try{localStorage.setItem(RANK_KEY,JSON.stringify(d));}catch(e){}
   syncScore();
 }
-const rankBy=d=>d.by||(fx.goal.mode==='goal'?'ok':'pt');
+const rankBy=d=>d.by||(fx.clear.mode==='goal'?'ok':'pt');
 const rankUnit=d=>rankBy(d)==='ok'?'回':'pt';
 const scoreOf=(d,id)=>d.log.filter(l=>l.u===id).reduce((a,l)=>a+(rankBy(d)==='ok'?+(l.ok===true):l.pts),0);
 const talker=d=>d.users.find(u=>u.id===d.now);
@@ -1737,7 +1694,7 @@ function record(){
 
 /* 途中経過と下のボタンを、今の状態に合わせる */
 function syncScore(){
-  const t=tally(),d=rankData(),live=t.all>0,goal=fx.goal.mode==='goal',me=talker(d);
+  const t=tally(),d=rankData(),live=t.all>0,goal=fx.clear.mode==='goal',me=talker(d);
   document.getElementById('score-chip').classList.toggle('on',live);
   document.getElementById('chip-who').textContent=me?me.name:'';
   document.getElementById('chip-score').textContent=usesPoint()?(goal?`${t.pts} / ${t.need}pt`:`${t.pts}pt`):`${t.done} / ${t.need}つ`;
@@ -1774,7 +1731,7 @@ function announce(){
   if(!showingResult||timerActive||!plateData.some(goalOf)) return;
   // 押し直したときは、今選んでいる人の記録にする
   editRank(d=>{const old=d.log.find(l=>l.id===round);if(old) old.u=d.now;});
-  const t=record(),d=rankData(),me=talker(d),goal=fx.goal.mode==='goal',pt=usesPoint();
+  const t=record(),d=rankData(),me=talker(d),goal=fx.clear.mode==='goal',pt=usesPoint();
   const word=make('div','big '+(goal?(t.ok?'ok':'ng'):'pt'),goal?(t.ok?'達成':'未達成'):'0');
   if(!goal) word.append(make('small','','pt'));
   const verdict=make('div','verdict',word,make('div','sub',goal?(pt?`${t.pts}pt（目標 ${t.need}pt）`:`${t.all}つのうち ${t.done}つ（目標 ${t.need}つ）`):'獲得ポイント'));
@@ -1878,11 +1835,11 @@ function updateCountdown(rest){
   if(sec===timerShown) return;
   timerShown=sec;
   const card=document.querySelector('.card[data-timer]'),t=card.querySelector('.t');
-  const last=sec>0&&sec<=fx.countFrom&&sec<timerDuration;
+  const last=sec>0&&sec<=TVShow.lastSec()&&sec<timerDuration;
   t.textContent=sec?clockText(sec):'終了';
   card.classList.remove('last');void t.offsetWidth; // 1秒ごとに動きをやり直す
   card.classList.toggle('last',last);
-  if(last) playSE('reveal',.8);
+  if(sec>0&&sec<=fx.count&&sec<timerDuration) playSE('reveal',.8);
 }
 function notifyTimer(rest){
   const sec=Math.ceil(rest),note=document.getElementById('countdown-note'),view=document.getElementById('full-view');
@@ -1948,8 +1905,7 @@ function nextBackground(){
   applyBackground();
 }
 
-/* 演出設定パネル。特殊演出の頻度と通知の間隔は、全体設定と同じ保存先（tvmagnet）を使う。
-   磁力反転と離脱の OFF は「頻度0」として保存し、ON に戻すときの値だけ fx.last に覚えておく */
+/* 設定パネル（背景とランキング） */
 const fxPanel=document.getElementById('fx-panel');
 document.getElementById('fx-bg').innerHTML=[{id:'auto',name:'自動'},...BACKGROUNDS].map(b=>{
   // 「自動」は4つを並べて見せる。4つ目（元の背景）は地の色のまま
@@ -1957,83 +1913,9 @@ document.getElementById('fx-bg').innerHTML=[{id:'auto',name:'自動'},...BACKGRO
   const img=b.id==='auto'?`${strip},#04050a`:b.id==='plain'?'#04050a':`url(bg/${b.id}.webp) center/cover`;
   return `<label class="fx-opt bg ${b.id}" style="background:${img}"><input type="radio" name="fx-bg" value="${b.id}"><span>${b.name}</span></label>`;
 }).join('');
-function saveEffect(change){const s=loadSettings();change(s.effects);saveSettings(s);}
-const fxRow=k=>fxPanel.querySelector(`[data-fx="${k}"]`);
-function readRate(kind,e){
-  const sp=e.special,num=v=>Math.max(0,Number(v)||0);
-  if(kind==='repel') return {on:!!sp.repel,rate:fx.repelRate};
-  const rate=Math.min(100,kind==='flip'?num(sp.flip1)+num(sp.flip2):num(sp.drop));
-  const last=fx.last[kind];
-  return {on:rate>0,rate:rate||(kind==='flip'?last[0]+last[1]:last)};
-}
-function writeRate(kind,on,rate){
-  if(kind==='repel'){ fx.repelRate=rate;saveFx();saveEffect(e=>{e.special.repel=on;});return; }
-  saveEffect(({special:sp})=>{
-    if(kind==='drop'){ fx.last.drop=rate;sp.drop=on?rate:0;return; }
-    // 1枚と2枚の割合は 10:3。数値を変えていなければ、全体設定で決めた割合を保つ
-    const now=[Number(sp.flip1)||0,Number(sp.flip2)||0];
-    if(now[0]+now[1]===rate) fx.last.flip=now;
-    else if(fx.last.flip[0]+fx.last.flip[1]!==rate){const two=Math.round(rate*3/13);fx.last.flip=[rate-two,two];}
-    [sp.flip1,sp.flip2]=on?fx.last.flip:[0,0];
-  });
-  saveFx();
-}
 function renderFxPanel(){
-  const s=loadSettings();
-  const pick=(name,v)=>{const el=fxPanel.querySelector(`[name="${name}"][value="${v}"]`);if(el)el.checked=true;};
-  pick('fx-bg',bgAuto?'auto':BACKGROUNDS[bgIdx].id);
-  pick('fx-view',fx.view);
-  document.getElementById('fx-count').value=fx.countFrom;
-  document.getElementById('fx-count-row').hidden=fx.view!=='full';
-  ['repel','flip','drop'].forEach(k=>{
-    const {on,rate}=readRate(k,s.effects),row=fxRow(k),num=row.querySelector('[type=number]');
-    row.querySelector('.sw').checked=on;num.value=rate;num.disabled=!on;row.classList.toggle('off',!on);
-  });
-  const isOn=k=>readRate(k,s.effects).on;
-  document.getElementById('fx-no-conflict').hidden=!isOn('repel')||conflictSpots(s,{}).length>0;
-  document.getElementById('fx-no-hard').hidden=!isOn('flip')||plateData.some(pd=>!pd.isTimer&&getAllItems(pd.cfg).some(it=>it.hard));
-  // お題クリア
-  const g=fx.goal,byId=id=>document.getElementById(id);
-  pick('goal-mode',g.mode);
-  byId('goal-detail').hidden=g.mode==='none';
-  byId('goal-rule-row').hidden=g.mode!=='goal';
-  byId('goal-by').value=g.by;
-  byId('goal-need').value=g.by==='pt'?g.needPt:g.need;
-  byId('goal-unit').textContent=g.by==='pt'?'pt以上':'つ以上';
-  byId('goal-types').replaceChildren(...plateData.filter(pd=>!pd.isTimer).sort((a,b)=>a.cfgIdx-b.cfgIdx).map(pd=>{
-    const sel=make('select','',new Option('なし',''),new Option('クリア型','clear'),new Option('制限型','limit')),name=pd.cfg.genre||`プレート${pd.cfgIdx+1}`;
-    sel.value=kindOf(pd)||'';sel.dataset.kind=pd.cfgIdx;sel.ariaLabel=name+'の型';
-    return make('div','fx-row',make('b','',name),sel);
-  }));
-  byId('goal-points').hidden=!usesPoint();
-  const ptRow=(label,v,key,val)=>{
-    const i=make('input','');i.type='number';i.min=0;i.max=99;i.value=v;i.dataset[key]=val;i.ariaLabel=label+'のポイント';
-    return make('div','fx-row',make('b','',label),make('span','rate',i,'pt'));
-  };
-  byId('goal-pts').replaceChildren(...['atari','futsuu','hazure'].map(t=>ptRow(getTypeName(t,s),g.pts[t],'pts',t)));
-  // お題ごとの点は、型を選んだジャンルのお題だけを並べる
-  const items=new Map(plateData.filter(kindOf).flatMap(pd=>pd.allItems.map(i=>[i.text,i])));
-  byId('goal-own').replaceChildren(...(items.size?[...items.values()].map(i=>{
-    const row=ptRow(i.text,g.own[i.text]??g.pts[i.type],'own',i.text);row.querySelector('input').dataset.type=i.type;return row;
-  }):[make('p','','型を選んだジャンルのお題が、ここに並びます。')]));
-  const n=[...items.keys()].filter(t=>Object.hasOwn(g.own,t)).length;
-  byId('own-count').textContent=n?`（${n}つ変更中）`:'';
+  const el=fxPanel.querySelector(`[name="fx-bg"][value="${bgAuto?'auto':BACKGROUNDS[bgIdx].id}"]`);if(el)el.checked=true;
   renderUsers();
-  // タイマー: 登録されている秒数ごとに、通知の間隔を決める
-  const box=document.getElementById('fx-timers');box.textContent='';
-  s.plates.forEach((pl,pi)=>{
-    if(!pl.timerMode) return;
-    (pl.timerEntries||[]).forEach((en,ei)=>{
-      const row=document.createElement('label');row.className='fx-row';
-      row.innerHTML=`<b></b><span class="rate"><input type="number" min="0" max="3600" data-plate="${pi}" data-entry="${ei}">秒ごとに通知</span>`;
-      row.querySelector('b').textContent=`${en.seconds}秒のとき`;
-      row.querySelector('input').value=en.milestone;
-      box.appendChild(row);
-    });
-  });
-  const p=document.createElement('p');
-  p.textContent=box.children.length?'0にすると通知しません。':'タイマーが未登録です。ホームの設定「内容」で、プレート1のジャンルの型を「時間固定」にして、時間を追加してください。';
-  box.appendChild(p);
 }
 function renderUsers(){
   const d=rankData(),byId=id=>document.getElementById(id),last=d.log.at(-1);
@@ -2079,54 +1961,16 @@ function toggleFxPanel(open){
   document.getElementById('btn-settings').setAttribute('aria-expanded',open);
 }
 fxPanel.addEventListener('change',({target:t})=>{
-  const clamp=(lo,hi)=>Math.min(hi,Math.max(lo,parseInt(t.value)||0));
-  const row=t.closest('[data-fx]');
   if(t.name==='fx-bg'){
     bgAuto=t.value==='auto';
     if(!bgAuto) bgIdx=BACKGROUNDS.findIndex(b=>b.id===t.value);
     applyBackground();
-  }else if(t.name==='fx-view'){
-    fx.view=t.value;saveFx();
-    // 結果を出している最中なら、その場で表示を切り替える
-    if(document.querySelector('#result-area.visible,#full-view.visible')&&!timerActive) renderResult();
   }else if(t.id==='user-name'){
     return;
-  }else if(t.name==='goal-mode'){
-    fx.goal.mode=t.value;saveFx();syncMarks();
-  }else if(t.id==='goal-by'){
-    fx.goal.by=t.value;saveFx();syncMarks();
-  }else if(t.id==='goal-need'){
-    if(fx.goal.by==='pt') fx.goal.needPt=clamp(1,999);else fx.goal.need=clamp(1,6);
-    saveFx();syncMarks();
-  }else if(t.dataset.kind){
-    const i=Number(t.dataset.kind),s=loadSettings();
-    const put=pl=>{if(t.value) pl.genreType=t.value;else delete pl.genreType;};
-    put(s.plates[i]);saveSettings(s);
-    plateData.filter(pd=>pd.cfgIdx===i).forEach(pd=>put(pd.cfg));syncMarks();
-  }else if(t.dataset.pts){
-    fx.goal.pts[t.dataset.pts]=clamp(0,99);saveFx();syncMarks();
-  }else if(t.dataset.own!=null){
-    // 種別の点と同じなら、個別の設定は持たない
-    const v=clamp(0,99);
-    if(v===fx.goal.pts[t.dataset.type]) delete fx.goal.own[t.dataset.own];else fx.goal.own[t.dataset.own]=v;
-    saveFx();syncMarks();
   }else if(t.id==='rank-by'){
     editRank(d=>{d.by=t.value;});
   }else if(t.dataset.user){
     editRank(d=>{d.users.find(u=>u.id===t.dataset.user).show=t.checked;});
-  }else if(t.id==='fx-count'){
-    fx.countFrom=clamp(0,60);saveFx();
-  }else if(t.dataset.entry){
-    const pi=Number(t.dataset.plate),ei=Number(t.dataset.entry),v=clamp(0,3600),s=loadSettings();
-    s.plates[pi].timerEntries[ei].milestone=v;saveSettings(s);
-    // 抽選済みのタイマーにも反映する
-    plateData.filter(pd=>pd.cfgIdx===pi).forEach(pd=>{
-      pd.timerEntries[ei].milestone=v;
-      if(pd.timerEntry?.idx===ei) pd.timerEntry.milestone=v;
-    });
-  }else if(row){
-    const num=row.querySelector('[type=number]');
-    writeRate(row.dataset.fx,row.querySelector('.sw').checked,Math.min(100,Math.max(1,parseInt(num.value)||1)));
   }
   renderFxPanel();
 });

@@ -65,6 +65,7 @@
 #fx .del{flex:none;display:grid;place-items:center;min-width:calc(56px*var(--s));height:calc(56px*var(--s));padding:0 calc(12px*var(--s));border:0;border-radius:calc(28px*var(--s));background:rgba(120,120,128,.36);color:#fff;font:inherit;font-weight:600;}
 #fx .pill{flex:1;min-height:calc(60px*var(--s));padding:0 calc(20px*var(--s));border:0;border-radius:calc(30px*var(--s));background:rgba(120,120,128,.42);color:#fff;font:inherit;font-weight:600;}
 #fx .man .pill{flex:none;}
+#fx #fx-all{display:flex;align-items:center;justify-content:center;min-height:max(44px,calc(68px*var(--s)));margin-top:calc(24px*var(--s));font-weight:600;text-decoration:none;}
 #fx .pill:disabled{opacity:.45;}
 #fx .pill.bad{color:#ffb3b4;}
 #fx :is(.pill,.del).sure{background:#d70015;color:#fff;}

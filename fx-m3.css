@@ -16,6 +16,7 @@
 [data-design=m3] #fx .picks :is(canvas,label>svg:not(.ic)){flex:none;display:block;width:calc(256*var(--u));height:auto;aspect-ratio:16/9;margin:0;border-radius:calc(18*var(--u));}
 [data-design=m3] #fx .picks label:has(:checked) :is(canvas,svg:not(.ic)){border-radius:calc(38*var(--u));}
 #fx .picks b{flex:1;}
+[data-design=m3] #fx #fx-all{flex:none;display:flex;align-items:center;justify-content:center;min-height:max(48px,calc(84*var(--u)));border-radius:calc(42*var(--u));background:#ffd3cd;color:#231918;font-weight:700;text-decoration:none;}
 #fx .picks .ic{opacity:0;}
 #fx .picks label:has(:checked) .ic{opacity:1;}
 #fx .picks.two{flex-direction:row;}

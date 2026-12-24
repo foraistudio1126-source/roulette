@@ -1,19 +1,8 @@
-/* HIG の抽選画面だけで使う「演出の設定」の中身と、その演出。
-   結果表示（全体／部分）・タイマー・ルーレット中の演出（反発／磁力反転／離脱）
-   設定は localStorage の tvmagnet-hig-fx に覚える。通知の間隔だけは全体設定と同じ値（timerEntries の milestone）を使う。
+/* HIG の抽選画面の演出: 結果表示（全体／部分）・タイマー・ルーレット中の演出（反発／磁力反転／離脱）。
+   設定は4デザイン共通の show.js（ホームの「設定 → 演出」）を読む。
    抽選画面の本体（roulette-design.html）の変数と関数を使うので、そのあとに読み込む。HIG 以外では HigFx は null */
 var HigFx=TVDesign.get()!=='hig'?null:(function(){
-  const KEY='tvmagnet-hig-fx',root=document.documentElement,$=i=>document.getElementById(i);
-  const DEF={view:'full',beep:'all',clear:{on:true},repel:{on:true,pct:20},flip:{on:true,pct:20},drop:{on:true,pct:10}};
-  const MOVES=['repel','flip','drop'];
-  let S=(()=>{
-    let p={};try{p=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
-    const s={view:p.view==='part'?'part':'full',beep:['all','last','off'].includes(p.beep)?p.beep:DEF.beep};
-    s.clear={on:p.clear?.on!==false};
-    MOVES.forEach(k=>{s[k]={...DEF[k],...p[k]};});
-    return s;
-  })();
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+  const root=document.documentElement,$=i=>document.getElementById(i),S=TVShow.now;
   const random=l=>l[Math.floor(Math.random()*l.length)];
 
   // ══ 抽選: どの演出を出すかと、そのためのお題 ══
@@ -22,10 +11,10 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   /* 今のプレートで起こせる演出 */
   function possible(st){
     const has=(pd,t)=>pd.allItems.some(it=>it.text===t),real=plateData.filter(pd=>!pd.isTimer&&pd.allItems.length);
-    return {
+    return {hard:real.some(pd=>pd.allItems.some(it=>it.hard)),
       repel:(st.conflicts||[]).some(([a,b])=>plateData.some(p=>plateData.some(q=>p!==q&&has(p,a)&&has(q,b)))),
-      flip:real.some(pd=>pd.allItems.some(it=>it.hard)),
-      drop:real.length>=2
+      flip:real.some(pd=>pd.allItems.some(it=>it.hard||pd.allItems.some(o=>o!==it&&o.type===it.type))),
+      drop:plateData.length>=3&&real.length>=2
     };
   }
   /* 決まったお題 items の1枚を、ほかのどれかと矛盾するお題に差し替えて見せる候補 */
@@ -37,27 +26,30 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     });});
     return c.length?random(c):null;
   }
-  function findSnap(st,items,kind,force){
+  function findSnap(st,items,kind,force,hard){
     const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
     if(kind==='drop'){
       const c=pos.filter(i=>!force[i]); // リハーサルで種別を指定したプレートは落とさない
       return pos.length>=2&&c.length?{kind,i:random(c)}:null;
     }
+    if(!hard){ // 難しい版が1つも登録されていなければ、同じ種別の別のお題に変える
+      const l=pos.flatMap(i=>plateData[i].allItems.filter(it=>it.type===items[i].type&&it.text!==items[i].text&&fits(st,items,i,it.text)).map(item=>({kind,i,item})));
+      return l.length?random(l):null;
+    }
     const c=pos.filter(i=>items[i].hard&&fits(st,items,i,items[i].hard));
     if(!c.length)return null;
     const i=random(c);return {kind,i,item:{text:items[i].hard,type:items[i].type,isHard:true}};
   }
-  /* 返り値: items=最後に残るお題 / repel / snap（磁力反転か離脱。同時に起きるのは片方だけ） */
+  /* 返り値: items=最後に残るお題 / repel / snap（磁力反転か離脱）。起きるのは多くて1つ */
   function plan(st,force){
-    const can=possible(st),hit=k=>S[k].on&&can[k]&&Math.random()*100<S[k].pct;
-    const wantRepel=hit('repel'),snaps=['flip','drop'].filter(hit),kind=snaps.length?random(snaps):null;
+    const can=possible(st),got=TVShow.roll(can),wantRepel=got==='repel',kind=wantRepel?null:got;
     let best={items:drawAll(st,force),repel:null,snap:null},score=-1;
     const goal=(wantRepel?1:0)+(kind?1:0),clean=items=>!(st.conflicts||[]).some(([a,b])=>items.some(i=>i.text===a)&&items.some(i=>i.text===b));
     // 出すと決めた演出が成り立つお題の組が出るまで引き直す
     for(let k=0;k<300&&score<goal;k++){
       const items=k?drawOnce(st,force):best.items;
       if(k&&!clean(items))continue;
-      const repel=wantRepel?findRepel(st,items):null,snap=kind?findSnap(st,items,kind,force):null;
+      const repel=wantRepel?findRepel(st,items):null,snap=kind?findSnap(st,items,kind,force,can.hard):null;
       const sc=(repel?1:0)+(snap?1:0);
       if(sc>score){best={items,repel,snap};score=sc;}
     }
@@ -142,7 +134,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
       box.classList.remove('snap-anim');box.classList.add('fx-up','fx-fly');pd.wrap.style.zIndex=21;
       for(let k=0;k<4;k++)pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.9-k*.18,col:ORANGE});
       burst(pd.ix,pd.iy,ORANGE,70);move(pd,far.x,far.y,350,'cubic-bezier(.215,.61,.355,1)');
-      say('磁力反転',['お題が難しくなる'],'up');
+      say('磁力反転',[sp.kind==='drop'||sp.item.isHard?'お題が難しくなる':'お題が変わる'],'up');
     },120);
     if(sp.kind==='drop'){
       // 磁石に戻ろうとして弾かれ、落ちていく
@@ -157,7 +149,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     }
     setTimeout(()=>{ // 離れた先で、お題がはじけて変わる
       change(pd,sp.item,st);box.classList.add('fx-up','fx-fly','fx-pop');burst(pd.fx,pd.fy,ORANGE,40);
-      say('難しくなった',[{old},'→',sp.item.text],'up');
+      say(sp.item.isHard?'難しくなった':'お題が変わった',[{old},'→',sp.item.text],'up');
     },820);
     setTimeout(()=>move(pd,pd.ix,pd.iy,200,'cubic-bezier(.55,.055,.675,.19)'),1720);
     setTimeout(()=>{ // もう一度、強く吸着
@@ -260,7 +252,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     return l.filter(([,pd])=>kindOf(pd));
   }
   function unhand(el){el.querySelector('.jd-tag')?.remove();el.classList.remove('jd','jd-clear','jd-limit');['role','tabindex','aria-pressed','aria-label'].forEach(a=>el.removeAttribute(a));}
-  const open=()=>S.clear.on&&showingResult&&!resetting;
+  const open=()=>S.clear.mode!=='none'&&showingResult&&!resetting;
   function paint(hit){
     document.querySelectorAll('.jd').forEach(unhand);
     if(open())views().forEach(([el,pd])=>{
@@ -300,7 +292,6 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   let full=false; // 今のタイマーが全体表示か
   const fmt=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:String(s);
   const say2=(small,big)=>{clock.firstChild.textContent=small;clock.lastChild.textContent=big;};
-  const spoken=s=>s>=60?`${Math.floor(s/60)}分${s%60?s%60+'秒':''}`:`${s}秒`;
   function beep(hz,ms){
     _unlockAudio();const o=_actx.createOscillator(),g=_actx.createGain(),t=_actx.currentTime;
     o.frequency.value=hz;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);
@@ -319,7 +310,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     clock.lastChild.textContent=fmt(left);
     if(!full)return;
     clock.classList.toggle('soon',left<=5);if(left<=5)pop(left);
-    if(S.beep==='all'||(S.beep==='last'&&left<=5))beep(left<=3?1320:880,left<=3?160:80);
+    if(left<=S.count)beep(left<=3?1320:880,left<=3?160:80);
   }
   /* 通知。どちらの表示でも同じ黄色の「お知らせ」と音。部分表示では磁石の火花も出す（返り値 false） */
   function timerNotify(left){
@@ -334,84 +325,10 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     return full;
   }
 
-  // ══ 設定パネル ══
-  const mini=v=>v==='full'
-    ?'<svg viewBox="0 0 160 90" aria-hidden="true"><path fill="#e2262e" d="M0 0h160v45H0z"/><path fill="#006cd6" d="M0 45h160v45H0z"/><circle cx="15" cy="10" r="5" fill="#ffd600"/><path stroke="#fff" stroke-width="5" stroke-linecap="round" d="M27 10h30"/><g fill="#ffd600"><rect x="8" y="20" width="92" height="28" rx="5"/><rect x="8" y="52" width="92" height="28" rx="5"/></g><g fill="#fff"><rect x="104" y="20" width="48" height="28" rx="5"/><rect x="104" y="52" width="48" height="28" rx="5"/></g><path stroke="#0a0b12" stroke-width="6" stroke-linecap="round" d="M17 39h60M17 71h28M112 39h28M112 71h20"/></svg>'
-    :'<svg viewBox="0 0 160 90" aria-hidden="true"><path fill="#0a0b12" d="M0 0h160v90H0z"/><path fill="#ff4245" d="M61 34a19 19 0 0 1 38 0z"/><path fill="#0091ff" d="M61 34a19 19 0 0 0 38 0z"/><g fill="#fff"><rect x="62" y="5" width="36" height="14" rx="4"/><rect x="26" y="27" width="38" height="14" rx="4"/><rect x="96" y="27" width="38" height="14" rx="4"/></g><rect x="9" y="55" width="142" height="28" rx="7" fill="#101117" stroke="#ffd600" stroke-width="3" stroke-dasharray="6 3"/><path stroke="#fff3a8" stroke-width="5" stroke-linecap="round" d="M24 65h50M86 65h50M46 74h68"/></svg>';
-  const MOVE_TEXT={
-    repel:['反発','矛盾したお題が出てぶつかり、片方が別のお題に変わる','矛盾の組み合わせが今のプレートにないため、まだ出ません。ホームの設定「内容」のカードで結べます。'],
-    flip:['磁力反転','くっついた瞬間にお題が跳ね返り、難しいお題になる','難しい版のお題が今のプレートにないため、まだ出ません。ホームの設定「内容」で「足踏み > もも上げ」のように書くと登録できます。'],
-    drop:['離脱','難しくなると見せて、お題が外れて簡単になる','お題のプレートが2枚以上あるときに出ます。']
-  };
-  const sw=(name,label)=>`<label class="sw"><input type="checkbox" role="switch" name="${name}" aria-label="${label}"><i></i></label>`;
-  const html=()=>`
-    <fieldset><legend>結果表示の演出</legend><div class="views">${[['full','全体表示'],['part','部分表示']].map(([v,t])=>`<label>${mini(v)}<input type="radio" name="view" value="${v}">${t}</label>`).join('')}</div></fieldset>
-    <fieldset><legend id="fx-tl">タイマー設定</legend><div class="rows" id="fx-timer"></div></fieldset>
-    <fieldset><legend>お題クリア設定</legend><div class="rows"><div class="row"><span><b>お題クリア</b><small>結果のお題を押して判定する。もう一度押すと取り消し</small></span>${sw('clear','お題クリア')}</div><div id="fx-mode"></div><div id="fx-kinds"></div></div></fieldset>
-    <fieldset><legend>ランキング機能</legend><div class="rows" id="fx-rank"></div></fieldset>
-    <fieldset><legend>ルーレット中の演出</legend><div class="rows">${MOVES.map(k=>{const [t,d,no]=MOVE_TEXT[k];return `<div class="mv" data-k="${k}"><div class="row"><span><b>${t}</b><small>${d}</small></span>${sw(k,t)}</div>
-      <div class="pct"><span>出る確率</span><input type="range" name="${k}-pct" min="5" max="100" step="5" aria-label="${t}が出る確率"><output></output></div><p class="no">${no}</p></div>`;}).join('')}</div></fieldset>`;
-  /* 通知の間隔の選択肢。時間より短いものだけ出す。「なし」は時間と同じ値で覚える */
-  function intervals(e){
-    const now=Number(e.milestone)||e.seconds,l=[1,2,3,5,10,15,20,30,60,120,180,300,600,900,1800].filter(v=>v<e.seconds);
-    if(now<e.seconds&&!l.includes(now))l.push(now);
-    return `<option value="${e.seconds}">なし</option>`+l.sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===now?' selected':''}>${spoken(v)}ごと</option>`).join('');
-  }
-  function drawTimer(){
-    const st=loadSettings(),list=st.plates.slice(0,6).flatMap((p,i)=>p.timerMode?(p.timerEntries||[]).map((e,j)=>({e,i,j,g:p.genre||`プレート${i+1}`})):[]);
-    const many=new Set(list.map(x=>x.i)).size>1;
-    $('fx-tl').textContent=`タイマー設定（${S.view==='full'?'全体表示':'部分表示'}）`;
-    $('fx-timer').innerHTML=`<div class="row"><small>${S.view==='full'?'お題を出したまま、数字でカウントダウンします':'磁石が1回転して時間を知らせます'}</small></div>`+
-      (S.view==='full'?`<label class="row"><b>カウントの音</b><select name="beep">${[['all','毎秒'],['last','最後の5秒'],['off','なし']].map(([v,t])=>`<option value="${v}"${S.beep===v?' selected':''}>${t}</option>`).join('')}</select></label>`:'')+
-      (list.length?list.map(({e,i,j,g})=>`<label class="row"><b>${many?esc(g)+' ':''}${spoken(Number(e.seconds))}の通知</b><select name="every" data-i="${i}" data-j="${j}">${intervals({...e,seconds:Number(e.seconds)})}</select></label>`).join('')
-        :'<div class="row"><small>時間のプレートがありません。ホームの設定「内容」でタイマーにすると、ここに秒数が並びます。</small></div>');
-  }
-  /* ジャンルごとの型。ホームの「内容」と同じ値を書き換える。時間のプレートは押す対象にしない */
-  function drawKinds(){
-    const l=loadSettings().plates.slice(0,6).map((p,i)=>({p,i})).filter(({p})=>!p.timerMode);
-    $('fx-kinds').hidden=!S.clear.on;
-    $('fx-kinds').innerHTML='<div class="row"><small>クリア型は、押すと「達成」になります<br>制限型は、押すと「違反」になります。押さなければ達成です</small></div>'+
-      l.map(({p,i})=>{const g=esc(p.genre||`プレート${i+1}`);return `<label class="row"><b>${g}</b><select name="kind" data-i="${i}" aria-label="${g}の型">${[['','型なし'],...Object.entries(KIND)].map(([v,t])=>`<option value="${v}"${(p.genreType||'')===v?' selected':''}>${v?t[0]:t}</option>`).join('')}</select></label>`;}).join('');
-  }
-  function syncMove(fx,k){
-    const m=fx.querySelector(`[data-k=${k}]`),r=m.querySelector('[type=range]');
-    m.querySelector('[type=checkbox]').checked=S[k].on;r.value=S[k].pct;r.disabled=!S[k].on;
-    m.querySelector('output').textContent=S[k].pct+'%';r.style.setProperty('--v',(S[k].pct-5)/95*100+'%');
-    m.classList.toggle('dis',!S[k].on);
-  }
-  function sync(fx){
-    fx.querySelectorAll('[name=view]').forEach(r=>{r.checked=r.value===S.view;});
-    fx.querySelector('[name=clear]').checked=S.clear.on;drawKinds();HigScore.sync(fx);
-    drawTimer();const can=possible(loadSettings());
-    MOVES.forEach(k=>{syncMove(fx,k);fx.querySelector(`[data-k=${k}] .no`).hidden=can[k];});
-  }
-  function bind(fx){
-    HigScore.bind(fx);
-    fx.addEventListener('input',e=>{const k=/^(\w+)-pct$/.exec(e.target.name)?.[1];if(k){S[k].pct=Number(e.target.value);save();syncMove(fx,k);}});
-    fx.addEventListener('change',e=>{
-      const t=e.target;
-      if(t.name==='view'){
-        S.view=t.value;save();drawTimer();
-        // 結果が出ているあいだに選んだら、その場で切り替える
-        if(showingResult&&!timerActive&&last){clearResultPanel();showResult(last,loadSettings());}
-      }
-      if(t.name==='clear'){S.clear.on=t.checked;save();drawKinds();HigScore.sync(fx);paint();}
-      if(t.name==='kind'){
-        const st=loadSettings(),i=Number(t.dataset.i),set=o=>{if(t.value)o.genreType=t.value;else delete o.genreType;};
-        set(st.plates[i]);saveSettings(st);plateData.filter(p=>p.cfgIdx===i).forEach(p=>set(p.cfg));paint();
-      }
-      if(t.name==='beep'){S.beep=t.value;save();}
-      if(MOVES.includes(t.name)){S[t.name].on=t.checked;save();syncMove(fx,t.name);}
-      if(t.name==='every'){
-        const st=loadSettings(),en=st.plates[t.dataset.i].timerEntries[t.dataset.j];en.milestone=Number(t.value);saveSettings(st);
-        plateData.filter(p=>p.cfgIdx===Number(t.dataset.i)).forEach(p=>{
-          p.timerEntries[t.dataset.j].milestone=en.milestone;
-          if(p.timerEntry&&p.timerEntry.seconds===en.seconds)p.timerEntry.milestone=en.milestone;
-        });
-      }
-    });
-  }
+  // ══ 設定パネル ══ 演出の設定は4デザイン共通なのでホームにある。ここは本番中に使うランキングだけ
+  const html=()=>'<fieldset><legend>ランキング</legend><div class="rows" id="fx-rank"></div></fieldset><a class="pill" id="fx-all" href="'+TVShow.HOME+'">演出の設定を開く</a>';
+  const sync=()=>HigScore.sync(),bind=fx=>HigScore.bind(fx);
   function clearWord(){word.className='';plateData.forEach(p=>p.box.classList.remove('fx-under'));}
   function clear(){clearWord();clearTimeout(bell);clock.className=big.className='';}
-  return {plan,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.on,html,sync,bind,possible};
+  return {plan,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html,sync,bind,possible};
 })();

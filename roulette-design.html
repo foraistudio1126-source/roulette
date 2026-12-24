@@ -9,6 +9,7 @@
 <script src="design.js"></script>
 <script src="bg.js"></script>
 <script src="bg-m3.js"></script>
+<script src="show.js"></script>
 <script src="fx-m3.js"></script>
 <script src="score-m3.js"></script>
 <script src="related.js"></script>
@@ -989,7 +990,7 @@ function fire(){
   const plan=HigFx?HigFx.plan(settings,rehearsalForceMap):null; // HIG の演出は hig-fx.js
   const drawn=plan?plan.shown:drawAll(settings,rehearsalForceMap);
   // 固定（リハーサル）の回は結果を変えないよう、抽選中の演出を起こさない
-  const twist=D==='m3'&&!Object.keys(rehearsalForceMap).length?planTwist(FXM3.rollTwist(),drawn,settings):null;
+  const twist=D==='m3'&&!Object.keys(rehearsalForceMap).length?planTwist(TVShow.roll(),drawn,settings):null;
 
   // ── ① 時計回りに1つずつ結果確定（上→右→下→左）──
   plateData.forEach((pd,i)=>{
@@ -1075,13 +1076,12 @@ function planTwist(kind,drawn,s){
     const harder=i=>drawn[i].hard&&fits(s,after,i,drawn[i].hard)?{text:drawn[i].hard,type:drawn[i].type,isHard:true}:null;
     const other=i=>pickOne(others(s,after,i,[drawn[i].type]));
     if(!pick(harder)&&!pick(other))return null;
-    if(Math.random()<FLIP_TWO)pick(targets[0].item.isHard?harder:other);
+    if(Math.random()<TVShow.FLIP_TWO)pick(targets[0].item.isHard?harder:other);
     return {kind,targets};
   }
   // 離脱は、2つ以上お題が残るときだけ
-  return kind==='leave'&&plateData.length>=3&&pos.length?{kind,targets:[{i:pickOne(pos)}]}:null;
+  return kind==='drop'&&plateData.length>=3&&pos.length?{kind,targets:[{i:pickOne(pos)}]}:null;
 }
-const FLIP_TWO=3/13; // 磁力反転が2枚になる割合（本番の初期値 1枚10：2枚3 と同じ）
 // テロップは上か下の片方に出すので、真上と真下のプレートは同時に飛ばさない
 const isTop=i=>Math.sin(plateData[i].angle)<-.99,isBottom=i=>Math.sin(plateData[i].angle)>.99;
 const pickOne=list=>list[Math.floor(Math.random()*list.length)];
@@ -1167,7 +1167,7 @@ function twistTelop(label,parts,top){
 function endTwist(){const e=document.getElementById('twist');e.className='';e.textContent='';e.style.fontSize='';delete document.documentElement.dataset.twist;}
 /* 磁力反転・離脱: 磁石が半回転し、targets だけが弾き飛ぶ。ほかはくっついたまま。磁石は逆さのまま結果へ進む */
 async function playFlip(tw,settings){
-  const leave=tw.kind==='leave',hit=tw.targets.map(t=>plateData[t.i]),top=tw.targets.some(t=>isBottom(t.i));
+  const leave=tw.kind==='drop',hit=tw.targets.map(t=>plateData[t.i]),top=tw.targets.some(t=>isBottom(t.i));
   coreTween={from:coreAngle,to:coreAngle+Math.PI,t0:performance.now(),dur:450};
   await wait(120);
   coreGlow=1;playSE('snap',.9,.7);wave([[10,.9],[50,.6],[100,.4]],G.n);
@@ -1281,7 +1281,7 @@ function showResult(eff,settings){
   const timed=plateData.find(pd=>pd.isTimer&&pd.timerEntry);
   if(timed){document.getElementById('btn-timer').disabled=false;setTimerLabel(`タイマー開始 ${timed.timerEntry.seconds}秒`);}
   if(D==='m3')FXM3.judgeReady();
-  if(D==='m3'&&FXM3.get().show==='part'){box.innerHTML='';setState('done');showTelop(list,eff,lv);return;} // 部分表示: 磁石にくっつけたまま、下の帯に出す
+  if(D==='m3'&&TVShow.now.view==='part'){box.innerHTML='';setState('done');showTelop(list,eff,lv);return;} // 部分表示: 磁石にくっつけたまま、下の帯に出す
   if(HigFx?.partResult(eff,lv)){setState('done');return;}
   HigFx?.paint();
   setState('result');
@@ -1304,8 +1304,7 @@ function startTimer(){
   timerFull=false;
   if(D==='m3'){
     timerFull=!!document.querySelector('#result-area.visible');
-    const t=FXM3.get().timer[timerFull?'full':'part'];timerCount=t.count;
-    if(t.notify!=='item')timerMilestone=t.notify==='sec'?t.every:Infinity;
+    timerCount=TVShow.lastSec();
   }
   timerLastMilestoneCount=0;
   timerStartTime=performance.now();
@@ -1344,7 +1343,9 @@ function tick(hz){
 }
 function countDown(left){
   document.querySelector('#count-left b').textContent=left;
-  if(left>0&&left<=timerCount){showCount(left);tick(left===1?1320:880);}
+  if(left<1)return;
+  if(left<=timerCount)showCount(left);
+  if(left<=TVShow.now.count)tick(left===1?1320:880);
 }
 
 function fireMilestoneSparks(){

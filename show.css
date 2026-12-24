@@ -1,0 +1,38 @@
+/* ホームの「設定 → 演出」（show.js）。色はデザインの変数に合わせ、無い画面（原案のホーム）では暗い配色にする */
+.tvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;font-size:21px;}
+.tvs>div{display:grid;gap:inherit;min-width:0;}
+.tvs section{padding:24px 32px;border-radius:var(--r-card,8px);background:var(--card,#0d0d1c);box-shadow:var(--card-shadow,inset 0 0 0 1px #1e1e30);}
+.tvs h3{font-size:1.2em;line-height:1.4;margin-bottom:8px;}
+.tvs-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;min-height:76px;padding:12px 0;border-top:1px solid var(--line,#1e1e30);}
+.tvs-row>div:first-child{flex:1 1 220px;min-width:0;}
+.tvs b{font-weight:600;overflow-wrap:anywhere;}
+.tvs small{display:block;margin-top:4px;font-size:.8em;line-height:1.55;color:var(--fg2,#a6a6bc);}
+.tvs em{display:block;font-style:normal;color:var(--fg,#e0e0e0);}
+.tvs p{padding-top:14px;border-top:1px solid var(--line,#1e1e30);font-size:.85em;line-height:1.65;color:var(--fg2,#a6a6bc);}
+.tvs :is(select,input[type=number],input[type=text]){min-height:56px;padding:0 16px;font:inherit;color:inherit;background:var(--field,#08080f);border:1px solid var(--ctl-line,#3a3a56);border-radius:var(--r-field,4px);}
+.tvs select option{color:#111;background:#fff;}
+.tvs input[type=number]{width:112px;text-align:center;}
+.tvs input[type=text]{flex:1;min-width:0;}
+.tvs input:disabled{opacity:.45;}
+.tvs-num{display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.tvs-seg{display:flex;gap:4px;padding:4px;border-radius:var(--r-btn,4px);background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);}
+.tvs-seg label{position:relative;cursor:pointer;}
+.tvs-seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.tvs-seg span{display:flex;align-items:center;min-height:48px;padding:0 20px;border-radius:var(--r-btn,4px);white-space:nowrap;}
+.tvs-seg input:checked+span{background:var(--accent,#3388ff);color:var(--on-accent,#04050a);font-weight:700;}
+.tvs-seg input:focus-visible+span{outline:4px solid var(--focus,#66aaff);outline-offset:3px;}
+.tvs-sw{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:68px;height:40px;border-radius:20px;background:var(--off,#4a4a62);cursor:pointer;transition:background .2s;}
+.tvs-sw::after{content:'';position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:16px;background:#fff;transition:transform .2s;}
+.tvs-sw:checked{background:var(--on,#3388ff);}
+.tvs-sw:checked::after{transform:translateX(28px);}
+.tvs-btn{min-height:56px;padding:0 24px;border:0;border-radius:var(--r-btn,4px);font:inherit;font-weight:600;color:inherit;background:var(--soft,#17233f);cursor:pointer;}
+.tvs summary{display:flex;align-items:center;gap:16px;min-height:64px;border-top:1px solid var(--line,#1e1e30);cursor:pointer;font-weight:600;}
+.tvs summary::before{content:'＋';}.tvs details[open]>summary::before{content:'−';}
+.tvs summary small{margin:0 0 0 auto;}
+@media (max-width:959px){
+  .tvs{grid-template-columns:minmax(0,1fr);gap:14px;font-size:16px;}
+  .tvs section{padding:18px;}
+  .tvs small{font-size:13px;}.tvs p{font-size:14px;}
+  .tvs-seg span{padding:0 12px;}
+}
+@media (prefers-reduced-motion:reduce){.tvs-sw,.tvs-sw::after{transition:none;}}
