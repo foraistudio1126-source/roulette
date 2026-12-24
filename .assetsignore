@@ -1,0 +1,7 @@
+.git
+.gitignore
+.claude
+.wrangler
+README.md
+wrangler.jsonc
+tools

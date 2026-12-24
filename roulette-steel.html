@@ -83,14 +83,29 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 const STORAGE_KEY='tvmagnet';
 const DEFAULT={
   plates:Array.from({length:6},(_,i)=>({genre:`プレート${i+1}`,atari:[],futsuu:[],hazure:[]})),
-  probability:{atari:{pct:30,priority:'mid'},futsuu:{pct:40,priority:'weak'},hazure:{pct:30,priority:'strong'}},
+  probability:{atari:{pct:30,priority:'strong'},futsuu:{pct:40,priority:'mid'},hazure:{pct:30,priority:'weak'}},
   rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0},
   effects:{
     names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
-    mode:1
+    pattern:'auto', // 'auto'=多数決 / 1〜3=固定
+    special:{repel:true,flip1:10,flip2:3,drop:3} // 反発の表示 / 磁極反転(1枚・2枚)と離脱の頻度(%)
   },
+  conflicts:[], // 同時に出したくないお題の組 [[A,B],...]
   plateCount:4
 };
+/* 旧バージョンの保存データを移行する。
+   優先度は以前どこにも使われていなかったため、旧初期値のままなら現在の初期値（あたり>普通>外れ）に置き換える */
+const SETTINGS_VERSION=2;
+function migrateSettings(s){
+  if((s.version||1)<2){
+    const p=s.probability;
+    if(p&&p.atari?.priority==='mid'&&p.futsuu?.priority==='weak'&&p.hazure?.priority==='strong'){
+      ['atari','futsuu','hazure'].forEach(t=>{p[t].priority=DEFAULT.probability[t].priority;});
+    }
+  }
+  s.version=SETTINGS_VERSION;
+  return s;
+}
 /* 設定が一度も保存されていないときだけ使う見本（保存はしない） */
 const SAMPLE=[
   ['声のトーン',['全力の早口'],['囁き声'],['敬語禁止']],
@@ -106,20 +121,24 @@ function loadSettings(){
   try{
     const r=localStorage.getItem(STORAGE_KEY);
     if(r){
-      const p=JSON.parse(r);
+      const p=migrateSettings(JSON.parse(r));
       const s=JSON.parse(JSON.stringify(DEFAULT));
       if(p.plates) s.plates=p.plates;
       if(p.probability) s.probability=Object.assign(s.probability,p.probability);
       if(p.rehearsal) s.rehearsal=Object.assign(s.rehearsal,p.rehearsal);
       if(p.effects){
         if(p.effects.names) s.effects.names=Object.assign(s.effects.names,p.effects.names);
-        if(p.effects.mode!=null) s.effects.mode=Number(p.effects.mode)||1;
+        if(p.effects.pattern!=null) s.effects.pattern=p.effects.pattern;
+        if(p.effects.special) s.effects.special=Object.assign(s.effects.special,p.effects.special);
       }
+      if(Array.isArray(p.conflicts)) s.conflicts=p.conflicts;
+      if(p.importMapping) s.importMapping=p.importMapping;
       if(p.plateCount!=null) s.plateCount=p.plateCount;
+      s.version=p.version;
       return s;
     }
   }catch(e){}
-  sample=JSON.parse(JSON.stringify(DEFAULT));
+  sample=migrateSettings(JSON.parse(JSON.stringify(DEFAULT)));
   sample.plates=SAMPLE.map(([genre,atari,futsuu,hazure])=>({genre,atari,futsuu,hazure}));
   return JSON.parse(JSON.stringify(sample));
 }
@@ -185,50 +204,155 @@ function stopSE(key,fadeMs){
 /* ══════════════════════════════════════════════════
    抽選（roulette.html と同じ）
    ══════════════════════════════════════════════════ */
-function getAllItems(p){
-  return [...(p.atari||[]).map(t=>({text:t,type:'atari'})),...(p.futsuu||[]).map(t=>({text:t,type:'futsuu'})),...(p.hazure||[]).map(t=>({text:t,type:'hazure'}))];
+/* 「お題 > 難しい版」の行を分ける。難しい版は磁極反転のときだけ使う */
+function parseItem(raw,type){
+  const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);
+  return m?{text:m[1],type,hard:m[2]}:{text:raw,type};
 }
+function getItems(p,type){return (p[type]||[]).map(t=>parseItem(t,type));}
+function getAllItems(p){return ['atari','futsuu','hazure'].flatMap(t=>getItems(p,t));}
+function randomOf(list){return list[Math.floor(Math.random()*list.length)];}
 function pickFromPool(p,type){
-  const pool=type==='atari'?(p.atari||[]):type==='futsuu'?(p.futsuu||[]):(p.hazure||[]);
-  if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type};
-  const all=getAllItems(p);if(all.length) return all[Math.floor(Math.random()*all.length)];
+  const pool=getItems(p,type);
+  if(pool.length) return randomOf(pool);
+  const all=getAllItems(p);if(all.length) return randomOf(all);
   return {text:p.genre||'?',type};
 }
-/* 単語をランダムに1つ選ぶ — タイプは単語に紐付いたものをそのまま使う
+/* 確率設定（pct）を重みにして1件選ぶ。entries は {type,...} の配列
+   重みが付くのは候補に項目がある種別だけ。全種別が0%のときは等確率で選ぶ */
+function pickByProbability(entries,probability){
+  const types=['atari','futsuu','hazure'].filter(t=>entries.some(e=>e.type===t));
+  const weight=t=>Math.max(0,Number(probability?.[t]?.pct)||0);
+  const total=types.reduce((sum,t)=>sum+weight(t),0);
+  let pool=entries;
+  if(total>0){
+    const active=types.filter(t=>weight(t)>0);
+    let r=Math.random()*total;
+    const type=active.find(t=>(r-=weight(t))<0)||active[active.length-1];
+    pool=entries.filter(e=>e.type===type);
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+/* 項目を1つ選ぶ — 種別は確率設定（またはforceType）で決まり、その中から等確率で選ぶ
    excludeSet: 共有プレート間の重複防止用（使用済みテキストのSet） */
-function pickRandomItem(plate,forceType,excludeSet){
+function pickRandomItem(plate,forceType,excludeSet,probability){
   if(forceType){
     const item=pickFromPool(plate,forceType);
     if(excludeSet && excludeSet.has(item.text)){
       // 除外対象 → 同タイプの別アイテムを探す
-      const pool=(plate[forceType]||[]).filter(t=>!excludeSet.has(t));
-      if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type:forceType};
+      const pool=getItems(plate,forceType).filter(it=>!excludeSet.has(it.text));
+      if(pool.length) return randomOf(pool);
     }
     return item;
   }
-  let all=getAllItems(plate);
-  if(excludeSet) all=all.filter(it=>!excludeSet.has(it.text));
-  if(all.length===0){
-    // 除外なしでも空ならフォールバック
-    const fallback=getAllItems(plate);
-    if(fallback.length) return fallback[Math.floor(Math.random()*fallback.length)];
-    return {text:plate.genre||'?',type:'hazure'};
-  }
-  return all[Math.floor(Math.random()*all.length)];
+  const all=getAllItems(plate);
+  if(all.length===0) return {text:plate.genre||'?',type:'hazure'};
+  // 0%の種別は、他に出せる項目がある限り出さない（重複を避けるより優先）
+  const allowed=all.filter(it=>Number(probability?.[it.type]?.pct)>0);
+  const base=allowed.length?allowed:all;
+  const unused=excludeSet?base.filter(it=>!excludeSet.has(it.text)):base;
+  return pickByProbability(unused.length?unused:base,probability);
 }
 function getTypeName(type,settings){
   return settings.effects?.names?.[type]||DEFAULT.effects.names[type];
 }
-/* 多数決で演出レベルを決定（優先: あたり>普通>ハズレ） */
-function determineEffectByMajority(){
+/* 演出レベルを決定。パターン固定(1〜3)ならそれを使い、自動なら多数決
+   同数のときは優先度（強>中>弱）、優先度も同じなら あたり>普通>外れ の順 */
+function determineEffect(settings){
+  const fixed=Number(settings.effects?.pattern);
+  if(fixed>=1&&fixed<=3) return {level:fixed};
+  const LEVEL={atari:3,futsuu:2,hazure:1},RANK={strong:3,mid:2,weak:1};
   const c={atari:0,futsuu:0,hazure:0};
-  plateData.forEach(pd=>{ if(pd.lockedType) c[pd.lockedType]++; });
-  // あたりが最多 or 同数なら最優先
-  if(c.atari>=c.futsuu && c.atari>=c.hazure) return {level:3};
-  // 普通が最多 or ハズレと同数なら次に優先
-  if(c.futsuu>=c.hazure) return {level:2};
-  // ハズレ最多
-  return {level:1};
+  plateData.forEach(pd=>{ if(pd.lockedType&&!pd.dropped) c[pd.lockedType]++; });
+  const rank=t=>RANK[settings.probability?.[t]?.priority]||0;
+  const top=['atari','futsuu','hazure'].sort((a,b)=>c[b]-c[a]||rank(b)-rank(a)||LEVEL[b]-LEVEL[a])[0];
+  return {level:LEVEL[top]};
+}
+function isConflict(settings,a,b){
+  return settings.conflicts.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+}
+/* items[i] に text を置いても、ほかと矛盾も重複もしないか */
+function fitsWith(settings,items,i,text){
+  return items.every((it,k)=>k===i||(it.text!==text&&!isConflict(settings,it.text,text)));
+}
+/* i番目を引き直す候補から1件選ぶ。まず同じ種別から探し、forced でなければ出る確率のある他の種別からも探す */
+function redraw(settings,items,i,forced,sameTypeOnly){
+  const pd=plateData[i];
+  if(pd.isTimer) return null;
+  const ok=getAllItems(pd.cfg).filter(it=>it.text!==items[i].text&&fitsWith(settings,items,i,it.text));
+  const same=ok.filter(it=>it.type===items[i].type);
+  if(same.length) return randomOf(same);
+  if(forced||sameTypeOnly) return null;
+  const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
+  return others.length?pickByProbability(others,settings.probability):null;
+}
+/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁極反転・離脱（同時に起きるのは1つまで） */
+function planSpin(settings,forceMap){
+  // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
+  const usedByGroup={};
+  const drawn=plateData.map((pd,i)=>{
+    const forceType=forceMap[i]||null;
+    if(pd.isTimer){
+      // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
+      const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
+      const matching=forceType?entries.filter(e=>e.type===forceType):[];
+      pd.timerEntry=pickByProbability(matching.length?matching:entries,settings.probability);
+      return {text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type};
+    }
+    const src=settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx;
+    const used=usedByGroup[src]||(usedByGroup[src]=new Set());
+    const item=pickRandomItem(pd.cfg,forceType,used,settings.probability);
+    used.add(item.text);
+    return item;
+  });
+
+  // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
+  const items=[...drawn];
+  let repel=null;
+  for(let guard=0;guard<12;guard++){
+    let fixed=false;
+    for(let a=0;a<items.length&&!fixed;a++)for(let b=a+1;b<items.length&&!fixed;b++){
+      if(!isConflict(settings,items[a].text,items[b].text)) continue;
+      // 後から決まる方を優先して引き直す。すでに見せる組に入っているプレートは後回し
+      const order=[b,a].sort((x,y)=>(repel?.pair.includes(x)?1:0)-(repel?.pair.includes(y)?1:0));
+      for(const i of order){
+        const next=redraw(settings,items,i,!!forceMap[i]);
+        if(!next) continue;
+        if(!repel&&settings.effects.special.repel) repel={pair:[a,b],target:i};
+        else if(repel?.target!==i) drawn[i]=next;
+        items[i]=next;fixed=true;break;
+      }
+    }
+    if(!fixed) break;
+  }
+  if(repel&&isConflict(settings,drawn[repel.pair[0]].text,drawn[repel.pair[1]].text)){
+    return {shown:drawn,repel:{...repel,item:items[repel.target]},special:null};
+  }
+  return {shown:items,repel:null,special:planSpecial(settings,items,forceMap)};
+}
+function planSpecial(settings,items,forceMap){
+  const sp=settings.effects.special,rate=k=>Math.max(0,Number(sp[k])||0);
+  const kinds=['flip1','flip2','drop'];
+  let r=Math.random()*Math.max(100,kinds.reduce((sum,k)=>sum+rate(k),0));
+  const kind=kinds.find(k=>(r-=rate(k))<0);
+  if(!kind) return null;
+  const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer);
+  if(kind==='drop'){
+    // 2つ以上残る場合だけ。リハーサルで種別を指定したプレートは落とさない
+    const cand=pos.filter(i=>!forceMap[i]);
+    return n>=3&&cand.length?{kind:'drop',targets:[{i:randomOf(cand)}]}:null;
+  }
+  // 難しい版があるプレートを優先。1つもなければ同じ種別の別のお題に変える
+  const targets=[],after=[...items];
+  const pick=(make)=>{
+    const cand=pos.filter(i=>!targets.some(t=>t.i===i)).map(i=>({i,item:make(i)})).filter(c=>c.item);
+    if(!cand.length) return false;
+    const c=randomOf(cand);after[c.i]=c.item;targets.push(c);return true;
+  };
+  const harder=i=>{const it=after[i];return it.hard&&fitsWith(settings,after,i,it.hard)?{text:it.hard,type:it.type,isHard:true}:null;};
+  if(!pick(harder)&&!pick(i=>redraw(settings,after,i,false,true))) return null;
+  if(kind==='flip2') pick(targets[0].item.isHard?harder:i=>redraw(settings,after,i,false,true));
+  return {kind:'flip',targets};
 }
 
 /* ══════════════════════════════════════════════════
@@ -582,9 +706,10 @@ function fire(){
   // リハーサル: 目標タイプを持つプレートから半数（切り上げ）を選び、そのタイプに固定する
   const forceMap={};
   if(settings.rehearsal?.enabled){
-    const idx=(settings.rehearsal.index||0)%10,forced=settings.rehearsal.sequence[idx];
+    // 「未設定」の回でも回数は進める。10回を使い切ったら通常の抽選に戻る
+    const idx=settings.rehearsal.index||0,forced=idx<10?settings.rehearsal.sequence[idx]:null;
+    if(idx<10){settings.rehearsal.index=idx+1;saveSettings(settings);}
     if(forced!=null&&forced!==''){
-      settings.rehearsal.index=(idx+1)%10;saveSettings(settings);
       const cand=plateData.map((_,i)=>i).filter(i=>{
         const pd=plateData[i];
         return pd.isTimer?pd.timerEntries.some(e=>(e.type||'futsuu')===forced):(pd.cfg[forced]||[]).length>0;
@@ -597,20 +722,12 @@ function fire(){
   playSE('start');later(200,()=>playSE('rotation',.6));
   spin={mode:'up',v:0};cycling=true;cycleAcc=0;
 
-  // 共有プレート同士で同じ言葉が出ないようにする
-  const used={};
-  const excludeFor=i=>{const s=settings.plates[i]?.shareWith;const k=s!=null?s:i;return used[k]||(used[k]=new Set());};
+  // 結果はここで全部決め、以降は見せるだけ。特殊演出（反発・磁極反転・離脱）はこのデザインにはないので、
+  // 同時に出したくない組み合わせは、めくる前に引き直しておく
+  const plan=planSpin({...settings,effects:{...settings.effects,special:{repel:false,flip1:0,flip2:0,drop:0}}},forceMap);
 
   plateData.forEach((pd,i)=>later(TIMING.SHUFFLE_DUR+i*TIMING.REVEAL_GAP,()=>{
-    let item;
-    if(pd.isTimer){
-      let pool=pd.timerEntries;
-      if(forceMap[i]){const m=pool.filter(e=>(e.type||'futsuu')===forceMap[i]);if(m.length)pool=m;}
-      pd.timerEntry=pool[Math.floor(Math.random()*pool.length)];
-      item={text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type||'futsuu'};
-    }else{
-      const ex=excludeFor(pd.cfgIdx);item=pickRandomItem(pd.cfg,forceMap[i]||null,ex);ex.add(item.text);
-    }
+    const item=plan.shown[i];
     pd.assignedItem=item;pd.lockedType=item.type;pd.labelNext=getTypeName(item.type,settings);
     pd.state='revealed';pd.flipped=false;pd.flipT=performance.now();
     playSE(i===n-1?'last':'reveal',.8);
@@ -637,7 +754,7 @@ function pull(settings){
 }
 
 function finale(settings){
-  const {level}=determineEffectByMajority(),now=performance.now();
+  const {level}=determineEffect(settings),now=performance.now();
   $('stage').classList.add('dim');
   if(level>=2){lamp={level,t0:now};beamC.classList.add('on');playSE(level===3?'warning':'caution',.85);}
   if(level===3){sparkUntil=now+2600;playSE('sparks',.9);}
