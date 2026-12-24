@@ -6,6 +6,7 @@
 <title>TV MAGNET</title>
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="import.css">
+<link rel="stylesheet" href="show.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#05050c;font-family:'Helvetica Neue',Arial,sans-serif;color:#e0e0e0;}
@@ -400,7 +401,7 @@ option{background:#0a0a14;}
       <div class="nav-item" onclick="showSection('effects')">確率</div>
       <div class="nav-item" onclick="showSection('rehearsal')">固定</div>
       <div class="nav-item" onclick="showSection('import');TVKey.open()">インポート</div>
-      <div class="nav-item" onclick="showSection('special')">特殊演出</div>
+      <div class="nav-item" onclick="showSection('show');TVShow.draw()">演出</div>
       <button id="settings-close" onclick="closeSettings()">✕ 閉じる</button>
     </div>
     <!-- content -->
@@ -560,39 +561,10 @@ option{background:#0a0a14;}
 
       <!-- ── 特殊演出 ── -->
       <div class="section-page" id="page-import"></div>
-      <div class="section-page" id="page-special">
-        <div class="section-title">特殊演出</div>
-        <div class="section-sub">原案のルーレットで起きる特殊演出の頻度を設定します。ほかのデザインは、それぞれのルーレット画面の「設定」で決めます</div>
-        <div class="eff-mode-grid">
-          <div class="eff-mode-card eff-special-card">
-            <div class="eff-mode-kicker">吸着の前</div>
-            <div class="eff-mode-title">反発</div>
-            <div class="eff-mode-desc">「内容」のカードで「矛盾」にした2枚が出ると、2枚がぶつかって片方だけ引き直します。OFFでも、演出なしで引き直します。</div>
-            <label class="eff-special-ctl"><input type="checkbox" id="sp-repel"> 演出を見せる</label>
-          </div>
-          <div class="eff-mode-card eff-special-card">
-            <div class="eff-mode-kicker">吸着した瞬間</div>
-            <div class="eff-mode-title">磁力反転（1枚）</div>
-            <div class="eff-mode-desc">1枚が弾かれて難しい版に変わります。難しい版が1つもないときは、同じ種別の別のお題に変わります。</div>
-            <div class="prob-input-wrap"><input class="prob-input" id="sp-flip1" type="number" min="0" max="100"><span class="prob-pct">%</span></div>
-          </div>
-          <div class="eff-mode-card eff-special-card">
-            <div class="eff-mode-kicker">吸着した瞬間</div>
-            <div class="eff-mode-title">磁力反転（2枚）</div>
-            <div class="eff-mode-desc">2枚が弾かれて、1枚ずつ順番に変わります。変えられるお題が1枚だけなら、1枚になります。</div>
-            <div class="prob-input-wrap"><input class="prob-input" id="sp-flip2" type="number" min="0" max="100"><span class="prob-pct">%</span></div>
-          </div>
-          <div class="eff-mode-card eff-special-card">
-            <div class="eff-mode-kicker">吸着した瞬間</div>
-            <div class="eff-mode-title">離脱</div>
-            <div class="eff-mode-desc">1枚が磁石に戻れずに落ち、お題が1つ減ります。プレートが3枚以上のときだけ起きます。</div>
-            <div class="prob-input-wrap"><input class="prob-input" id="sp-drop" type="number" min="0" max="100"><span class="prob-pct">%</span></div>
-          </div>
-        </div>
-        <div class="rehearsal-note" style="margin-bottom:20px;">
-          %はSPIN 1回あたりの頻度です。0にすると出ません。1回のSPINで起きる特殊演出は1つまでです。
-        </div>
-        <button class="action-btn primary" onclick="saveSpecial()">特殊演出を保存</button>
+      <div class="section-page" id="page-show">
+        <div class="section-title">演出</div>
+        <div class="section-sub" style="color:#a6a6bc">すべてのデザインで共通です。選ぶとすぐ保存されます</div>
+        <div id="show-form"></div>
       </div>
 
     </div><!-- /settings-content -->
@@ -600,6 +572,7 @@ option{background:#0a0a14;}
 </div><!-- /settings -->
 
 <script src="plate-types.js"></script>
+<script src="show.js"></script>
 <script>
 // ─── DATA ───
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
@@ -708,7 +681,6 @@ function openSettings(){
   selectPlate(0);
   loadProbUI();
   loadRehearsalUI();
-  loadSpecialUI();
 }
 function closeSettings(){ document.getElementById('settings').classList.remove('open'); }
 
@@ -998,25 +970,8 @@ function saveProb(){
   setTimeout(()=>btn.textContent=orig,1500);
 }
 
-// ─── SPECIAL EFFECTS ───
-const SPECIAL_DEFAULT={repel:true,flip1:15,flip2:5,drop:10}; // 反発の表示 / 磁力反転(1枚・2枚)と離脱の頻度(%)
-const SPECIAL_RATES=['flip1','flip2','drop'];
-function loadSpecialUI(){
-  const sp=Object.assign({},SPECIAL_DEFAULT,S.effects?.special);
-  document.getElementById('sp-repel').checked=!!sp.repel;
-  SPECIAL_RATES.forEach(k=>{document.getElementById('sp-'+k).value=sp[k];});
-}
-function saveSpecial(){
-  const special={repel:document.getElementById('sp-repel').checked};
-  SPECIAL_RATES.forEach(k=>{
-    const el=document.getElementById('sp-'+k);
-    special[k]=el.value=Math.min(100,Math.max(0,parseInt(el.value)||0));
-  });
-  S.effects=Object.assign({},S.effects,{special});
-  saveSettings(S);
-  const btn=event.currentTarget;const orig=btn.textContent;btn.textContent='✓ 保存しました';
-  setTimeout(()=>btn.textContent=orig,1500);
-}
+// ─── 演出（show.js） ───
+TVShow.mount(document.getElementById('show-form'));
 
 // ─── REHEARSAL ───
 function rehearsalIdxLabel(r){

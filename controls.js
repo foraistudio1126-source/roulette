@@ -1,4 +1,4 @@
-/* HIG と Material 3 の抽選画面: 右上の「設定」（この画面の演出だけ。全体の設定はホームにある）、左下の「非表示」と「表示」。
+/* HIG と Material 3 の抽選画面: 右上の「設定」（背景。演出とランキングの設定は4デザイン共通でホームにある）、左下の「非表示」と「表示」。
    「非表示」でホームと設定（と非表示ボタン自身）を消し、左下のごく薄い「表示」で戻す。
    縮小表示になる小さい画面では、画面の外の余白に押せる大きさのボタンを出す */
 (function(){
@@ -13,19 +13,17 @@
   back.setAttribute('aria-label','ホームと設定を表示');back.title='表示';back.innerHTML=icon('eye');
   root.append(bar,back);
 
-  // ── 演出の設定 ──
+  // ── 設定 ──
   const BGS=[['none','なし'],['aurora','極光'],['dust','砂鉄'],['poles','二極']];
   const fx=document.createElement('section');fx.id='fx';fx.hidden=true;fx.setAttribute('role','dialog');fx.setAttribute('aria-labelledby','fx-title');
   if(M3)FXM3.mount(fx);
-  else fx.innerHTML=`<header><h2 id="fx-title">演出の設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
+  else fx.innerHTML=`<header><h2 id="fx-title">設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
     <div class="body"><fieldset><legend>背景</legend><div class="bgs">${BGS.map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><input type="radio" name="bg" value="${v}">${t}</label>`).join('')}</div></fieldset>
     ${HigFx.html()}</div>`;
   root.append(fx);
-  HigFx?.bind(fx);
   let opener=null;
   function openFx(from){
     opener=from;
-    if(M3)FXM3.sync();else HigFx.sync(fx);
     fx.querySelectorAll('[name=bg]').forEach(r=>{r.checked=r.value===TVBack.now;});
     if(!fx.dataset.drawn){fx.dataset.drawn=1;fx.querySelectorAll('canvas').forEach(c=>TVBack.preview(c,c.dataset.bg));}
     fx.hidden=false;$('settings-link').setAttribute('aria-expanded','true');$('fx-close').focus({preventScroll:true});
@@ -39,7 +37,7 @@
   $('fx-close').onclick=()=>closeFx(true);
   addEventListener('keydown',e=>{if(e.key==='Escape')closeFx(true);});
   document.addEventListener('pointerdown',e=>{if(!fx.contains(e.target)&&!e.target.closest('#settings-link,#small-set'))closeFx();});
-  // 選ぶとすぐ反映して保存する（背景以外は hig-fx.js と fx-m3.js）
+  // 選ぶとすぐ反映して保存する
   fx.addEventListener('change',e=>{
     if(e.target.name==='bg'){TVBack.set(e.target.value);TVBack.now=root.dataset.back=e.target.value;TVBack.paint(bg,TVBack.now);}
   });

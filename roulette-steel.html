@@ -16,6 +16,9 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 .bg { position:absolute; inset:0; width:1920px; height:1080px; display:block; }
 #bg-dim { opacity:0; transition:opacity .45s; }
 .dim #bg-dim { opacity:1; }
+/* 操作盤は背景の絵に入っているので、隠すときは操作盤のない壁を重ねる */
+.bare-wall { position:absolute; left:440px; top:880px; width:1050px; height:200px; opacity:0; transition:opacity .45s; }
+.onair #bare-day,.onair .dim #bare-dim { opacity:1; }
 #core { position:absolute; transition:filter .45s; }
 .dim #core { filter:brightness(.80) saturate(1.05); }
 
@@ -168,11 +171,10 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 #sc-who select { height:100%; max-width:220px; padding:0 18px; border:0; border-radius:9px; background:none; color:inherit; font:inherit; font-size:24px; text-overflow:ellipsis; cursor:pointer; }
 #sc-who option { background:#25292c; color:#f0ede6; }
 .dim #sc .sb { filter:none; }
-.bare #sc.idle,.bare #sc-who { display:none!important; }
 .small>#sc { position:fixed; right:8px; bottom:8px; gap:8px; }
 .small>#sc .sb { height:48px!important; padding:0 14px; font-size:16px!important; border-radius:8px; }
 .small>#sc select { font-size:16px; max-width:6.2em; padding:0 6px 0 10px; }
-@media (orientation:landscape) and (max-width:735px) { .small>#sc #sc-who { display:none!important; } } /* 余白がなくTIMERに重なるので、設定で選ぶ */
+@media (orientation:landscape) and (max-width:735px) { .small>#sc #sc-who { display:none!important; } } /* 余白がなくTIMERに重なるので、ホームの設定で選ぶ */
 
 /* ── 設定パネルの追加分 ── */
 #fx .segs { display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; padding:.7em .7em .3em; }
@@ -185,6 +187,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 #fx .row>.txt { flex:1; }
 #fx .num .txt { width:4.6em; text-align:right; }
 #fx .b { flex:none; min-height:2.75em; min-width:44px; padding:0 1em; border:0; border-radius:.35em; background:#44494e; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+#fx a.b { display:flex; align-items:center; justify-content:center; margin-top:1em; text-decoration:none; }
 #fx .b:disabled { opacity:.45; cursor:not-allowed; } #fx .b.bad { background:#b3261a; }
 #fx .acts { flex-wrap:wrap; justify-content:flex-start; }
 #fx .user b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #fx .user small { white-space:nowrap; }
@@ -199,6 +202,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
   <div id="world">
     <img class="bg" id="bg-day" alt="">
     <img class="bg" id="bg-dim" alt="">
+    <img class="bare-wall" id="bare-day" alt=""><img class="bare-wall" id="bare-dim" alt="">
     <canvas id="core"></canvas>
     <div id="plates"></div>
     <div id="cnt">4</div>
@@ -228,9 +232,10 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 <button type="button" id="hide-small" aria-label="ホームと設定を非表示にする">非表示</button>
 <button type="button" id="show" aria-label="HOMEと設定を表示する"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <section id="fx" role="dialog" aria-labelledby="fx-title" hidden>
-  <header><h2 id="fx-title">演出の設定</h2><button type="button" id="fx-close">閉じる</button></header>
+  <header><h2 id="fx-title">設定</h2><button type="button" id="fx-close">閉じる</button></header>
   <div class="body"></div>
 </section>
+<script src="show.js"></script>
 <script src="related.js"></script>
 <script>
 /* ══════════════════════════════════════════════════
@@ -561,12 +566,12 @@ function planSpecial(settings,items,forceMap){
    調整用の値
    ══════════════════════════════════════════════════ */
 const TIMING={
-  SHUFFLE_DUR:1200,  // 回り始めてから最初の1枚が決まるまで（ms）
-  REVEAL_GAP:420,    // 1枚ごとの間隔（ms）
-  POST_REVEAL:350,   // 全部決まってから減速を始めるまで（ms）
+  SHUFFLE_DUR:900,  // 回り始めてから最初の1枚が決まるまで（ms）
+  REVEAL_GAP:300,    // 1枚ごとの間隔（ms）
+  POST_REVEAL:200,   // 全部決まってから減速を始めるまで（ms）
   PULL_DUR:270,      // 吸い寄せられる時間（ms）
-  POST_SNAP:450,     // 吸着から照明が落ちるまで（ms）
-  SIGN_DELAY:{1:350,2:800,3:1250} // 照明が落ちてから看板が落ちるまで（ms）
+  POST_SNAP:250,     // 吸着から照明が落ちるまで（ms）
+  SIGN_DELAY:{1:200,2:450,3:700} // 照明が落ちてから看板が落ちるまで（ms）
 };
 const SPIN_SPEED=8.4;                 // 回転の速さ（rad/s）
 const LAMP={2:{col:'#ff8a10',rev:2600},3:{col:'#ff1408',rev:1900}}; // 回転灯の色と1周の時間
@@ -664,12 +669,13 @@ function drawPlate(pd){
   if(skin==='hazure'){x.globalCompositeOperation='source-atop';x.fillStyle='rgba(14,14,17,.52)';x.fillRect(0,0,640,360);x.globalCompositeOperation='source-over';} // 白文字が読める暗さに
   paintText(x,640,360,skin==='hazure'?'#e6e1d5':'#100e0d',c=>{
     const main=(text,cy)=>{
-      const l=layoutText(c,text,226*2,84,34,2);
+      const l=layoutText(c,text,226*2,timerActive&&pd.isTimer&&pd.timerEntry?124:84,34,2); // 数えている間は大きく
       c.font=FONT(l.px);const lh=l.px*1.12;
       l.rows.forEach((r,i)=>c.fillText(r,320,cy+(i-(l.rows.length-1)/2)*lh));
     };
     const small=(text,cy)=>{const l=layoutText(c,text,210*2,34,22,1);c.font=FONT(l.px);if('letterSpacing' in c)c.letterSpacing='6px';c.fillText(l.rows[0],323,cy);if('letterSpacing' in c)c.letterSpacing='0px';};
     if(type){main(pd.text,150);small(pd.label,248);}
+    else if(pd.text==null)main(pd.cfg.genre||`プレート${pd.cfgIdx+1}`,166); // 回す前は、抽選前のお題を見せずにジャンル名だけ
     else{small(pd.cfg.genre||`プレート${pd.cfgIdx+1}`,84);main(pd.text,176);}
   });
   plateMark(pd);
@@ -711,7 +717,7 @@ function build(){
     const pd={el,sh,face,ctx:face.getContext('2d'),pos,ox,oy,ix:FACE.x+sx,iy:FACE.y+sy,x:ox,y:oy,lift:0,
       rot0:[.7,-.6,-.9,.8,-.5,.6][pos],rot1:[1.3,-1.0,-1.5,1.2,-.9,1.1][pos],flip:0,move:null,flipT:0,
       cfg,allItems,cycleIdx:0,state:'idle',lockedType:null,assignedItem:null,isTimer,timerEntry:null,
-      timerEntries:rawCfg.timerEntries||[],cfgIdx:i,shownType:null,label:'',text:allItems.length?allItems[0].text:'—'};
+      timerEntries:rawCfg.timerEntries||[],cfgIdx:i,shownType:null,label:'',text:null};
     plateData.push(pd);drawPlate(pd);
   });
   const reh=settings.rehearsal;
@@ -851,9 +857,10 @@ function frame(now){
     angle=magnetBase+el/timerDuration*Math.PI*2; // 磁力反転のあとは、逆さのまま回す
     const mc=timerMilestone>0?Math.floor(el/timerMilestone):0;
     if(mc>timerLastMilestoneCount){timerLastMilestoneCount=mc;if(el<timerDuration)milestone();}
+    const left=Math.max(0,Math.ceil(timerDuration-el));if(left!==timerLeft){timerLeft=left;plateClock(left);}
     if(el>=timerDuration)endTimer();
   }else if(spin){
-    if(spin.mode==='up'){spin.v=Math.min(SPIN_SPEED,spin.v+SPIN_SPEED*dt/.7);angle+=spin.v*dt;speed=spin.v;}
+    if(spin.mode==='up'){spin.v=Math.min(spin.top,spin.v+spin.top*dt/.7);angle+=spin.v*dt;speed=spin.v;}
     else if(spin.mode==='kick'){const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+(spin.a1-spin.a0)*easeInOut(u);if(u>=1){angle=spin.a1%(Math.PI*2);spin=null;}}
     else{ // 一定の減速で、N極が真上に来たところで止まる
       const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+spin.dist*(2*u-u*u);speed=spin.v*(1-u);
@@ -863,7 +870,7 @@ function frame(now){
   drawFace(angle,speed*.016);
   // ── 抽選中の文字送り ──
   if(cycling){cycleAcc+=dt*1000;if(cycleAcc>=80){cycleAcc%=80;plateData.forEach(pd=>{
-    if(pd.state==='idle'&&pd.allItems.length>1){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;pd.text=pd.allItems[pd.cycleIdx].text;drawPlate(pd);}
+    if(pd.state==='idle'&&(pd.allItems.length>1||pd.text==null&&pd.allItems.length)){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;pd.text=pd.allItems[pd.cycleIdx].text;drawPlate(pd);}
   });}}
   // ── プレート ──
   const calm=REDUCE.matches;
@@ -946,7 +953,9 @@ function fire(){
   }
   refreshPanel();
   playSE('start');later(200,()=>playSE('rotation',.6));
-  spin={mode:'up',v:0};cycling=true;cycleAcc=0;
+  // 全部決まったとき、あと少し回ればN極が上に来る速さにする（余分な1回転で待たせない）
+  const T=Math.PI*2,sec=(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL)/1000-.35,far=angle+3.6; // .35 は回り始めの加速の分
+  spin={mode:'up',v:0,top:(Math.round((SPIN_SPEED*sec+far)/T)*T-far)/sec};cycling=true;cycleAcc=0;
 
   // 結果も演出もここで全部決め、以降は見せるだけ
   const plan=planFx(settings,forceMap);
@@ -960,7 +969,7 @@ function fire(){
 
   later(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL,()=>{
     cycling=false;
-    const T=Math.PI*2,v=spin.v,dist=Math.ceil((angle+3.6)/T)*T-angle;
+    const v=spin.v,dist=Math.ceil((angle+2.6)/T)*T-angle;
     spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>plan.repel?playRepel(plan.repel,plan.items[plan.repel.target],settings,()=>pull(settings,plan.snap)):pull(settings,plan.snap)};
     stopSE('rotation',Math.min(900,spin.dur));
   });
@@ -994,7 +1003,7 @@ function resetToOrbit(){
   if(busy||resetting)return;
   resetting=true;showingResult=false;run++;clearResult();stopSE('rotation');spin=null;if(magnetBase)rollTo(Math.PI*2,340);else angle=0;magnetBase=0;
   plateData.forEach(pd=>{
-    Object.assign(pd,{dropped:false,marked:false,fly:null,state:'idle',lockedType:null,assignedItem:null,timerEntry:null,shownType:null,flipT:0,text:pd.allItems.length?pd.allItems[0].text:'—'});
+    Object.assign(pd,{dropped:false,marked:false,fly:null,state:'idle',lockedType:null,assignedItem:null,timerEntry:null,shownType:null,flipT:0,text:null});
     drawPlate(pd);moveTo(pd,pd.ox,pd.oy,0,REDUCE.matches?1:380,easeOut);
   });
   refreshPanel();
@@ -1009,10 +1018,12 @@ function startTimer(){
   timerDuration=pd.timerEntry.seconds;timerMilestone=pd.timerEntry.milestone;timerLastMilestoneCount=0;
   timerStartTime=performance.now();timerActive=true;
   if(fullAnim){timerFull=true;timerLeft=-1;lamp=null;sparkUntil=0;beamC.classList.remove('on');tickFull();} // 全体表示は、板を出したまま数える
-  else{clearResult();playSE('rotation',.6);}
+  else{clearResult();timerLeft=-1;playSE('rotation',.6);}
   refreshPanel();
 }
-function stopTimer(){if(!timerActive)return;timerActive=false;if(timerFull){timerFull=false;timerLeft=-1;drawClock();}angle=magnetBase;stopSE('rotation',300);refreshPanel();}
+/* 部分表示: 磁石に付いた時間のプレートで数える。null なら元の秒数に戻す */
+function plateClock(left){const pd=plateData.find(p=>p.isTimer&&p.timerEntry);if(pd){pd.text=left==null?pd.assignedItem.text:left?fmt(left):'終了';drawPlate(pd);}}
+function stopTimer(){if(!timerActive)return;timerActive=false;if(timerFull){timerFull=false;timerLeft=-1;drawClock();}else plateClock(null);angle=magnetBase;stopSE('rotation',300);refreshPanel();}
 function endTimer(){
   timerActive=false;if(timerFull){timerFull=false;timerLeft=0;timerWord='';drawClock();$('live').textContent='タイマー終了';}
   angle=magnetBase;stopSE('rotation',100);playSE('snap',1);shake=14;plateData.forEach(p=>{p.timerEntry=null;});refreshPanel();}
@@ -1042,36 +1053,23 @@ function fit(){
   $('stage').style.transform=`translate(${(w-1920*s)/2}px,${(h-1080*s)/2}px) scale(${s})`;
 }
 /* ══════════════════════════════════════════════════
-   このデザインだけの設定（背景・結果表示・タイマーの音・お題クリア・ルーレット中の演出）
-   通知の間隔だけは、全体設定と同じ値（timerEntries の milestone）を使う
+   このデザインだけの設定は背景だけ。演出の設定は4デザイン共通の show.js（ホームの「設定 → 演出」）を読む
    ══════════════════════════════════════════════════ */
-const FX_KEY='tvmagnet-steel',MOVES=['repel','flip','drop'],TYPES=['atari','futsuu','hazure'];
+const FX_KEY='tvmagnet-steel',TYPES=['atari','futsuu','hazure'];
 const WALLS=[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']];
-const FX=(()=>{
-  const d={wall:'iron',view:'part',beep:'all',repel:{on:true,pct:20},flip:{on:true,pct:20},drop:{on:true,pct:10},
-    clear:{mode:'goal',by:'count',need:2,needPt:5,pts:{atari:3,futsuu:2,hazure:1},own:{}}};
-  let p={};try{p=JSON.parse(localStorage.getItem(FX_KEY))||{};}catch(e){}
-  if(WALLS.some(w=>w[0]===p.wall))d.wall=p.wall;
-  if(p.view==='full')d.view='full';
-  if(['last','off'].includes(p.beep))d.beep=p.beep;
-  MOVES.forEach(k=>{const o=p[k];if(o){d[k].on=!!o.on;d[k].pct=Math.min(100,Math.max(5,Number(o.pct)||d[k].pct));}});
-  const c=p.clear||{},num=(v,o,a,b)=>{v=Math.round(Number(v??NaN));return Number.isFinite(v)?Math.min(b,Math.max(a,v)):o;},C=d.clear;
-  if(['none','point'].includes(c.mode))C.mode=c.mode;if(c.by==='pt')C.by='pt';
-  C.need=num(c.need,2,1,6);C.needPt=num(c.needPt,5,1,9999);TYPES.forEach(t=>{C.pts[t]=num(c.pts?.[t],C.pts[t],0,9999);});
-  Object.entries(c.own||{}).forEach(([t,v])=>{C.own[t]=num(v,0,0,9999);});
-  return d;
-})();
-const saveFx=()=>{try{localStorage.setItem(FX_KEY,JSON.stringify(FX));}catch(e){}};
-const wallFile=k=>FX.wall==='iron'?k:k+'_'+FX.wall;
-const ctlFile=k=>FX.wall==='furnace'?k+'_furnace':k; // 操作盤は、光の色が違う溶鉱炉だけ別に描いてある
+const FX=TVShow.now;
+let wall='iron';
+try{const w=JSON.parse(localStorage.getItem(FX_KEY))?.wall;if(WALLS.some(([k])=>k===w))wall=w;}catch(e){}
+const wallFile=k=>wall==='iron'?k:k+'_'+wall;
+const ctlFile=k=>wall==='furnace'?k+'_furnace':k; // 操作盤は、光の色が違う溶鉱炉だけ別に描いてある
 /* 背景を読み込んでから差し替える */
 let wallJob=0;
 async function setWall(){
-  const job=++wallJob,ims=['bg_day','bg_dim'].map(k=>{const i=new Image();i.src=`steel/${wallFile(k)}.webp`;return i;});
+  const job=++wallJob,ims=['bg_day','bg_dim','bare_day','bare_dim'].map(k=>{const i=new Image();i.src=`steel/${wallFile(k)}.webp`;return i;});
   await Promise.all(ims.map(i=>i.decode().catch(()=>{})));
   if(job!==wallJob)return;
-  $('bg-day').src=ims[0].src;$('bg-dim').src=ims[1].src;document.body.dataset.wall=FX.wall;
-  if(FX.wall==='furnace')['p_off','p_ready','p_run','p_down','p_rundown'].forEach(k=>{new Image().src=`steel/${ctlFile(k)}.webp`;});
+  $('bg-day').src=ims[0].src;$('bg-dim').src=ims[1].src;$('bare-day').src=ims[2].src;$('bare-dim').src=ims[3].src;document.body.dataset.wall=wall;
+  if(wall==='furnace')['p_off','p_ready','p_run','p_down','p_rundown'].forEach(k=>{new Image().src=`steel/${ctlFile(k)}.webp`;});
   document.querySelectorAll('.ctl').forEach(b=>{delete b.dataset.k;});refreshPanel();
 }
 
@@ -1082,8 +1080,9 @@ function possible(st){
   const has=(pd,t)=>pd.allItems.some(it=>it.text===t),real=plateData.filter(pd=>!pd.isTimer&&pd.allItems.length);
   return {
     repel:(st.conflicts||[]).some(([a,b])=>real.some(p=>plateData.some(q=>p!==q&&(has(p,a)&&has(q,b)||has(p,b)&&has(q,a))))),
-    flip:real.some(pd=>pd.allItems.some(it=>it.hard)),
-    drop:real.length>=2
+    hard:real.some(pd=>pd.allItems.some(it=>it.hard)),
+    flip:real.some(pd=>pd.allItems.some(it=>it.hard||pd.allItems.some(o=>o!==it&&o.type===it.type))),
+    drop:plateData.length>=3&&real.length>=2
   };
 }
 /* 決まったお題の1枚を、ほかのどれかと矛盾するお題に差し替えて見せる */
@@ -1095,32 +1094,33 @@ function findRepel(st,items,force){
   });});
   return c.length?randomOf(c):null;
 }
-const FLIP_TWO=3/13; // 磁力反転が2枚同時になる割合（原案の初期値 1枚10：2枚3 と同じ）
-function findSnap(st,items,kind,force){
+function findSnap(st,items,kind,force,hard){
   const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
   if(kind==='drop'){
     const c=pos.filter(i=>!force[i]);            // リハーサルで種別を指定したプレートは外さない
     return pos.length>=2&&c.length?{kind,targets:[{i:randomOf(c)}]}:null;
   }
   const after=[...items],targets=[];
+  const fits=(i,t)=>after.every((it,k)=>k===i||(it.text!==t&&!clash(st,it.text,t)));
+  // 難しい版が1つも登録されていなければ、同じ種別の別のお題に変える
+  const next=i=>hard?(after[i].hard?[{text:after[i].hard,type:after[i].type,isHard:true}]:[]):plateData[i].allItems.filter(it=>it.type===after[i].type&&it.text!==after[i].text);
   const pick=()=>{
-    const c=pos.filter(i=>!targets.some(t=>t.i===i)&&after[i].hard&&after.every((it,k)=>k===i||(it.text!==after[i].hard&&!clash(st,it.text,after[i].hard))));
+    const c=pos.filter(i=>!targets.some(t=>t.i===i)).flatMap(i=>next(i).filter(it=>fits(i,it.text)).map(item=>({i,item})));
     if(!c.length)return;
-    const i=randomOf(c),item={text:after[i].hard,type:after[i].type};after[i]=item;targets.push({i,item});
+    const t=randomOf(c);after[t.i]=t.item;targets.push(t);
   };
-  pick();if(targets.length&&Math.random()<FLIP_TWO)pick();
+  pick();if(targets.length&&Math.random()<TVShow.FLIP_TWO)pick();
   return targets.length?{kind,targets}:null;
 }
-/* 返り値: shown=めくる時に見せるお題 / items=反発の後のお題 / repel / snap（磁力反転か離脱。同時に起きるのは片方だけ） */
+/* 返り値: shown=めくる時に見せるお題 / items=反発の後のお題 / repel / snap（磁力反転か離脱）。起きるのは多くて1つ */
 function planFx(settings,force){
   const st={...settings,effects:{...settings.effects,special:{repel:false,flip1:0,flip2:0,drop:0}}};
-  const can=possible(st),hit=k=>FX[k].on&&can[k]&&Math.random()*100<FX[k].pct;
-  const wantRepel=hit('repel'),ks=['flip','drop'].filter(hit),kind=ks.length?randomOf(ks):null,goal=(wantRepel?1:0)+(kind?1:0);
+  const can=possible(st),got=TVShow.roll(can),wantRepel=got==='repel',kind=wantRepel?null:got,goal=(wantRepel?1:0)+(kind?1:0);
   let best=null,score=-1;
   for(let k=0;k<300&&score<goal;k++){              // 出すと決めた演出が成り立つお題が出るまで引き直す
     const items=planSpin(st,force).shown,times=plateData.map(pd=>pd.timerEntry);
     if(k&&items.some((a,i)=>items.some((b,j)=>i<j&&clash(st,a.text,b.text))))continue;
-    const repel=wantRepel?findRepel(st,items,force):null,snap=kind?findSnap(st,items,kind,force):null,sc=(repel?1:0)+(snap?1:0);
+    const repel=wantRepel?findRepel(st,items,force):null,snap=kind?findSnap(st,items,kind,force,can.hard):null,sc=(repel?1:0)+(snap?1:0);
     if(sc>score){best={items,times,repel,snap};score=sc;}
   }
   plateData.forEach((pd,i)=>{pd.timerEntry=best.times[i];});
@@ -1217,7 +1217,7 @@ function playSnap(sp,settings,done){
   later(120,()=>{
     playSE('snap',.9,.7);shake=Math.max(shake,14);
     hit.forEach(pd=>{pd.el.classList.add('up');pd.fly={t0:performance.now(),pop:0};spark(pd.ix,pd.iy,90,1100,1.25);moveTo(pd,...farPoint(pd),1,ms(350),easeOut);});
-    telop('磁力反転',['お題が難しくなる'],HOT);
+    telop('磁力反転',[sp.kind==='drop'||sp.targets[0].item.isHard?'お題が難しくなる':'お題が変わる'],HOT);
   });
   if(sp.kind==='drop'){
     // 磁石に戻ろうとして弾かれ、落ちていく
@@ -1237,7 +1237,7 @@ function playSnap(sp,settings,done){
     const pd=hit[k],old=pd.assignedItem.text,{item}=t;
     Object.assign(pd,{assignedItem:item,lockedType:item.type,shownType:item.type,text:item.text,label:getTypeName(item.type,settings)});drawPlate(pd);
     pd.fly.pop=performance.now();spark(pd.x,pd.y,60,900,1.1);playSE('last',.8);
-    telop('難しくなった',[{old},'→',item.text],LIT);
+    telop(item.isHard?'難しくなった':'お題が変わった',[{old},'→',item.text],LIT);
   }));
   at+=(hit.length-1)*1000+900;
   later(at,()=>hit.forEach(pd=>moveTo(pd,pd.ix,pd.iy,1,ms(200),u=>u*u*u)));
@@ -1251,7 +1251,7 @@ function playSnap(sp,settings,done){
 /* ── 全体表示：鉄工所の掲示板 ──
    黒い鉄の台板が下りてきて、見出しとお題の鉄板が一枚ずつ張り付く */
 const FULL={x:24,y:14,w:1872,h:928,pad:26,gap:16,head:104};
-const HEAD={3:'WARNING',2:'CAUTION',1:'RESULT'};
+const HEAD='今回のお題';
 let boards=[],fixed=[],fullAnim=0,lastLevel=0,timerFull=false,timerLeft=-1,timerWord='残り';
 const alive=()=>plateData.filter(pd=>!pd.dropped);
 const resultText=()=>alive().map(p=>p.assignedItem?p.assignedItem.text:'?').join(' × ');
@@ -1301,7 +1301,7 @@ function drawBoard(b){
     const t=pd.label||'',tw=c.measureText(t).width,bh=head*1.5;
     c.fillRect(L,hy-bh/2,tw+head,bh);
     c.save();c.globalCompositeOperation='destination-out';c.fillText(t,L+head/2,hy+1);c.restore();
-    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2-(judging()&&goalOf(pd)?head*(usesPoint()?8:5.4):0),head,18,1).rows[0],L+tw+head*1.6,hy+1);
+    c.fillText(layoutText(c,pd.cfg.genre||`プレート${pd.cfgIdx+1}`,w-L*2-tw-head*2-(judging()&&goalOf(pd)?head*5.4:0),head,18,1).rows[0],L+tw+head*1.6,hy+1);
     const top=hy+bh/2+14,room=h-top-Math.max(18,h*.08),l=layoutText(c,pd.assignedItem.text,w-L*2,Math.min(320,Math.max(Math.min(176,room*.8),room*.42)),36,2);
     let px=l.px;while(px*1.12*l.rows.length>room&&px>24)px--;
     c.font=FONT(px);l.rows.forEach((r,i)=>c.fillText(r,L-px*.04,top+room-px*.56-(l.rows.length-1-i)*px*1.12));
@@ -1311,15 +1311,9 @@ function drawBoard(b){
 function drawHead(x,{x:gx,y:gy,w,h},level){
   x.drawImage(lit(slab(IMG[level===1?'board_hazure':level===2?'board_idle':'board_atari'],w,h),{x:gx,y:gy,w,h}),0,0);
   paintText(x,w,h,level===1?'#d6d0c2':'#0f0d0c',c=>{
-    const word=HEAD[level],sp=14,cx=w/2;c.font=FONT(74);c.textAlign='left';
-    const ws=[...word].map(t=>c.measureText(t).width),tw=ws.reduce((a,b)=>a+b,0)+sp*(word.length-1),icon=level>1?104:0;
-    let l=cx-(tw+icon)/2;
-    if(icon){ // 注意の三角
-      const r=36,ix=l+38,iy=h/2-2;c.lineJoin='round';c.beginPath();c.moveTo(ix,iy-r);c.lineTo(ix+r*1.08,iy+r*.86);c.lineTo(ix-r*1.08,iy+r*.86);c.closePath();c.lineWidth=9;c.strokeStyle=c.fillStyle;c.stroke();c.fill();
-      c.save();c.globalCompositeOperation='destination-out';c.fillRect(ix-4.5,iy-13,9,24);c.beginPath();c.arc(ix,iy+20,5.5,0,7);c.fill();c.restore();
-      l+=icon;
-    }
-    const from=cx-(tw+104)/2-44,to=cx+(tw+104)/2+44;
+    const word=HEAD,sp=14,cx=w/2;c.font=FONT(74);c.textAlign='left';
+    const ws=[...word].map(t=>c.measureText(t).width),tw=ws.reduce((a,b)=>a+b,0)+sp*(word.length-1),l=cx-tw/2;
+    const from=cx-tw/2-44,to=cx+tw/2+44;
     let p=l;[...word].forEach((t,i)=>{c.fillText(t,p,h/2+3);p+=ws[i]+sp;});
     if(level===1)return;
     [[58,from],[to,w-58]].forEach(([a,b])=>{c.save();c.beginPath();
@@ -1339,7 +1333,7 @@ function buildFull(level){
   });
 }
 function hideFull(){fullAnim=0;boards=[];fixed=[];$('full').textContent='';}
-const FULL_AT=i=>i===0?0:300+(i-1)*170;             // 台板 → 見出し → お題の順（ms）
+const FULL_AT=i=>i===0?0:220+(i-1)*110;             // 台板 → 見出し → お題の順（ms）
 function stepFull(now){
   $('glow').style.opacity=fullAnim&&lamp?signGlow*.72:0;if(!fullAnim)return;if(lamp)$('glow').style.color=LAMP[lamp.level].col; // 回転灯の光が板に映る
   const calm=REDUCE.matches;
@@ -1377,27 +1371,16 @@ function tickFull(){
   if(mc>timerLastMilestoneCount){ // 通知
     timerLastMilestoneCount=mc;timerWord='お知らせ　残り';playSE('sparks',.65);shake=Math.max(shake,6);
     const b=boards.find(q=>q.pd===q.first);if(b&&!REDUCE.matches)[[0,b.h/2],[b.w,b.h/2]].forEach(([a,c])=>burst(b.x+a,b.y+c,40,820,null,0,1.2));
-  }else if(!first&&(FX.beep==='all'||(FX.beep==='last'&&left<=5)))beep(left<=3?1320:880,left<=3?160:80);
+  }else if(!first&&left<=FX.count)beep(left<=3?1320:880,left<=3?160:80);
   drawClock();
 }
 
 /* ── 設定パネル ── */
-const spoken=s=>s>=60?`${Math.floor(s/60)}分${s%60?s%60+'秒':''}`:`${s}秒`;
-const MOVE_TEXT={
-  repel:['反発','矛盾したお題が出てぶつかり、片方が別のお題に変わる','矛盾の組み合わせが今のプレートにないため、まだ出ません。ホームの設定で、同時に出したくない組み合わせ（矛盾）を登録すると出ます。'],
-  flip:['磁力反転','くっついた瞬間にお題が跳ね返り、難しいお題になる','難しい版のお題が今のプレートにないため、まだ出ません。ホームの設定で「足踏み > もも上げ」のように書くと登録できます。'],
-  drop:['離脱','難しくなると見せて、お題が外れて簡単になる','お題のプレートが2枚以上あるときに出ます。']
-};
 const fxEl=$('fx');
 (function(){
-  const sw=(name,label,dis)=>`<label class="sw"><input type="checkbox" role="switch" name="${name}" aria-label="${label}"${dis?' disabled':''}><i></i></label>`;
   fxEl.querySelector('.body').innerHTML=`
     <fieldset><legend>背景</legend><div class="walls">${WALLS.map(([v,t])=>`<label><input type="radio" name="wall" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
-    <fieldset><legend>結果表示の演出</legend><div class="views">${[['full','全体表示'],['part','部分表示']].map(([v,t])=>`<label><input type="radio" name="view" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
-    <fieldset><legend id="fx-tl"></legend><div class="rows" id="fx-timer"></div></fieldset>
-    <fieldset><legend>お題クリア設定</legend><div class="rows" id="fx-clear"></div></fieldset>
-    <fieldset><legend>ランキング</legend><div class="rows" id="fx-rank"></div></fieldset>
-    <fieldset><legend>ルーレット中の演出</legend><div class="rows">${MOVES.map(k=>{const [t,d,no]=MOVE_TEXT[k];return `<div data-k="${k}"><div class="row"><span><b>${t}</b><small>${d}</small></span>${sw(k,t)}</div><div class="pct"><span>出る確率</span><input type="range" name="${k}-pct" min="5" max="100" step="5" aria-label="${t}が出る確率"><output></output></div><p class="no">${no}</p></div>`;}).join('')}</div></fieldset>`;
+    <a class="b" id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
   let opener=null;
   const close=back=>{if(fxEl.hidden)return;fxEl.hidden=true;if(back&&opener)opener.focus({preventScroll:true});};
   const open=e=>{if(!fxEl.hidden){close();return;}opener=e.currentTarget;syncFx();fxEl.hidden=false;$('fx-close').focus({preventScroll:true});};
@@ -1407,46 +1390,13 @@ const fxEl=$('fx');
   const bare=(on,e)=>{close();document.body.classList.toggle('bare',on);if(e.detail===0)(on?$('show'):$(document.body.classList.contains('small')?'hide-small':'hide')).focus({preventScroll:true});};
   $('hide').onclick=$('hide-small').onclick=e=>bare(true,e);$('show').onclick=e=>bare(false,e);
   document.addEventListener('pointerdown',e=>{if(!fxEl.contains(e.target)&&!e.target.closest('#fx-open,#fx-small'))close();});
-  fxEl.addEventListener('input',e=>{const k=/^(\w+)-pct$/.exec(e.target.name)?.[1];if(k){FX[k].pct=Number(e.target.value);saveFx();syncMove(k);}});
   fxEl.addEventListener('change',e=>{
     const t=e.target;
-    if(t.name==='wall'){FX.wall=t.value;saveFx();setWall();}
-    if(t.name==='view'){
-      FX.view=t.value;saveFx();syncTimer();
-      if(showingResult&&!timerActive&&$('stage').classList.contains('dim')){showResult(lastLevel,true);refreshPanel();} // 結果が出ている間ならその場で切り替える
-    }
-    if(t.name==='beep'){FX.beep=t.value;saveFx();}
-    if(MOVES.includes(t.name)){FX[t.name].on=t.checked;saveFx();syncMove(t.name);}
-    if(t.name==='every'){
-      const st=loadSettings(),en=st.plates[t.dataset.i].timerEntries[t.dataset.j];en.milestone=Number(t.value);saveSettings(st);
-      plateData.filter(p=>p.isTimer&&p.cfgIdx===Number(t.dataset.i)).forEach(p=>{
-        p.timerEntries[t.dataset.j].milestone=en.milestone;
-        if(p.timerEntry&&Number(p.timerEntry.seconds)===Number(en.seconds))p.timerEntry.milestone=en.milestone;
-      });
-    }
+    if(t.name==='wall'){wall=t.value;try{localStorage.setItem(FX_KEY,JSON.stringify({wall}));}catch(e){}setWall();}
   });
 })();
-function syncMove(k){
-  const m=fxEl.querySelector(`[data-k=${k}]`),r=m.querySelector('[type=range]');
-  m.querySelector('[type=checkbox]').checked=FX[k].on;r.value=FX[k].pct;r.disabled=!FX[k].on;m.querySelector('output').textContent=FX[k].pct+'%';m.classList.toggle('off',!FX[k].on);
-}
-/* 秒数ごとに、通知の間隔を選ぶ。「なし」は時間と同じ値で覚える */
-function syncTimer(){
-  const full=FX.view==='full';
-  const list=loadSettings().plates.slice(0,6).flatMap((p,i)=>p.timerMode?(p.timerEntries||[]).map((e,j)=>({s:Number(e.seconds),m:Number(e.milestone),i,j,g:p.genre||`プレート${i+1}`})):[]);
-  const many=new Set(list.map(x=>x.i)).size>1;
-  const opts=({s,m})=>{const now=m>0&&m<s?m:s,l=[1,2,3,5,10,15,20,30,60,120,180,300,600,900,1800].filter(v=>v<s);if(now<s&&!l.includes(now))l.push(now);
-    return `<option value="${s}">なし</option>`+l.sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===now?' selected':''}>${spoken(v)}ごと</option>`).join('');};
-  $('fx-tl').textContent=`タイマー設定（${full?'全体表示':'部分表示'}）`;
-  $('fx-timer').innerHTML=`<div class="row"><small>${full?'結果を出したまま、数字でカウントダウンします':'磁石が1回転して時間を知らせます'}</small></div>`+
-    (full?`<label class="row"><b>カウントの音</b><select name="beep">${[['all','毎秒'],['last','最後の5秒'],['off','なし']].map(([v,t])=>`<option value="${v}"${FX.beep===v?' selected':''}>${t}</option>`).join('')}</select></label>`:'')+
-    (list.length?list.map(o=>`<label class="row"><b>${many?esc(o.g)+' ':''}${spoken(o.s)}の通知</b><select name="every" data-i="${o.i}" data-j="${o.j}">${opts(o)}</select></label>`).join('')
-      :'<div class="row"><small>時間のプレートがありません。ホームの設定でプレートをタイマーにすると、ここに秒数が並びます。</small></div>');
-}
 function syncFx(){
-  ['wall','view'].forEach(k=>fxEl.querySelectorAll(`[name=${k}]`).forEach(r=>{r.checked=r.value===FX[k];}));
-  syncTimer();syncClear();syncRank();const can=possible(loadSettings());
-  MOVES.forEach(k=>{syncMove(k);fxEl.querySelector(`[data-k=${k}] .no`).hidden=can[k];});
+  fxEl.querySelectorAll('[name=wall]').forEach(r=>{r.checked=r.value===wall;});
 }
 
 /* ══════════════════════════════════════════════════
@@ -1476,14 +1426,15 @@ function inkStamp(x,w,h,right,cy,px,word,col,rot=0){
     c.globalCompositeOperation='source-over';
   });
 }
-const kindTag=pd=>KIND[goalOf(pd)].name+(usesPoint()?`　${pointOf(pd)}点`:'');
-/* 全体表示の板の右上: 押す前は型の名前、押したら印 */
+const kindTag=pd=>usesPoint()?`${pointOf(pd)}点`:'';
+/* 全体表示の板の右上: 押す前は点（ポイント制のときだけ）、押したら印 */
 function boardMark(b,L,hy,head){
   const {x2:x,w,h,pd}=b,k=judging()?goalOf(pd):null;if(!k)return;
   const dark=pd.lockedType==='hazure'?1:0;
   if(pd.marked){const s=Math.min(96,h*.27);inkStamp(x,w,h,w-L+14,hy+s*.36,s,KIND[k].word,KIND[k].ink[dark],-.09);return;}
+  const t=kindTag(pd);if(!t)return;
   paintText(x,w,h,dark?'#e9e4d8':'#100e0d',c=>{
-    c.font=FONT(head*.82);const t=kindTag(pd),tw=c.measureText(t).width+head,bh=head*1.5;
+    c.font=FONT(head*.82);const tw=c.measureText(t).width+head,bh=head*1.5;
     c.lineWidth=3;c.strokeStyle=c.fillStyle;c.beginPath();c.roundRect(w-L-tw,hy-bh/2,tw,bh,5);c.stroke();c.fillText(t,w-L-tw/2,hy+1);
   });
 }
@@ -1591,6 +1542,7 @@ function syncScore(){
   const html=userOptions(d),s=whoEl.firstElementChild;if(s.dataset.h!==html){s.dataset.h=html;s.innerHTML=html;}
   sc.classList.toggle('idle',!open&&!live);
 }
+addEventListener('storage',e=>{if(e.key===RANK_KEY)syncScore();}); // 別の画面のホームで変えたら、すぐに反映する
 actEl.onclick=()=>actEl.dataset.do==='final'?announce():showRanking();
 closeEl.onclick=()=>closeScore();
 whoEl.firstElementChild.onchange=e=>editRank(d=>{d.now=e.target.value||null;});
@@ -1697,78 +1649,6 @@ function showRanking(){
   scoreLater(REDUCE.matches?0:at-110,()=>{playSE('sparks',.8);if(!REDUCE.matches)[[24,300],[1896,300]].forEach(([x,y],i)=>burst(x,y,110,1300,i?Math.PI:0,1.6,1.2));$('live').textContent=`ランキング ${l.map(u=>`${u.no}位 ${u.name} ${u.v}${rankUnit(d)}`).join('、')}`;});
 }
 
-/* ── 設定パネルの「お題クリア」と「ランキング」 ── */
-const MODES={none:['何もなし','判定も演出もしません。'],goal:['達成型','目標に届いたかで、その回が達成かどうかを決めます。'],point:['ポイント型','お題に点を付け、獲得した点を記録します。']};
-const spokenType=t=>esc(getTypeName(t,loadSettings()));
-const numBox=(name,v,unit,label,min,more='')=>`<span class="num"><input class="txt" type="number" inputmode="numeric" name="${name}" min="${min}" max="9999" value="${v}" aria-label="${label}"${more}>${unit}</span>`;
-/* 型のあるジャンルのお題（同じお題は1つだけ） */
-function ownItems(){
-  const ps=loadSettings().plates,seen=new Set();
-  return ps.slice(0,6).filter(p=>!p.timerMode&&KIND[p.genreType]).flatMap(p=>getAllItems(p.shareWith!=null&&ps[p.shareWith]?ps[p.shareWith]:p)).filter(i=>!seen.has(i.text)&&seen.add(i.text));
-}
-let ownOpen=false;
-function syncClear(){
-  const C=FX.clear,box=$('fx-clear'),own=ownItems(),set=own.filter(i=>Object.hasOwn(C.own,i.text)).length,ps=loadSettings().plates.slice(0,6);
-  box.innerHTML=`<div class="segs">${Object.entries(MODES).map(([v,[t]])=>`<label><input type="radio" name="mode" value="${v}"${C.mode===v?' checked':''}><span>${t}</span></label>`).join('')}</div><div class="row"><small>${MODES[C.mode][1]}</small></div>`+
-    (C.mode==='goal'?`<div class="row"><b>達成の目標</b><span class="pair"><select name="by" aria-label="目標の決め方"><option value="count">お題の数</option><option value="pt"${C.by==='pt'?' selected':''}>ポイント</option></select>${C.by==='pt'?numBox('needPt',C.needPt,'点','目標のポイント',1):numBox('need',C.need,'つ','目標の数',1,' max="6"')}</span></div>`:'')+
-    (C.mode==='none'?'':ps.map((p,i)=>({p,i})).filter(({p})=>!p.timerMode).map(({p,i})=>{const g=esc(p.genre||`プレート${i+1}`);return `<label class="row"><b>${g}</b><select name="kind" data-i="${i}" aria-label="${g}の型"><option value="">型なし</option>${Object.entries(KIND).map(([v,k])=>`<option value="${v}"${p.genreType===v?' selected':''}>${k.name}</option>`).join('')}</select></label>`;}).join('')+
-      `<div class="row"><small>クリア型は、押すと「達成」になります。制限型は、押すと「違反」になり、押さなければ守れた扱いです。型はどのデザインでも共通です。</small></div>`)+
-    (usesPoint()?TYPES.map(t=>`<label class="row"><b>${spokenType(t)}のお題</b>${numBox('pt-'+t,C.pts[t],'点',spokenType(t)+'の点',0)}</label>`).join('')+
-      (own.length?`<details${ownOpen?' open':''}><summary class="row"><b>お題ごとに変える</b><small>${set?set+'つ変更中':'空欄は上の点'}</small></summary>${own.map(i=>`<label class="row"><span>${esc(i.text)}</span>${numBox('own',Object.hasOwn(C.own,i.text)?C.own[i.text]:'','点',esc(i.text)+'の点',0,` placeholder="${C.pts[i.type]}" data-t="${esc(i.text)}"`)}</label>`).join('')}</details>`:''):'')+
-    (C.mode==='none'?'':`<div class="row"><small>結果のお題は、タイマー中も終わった後も押せます。もう一度押すと取り消します。話し終わったら、右下の「結果発表」を押してください。</small></div>`);
-}
-function syncRank(){
-  const d=rankData(),last=d.log.at(-1),off=FX.clear.mode==='none',more=shownUsers(d).length;
-  $('fx-rank').innerHTML=`<div class="row"><small>話す人を選んで「結果発表」すると記録されます。記録はどのデザインでも共通です。</small></div>`+
-    `<div class="row"><input class="txt" id="user-name" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="b" id="user-add">追加</button></div>`+
-    (d.users.length?`<label class="row"><b>話す人</b><select name="now">${userOptions(d)}</select></label>`:'')+
-    d.users.map(u=>`<div class="row user" data-u="${esc(u.id)}"><b>${esc(u.name)}</b><small>${scoreOf(d,u.id)}${rankUnit(d)}</small><label class="sw"><input type="checkbox" role="switch" name="ushow" aria-label="${esc(u.name)}をランキングに出す"${u.show!==false?' checked':''}><i></i></label><button type="button" class="b" data-act="del" aria-label="${esc(u.name)}を削除">削除</button></div>`).join('')+
-    (d.users.length?`<div class="row"><small>ONの人だけがランキングに出ます。${more>RANK_MAX?`画面に出るのは上位${RANK_MAX}人です。`:''}</small></div><label class="row"><b>順位の決め方</b><select name="rankby"><option value="pt">ポイント合計</option><option value="ok"${rankBy(d)==='ok'?' selected':''}>達成した回数</option></select></label>`:'')+
-    (last?`<div class="row"><small>直前の記録：${esc(d.users.find(u=>u.id===last.u)?.name||'名前なし')}　${last.pts}点${last.ok==null?'':last.ok?'・達成':'・未達成'}</small><button type="button" class="b" data-act="undo">取り消す</button></div>`:'')+
-    (d.users.length||last?`<div class="row acts">${d.users.length?`<button type="button" class="b" data-act="rank"${off||!more?' disabled':''}>ランキングを表示</button>`:''}${last?`<button type="button" class="b" data-act="wipe">記録をすべて消す</button>`:''}</div>`:'');
-}
-/* 消す操作は、同じボタンをもう一度押したときだけ実行する */
-function sure(b){
-  if(b.dataset.sure)return true;
-  const old=b.textContent;b.dataset.sure=1;b.textContent='もう一度押す';b.classList.add('bad');
-  setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=old;b.classList.remove('bad');}},3000);return false;
-}
-(function(){
-  const again=()=>{saveFx();hitKey='?';refreshPanel();},clamp=(t,old,min,max=9999)=>{const v=Math.round(Number(t.value));return t.value=t.value===''||!Number.isFinite(v)?old:Math.min(max,Math.max(min,v));};
-  const redraw=sel=>{syncClear();syncRank();fxEl.querySelector(sel)?.focus({preventScroll:true});};
-  function addUser(){
-    const i=$('user-name'),name=i.value.trim();if(!name){i.focus();return;}
-    editRank(d=>{const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);d.users.push({id,name,show:true});if(!talker(d))d.now=id;});
-    syncRank();$('user-name').focus({preventScroll:true});
-  }
-  fxEl.addEventListener('change',e=>{
-    const t=e.target,C=FX.clear,k=t.name;
-    if(k==='mode'){C.mode=t.value;again();redraw(`[name=mode][value=${t.value}]`);}
-    else if(k==='by'){C.by=t.value;again();redraw('[name=by]');}
-    else if(k==='need'){C.need=clamp(t,C.need,1,6);again();}
-    else if(k==='needPt'){C.needPt=clamp(t,C.needPt,1);again();}
-    else if(/^pt-/.test(k)){const y=k.slice(3);C.pts[y]=clamp(t,C.pts[y],0);again();ownItems().forEach(i=>{const o=[...fxEl.querySelectorAll('[name=own]')].find(q=>q.dataset.t===i.text);if(o)o.placeholder=C.pts[i.type];});}
-    else if(k==='own'){if(t.value==='')delete C.own[t.dataset.t];else C.own[t.dataset.t]=clamp(t,0,0);again();}
-    else if(k==='kind'){
-      const st=loadSettings(),i=Number(t.dataset.i),set=o=>{if(t.value)o.genreType=t.value;else delete o.genreType;};
-      set(st.plates[i]);saveSettings(st);plateData.filter(p=>p.cfgIdx===i).forEach(p=>{set(p.cfg);p.marked=false;});again();redraw(`[name=kind][data-i="${i}"]`);
-    }
-    else if(k==='now')editRank(d=>{d.now=t.value||null;});
-    else if(k==='ushow'){const id=t.closest('[data-u]').dataset.u;editRank(d=>{d.users.find(u=>u.id===id).show=t.checked;});syncRank();fxEl.querySelector(`[data-u="${id}"] [name=ushow]`)?.focus({preventScroll:true});}
-    else if(k==='rankby'){editRank(d=>{d.by=t.value;});syncRank();fxEl.querySelector('[name=rankby]')?.focus({preventScroll:true});}
-  });
-  fxEl.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS')ownOpen=e.target.open;},true);
-  fxEl.addEventListener('keydown',e=>{if(e.target.id==='user-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addUser();}});
-  fxEl.addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b)return;const act=b.dataset.act;
-    if(b.id==='user-add')addUser();
-    else if(act==='rank'){$('fx-close').click();showRanking();}
-    else if(act==='undo'&&sure(b)){editRank(d=>{d.log.pop();});syncRank();}
-    else if(act==='wipe'&&sure(b)){editRank(d=>{d.log=[];});syncRank();}
-    else if(act==='del'&&sure(b)){const id=b.closest('[data-u]').dataset.u;editRank(d=>{d.users=d.users.filter(u=>u.id!==id);d.log=d.log.filter(l=>l.u!==id);if(d.now===id)d.now=d.users[0]?.id||null;});syncRank();}
-  });
-})();
-
 fit();addEventListener('resize',fit);
 
 (async function(){
@@ -1778,5 +1658,6 @@ fit();addEventListener('resize',fit);
   prev=performance.now();requestAnimationFrame(frame);
 })();
 </script>
+<script src="onair.js"></script>
 </body>
 </html>

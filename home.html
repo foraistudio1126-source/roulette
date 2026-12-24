@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
 <script src="design.js"></script>
 <script src="plate-types.js"></script>
+<script src="show.js"></script>
+<link rel="stylesheet" href="show.css">
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="import.css">
@@ -292,6 +294,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
       <button class="nav-item active" onclick="showSection('plates')"><i data-ic="plates"></i>内容</button>
       <button class="nav-item" onclick="showSection('effects')"><i data-ic="fx"></i>確率</button>
       <button class="nav-item" onclick="showSection('rehearsal')"><i data-ic="list"></i>固定</button>
+      <button class="nav-item" id="nav-show" onclick="showSection('show');TVShow.draw()"><i data-ic="timer"></i>演出</button>
       <button class="nav-item" onclick="showSection('import');TVKey.open()"><i data-ic="key"></i>インポート</button>
       <fieldset id="design-pick">
         <legend>デザイン</legend>
@@ -446,6 +449,13 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
         </div>
       </div>
 
+      <!-- ── 演出（中身は show.js） ── -->
+      <div class="section-page" id="page-show">
+        <div class="section-title">演出</div>
+        <div class="section-sub">すべてのデザインで共通です。選ぶとすぐ保存されます</div>
+        <div id="show-form"></div>
+      </div>
+
       <!-- ── インポート（中身は import.js） ── -->
       <div class="section-page" id="page-import"></div>
 
@@ -565,7 +575,7 @@ function openSettings(){
 }
 function closeSettings(){
   document.getElementById('settings').classList.remove('open');
-  if(location.hash==='#settings') history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash.startsWith('#settings')) history.replaceState(null,'',location.pathname+location.search);
 }
 
 // ─── DESIGN ───
@@ -943,7 +953,9 @@ function clearRehearsal(){
 })();
 </script>
 <script>
-if(location.hash==='#settings') openSettings();
+TVShow.mount(document.getElementById('show-form'));
+if(location.hash.startsWith('#settings')) openSettings();
+if(location.hash==='#settings-show') document.getElementById('nav-show').click();
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&document.getElementById('settings').classList.contains('open')) closeSettings(); });
 </script>
 </body>
