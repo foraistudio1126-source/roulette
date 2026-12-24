@@ -24,7 +24,7 @@
     plates:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
     fx:'<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.5L12 21l-2.2-6.5L3.5 12l6.3-2.7z"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
     play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',spin:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3v4.5H16"/>',
-    warn:'<path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.4h.01"/>',link:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',pin:'<path d="M12 21v-6M7 15h10l-2-4V4H9v7z"/>',
+    warn:'<path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.4h.01"/>',key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7L20 3M16 7l3 3"/>',link:'<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',pin:'<path d="M12 21v-6M7 15h10l-2-4V4H9v7z"/>',
     atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',futsuu:'<circle cx="12" cy="12" r="8"/>',hazure:'<path d="M6 6l12 12M18 6L6 18"/>'
   };
   const icon=(n,cls)=>`<svg class="ic ${cls||''}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;

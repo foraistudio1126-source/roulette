@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TV MAGNET</title>
 <link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="import.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{width:1920px;height:1080px;overflow:hidden;background:#05050c;font-family:'Helvetica Neue',Arial,sans-serif;color:#e0e0e0;}
@@ -401,6 +402,7 @@ option{background:#0a0a14;}
       <div class="nav-item active" onclick="showSection('plates')">内容</div>
       <div class="nav-item" onclick="showSection('effects')">確率</div>
       <div class="nav-item" onclick="showSection('rehearsal')">固定</div>
+      <div class="nav-item" onclick="showSection('import');TVKey.open()">インポート</div>
       <div class="nav-item" onclick="showSection('special')">特殊演出</div>
       <button id="settings-close" onclick="closeSettings()">✕ 閉じる</button>
     </div>
@@ -563,6 +565,7 @@ option{background:#0a0a14;}
       </div>
 
       <!-- ── 特殊演出 ── -->
+      <div class="section-page" id="page-import"></div>
       <div class="section-page" id="page-special">
         <div class="section-title">特殊演出</div>
         <div class="section-sub">原案のルーレットだけで起きる演出の頻度を設定します</div>
@@ -1083,6 +1086,7 @@ function clearRehearsal(){
 
 </script>
 <script src="cards.js"></script>
+<script src="import.js"></script>
 <script>
 (function(){
   function fit(){

@@ -9,6 +9,7 @@
 <script src="design.js"></script>
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="import.css">
 <style>
 html,body{width:1920px;height:1080px;overflow:hidden;}
 
@@ -277,6 +278,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
       <button class="nav-item active" onclick="showSection('plates')"><i data-ic="plates"></i>内容</button>
       <button class="nav-item" onclick="showSection('effects')"><i data-ic="fx"></i>確率</button>
       <button class="nav-item" onclick="showSection('rehearsal')"><i data-ic="list"></i>固定</button>
+      <button class="nav-item" onclick="showSection('import');TVKey.open()"><i data-ic="key"></i>インポート</button>
       <fieldset id="design-pick">
         <legend>デザイン</legend>
         <label><input type="radio" name="design" value="original">原案</label>
@@ -431,6 +433,9 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
           <button class="action-btn" onclick="clearRehearsal()">全クリア</button>
         </div>
       </div>
+
+      <!-- ── インポート（中身は import.js） ── -->
+      <div class="section-page" id="page-import"></div>
 
     </div><!-- /settings-content -->
 </div><!-- /settings -->
@@ -908,6 +913,7 @@ function clearRehearsal(){
 
 </script>
 <script src="cards.js"></script>
+<script src="import.js"></script>
 <script>
 (function(){
   function fit(){
