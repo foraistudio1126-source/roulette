@@ -6,6 +6,8 @@
 
 単純な静的サイトなので、ブラウザで `index.html` を直接開けば確認できます。
 
+`roulette-steel.html` は「鉄工所の電磁石」デザイン版です。抽選ロジック・設定・効果音は `roulette.html` と共通で、画像は `steel/` にあります。設定を保存していないブラウザでは見本の項目で動きます。画像の描き直しは `tools/render-steel.py`（Blender の Python モジュールが必要）で PNG を出し、`tools/pack-steel.py` で `steel/` にまとめます。
+
 ## GitHub へ公開
 
 1. GitHub で空のリポジトリを作成する

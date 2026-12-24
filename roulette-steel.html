@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+<title>TV MAGNET — 鉄工所の電磁石</title>
+<style>
+@font-face { font-family:'Steel Sign'; src:url('steel/MPLUS1p-Black.woff2') format('woff2'); font-weight:900; font-display:block; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { width:100%; height:100%; overflow:hidden; background:#0b0c0e; }
+body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif; font-weight:900; }
+#stage { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; transform-origin:0 0; opacity:0; transition:opacity .5s; }
+#stage.ready { opacity:1; }
+/* 揺れても縁が見えないよう少し大きく描く */
+#world { position:absolute; inset:0; will-change:transform; }
+.bg { position:absolute; inset:0; width:1920px; height:1080px; display:block; }
+#bg-dim { opacity:0; transition:opacity .45s; }
+.dim #bg-dim { opacity:1; }
+#core { position:absolute; transition:filter .45s; }
+.dim #core { filter:brightness(.80) saturate(1.05); }
+
+/* ── プレート ── */
+#plates { position:absolute; inset:0; isolation:isolate; pointer-events:none; }
+.pl { position:absolute; left:0; top:0; width:0; height:0; will-change:transform; }
+.pl-shadow { position:absolute; left:-140px; top:-66px; width:280px; height:132px; border-radius:9px; background:#000; }
+.pl-face { position:absolute; left:-160px; top:-83px; width:320px; height:180px; transform-origin:160px 83px; transition:filter .45s; }
+.dim .pl-face { filter:brightness(.82) saturate(1.12); }
+
+/* ── 光と火花 ── */
+#beam { position:absolute; inset:0; width:1920px; height:1080px; mix-blend-mode:screen; pointer-events:none; opacity:0; transition:opacity .35s; }
+#beam.on { opacity:1; }
+#sparks { position:absolute; inset:0; pointer-events:none; }
+
+/* ── 結果の看板 ── */
+#sign { position:absolute; left:160px; top:710px; width:1600px; height:240px; opacity:0; pointer-events:none; will-change:transform; }
+#sign-shadow { position:absolute; left:52px; top:46px; width:1540px; height:186px; background:#000; border-radius:12px; filter:blur(16px); opacity:.62; }
+#sign canvas { position:absolute; inset:0; width:1600px; height:240px; }
+
+/* ── 操作盤（絵は背景側。ここは押せる範囲と状態の差し替え） ── */
+.ctl { position:absolute; border:0; background-color:transparent; background-repeat:no-repeat; cursor:pointer; border-radius:12px; -webkit-tap-highlight-color:transparent; transition:filter .45s; }
+.ctl:disabled { cursor:not-allowed; }
+.ctl:focus-visible { outline:3px solid #ffd24a; outline-offset:1px; }
+.dim .ctl { filter:brightness(.72); }
+.ctl:active:not(:disabled) { filter:brightness(.82); }
+#btn-m { left:698px; top:961px; width:74px; height:78px; }
+#btn-p { left:870px; top:961px; width:74px; height:78px; }
+#btn-spin { left:964px; top:959px; width:243px; height:82px; }
+#btn-timer { left:1217px; top:961px; width:196px; height:78px; }
+#cnt { position:absolute; left:790px; top:976px; width:62px; height:50px; display:flex; align-items:center; justify-content:center; font-size:38px; color:#ffc9a6; text-shadow:0 0 6px #ff6a1a,0 0 18px rgba(255,90,20,.75); }
+
+#back { position:absolute; left:0; top:0; padding:20px 30px 24px; font-size:17px; letter-spacing:2px; color:#d9d5cb; text-decoration:none; text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.6); }
+#back:hover { color:#ffcf3a; }
+#back:focus-visible { outline:3px solid #ffd24a; }
+#rehearsal-badge { position:absolute; right:0; top:0; padding:20px 30px; font-size:17px; letter-spacing:3px; color:#ffcf3a; text-shadow:0 1px 3px #000; display:none; }
+#rehearsal-badge.active { display:block; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world">
+    <img class="bg" src="steel/bg_day.webp" alt="">
+    <img class="bg" id="bg-dim" src="steel/bg_dim.webp" alt="">
+    <canvas id="core"></canvas>
+    <div id="plates"></div>
+    <div id="cnt">4</div>
+    <button class="ctl" id="btn-m" aria-label="プレートを減らす"></button>
+    <button class="ctl" id="btn-p" aria-label="プレートを増やす"></button>
+    <button class="ctl" id="btn-spin" aria-label="SPIN"></button>
+    <button class="ctl" id="btn-timer" aria-label="TIMER START" disabled></button>
+    <canvas id="beam" width="960" height="540"></canvas>
+    <div id="sign"><div id="sign-shadow"></div><canvas id="sign-c" width="1600" height="240"></canvas></div>
+    <canvas id="sparks" width="1920" height="1080"></canvas>
+  </div>
+  <a href="home.html" id="back">← HOME</a>
+  <div id="rehearsal-badge">REHEARSAL</div>
+  <div class="sr" id="live" aria-live="polite"></div>
+</div>
+<script>
+/* ══════════════════════════════════════════════════
+   DATA（roulette.html と同じ設定を読む）
+   ══════════════════════════════════════════════════ */
+const STORAGE_KEY='tvmagnet';
+const DEFAULT={
+  plates:Array.from({length:6},(_,i)=>({genre:`プレート${i+1}`,atari:[],futsuu:[],hazure:[]})),
+  probability:{atari:{pct:30,priority:'mid'},futsuu:{pct:40,priority:'weak'},hazure:{pct:30,priority:'strong'}},
+  rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0},
+  effects:{
+    names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
+    mode:1
+  },
+  plateCount:4
+};
+/* 設定が一度も保存されていないときだけ使う見本（保存はしない） */
+const SAMPLE=[
+  ['声のトーン',['全力の早口'],['囁き声'],['敬語禁止']],
+  ['なりきり',['激辛を食べた体で喋る'],['アニソン歌手','ロボット口調'],['怒り口調']],
+  ['語尾',['語尾に「ピコ」'],['方言で話す'],['語尾を伸ばす']],
+  ['制限',['30秒モノマネ'],['ゆっくり喋る'],['1分間無言']],
+  ['動き',['全力で踊りながら'],['座ったまま'],['直立不動']],
+  ['テーマ',['好きな食べ物'],['最近の失敗'],['天気の話']]
+];
+let sample=null;
+function loadSettings(){
+  if(sample) return JSON.parse(JSON.stringify(sample));
+  try{
+    const r=localStorage.getItem(STORAGE_KEY);
+    if(r){
+      const p=JSON.parse(r);
+      const s=JSON.parse(JSON.stringify(DEFAULT));
+      if(p.plates) s.plates=p.plates;
+      if(p.probability) s.probability=Object.assign(s.probability,p.probability);
+      if(p.rehearsal) s.rehearsal=Object.assign(s.rehearsal,p.rehearsal);
+      if(p.effects){
+        if(p.effects.names) s.effects.names=Object.assign(s.effects.names,p.effects.names);
+        if(p.effects.mode!=null) s.effects.mode=Number(p.effects.mode)||1;
+      }
+      if(p.plateCount!=null) s.plateCount=p.plateCount;
+      return s;
+    }
+  }catch(e){}
+  sample=JSON.parse(JSON.stringify(DEFAULT));
+  sample.plates=SAMPLE.map(([genre,atari,futsuu,hazure])=>({genre,atari,futsuu,hazure}));
+  return JSON.parse(JSON.stringify(sample));
+}
+function saveSettings(s){
+  if(sample){sample=JSON.parse(JSON.stringify(s));return;}
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}catch(e){}
+}
+
+/* ══════════════════════════════════════════════════
+   AUDIO（roulette.html と同じ）
+   ══════════════════════════════════════════════════ */
+// ── Web Audio API SE system ──
+const _actx=new(window.AudioContext||window.webkitAudioContext)();
+const _bufs={};
+let _rotNode=null,_rotGain=null;
+
+// iOS: AudioContextをユーザー操作で解放
+function _unlockAudio(){if(_actx.state==='suspended')_actx.resume();}
+['click','touchstart'].forEach(ev=>document.addEventListener(ev,_unlockAudio,{passive:true}));
+
+// 起動時に全SE先読み
+(async function(){
+  const files={start:'se/se_start.mp3',rotation:'se/se_rotation.mp3',reveal:'se/se_reveal.mp3',
+    last:'se/se_last.mp3',snap:'se/se_snap.mp3',caution:'se/se_result_caution.mp3',
+    warning:'se/se_result_warning.mp3',sparks:'se/se_sparks.mp3'};
+  await Promise.all(Object.entries(files).map(async([key,url])=>{
+    try{const r=await fetch(url);const ab=await r.arrayBuffer();_bufs[key]=await _actx.decodeAudioData(ab);}catch(e){}
+  }));
+})();
+
+function playSE(key,vol){
+  _unlockAudio();
+  const buf=_bufs[key];if(!buf)return;
+  const src=_actx.createBufferSource();
+  src.buffer=buf;
+  const gain=_actx.createGain();
+  gain.gain.value=vol??1;
+  src.connect(gain);gain.connect(_actx.destination);
+  if(key==='rotation'){
+    if(_rotNode){try{_rotNode.stop();}catch(e){}} // 旧ノード強制停止
+    src.loop=true;src.start();
+    _rotNode=src;_rotGain=gain;
+  }else{
+    src.start();
+  }
+}
+function stopSE(key,fadeMs){
+  if(key==='rotation'){
+    if(!_rotNode)return;
+    if(fadeMs){
+      const now=_actx.currentTime;
+      _rotGain.gain.setValueAtTime(_rotGain.gain.value,now);
+      _rotGain.gain.linearRampToValueAtTime(0,now+fadeMs/1000);
+      const n=_rotNode;setTimeout(()=>{try{n.stop();}catch(e){}},fadeMs+50);
+      _rotNode=null;_rotGain=null;
+    }else{
+      try{_rotNode.stop();}catch(e){}_rotNode=null;_rotGain=null;
+    }
+  }
+  // 単発音は自然に終了するため何もしない
+}
+
+/* ══════════════════════════════════════════════════
+   抽選（roulette.html と同じ）
+   ══════════════════════════════════════════════════ */
+function getAllItems(p){
+  return [...(p.atari||[]).map(t=>({text:t,type:'atari'})),...(p.futsuu||[]).map(t=>({text:t,type:'futsuu'})),...(p.hazure||[]).map(t=>({text:t,type:'hazure'}))];
+}
+function pickFromPool(p,type){
+  const pool=type==='atari'?(p.atari||[]):type==='futsuu'?(p.futsuu||[]):(p.hazure||[]);
+  if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type};
+  const all=getAllItems(p);if(all.length) return all[Math.floor(Math.random()*all.length)];
+  return {text:p.genre||'?',type};
+}
+/* 単語をランダムに1つ選ぶ — タイプは単語に紐付いたものをそのまま使う
+   excludeSet: 共有プレート間の重複防止用（使用済みテキストのSet） */
+function pickRandomItem(plate,forceType,excludeSet){
+  if(forceType){
+    const item=pickFromPool(plate,forceType);
+    if(excludeSet && excludeSet.has(item.text)){
+      // 除外対象 → 同タイプの別アイテムを探す
+      const pool=(plate[forceType]||[]).filter(t=>!excludeSet.has(t));
+      if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type:forceType};
+    }
+    return item;
+  }
+  let all=getAllItems(plate);
+  if(excludeSet) all=all.filter(it=>!excludeSet.has(it.text));
+  if(all.length===0){
+    // 除外なしでも空ならフォールバック
+    const fallback=getAllItems(plate);
+    if(fallback.length) return fallback[Math.floor(Math.random()*fallback.length)];
+    return {text:plate.genre||'?',type:'hazure'};
+  }
+  return all[Math.floor(Math.random()*all.length)];
+}
+function getTypeName(type,settings){
+  return settings.effects?.names?.[type]||DEFAULT.effects.names[type];
+}
+/* 多数決で演出レベルを決定（優先: あたり>普通>ハズレ） */
+function determineEffectByMajority(){
+  const c={atari:0,futsuu:0,hazure:0};
+  plateData.forEach(pd=>{ if(pd.lockedType) c[pd.lockedType]++; });
+  // あたりが最多 or 同数なら最優先
+  if(c.atari>=c.futsuu && c.atari>=c.hazure) return {level:3};
+  // 普通が最多 or ハズレと同数なら次に優先
+  if(c.futsuu>=c.hazure) return {level:2};
+  // ハズレ最多
+  return {level:1};
+}
+
+/* ══════════════════════════════════════════════════
+   調整用の値
+   ══════════════════════════════════════════════════ */
+const TIMING={
+  SHUFFLE_DUR:1200,  // 回り始めてから最初の1枚が決まるまで（ms）
+  REVEAL_GAP:420,    // 1枚ごとの間隔（ms）
+  POST_REVEAL:350,   // 全部決まってから減速を始めるまで（ms）
+  PULL_DUR:270,      // 吸い寄せられる時間（ms）
+  POST_SNAP:450,     // 吸着から照明が落ちるまで（ms）
+  SIGN_DELAY:{1:350,2:800,3:1250} // 照明が落ちてから看板が落ちるまで（ms）
+};
+const SPIN_SPEED=8.4;                 // 回転の速さ（rad/s）
+const LAMP={2:{col:'#ff8a10',rev:2600},3:{col:'#ff1408',rev:1900}}; // 回転灯の色と1周の時間
+const FACE={x:960,y:462,size:272,r:122,frames:36,cols:6}; // 回る面（steel/face.webp の並び）
+const ORBIT={cx:960,cy:466,rx:540,ry:347};
+/* 吸着後の位置（コア中心からのずれ）。枚数ごとに重ならないように決めてある */
+const SNAP={
+  1:[[0,-168]],
+  2:[[0,-168],[0,168]],
+  3:[[0,-168],[218,94],[-218,94]],
+  4:[[0,-168],[236,0],[0,168],[-236,0]],
+  5:[[0,-188],[240,-46],[150,150],[-150,150],[-240,-46]],
+  6:[[0,-206],[240,-70],[240,70],[0,206],[-240,70],[-240,-70]]
+};
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)');
+const $=id=>document.getElementById(id);
+
+/* ══════════════════════════════════════════════════
+   画像
+   ══════════════════════════════════════════════════ */
+const BLANK=document.createElement('canvas');   // 読めなかった画像の代わり（止まらないように）
+BLANK.width=BLANK.height=1;
+const IMG=new Proxy({},{get:(o,k)=>o[k]||BLANK});
+const BEAMS=24;
+function loadImages(){
+  const names=['face','p_off','p_ready','p_run','p_down','p_rundown','sign_atari','sign_futsuu','sign_hazure'];
+  ['idle','atari','hazure'].forEach(k=>names.push('plate_'+k+'0','plate_'+k+'1'));
+  for(let i=0;i<BEAMS;i++)names.push('beam_'+String(i).padStart(2,'0'));
+  return Promise.all(names.map(k=>new Promise(res=>{
+    const im=new Image();im.onload=()=>{IMG[k]=im;res();};im.onerror=()=>res();im.src=`steel/${k}.webp`;
+  })));
+}
+
+/* ══════════════════════════════════════════════════
+   塗り文字（かすれをつけて鉄板になじませる）
+   ══════════════════════════════════════════════════ */
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+const WEAR=(()=>{
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const c=mkCanvas(1600,360),x=c.getContext('2d');
+  for(let i=0;i<5200;i++){x.fillStyle=`rgba(0,0,0,${.15+rnd()*.5})`;x.beginPath();x.arc(rnd()*1600,rnd()*360,.4+rnd()*rnd()*2.0,0,7);x.fill();}
+  for(let i=0;i<110;i++){x.strokeStyle=`rgba(0,0,0,${.12+rnd()*.35})`;x.lineWidth=.5+rnd()*1.1;const a=rnd()*1600,b=rnd()*360,l=14+rnd()*60;x.beginPath();x.moveTo(a,b);x.lineTo(a+l,b+(rnd()-.5)*l*.5);x.stroke();}
+  return c;
+})();
+const FONT=px=>`900 ${px}px 'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif`;
+/* 日本語の語の切れ目で分ける（1語しかないときは1文字ずつ） */
+function splitWords(t){
+  try{const w=[...new Intl.Segmenter('ja',{granularity:'word'}).segment(t)].map(x=>x.segment);if(w.length>1)return w;}catch(e){}
+  return [...t];
+}
+/* 1行で入らなければ字を縮め、それでも小さすぎるときは行を分ける */
+function layoutText(x,text,maxW,maxPx,minPx,maxLines,sep){
+  const fits=(rows,px)=>{x.font=FONT(px);return rows.every(r=>x.measureText(r).width<=maxW);};
+  const floor=maxLines>1?Math.max(minPx,Math.round(maxPx*.64)):minPx;
+  for(let px=maxPx;px>=floor;px--)if(fits([text],px))return{px,rows:[text]};
+  if(maxLines>1){ // 2行の長さがいちばん揃う位置で折る
+    const parts=sep?text.split(sep):splitWords(text),j=sep||'';
+    x.font=FONT(40);let best=null;
+    for(let i=1;i<parts.length;i++){
+      const rows=[parts.slice(0,i).join(j)+(sep?sep.trimEnd():''),parts.slice(i).join(j)],w=Math.max(...rows.map(r=>x.measureText(r).width));
+      if(/^[、。」）！？ーぁぃぅぇぉっゃゅょァィゥェォッャュョ]/.test(rows[1]))continue;
+      if(/[一-龠]$/.test(rows[0])&&/^[ぁ-ん]/.test(rows[1])&&!/^[をはがにのとでもへ]/.test(rows[1]))continue; // 送り仮名の前では折らない
+      if(!best||w<best.w)best={w,rows};
+    }
+    if(best)for(let px=Math.round(maxPx*.66);px>=minPx;px--)if(fits(best.rows,px))return{px,rows:best.rows};
+    if(sep){for(let px=minPx;px>=16;px--)if(best&&fits(best.rows,px))return{px,rows:best.rows};}
+  }
+  x.font=FONT(minPx);
+  let t=text;while(t.length>1&&x.measureText(t+'…').width>maxW)t=t.slice(0,-1);
+  return{px:minPx,rows:[t+'…']};
+}
+const inkC=mkCanvas(1600,360),inkX=inkC.getContext('2d');
+function paintText(dst,w,h,color,draw){
+  inkX.setTransform(1,0,0,1,0,0);inkX.globalCompositeOperation='source-over';inkX.clearRect(0,0,w,h);
+  inkX.fillStyle=color;inkX.textAlign='center';inkX.textBaseline='middle';draw(inkX);
+  inkX.setTransform(1,0,0,1,0,0);inkX.globalCompositeOperation='destination-out';inkX.drawImage(WEAR,0,0);
+  dst.globalAlpha=.93;dst.drawImage(inkC,0,0,w,h,0,0,w,h);dst.globalAlpha=1;
+}
+/* プレート1枚を描く。type が null なら抽選中（白） */
+function drawPlate(pd){
+  const x=pd.ctx,type=pd.shownType,skin=type==='atari'?'atari':type==='hazure'?'hazure':'idle';
+  x.clearRect(0,0,640,360);
+  const im=IMG['plate_'+skin+(pd.pos%2)];x.drawImage(im,0,0,640,360);
+  if(skin==='hazure'){x.globalCompositeOperation='source-atop';x.fillStyle='rgba(14,14,17,.52)';x.fillRect(0,0,640,360);x.globalCompositeOperation='source-over';} // 白文字が読める暗さに
+  paintText(x,640,360,skin==='hazure'?'#e6e1d5':'#100e0d',c=>{
+    const main=(text,cy)=>{
+      const l=layoutText(c,text,226*2,84,34,2);
+      c.font=FONT(l.px);const lh=l.px*1.12;
+      l.rows.forEach((r,i)=>c.fillText(r,320,cy+(i-(l.rows.length-1)/2)*lh));
+    };
+    const small=(text,cy)=>{const l=layoutText(c,text,210*2,34,22,1);c.font=FONT(l.px);if('letterSpacing' in c)c.letterSpacing='6px';c.fillText(l.rows[0],323,cy);if('letterSpacing' in c)c.letterSpacing='0px';};
+    if(type){main(pd.text,150);small(pd.label,248);}
+    else{small(pd.cfg.genre||`プレート${pd.cfgIdx+1}`,84);main(pd.text,176);}
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   状態
+   ══════════════════════════════════════════════════ */
+let n=4,busy=false,showingResult=false,resetting=false,plateData=[];
+let angle=0,spin=null;              // spin: {mode:'up'|'stop', ...}
+let lamp=null;                      // {level,t0}
+let sparks=[],sparkUntil=0,shake=0,signAnim=null;
+let timerActive=false,timerStartTime=0,timerDuration=0,timerMilestone=0,timerLastMilestoneCount=0;
+let run=0;                          // 途中でやり直したとき古い予約を無効にする番号
+const world=$('world');
+
+function orbitPos(count){
+  return Array.from({length:count},(_,i)=>{const a=-Math.PI/2+i/count*Math.PI*2;return[ORBIT.cx+Math.cos(a)*ORBIT.rx,ORBIT.cy+Math.sin(a)*ORBIT.ry];});
+}
+function build(){
+  $('plates').textContent='';plateData=[];
+  const settings=loadSettings();
+  // 名詞モードのプレート2は、開示順で最後の位置に置く
+  let order=Array.from({length:n},(_,i)=>i);
+  if(n>=2&&settings.plates[1]?.nounMode)order=[0,...order.slice(2),1];
+  orbitPos(n).forEach(([ox,oy],pos)=>{
+    const i=order[pos];
+    const rawCfg=settings.plates[i]||DEFAULT.plates[i%6];
+    const isTimer=!!(rawCfg.timerMode&&(rawCfg.timerEntries||[]).length>0);
+    const srcIdx=rawCfg.shareWith;
+    const itemSrc=(srcIdx!=null&&settings.plates[srcIdx])?settings.plates[srcIdx]:rawCfg;
+    const cfg={...rawCfg,atari:itemSrc.atari,futsuu:itemSrc.futsuu,hazure:itemSrc.hazure};
+    const allItems=isTimer?rawCfg.timerEntries.map(e=>({text:`${e.seconds}秒`,type:e.type||'futsuu'})):getAllItems(cfg);
+    const el=document.createElement('div');el.className='pl';
+    const sh=document.createElement('div');sh.className='pl-shadow';
+    const face=mkCanvas(640,360);face.className='pl-face';
+    el.append(sh,face);$('plates').append(el);
+    const [sx,sy]=SNAP[n][pos];
+    const pd={el,sh,face,ctx:face.getContext('2d'),pos,ox,oy,ix:FACE.x+sx,iy:FACE.y+sy,x:ox,y:oy,lift:0,
+      rot0:[.7,-.6,-.9,.8,-.5,.6][pos],rot1:[1.3,-1.0,-1.5,1.2,-.9,1.1][pos],flip:0,move:null,flipT:0,
+      cfg,allItems,cycleIdx:0,state:'idle',lockedType:null,assignedItem:null,isTimer,timerEntry:null,
+      timerEntries:rawCfg.timerEntries||[],cfgIdx:i,shownType:null,label:'',text:allItems.length?allItems[0].text:'—'};
+    plateData.push(pd);drawPlate(pd);
+  });
+  const reh=settings.rehearsal;
+  $('rehearsal-badge').className=(reh?.enabled&&reh?.showBadge!==false)?'active':'';
+}
+
+/* ══════════════════════════════════════════════════
+   操作盤の見た目
+   ══════════════════════════════════════════════════ */
+const PANEL={x:690,y:950};
+function setCtl(b,key){
+  if(b.dataset.k===key)return;b.dataset.k=key||'';
+  b.style.backgroundImage=key?`url(steel/${key}.webp)`:'none';
+  b.style.backgroundPosition=`${PANEL.x-b.offsetLeft}px ${PANEL.y-b.offsetTop}px`;
+}
+const pressed=new Set();
+function refreshPanel(){
+  const sp=$('btn-spin'),tm=$('btn-timer');
+  const ready=!timerActive&&showingResult&&plateData.some(p=>p.isTimer&&p.timerEntry);
+  sp.disabled=busy||resetting||timerActive;tm.disabled=!(ready||timerActive);
+  tm.setAttribute('aria-label',timerActive?'STOP / CANCEL':'TIMER START');
+  $('btn-m').disabled=busy||resetting||timerActive||n<=1;$('btn-p').disabled=busy||resetting||timerActive||n>=6;
+  const dn=b=>pressed.has(b.id)&&!b.disabled;
+  setCtl(sp,sp.disabled?'p_off':dn(sp)?'p_down':'');
+  setCtl(tm,timerActive?(dn(tm)?'p_rundown':'p_run'):ready?(dn(tm)?'p_down':'p_ready'):'');
+  ['btn-m','btn-p'].forEach(id=>setCtl($(id),dn($(id))?'p_down':''));
+}
+document.querySelectorAll('.ctl').forEach(b=>{
+  const up=()=>{if(pressed.delete(b.id))refreshPanel();};
+  b.addEventListener('pointerdown',()=>{pressed.add(b.id);refreshPanel();});
+  b.addEventListener('pointerleave',up);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+});
+
+/* ══════════════════════════════════════════════════
+   火花
+   ══════════════════════════════════════════════════ */
+const spX=$('sparks').getContext('2d');
+let sparksDirty=false;
+function burst(x,y,count,speed,dir,spread,size=1){
+  for(let i=0;i<count&&sparks.length<900;i++){
+    const a=dir==null?Math.random()*Math.PI*2:dir+(Math.random()-.5)*spread,v=speed*(.25+Math.random()*Math.random()*1.3);
+    sparks.push({x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,d:.9+Math.random()*2.2,s:(.7+Math.random()*1.5)*size});
+  }
+}
+function drawSparks(dt){
+  if(!sparks.length){if(sparksDirty){spX.clearRect(0,0,1920,1080);sparksDirty=false;}return;}
+  sparksDirty=true;spX.clearRect(0,0,1920,1080);spX.globalCompositeOperation='lighter';spX.lineCap='round';
+  sparks=sparks.filter(p=>{
+    p.vx*=Math.exp(-1.5*dt);p.vy=p.vy*Math.exp(-1.5*dt)+520*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=p.d*dt;
+    if(p.life<=0)return false;
+    const L=p.life,g=Math.round(90+150*L),b=Math.round(20+170*L*L);  // 冷えるほど白→橙→赤
+    const tx=p.x-p.vx*.022,ty=p.y-p.vy*.022;
+    spX.strokeStyle=`rgba(255,${Math.round(g*.6)},20,${.22*L})`;spX.lineWidth=p.s*5;spX.beginPath();spX.moveTo(p.x,p.y);spX.lineTo(tx,ty);spX.stroke();
+    spX.strokeStyle=`rgba(255,${g},${b},${Math.min(1,L*1.6)})`;spX.lineWidth=p.s*(.6+L*.8);spX.beginPath();spX.moveTo(p.x,p.y);spX.lineTo(tx,ty);spX.stroke();
+    return true;
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   回る面：10°ごとに描き出した絵を、端数の角度だけ回して使う
+   （光の当たり方が回転に引きずられない）
+   ══════════════════════════════════════════════════ */
+const coreC=$('core'),cx=coreC.getContext('2d');
+coreC.width=coreC.height=FACE.size;coreC.style.left=FACE.x-FACE.size/2+'px';coreC.style.top=FACE.y-FACE.size/2+'px';
+let lastDrawn=null;
+function drawFace(a,blur){
+  if(a===lastDrawn&&!blur)return;lastDrawn=a;
+  const S=FACE.size,h=S/2,step=Math.PI*2/FACE.frames,sub=Math.min(5,1+Math.round(blur/.03));
+  cx.clearRect(0,0,S,S);cx.save();cx.beginPath();cx.ellipse(h,h,FACE.r,FACE.r*.99,0,0,7);cx.clip();
+  for(let i=0;i<sub;i++){
+    const t=a-blur*i/sub,m=((t%(Math.PI*2))+Math.PI*2)%(Math.PI*2),k=Math.round(m/step)%FACE.frames;
+    let rest=m-k*step;if(rest>Math.PI)rest-=Math.PI*2;
+    cx.globalAlpha=1/(i+1);cx.save();cx.translate(h,h);cx.rotate(rest);
+    cx.drawImage(IMG.face,(k%FACE.cols)*S,Math.floor(k/FACE.cols)*S,S,S,-h,-h,S,S);cx.restore();
+  }
+  cx.restore();cx.globalAlpha=1;
+}
+
+/* ══════════════════════════════════════════════════
+   回転灯：灯体を1周させて描き出した光を重ねる
+   ══════════════════════════════════════════════════ */
+const beamC=$('beam'),bx=beamC.getContext('2d');
+let signGlow=0;
+function drawBeam(now){
+  if(!lamp){signGlow=0;return;}
+  const L=LAMP[lamp.level],f=REDUCE.matches?5:((now-lamp.t0)/L.rev*BEAMS+18)%BEAMS,i=Math.floor(f),u=f-i;
+  const img=k=>IMG['beam_'+String(k%BEAMS).padStart(2,'0')];
+  bx.globalCompositeOperation='source-over';bx.globalAlpha=1;bx.fillStyle='#000';bx.fillRect(0,0,960,540);
+  bx.globalCompositeOperation='lighter';
+  // あたりは反対側にも光る2灯式。赤い光が画面から途切れない
+  (lamp.level===3?[0,BEAMS/2]:[0]).forEach(o=>{
+    bx.globalAlpha=1-u;bx.drawImage(img(i+o),0,0,960,540);bx.globalAlpha=u;bx.drawImage(img(i+o+1),0,0,960,540);
+  });
+  bx.globalAlpha=1;bx.globalCompositeOperation='multiply';bx.fillStyle=L.col;bx.fillRect(0,0,960,540);
+  if(lamp.level===3){ // 床や壁からの照り返し
+    bx.globalCompositeOperation='lighter';bx.globalAlpha=1;bx.fillStyle='rgba(120,8,4,.13)';bx.fillRect(0,0,960,540);
+  }
+  const c=Math.cos((f-4)/BEAMS*Math.PI*2);signGlow=lamp.level===3?c*c:Math.max(0,c);
+}
+
+/* ══════════════════════════════════════════════════
+   結果の看板
+   ══════════════════════════════════════════════════ */
+const sgX=$('sign-c').getContext('2d');
+function drawSign(level,text){
+  const k={1:'hazure',2:'futsuu',3:'atari'}[level];
+  sgX.globalCompositeOperation='source-over';sgX.clearRect(0,0,1600,240);
+  sgX.drawImage(IMG['sign_'+k],0,0,1600,240);
+  paintText(sgX,1600,240,level===1?'#d6d0c2':'#0f0d0c',c=>{
+    const l=layoutText(c,text,1390,76,40,2,' × ');
+    c.font=FONT(l.px);const lh=l.px*1.16;
+    l.rows.forEach((r,i)=>c.fillText(r,800,117+(i-(l.rows.length-1)/2)*lh));
+  });
+}
+function dropSign(now){signAnim={t0:now,hit:false};$('sign').style.opacity=1;}
+function hideSign(){signAnim=null;$('sign').style.opacity=0;}
+
+/* ══════════════════════════════════════════════════
+   毎フレーム
+   ══════════════════════════════════════════════════ */
+let prev=performance.now(),cycleAcc=0,cycling=false;
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  let speed=0;
+  // ── 回転 ──
+  if(timerActive){
+    const el=(performance.now()-timerStartTime)/1000;
+    angle=el/timerDuration*Math.PI*2;
+    const mc=timerMilestone>0?Math.floor(el/timerMilestone):0;
+    if(mc>timerLastMilestoneCount){timerLastMilestoneCount=mc;if(el<timerDuration)milestone();}
+    if(el>=timerDuration)endTimer();
+  }else if(spin){
+    if(spin.mode==='up'){spin.v=Math.min(SPIN_SPEED,spin.v+SPIN_SPEED*dt/.7);angle+=spin.v*dt;speed=spin.v;}
+    else{ // 一定の減速で、N極が真上に来たところで止まる
+      const u=Math.min(1,(now-spin.t0)/spin.dur);angle=spin.a0+spin.dist*(2*u-u*u);speed=spin.v*(1-u);
+      if(u>=1){angle=0;speed=0;const cb=spin.done;spin=null;cb(now);}
+    }
+  }
+  drawFace(angle,speed*.016);
+  // ── 抽選中の文字送り ──
+  if(cycling){cycleAcc+=dt*1000;if(cycleAcc>=80){cycleAcc%=80;plateData.forEach(pd=>{
+    if(pd.state==='idle'&&pd.allItems.length>1){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;pd.text=pd.allItems[pd.cycleIdx].text;drawPlate(pd);}
+  });}}
+  // ── プレート ──
+  const calm=REDUCE.matches;
+  plateData.forEach(pd=>{
+    if(pd.move){
+      const m=pd.move,u=Math.min(1,(now-m.t0)/m.dur),e=m.ease(u);
+      pd.x=m.x0+(m.x1-m.x0)*e;pd.y=m.y0+(m.y1-m.y0)*e;pd.lift=m.l0+(m.l1-m.l0)*e;
+      if(u>=1){pd.move=null;m.done&&m.done();}
+    }
+    let hop=0,sy=1;
+    if(pd.flipT){ // 裏返って塗装面が出る
+      const u=Math.min(1,(now-pd.flipT)/300);
+      if(u>=.5&&!pd.flipped){pd.flipped=true;pd.shownType=pd.lockedType;pd.text=pd.assignedItem.text;pd.label=pd.labelNext;drawPlate(pd);}
+      sy=Math.max(.02,Math.abs(Math.cos(u*Math.PI)));hop=Math.sin(u*Math.PI);
+      if(u>=1){pd.flipT=0;burst(pd.x,pd.y+64,calm?0:7,260,null,0,.8);}
+    }
+    // 磁力に引かれて震える
+    const tr=calm||pd.lift>.5?0:Math.min(1,speed/SPIN_SPEED),jx=(Math.random()-.5)*2.4*tr,jy=(Math.random()-.5)*2.4*tr;
+    const r=pd.rot0+(pd.rot1-pd.rot0)*pd.lift+(Math.random()-.5)*.5*tr,h=pd.lift*.8+hop*.6,sc=1+pd.lift*.012+hop*.07;
+    pd.el.style.transform=`translate(${pd.x+jx}px,${pd.y+jy}px) rotate(${r}deg) scale(${sc})`;
+    pd.el.style.zIndex=pd.move||pd.flipT?5:1;
+    pd.face.style.transform=sy===1?'':`scaleY(${sy})`;
+    pd.sh.style.transform=`translate(${5+h*20}px,${8+h*30}px) scaleY(${sy})`;pd.sh.style.filter=`blur(${4+h*10}px)`;pd.sh.style.opacity=.72-h*.18;
+  });
+  // ── 看板 ──
+  if(signAnim){
+    const u=Math.min(1,(now-signAnim.t0)/260),e=u*u*u,b=signAnim.hit?Math.exp(-(now-signAnim.hit)/90)*Math.sin((now-signAnim.hit)/22)*.010:0;
+    const s=calm?1:1.55-.55*e+b;
+    $('sign').style.transform=`translateY(${calm?0:-70*(1-e)}px) scale(${s})`;$('sign').style.opacity=calm?u:Math.min(1,u*3);
+    $('sign-shadow').style.transform=`translate(${(1-e)*60}px,${(1-e)*90}px)`;
+    if(u>=1&&!signAnim.hit){signAnim.hit=now;shake=Math.max(shake,11);playSE('snap',.7);
+      if(!calm)[[-740,-84],[740,-84],[-740,84],[740,84]].forEach(([a,c])=>burst(960+a,827+c,14,520,null,0));}
+    const g=lamp?signGlow*(lamp.level===3?.34:.22):0;
+    $('sign').style.filter=g?`brightness(${.92+g})`:'';
+  }
+  // ── あたりの火花 ──
+  if(now<sparkUntil&&!calm){
+    const k=(sparkUntil-now)/2600;
+    for(let q=0;q<3;q++){const a=Math.random()*Math.PI*2;burst(FACE.x+Math.cos(a)*150,FACE.y+Math.sin(a)*150,Math.round(2+5*k),900,a,1.0,1.15);}
+  }
+  drawBeam(now);drawSparks(dt);
+  // ── 衝撃の揺れ ──
+  shake*=Math.exp(-9*dt);
+  world.style.transform=shake>.25&&!calm?`translate(${(Math.random()-.5)*shake*2}px,${(Math.random()-.5)*shake*2}px) scale(${1+shake*.0022})`:'';
+  requestAnimationFrame(frame);
+}
+const easePull=u=>Math.pow(u,2.8);                 // 近づくほど強く引かれる
+const easeOut=u=>1-Math.pow(1-u,3);
+function moveTo(pd,x1,y1,l1,dur,ease,done){pd.move={x0:pd.x,y0:pd.y,l0:pd.lift,x1,y1,l1,dur,ease,done,t0:performance.now()};}
+
+/* ══════════════════════════════════════════════════
+   SPIN
+   ══════════════════════════════════════════════════ */
+function later(ms,fn){const id=run;setTimeout(()=>{if(id===run)fn();},ms);}
+function clearResult(){hideSign();lamp=null;sparkUntil=0;beamC.classList.remove('on');$('stage').classList.remove('dim');}
+
+function fire(){
+  if(timerActive||resetting)return;
+  if(showingResult){resetToOrbit();return;}
+  if(busy)return;
+  busy=true;run++;clearResult();$('live').textContent='';
+  const settings=loadSettings();
+
+  // リハーサル: 目標タイプを持つプレートから半数（切り上げ）を選び、そのタイプに固定する
+  const forceMap={};
+  if(settings.rehearsal?.enabled){
+    const idx=(settings.rehearsal.index||0)%10,forced=settings.rehearsal.sequence[idx];
+    if(forced!=null&&forced!==''){
+      settings.rehearsal.index=(idx+1)%10;saveSettings(settings);
+      const cand=plateData.map((_,i)=>i).filter(i=>{
+        const pd=plateData[i];
+        return pd.isTimer?pd.timerEntries.some(e=>(e.type||'futsuu')===forced):(pd.cfg[forced]||[]).length>0;
+      });
+      for(let i=cand.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]];}
+      cand.slice(0,Math.ceil(plateData.length/2)).forEach(i=>{forceMap[i]=forced;});
+    }
+  }
+  refreshPanel();
+  playSE('start');later(200,()=>playSE('rotation',.6));
+  spin={mode:'up',v:0};cycling=true;cycleAcc=0;
+
+  // 共有プレート同士で同じ言葉が出ないようにする
+  const used={};
+  const excludeFor=i=>{const s=settings.plates[i]?.shareWith;const k=s!=null?s:i;return used[k]||(used[k]=new Set());};
+
+  plateData.forEach((pd,i)=>later(TIMING.SHUFFLE_DUR+i*TIMING.REVEAL_GAP,()=>{
+    let item;
+    if(pd.isTimer){
+      let pool=pd.timerEntries;
+      if(forceMap[i]){const m=pool.filter(e=>(e.type||'futsuu')===forceMap[i]);if(m.length)pool=m;}
+      pd.timerEntry=pool[Math.floor(Math.random()*pool.length)];
+      item={text:`${pd.timerEntry.seconds}秒`,type:pd.timerEntry.type||'futsuu'};
+    }else{
+      const ex=excludeFor(pd.cfgIdx);item=pickRandomItem(pd.cfg,forceMap[i]||null,ex);ex.add(item.text);
+    }
+    pd.assignedItem=item;pd.lockedType=item.type;pd.labelNext=getTypeName(item.type,settings);
+    pd.state='revealed';pd.flipped=false;pd.flipT=performance.now();
+    playSE(i===n-1?'last':'reveal',.8);
+  }));
+
+  later(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL,()=>{
+    cycling=false;
+    const T=Math.PI*2,v=spin.v,dist=Math.ceil((angle+3.6)/T)*T-angle;
+    spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>pull(settings)};
+    stopSE('rotation',Math.min(900,spin.dur));
+  });
+}
+
+function pull(settings){
+  plateData.forEach((pd,i)=>moveTo(pd,pd.ix,pd.iy,1,REDUCE.matches?1:TIMING.PULL_DUR,easePull,i?null:()=>{
+    playSE('snap',1);shake=17;
+    plateData.forEach(p=>{
+      p.state='locked';if(REDUCE.matches)return;
+      const a=Math.atan2(FACE.y-p.iy,FACE.x-p.ix);
+      burst(p.ix+Math.cos(a)*92,p.iy+Math.sin(a)*60,26,760,null,0);
+    });
+    later(TIMING.POST_SNAP,()=>finale(settings));
+  }));
+}
+
+function finale(settings){
+  const {level}=determineEffectByMajority(),now=performance.now();
+  $('stage').classList.add('dim');
+  if(level>=2){lamp={level,t0:now};beamC.classList.add('on');playSE(level===3?'warning':'caution',.85);}
+  if(level===3){sparkUntil=now+2600;playSE('sparks',.9);}
+  const text=plateData.map(p=>p.assignedItem?p.assignedItem.text:'?').join(' × ');
+  drawSign(level,text);
+  later(TIMING.SIGN_DELAY[level],()=>dropSign(performance.now()));
+  later(TIMING.SIGN_DELAY[level]+300,()=>{busy=false;showingResult=true;$('live').textContent=`結果 ${text}`;refreshPanel();});
+}
+
+function resetToOrbit(){
+  if(busy||resetting)return;
+  resetting=true;showingResult=false;run++;clearResult();stopSE('rotation');angle=0;spin=null;
+  plateData.forEach(pd=>{
+    Object.assign(pd,{state:'idle',lockedType:null,assignedItem:null,timerEntry:null,shownType:null,flipT:0,text:pd.allItems.length?pd.allItems[0].text:'—'});
+    drawPlate(pd);moveTo(pd,pd.ox,pd.oy,0,REDUCE.matches?1:380,easeOut);
+  });
+  refreshPanel();
+  later(420,()=>{resetting=false;refreshPanel();});
+}
+
+/* ══════════════════════════════════════════════════
+   TIMER（総秒数で1回転）
+   ══════════════════════════════════════════════════ */
+function startTimer(){
+  const pd=plateData.find(p=>p.isTimer&&p.timerEntry);if(!pd||timerActive)return;
+  timerDuration=pd.timerEntry.seconds;timerMilestone=pd.timerEntry.milestone;timerLastMilestoneCount=0;
+  timerStartTime=performance.now();timerActive=true;clearResult();playSE('rotation',.6);refreshPanel();
+}
+function stopTimer(){if(!timerActive)return;timerActive=false;angle=0;stopSE('rotation',300);refreshPanel();}
+function endTimer(){timerActive=false;angle=0;stopSE('rotation',100);playSE('snap',1);shake=14;plateData.forEach(p=>{p.timerEntry=null;});refreshPanel();}
+function milestone(){
+  if(!REDUCE.matches)[1,-1].forEach(s=>burst(FACE.x+Math.sin(angle)*FACE.r*s,FACE.y-Math.cos(angle)*FACE.r*s,46,820,null,0,1.2));
+  shake=Math.max(shake,5);playSE('sparks',.65);
+}
+
+/* ══════════════════════════════════════════════════
+   操作
+   ══════════════════════════════════════════════════ */
+function updateCount(v){
+  if(busy||resetting||timerActive||v<1||v>6)return;
+  run++;n=v;showingResult=false;clearResult();$('cnt').textContent=n;
+  const s=loadSettings();s.plateCount=n;saveSettings(s);build();refreshPanel();
+}
+$('btn-m').onclick=()=>updateCount(n-1);
+$('btn-p').onclick=()=>updateCount(n+1);
+$('btn-spin').onclick=fire;
+$('btn-timer').onclick=()=>timerActive?stopTimer():startTimer();
+
+function fit(){
+  const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,s=Math.min(w/1920,h/1080);
+  $('stage').style.transform=`translate(${(w-1920*s)/2}px,${(h-1080*s)/2}px) scale(${s})`;
+}
+fit();addEventListener('resize',fit);
+
+(async function(){
+  await Promise.all([loadImages(),document.fonts.load("900 40px 'Steel Sign'",'鉄').catch(()=>{}),...[...document.querySelectorAll('.bg')].map(i=>i.decode().catch(()=>{}))]);
+  n=Math.min(Math.max(loadSettings().plateCount||4,1),6);$('cnt').textContent=n;
+  build();refreshPanel();$('stage').classList.add('ready');
+  prev=performance.now();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
