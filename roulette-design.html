@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TV MAGNET — ROULETTE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
+<script src="design.js"></script>
+<script>if(TVDesign.get()==="original")location.replace("roulette.html");</script>
+<link rel="stylesheet" href="design.css">
+<style>
+html,body{width:1920px;height:1080px;overflow:hidden;}
+canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
+#ui button,#ui a{display:flex;align-items:center;justify-content:center;gap:14px;border:0;white-space:nowrap;}
+
+/* ── 上部 ── */
+#topbar{position:fixed;left:0;right:0;top:0;z-index:110;pointer-events:none;}
+#topbar a{pointer-events:auto;display:flex;align-items:center;justify-content:center;}
+#rehearsal-badge{display:none;align-items:center;font-size:24px;font-weight:700;border-radius:999px;padding:0 28px;height:56px;background:var(--soft);}
+#rehearsal-badge.active{display:flex;}
+
+/* ── プレート ── */
+.plate-wrap{position:absolute;transform:translate(-50%,-50%);z-index:20;}
+.plate-box{position:relative;display:flex;box-sizing:border-box;}
+.p-body{min-width:0;flex:1;}
+.p-head{display:flex;align-items:center;gap:10px;}
+.p-genre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.p-type{display:none;align-items:center;gap:8px;font-weight:700;white-space:nowrap;}
+.locked .p-type{display:flex;}
+.p-text{overflow:hidden;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:break-word;}
+@keyframes plateReveal{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes plateSnap{0%{transform:scale(1)}22%{transform:scale(1.14)}48%{transform:scale(.94)}74%{transform:scale(1.03)}100%{transform:scale(1)}}
+.plate-box.locked{animation:plateReveal .32s cubic-bezier(.2,.7,.2,1);}
+.plate-box.snap-anim{animation:plateSnap .56s cubic-bezier(.2,.6,.2,1);}
+
+/* ── 結果 ── */
+#result-area{position:fixed;z-index:60;visibility:hidden;}
+#result-area.visible{visibility:visible;}
+#result-band{display:flex;align-items:center;font-weight:800;}
+.ri{min-width:0;min-height:0;}
+.ri-head{display:flex;align-items:center;gap:14px;white-space:nowrap;flex:none;}
+.ri-head b{display:flex;align-items:center;gap:.4em;font-weight:700;}
+.ri-text{min-width:0;overflow:hidden;word-break:break-word;line-height:1.2;}
+
+#order,#band-icon:empty{display:none!important;}
+[data-design=fluent] #order{display:block!important;}
+
+/* ═══════════ HIG ═══════════ */
+[data-design=hig] .glass,[data-design=hig] #count,[data-design=hig] #btn-timer,[data-design=hig] #back,[data-design=hig] #rehearsal-badge{
+  background:rgba(120,120,128,.28);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.12),0 12px 40px rgba(0,0,0,.35);}
+[data-design=hig] #topbar{top:60px;padding:0 80px;display:flex;align-items:center;justify-content:space-between;}
+[data-design=hig] #back{width:80px;height:80px;border-radius:40px;font-size:34px;}
+[data-design=hig] :is(#back span,#title,#to-settings){display:none;}
+[data-design=hig] .plate-box{width:420px;height:144px;border-radius:32px;background:#2c2c32;padding:0 24px;align-items:center;text-align:center;transition:background .3s,color .3s;}
+[data-design=hig] .p-head{justify-content:center;font-size:24px;color:rgba(255,255,255,.74);margin-bottom:6px;}
+[data-design=hig] .plate-box.atari{background:#ffd600;color:#0a0b12;}
+[data-design=hig] .plate-box.futsuu{background:#fff;color:#0a0b12;}
+[data-design=hig] .plate-box.hazure{background:#48484f;}
+[data-design=hig] .plate-box:is(.atari,.futsuu,.hazure) .p-head{color:inherit;}
+[data-design=hig] #ui{position:fixed;left:0;right:0;bottom:60px;z-index:100;display:flex;justify-content:center;gap:24px;}
+[data-design=hig] #ui>*{height:88px;border-radius:44px;font-size:29px;}
+[data-design=hig] #count{order:-1;width:400px;display:flex;align-items:center;justify-content:space-between;padding:0 11px 0 36px;}
+[data-design=hig] .step{display:flex;align-items:center;gap:4px;}
+[data-design=hig] .step button{width:66px;height:66px;border-radius:33px;background:transparent;font-size:28px;}
+[data-design=hig] #cnt{width:44px;text-align:center;font-size:36px;font-weight:700;}
+[data-design=hig] #btn-spin{width:300px;background:#fff;color:#0a0b12;font-size:34px;font-weight:800;}
+[data-design=hig] #btn-spin:disabled{background:#8e8e93;}
+[data-design=hig] #btn-timer{width:400px;color:#fff;font-weight:600;}
+[data-design=hig] #btn-timer:disabled{color:rgba(255,255,255,.6);}
+[data-design=hig]:is([data-state=result],[data-state=done]) #btn-timer:not(:disabled){background:#fff;color:#0a0b12;}
+[data-design=hig]:is([data-state=result],[data-state=done]):has(#btn-timer:not(:disabled)) #btn-spin{background:rgba(120,120,128,.4);color:#fff;}
+[data-design=hig]:is([data-state=result],[data-state=timer]) #count,[data-design=hig][data-state=timer] #btn-spin{display:none;}
+[data-design=hig] #result-area{inset:0;background:var(--h0,#16161b);clip-path:circle(150px at 960px 462px);}
+[data-design=hig] #result-area.visible{clip-path:circle(1300px at 960px 462px);transition:clip-path .62s cubic-bezier(.3,.7,.1,1);}
+[data-design=hig] .half{position:absolute;left:0;right:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:80px;padding:0 80px;}
+[data-design=hig] .half.n{top:0;height:492px;padding-top:140px;background:var(--hn);}
+[data-design=hig] .half.s{top:588px;bottom:0;padding-top:20px;padding-bottom:172px;background:var(--hs);}
+[data-design=hig] .half .ri{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;}
+[data-design=hig] .half.n .ri{padding-bottom:60px;}
+[data-design=hig] .ri-head{font-size:33px;font-weight:600;max-width:100%;}
+[data-design=hig] .ri-text{width:100%;max-height:200px;font-weight:800;}
+[data-design=hig] #result-band{position:absolute;left:0;right:0;top:492px;height:96px;justify-content:center;gap:22px;font-size:48px;background:#0a0b12;color:var(--hb);}
+[data-design=hig] #result-tally{display:none;}
+[data-design=hig] .eff-1{--hn:#26262c;--hs:#1c1c21;--hb:#fff;}
+[data-design=hig] .eff-2{--hn:#6e1a20;--hs:#0b3a6b;--hb:#ffd600;}
+[data-design=hig] .eff-3{--hn:#e2262e;--hs:#006cd6;--hb:#ffd600;}
+
+/* ═══════════ Fluent 2 ═══════════ */
+[data-design=fluent] #topbar{height:72px;background:#fff;border-bottom:1px solid #e0e0e0;display:flex;align-items:center;gap:12px;padding:0 24px;font-size:20px;}
+[data-design=fluent] #back,[data-design=fluent] #to-settings{gap:8px;height:48px;padding:0 16px;border-radius:8px;color:#424242;}
+[data-design=fluent] #back:hover,[data-design=fluent] #to-settings:hover{background:#f0f0f0;}
+[data-design=fluent] #title{font-size:22px;font-weight:600;padding-left:24px;border-left:1px solid #d1d1d1;}
+[data-design=fluent] #to-settings{margin-left:auto;}
+[data-design=fluent] #rehearsal-badge{height:40px;font-size:18px;color:#0f548c;margin-left:16px;padding:0 18px;}
+[data-design=fluent] .plate-box{width:380px;height:132px;border-radius:12px;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.12),0 8px 16px rgba(0,0,0,.14);padding:0 18px;align-items:center;text-align:center;transition:background .2s,box-shadow .2s;}
+[data-design=fluent] .p-head{justify-content:center;font-size:20px;color:#616161;margin-bottom:4px;}
+[data-design=fluent] .plate-box.atari{background:#fff9f5;box-shadow:inset 0 0 0 3px #bc4b09,0 14px 28px rgba(0,0,0,.2);}
+[data-design=fluent] .plate-box.futsuu{background:#ebf3fc;box-shadow:inset 0 0 0 3px #0f6cbd,0 8px 16px rgba(0,0,0,.14);}
+[data-design=fluent] .plate-box.hazure{background:#f0f0f0;box-shadow:inset 0 0 0 2px #8a8a8a;}
+[data-design=fluent] .p-type{color:#424242;}
+[data-design=fluent] .atari .p-type{color:#8a3707;}[data-design=fluent] .futsuu .p-type{color:#0f548c;}
+[data-design=fluent] #ui{position:fixed;right:0;top:72px;bottom:0;width:440px;z-index:100;background:#fff;border-left:1px solid #e0e0e0;padding:32px;display:flex;flex-direction:column;gap:16px;}
+[data-design=fluent] #btn-spin{height:96px;border-radius:8px;background:#0f6cbd;color:#fff;font-size:34px;font-weight:700;}
+[data-design=fluent] #btn-spin:not(:disabled):hover{background:#115ea3;}
+[data-design=fluent] #btn-timer{height:72px;border-radius:8px;font-size:22px;font-weight:600;background:#0f6cbd;color:#fff;}
+[data-design=fluent] #ui button:disabled{background:#f0f0f0;color:#707070;box-shadow:inset 0 0 0 1px #e0e0e0;}
+[data-design=fluent]:has(#btn-timer:not(:disabled)) #btn-spin:not(:disabled){background:#fff;color:#242424;box-shadow:inset 0 0 0 1px #d1d1d1;}
+[data-design=fluent] #count{display:flex;align-items:center;justify-content:space-between;font-size:22px;margin-top:16px;}
+[data-design=fluent] .step{display:flex;align-items:center;border:1px solid #d1d1d1;border-radius:8px;height:58px;}
+[data-design=fluent] .step button{width:56px;height:56px;border-radius:8px;background:transparent;font-size:22px;}
+[data-design=fluent] .step button:hover{background:#f0f0f0;}
+[data-design=fluent] #cnt{width:48px;text-align:center;font-size:26px;font-weight:600;}
+[data-design=fluent] #order{margin-top:24px;font-size:22px;}
+#order h2{font-size:18px;font-weight:400;color:var(--fg2);}
+#order ol{list-style:none;}
+#order li{display:flex;align-items:center;height:72px;border-bottom:1px solid var(--line);}
+#order .o-n{width:36px;color:var(--fg2);flex:none;}
+#order .o-g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:12px;}
+#order .o-s{font-size:18px;color:var(--fg2);}
+.badge{display:inline-flex;align-items:center;gap:8px;height:1.8em;padding:0 .7em;border-radius:999px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px currentColor;}
+.badge.atari{background:var(--atari-bg);color:var(--atari);}.badge.futsuu{background:var(--futsuu-bg);color:var(--futsuu);}.badge.hazure{background:var(--hazure-bg);color:var(--hazure);}
+@keyframes riseIn{from{opacity:0;transform:translateY(24px)}}
+[data-design=fluent] #result-area{left:0;top:72px;width:1480px;bottom:0;background:#f5f5f5;padding:40px 48px 40px;display:flex;flex-direction:column;gap:20px;}
+[data-design=fluent] #result-band{height:88px;flex:none;border-radius:12px;padding:0 36px;gap:20px;font-size:36px;background:#0f6cbd;color:#fff;}
+[data-design=fluent] .eff-2 #result-band{background:#fde300;color:#242424;}
+[data-design=fluent] .eff-3 #result-band{background:#c50f1f;}
+[data-design=fluent] #result-tally{margin-left:auto;font-size:24px;font-weight:600;}
+[data-design=fluent] #result-items{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px;}
+[data-design=fluent] .ri{flex:1;max-height:260px;border-radius:12px;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.14),0 2px 4px rgba(0,0,0,.1);display:flex;align-items:center;gap:28px;padding:0 36px;}
+[data-design=fluent] .visible .ri{animation:riseIn .36s cubic-bezier(.1,.9,.2,1) backwards;animation-delay:calc(var(--i)*70ms);}
+[data-design=fluent] .ri.atari{box-shadow:0 0 2px rgba(0,0,0,.12),0 14px 28px rgba(0,0,0,.14);}
+[data-design=fluent] .ri-head{display:contents;font-size:26px;}
+[data-design=fluent] .ri-genre{width:190px;flex:none;color:#616161;font-size:26px;overflow:hidden;text-overflow:ellipsis;}
+[data-design=fluent] .ri-text{flex:1;order:1;font-weight:700;max-height:calc(100% - 16px);}
+[data-design=fluent] .ri-head b{order:2;font-size:26px;flex:none;}
+
+/* ═══════════ Material 3 ═══════════ */
+[data-design=m3] #back{position:fixed;left:60px;bottom:60px;width:72px;height:72px;border-radius:36px;font-size:32px;color:#5d3f3b;}
+[data-design=m3] :is(#back span,#title,#to-settings){display:none;}
+[data-design=m3] #topbar{padding:48px;display:flex;justify-content:flex-end;}
+[data-design=m3] #rehearsal-badge{background:#d9dff6;color:#001946;}
+[data-design=m3] .plate-box{width:500px;height:160px;border-radius:48px;background:var(--pb);color:var(--pf);align-items:center;gap:20px;padding:0 24px;transition:border-radius .35s cubic-bezier(.3,1.6,.5,1),background .25s,color .25s;}
+[data-design=m3] .p-badge{position:relative;width:84px;height:84px;flex:none;display:grid;place-items:center;font-size:32px;font-weight:900;}
+[data-design=m3] .p-badge .shape{position:absolute;inset:0;width:100%;height:100%;color:#fff8f7;}
+[data-design=m3] .p-badge span{position:relative;}
+.p-badge{display:none;}
+[data-design=m3] .p-head{font-size:22px;font-weight:500;}
+[data-design=m3] .plate-box.locked{border-radius:80px;}
+[data-design=m3] .plate-box.atari{background:#fadca3;color:#261a00;}
+[data-design=m3] .plate-box.futsuu{background:#adc3fe;color:#001946;}
+[data-design=m3] .plate-box.hazure{background:#f1dedc;color:#231918;border-radius:16px;}
+[data-design=m3] #ui{position:fixed;inset:0;z-index:100;pointer-events:none;}
+[data-design=m3] #ui button{pointer-events:auto;}
+[data-design=m3] #count{position:absolute;left:48px;bottom:48px;height:96px;border-radius:48px;background:#ffd3cd;color:#5d3f3b;display:flex;align-items:center;padding:0 12px 0 92px;}
+[data-design=m3] .count-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+[data-design=m3] .step{display:flex;align-items:center;gap:8px;}
+[data-design=m3] .step button{width:72px;height:72px;border-radius:36px;background:#fff8f7;color:#5d3f3b;font-size:30px;}
+[data-design=m3] #cnt{width:134px;text-align:center;font-size:40px;font-weight:900;}
+[data-design=m3] #cnt::after{content:' 枚';font-size:24px;font-weight:500;}
+[data-design=m3] #btn-spin{position:absolute;right:48px;bottom:48px;height:120px;width:340px;border-radius:44px;background:#3b0906;color:#fff8f7;font-size:54px;font-weight:900;transition:border-radius .2s;}
+[data-design=m3] #btn-spin:active{border-radius:24px;}
+[data-design=m3] #btn-spin:disabled{background:#e8d6d4;color:#6b5a57;}
+[data-design=m3] #btn-timer{position:absolute;right:48px;bottom:188px;height:80px;padding:0 36px;border-radius:40px;font-size:26px;font-weight:700;background:#3b0906;color:#fff8f7;}
+[data-design=m3] #btn-timer:disabled{background:#f7e4e2;color:#6b5a57;font-weight:500;}
+[data-design=m3]:is([data-state=result],[data-state=done]) #btn-spin{height:112px;border-radius:56px;font-size:34px;}
+[data-design=m3]:is([data-state=result],[data-state=done]):not(:has(#btn-timer:disabled)) #btn-spin{background:#ffd3cd;color:#5d3f3b;}
+[data-design=m3][data-state=result]:not(:has(#btn-timer:disabled)) #btn-spin,[data-design=m3][data-state=result] #back,[data-design=m3][data-state=timer] #back{background:#fff8f7;}
+[data-design=m3][data-state=timer] #back{background:#ffd3cd;}
+[data-design=m3]:is([data-state=result],[data-state=done]):not(:has(#btn-timer:disabled)) #btn-spin{right:548px;width:300px;}
+[data-design=m3]:is([data-state=result],[data-state=done]) #btn-timer:not(:disabled),[data-design=m3][data-state=timer] #btn-timer{bottom:48px;height:112px;width:480px;font-size:34px;border-radius:36px;}
+[data-design=m3][data-state=timer] #btn-spin,[data-design=m3][data-state=result] #btn-timer:disabled{display:none;}
+[data-design=m3][data-state=result] #count,[data-design=m3][data-state=timer] #count{background:transparent;}
+[data-design=m3]:is([data-state=result],[data-state=timer]) .step{display:none;}
+[data-design=m3] #result-area{inset:0;background:#fceae7;color:#3b0906;opacity:0;}
+[data-design=m3] #result-area.eff-2{background:#ffd3cd;}
+[data-design=m3] #result-area.eff-3{background:#fda499;}
+[data-design=m3] #result-area.visible{opacity:1;transition:opacity .2s;}
+[data-design=m3] #result-band{position:absolute;left:48px;top:40px;height:112px;gap:28px;font-size:72px;font-weight:900;}
+[data-design=m3] #band-icon{position:relative;width:112px;height:112px;display:grid;place-items:center;font-size:46px;color:#261a00;}
+[data-design=m3] #band-icon .shape{position:absolute;inset:0;width:100%;height:100%;color:#fadca3;}
+[data-design=m3] #band-icon .ic{position:relative;}
+[data-design=m3] #result-tally{display:none;}
+[data-design=m3] #result-items{position:absolute;left:48px;right:48px;top:184px;height:712px;display:flex;gap:24px;}
+[data-design=m3] .grp{display:grid;gap:24px;min-width:0;grid-auto-rows:minmax(0,1fr);}
+[data-design=m3] .grp.big{flex:2.2;}
+[data-design=m3] .grp.rest{flex:1;}
+[data-design=m3] .grp.two{grid-template-columns:repeat(2,minmax(0,1fr));}
+[data-design=m3] .ri{position:relative;overflow:hidden;border-radius:48px;padding:28px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;}
+[data-design=m3] .grp:is([data-n="4"],[data-n="5"],[data-n="6"]):not(.two) .ri{padding:12px 32px;border-radius:36px;gap:0;}
+[data-design=m3] .ri.atari{background:#fadca3;color:#261a00;--deco:#fff0cf;}
+[data-design=m3] .ri.futsuu{background:#adc3fe;color:#001946;--deco:#d9e2ff;}
+[data-design=m3] .ri.hazure{background:#f1dedc;color:#231918;--deco:#fff8f7;}
+[data-design=m3] .ri>.shape{position:absolute;right:-70px;bottom:-90px;width:min(420px,120%);height:auto;color:var(--deco);opacity:.6;}
+[data-design=m3] .ri-head{position:relative;font-size:28px;font-weight:500;}
+[data-design=m3] .ri-text{position:relative;flex:1;min-height:0;font-weight:900;line-height:1.15;}
+[data-design=m3] .ri-text.fitted{display:flex;align-items:flex-end;}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}}
+[data-design=m3] .visible .ri{animation:popIn .45s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i)*80ms);}
+
+@media (prefers-reduced-motion:reduce){
+  .plate-box,.plate-box.locked,.plate-box.snap-anim,#result-area .ri{animation:none!important;}
+  .plate-wrap,.plate-box,#result-area{transition:none!important;}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="topbar">
+  <a href="home.html" id="back" aria-label="ホームに戻る"><i data-ic="back"></i><span>ホーム</span></a>
+  <div id="title">磁砲</div>
+  <div id="rehearsal-badge">REHEARSAL</div>
+  <a href="home.html#settings" id="to-settings"><i data-ic="gear"></i>設定</a>
+</div>
+<div id="result-area" aria-live="polite">
+  <div id="result-band"><span id="band-icon"></span><span id="result-word"></span><span id="result-tally"></span></div>
+  <div id="result-items"></div>
+</div>
+<div id="ui">
+  <button id="btn-spin">SPIN</button>
+  <button id="btn-timer" disabled></button>
+  <div id="count">
+    <span class="count-label">プレート数</span>
+    <span class="step">
+      <button id="btn-m" aria-label="プレートを減らす"><i data-ic="minus"></i></button>
+      <span id="cnt">4</span>
+      <button id="btn-p" aria-label="プレートを増やす"><i data-ic="plus"></i></button>
+    </span>
+  </div>
+  <div id="order"><h2>開示する順番</h2><ol id="order-list"></ol></div>
+</div>
+<script>
+/* ══════════════════════════════════════════════════
+   DATA
+   ══════════════════════════════════════════════════ */
+const STORAGE_KEY='tvmagnet';
+const DEFAULT={
+  plates:Array.from({length:6},(_,i)=>({genre:`プレート${i+1}`,atari:[],futsuu:[],hazure:[]})),
+  probability:{atari:{pct:30,priority:'strong'},futsuu:{pct:40,priority:'mid'},hazure:{pct:30,priority:'weak'}},
+  rehearsal:{enabled:false,sequence:Array(10).fill(null),index:0},
+  effects:{
+    names:{atari:'あたり',futsuu:'普通',hazure:'外れ'},
+    pattern:'auto' // 'auto'=多数決 / 1〜3=固定
+  },
+  plateCount:4
+};
+/* 旧バージョンの保存データを移行する。
+   優先度は以前どこにも使われていなかったため、旧初期値のままなら現在の初期値（あたり>普通>外れ）に置き換える */
+const SETTINGS_VERSION=2;
+function migrateSettings(s){
+  if((s.version||1)<2){
+    const p=s.probability;
+    if(p&&p.atari?.priority==='mid'&&p.futsuu?.priority==='weak'&&p.hazure?.priority==='strong'){
+      ['atari','futsuu','hazure'].forEach(t=>{p[t].priority=DEFAULT.probability[t].priority;});
+    }
+  }
+  s.version=SETTINGS_VERSION;
+  return s;
+}
+function loadSettings(){
+  try{
+    const r=localStorage.getItem(STORAGE_KEY);
+    if(r){
+      const p=migrateSettings(JSON.parse(r));
+      const s=JSON.parse(JSON.stringify(DEFAULT));
+      if(p.plates) s.plates=p.plates;
+      if(p.probability) s.probability=Object.assign(s.probability,p.probability);
+      if(p.rehearsal) s.rehearsal=Object.assign(s.rehearsal,p.rehearsal);
+      if(p.effects){
+        if(p.effects.names) s.effects.names=Object.assign(s.effects.names,p.effects.names);
+        if(p.effects.pattern!=null) s.effects.pattern=p.effects.pattern;
+      }
+      if(p.importMapping) s.importMapping=p.importMapping;
+      if(p.plateCount!=null) s.plateCount=p.plateCount;
+      s.version=p.version;
+      return s;
+    }
+  }catch(e){}
+  return migrateSettings(JSON.parse(JSON.stringify(DEFAULT)));
+}
+function saveSettings(s){localStorage.setItem(STORAGE_KEY,JSON.stringify(s));}
+
+/* ══════════════════════════════════════════════════
+   GEOMETRY
+   ══════════════════════════════════════════════════ */
+// デザインごとの配置と色。OX/OY = 待機時の楕円半径、W/H = プレートの大きさ
+const {icon,shape,SHAPES,fieldPath,esc}=TVDesign;
+const D=TVDesign.get();
+const DESIGN={
+  hig:{CX:960,CY:462,R:150,OX:600,OY:330,W:420,H:144,TEXT:[33,372],font:"-apple-system,Inter,'Noto Sans JP',sans-serif",
+    n:'255,66,69',s:'0,145,255',atari:'255,214,0',futsuu:'255,255,255',hazure:'142,142,147',wave:'255,255,255',
+    spark:['255,255,255','255,214,0','255,66,69'],sparkN:14},
+  fluent:{CX:740,CY:576,R:148,OX:490,OY:390,W:380,H:132,TEXT:[30,344],font:"'Segoe UI','Noto Sans JP',sans-serif",
+    n:'197,15,31',s:'15,108,189',atari:'188,75,9',futsuu:'15,108,189',hazure:'138,138,138',wave:'15,108,189',
+    spark:['188,75,9','15,108,189','197,15,31'],sparkN:4},
+  m3:{CX:960,CY:512,R:190,OX:600,OY:380,W:500,H:160,TEXT:[30,340],font:"Roboto,'Noto Sans JP',sans-serif",
+    n:'145,75,67',s:'72,94,146',atari:'223,195,140',futsuu:'146,168,225',hazure:'216,194,190',wave:'253,164,153',
+    spark:['253,164,153','250,220,163','173,195,254','145,75,67'],sparkN:5}
+};
+const G=DESIGN[D],CX=G.CX,CY=G.CY,CORE_R=G.R;
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)');
+const PLATE_COLORS=[['#fda499','#3b0906','sunny'],['#fadca3','#261a00','clover'],['#adc3fe','#001946','pentagon'],['#f1dedc','#231918','circle'],['#ffd3cd','#2c1512','square'],['#d9dff6','#151b2c','gem']];
+const TYPE_SHAPE={atari:'sunny',futsuu:'circle',hazure:'square'};
+function getAngles(n){return Array.from({length:n},(_,i)=>-Math.PI/2+(i/n)*Math.PI*2);}
+// 吸着位置。プレート同士が重ならず、磁石のふちに少しかぶる
+function getSnapPos(ang,n){
+  const cos=Math.cos(ang),sin=Math.sin(ang),bite=20;
+  if(Math.abs(cos)<.01) return [CX,CY+Math.sign(sin)*Math.max(CORE_R+G.H/2-bite,n>=5?G.H*1.5+16:0)];
+  const y=Math.abs(sin)<.01?0:Math.sign(sin)*(G.H/2+6);
+  return [CX+Math.sign(cos)*(CORE_R+G.W/2-bite),CY+y];
+}
+function setState(st){
+  document.documentElement.dataset.state=st;
+  document.getElementById('btn-spin').innerHTML=(st==='result'||st==='done')?icon('spin')+'もう一度':'SPIN';
+}
+function setTimerLabel(t){document.getElementById('btn-timer').innerHTML=icon('timer')+esc(t);}
+
+/* ── TIMING PARAMETERS (調整用) ── */
+const TIMING={
+  SHUFFLE_DUR:1200,    // シャッフル後のタメ（ms）
+  REVEAL_GAP:420,      // 1プレートごとの結果確定間隔（ms）
+  POST_REVEAL:550,     // 全結果出揃い後の余韻（ms）
+  POST_SNAP:450        // 吸着後→テロップまでの待ち（ms）
+};
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+cv.width=1920;cv.height=1080;
+let n=4,busy=false,plateData=[],shockwaves=[],pShocks=[],sparks=[],sparkIv=null,coreGlow=0,globalT=0;
+let showingResult=false,resetting=false;
+let coreAngle=0,coreRotSpeed=0;
+let snapOnFullRotation=false,snapCallback=null,snapTargetAngle=0;
+let timerActive=false,timerStartTime=0,timerDuration=0,timerMilestone=0,timerLastMilestoneCount=-1,timerLeft=-1;
+
+/* ══════════════════════════════════════════════════
+   AUDIO (プリロード + 再生)
+   ══════════════════════════════════════════════════ */
+// ── Web Audio API SE system ──
+const _actx=new(window.AudioContext||window.webkitAudioContext)();
+const _bufs={};
+let _rotNode=null,_rotGain=null;
+
+// iOS: AudioContextをユーザー操作で解放
+function _unlockAudio(){if(_actx.state==='suspended')_actx.resume();}
+['click','touchstart'].forEach(ev=>document.addEventListener(ev,_unlockAudio,{passive:true}));
+
+// 起動時に全SE先読み
+(async function(){
+  const files={start:'se/se_start.mp3',rotation:'se/se_rotation.mp3',reveal:'se/se_reveal.mp3',
+    last:'se/se_last.mp3',snap:'se/se_snap.mp3',caution:'se/se_result_caution.mp3',
+    warning:'se/se_result_warning.mp3',sparks:'se/se_sparks.mp3'};
+  await Promise.all(Object.entries(files).map(async([key,url])=>{
+    try{const r=await fetch(url);const ab=await r.arrayBuffer();_bufs[key]=await _actx.decodeAudioData(ab);}catch(e){}
+  }));
+})();
+
+function playSE(key,vol){
+  _unlockAudio();
+  const buf=_bufs[key];if(!buf)return;
+  const src=_actx.createBufferSource();
+  src.buffer=buf;
+  const gain=_actx.createGain();
+  gain.gain.value=vol??1;
+  src.connect(gain);gain.connect(_actx.destination);
+  if(key==='rotation'){
+    if(_rotNode){try{_rotNode.stop();}catch(e){}} // 旧ノード強制停止
+    src.loop=true;src.start();
+    _rotNode=src;_rotGain=gain;
+  }else{
+    src.start();
+  }
+}
+function stopSE(key,fadeMs){
+  if(key==='rotation'){
+    if(!_rotNode)return;
+    if(fadeMs){
+      const now=_actx.currentTime;
+      _rotGain.gain.setValueAtTime(_rotGain.gain.value,now);
+      _rotGain.gain.linearRampToValueAtTime(0,now+fadeMs/1000);
+      const n=_rotNode;setTimeout(()=>{try{n.stop();}catch(e){}},fadeMs+50);
+      _rotNode=null;_rotGain=null;
+    }else{
+      try{_rotNode.stop();}catch(e){}_rotNode=null;_rotGain=null;
+    }
+  }
+  // 単発音は自然に終了するため何もしない
+}
+
+/* ══════════════════════════════════════════════════
+   HELPERS
+   ══════════════════════════════════════════════════ */
+function getAllItems(p){
+  return [...(p.atari||[]).map(t=>({text:t,type:'atari'})),...(p.futsuu||[]).map(t=>({text:t,type:'futsuu'})),...(p.hazure||[]).map(t=>({text:t,type:'hazure'}))];
+}
+function pickFromPool(p,type){
+  const pool=type==='atari'?(p.atari||[]):type==='futsuu'?(p.futsuu||[]):(p.hazure||[]);
+  if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type};
+  const all=getAllItems(p);if(all.length) return all[Math.floor(Math.random()*all.length)];
+  return {text:p.genre||'?',type};
+}
+/* 確率設定（pct）を重みにして1件選ぶ。entries は {type,...} の配列
+   重みが付くのは候補に項目がある種別だけ。全種別が0%のときは等確率で選ぶ */
+function pickByProbability(entries,probability){
+  const types=['atari','futsuu','hazure'].filter(t=>entries.some(e=>e.type===t));
+  const weight=t=>Math.max(0,Number(probability?.[t]?.pct)||0);
+  const total=types.reduce((sum,t)=>sum+weight(t),0);
+  let pool=entries;
+  if(total>0){
+    const active=types.filter(t=>weight(t)>0);
+    let r=Math.random()*total;
+    const type=active.find(t=>(r-=weight(t))<0)||active[active.length-1];
+    pool=entries.filter(e=>e.type===type);
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+/* 項目を1つ選ぶ — 種別は確率設定（またはforceType）で決まり、その中から等確率で選ぶ
+   excludeSet: 共有プレート間の重複防止用（使用済みテキストのSet） */
+function pickRandomItem(plate,forceType,excludeSet,probability){
+  if(forceType){
+    const item=pickFromPool(plate,forceType);
+    if(excludeSet && excludeSet.has(item.text)){
+      // 除外対象 → 同タイプの別アイテムを探す
+      const pool=(plate[forceType]||[]).filter(t=>!excludeSet.has(t));
+      if(pool.length) return {text:pool[Math.floor(Math.random()*pool.length)],type:forceType};
+    }
+    return item;
+  }
+  const all=getAllItems(plate);
+  if(all.length===0) return {text:plate.genre||'?',type:'hazure'};
+  // 0%の種別は、他に出せる項目がある限り出さない（重複を避けるより優先）
+  const allowed=all.filter(it=>Number(probability?.[it.type]?.pct)>0);
+  const base=allowed.length?allowed:all;
+  const unused=excludeSet?base.filter(it=>!excludeSet.has(it.text)):base;
+  return pickByProbability(unused.length?unused:base,probability);
+}
+function getTypeName(type,settings){
+  return settings.effects?.names?.[type]||DEFAULT.effects.names[type];
+}
+/* 演出レベルを決定。パターン固定(1〜3)ならそれを使い、自動なら多数決
+   同数のときは優先度（強>中>弱）、優先度も同じなら あたり>普通>外れ の順 */
+function determineEffect(settings){
+  const fixed=Number(settings.effects?.pattern);
+  if(fixed>=1&&fixed<=3) return {level:fixed};
+  const LEVEL={atari:3,futsuu:2,hazure:1},RANK={strong:3,mid:2,weak:1};
+  const c={atari:0,futsuu:0,hazure:0};
+  plateData.forEach(pd=>{ if(pd.lockedType) c[pd.lockedType]++; });
+  const rank=t=>RANK[settings.probability?.[t]?.priority]||0;
+  const top=['atari','futsuu','hazure'].sort((a,b)=>c[b]-c[a]||rank(b)-rank(a)||LEVEL[b]-LEVEL[a])[0];
+  return {level:LEVEL[top]};
+}
+
+/* ══════════════════════════════════════════════════
+   BUILD PLATES
+   ══════════════════════════════════════════════════ */
+// 1行に入れば大きく、長ければ2行に落とす
+const _mc=document.createElement('canvas').getContext('2d');
+function setPlateText(box,t){
+  const el=box.querySelector('.p-text'),[max,w]=G.TEXT;
+  _mc.font=`700 ${max}px ${G.font}`;
+  const r=_mc.measureText(t).width/w;
+  el.textContent=t;
+  el.style.fontSize=(r<=1?max:r<=1.25?Math.floor(max/r):r<=2?Math.round(max*.8):Math.round(max*.68))+'px';
+}
+function setPlateType(pd,settings){
+  const t=pd.lockedType,el=pd.box.querySelector('.p-type'),b=pd.box.querySelector('.p-badge .shape');
+  el.innerHTML=t?icon(t)+esc(getTypeName(t,settings)):'';
+  b.outerHTML=shape(t?TYPE_SHAPE[t]:PLATE_COLORS[pd.cfgIdx%6][2]);
+}
+function renderOrder(spinning){
+  const settings=loadSettings();
+  document.getElementById('order-list').innerHTML=plateData.map((pd,i)=>`<li><span class="o-n">${i+1}</span><span class="o-g">${esc(pd.cfg.genre||`プレート${pd.cfgIdx+1}`)}</span><span class="o-s">${pd.lockedType?`<span class="badge ${pd.lockedType}">${icon(pd.lockedType)}${esc(getTypeName(pd.lockedType,settings))}</span>`:spinning?'抽選中':'待機中'}</span></li>`).join('');
+}
+function build(){
+  document.querySelectorAll('.plate-wrap').forEach(e=>e.remove());
+  plateData=[];
+  const settings=loadSettings();
+  // 円周位置 → 設定プレートindex のマッピング
+  // 名詞モード: プレート2 (index 1) に nounMode が付いていれば、円周上の末尾（開示順で最後）に配置
+  let plateOrder=Array.from({length:n},(_,i)=>i);
+  if(n>=2 && settings.plates[1]?.nounMode){
+    // index 1 を末尾へ：[0,2,3,...,n-1,1]
+    plateOrder=[0,...plateOrder.slice(2),1];
+  }
+  getAngles(n).forEach((ang,pos)=>{
+    const i=plateOrder[pos]; // 設定上のプレートindex
+    const rawCfg=settings.plates[i]||DEFAULT.plates[i%6];
+    const isTimer=!!(rawCfg.timerMode&&(rawCfg.timerEntries||[]).length>0);
+    // 共有先が設定されていれば、共有元のアイテムプールを使う
+    const srcIdx=rawCfg.shareWith;
+    const itemSrc=(srcIdx!=null && settings.plates[srcIdx])?settings.plates[srcIdx]:rawCfg;
+    const cfg={...rawCfg, atari:itemSrc.atari, futsuu:itemSrc.futsuu, hazure:itemSrc.hazure};
+    // タイマープレートはtimerEntriesからアイテムリストを生成
+    const allItems=isTimer
+      ? (rawCfg.timerEntries||[]).map(e=>({text:`${e.seconds}秒`,type:e.type||'futsuu'}))
+      : getAllItems(cfg);
+    const ox=CX+Math.cos(ang)*G.OX,oy=CY+Math.sin(ang)*G.OY;
+    const [ix,iy]=getSnapPos(ang,n);
+    const isN=Math.sin(ang)<0;
+    const wrap=document.createElement('div');wrap.className='plate-wrap';
+    wrap.style.left=ox+'px';wrap.style.top=oy+'px';
+    const box=document.createElement('div');box.className='plate-box';
+    const [pb,pf,ps]=PLATE_COLORS[i%6];
+    box.style.setProperty('--pb',pb);box.style.setProperty('--pf',pf);
+    box.innerHTML=`<div class="p-badge">${shape(ps)}<span>${pos+1}</span></div>`+
+      `<div class="p-body"><div class="p-head"><span class="p-type"></span><span class="p-genre">${esc(cfg.genre||`プレート${i+1}`)}</span></div>`+
+      `<div class="p-text"></div></div>`;
+    setPlateText(box,allItems.length?allItems[0].text:'—');
+    wrap.appendChild(box);document.body.appendChild(wrap);
+    plateData.push({wrap,box,ox,oy,ix,iy,angle:ang,cfg,allItems,isN,cycleIdx:0,state:'idle',locked:false,lockedType:null,assignedItem:null,isTimer,timerEntry:null,timerEntries:rawCfg.timerEntries||[],cfgIdx:i});
+  });
+  renderOrder();
+  coreGlow=0;
+  const _reh=loadSettings().rehearsal;
+  document.getElementById('rehearsal-badge').className=(_reh?.enabled && _reh?.showBadge!==false)?'active':'';
+}
+
+/* ══════════════════════════════════════════════════
+   CANVAS DRAW LOOP
+   ══════════════════════════════════════════════════ */
+const FIELD=D==='hig'?new Path2D(fieldPath(CORE_R,[230,330,470,660,920,1300,1900,3000])):null;
+const COOKIE=D==='m3'?new Path2D(SHAPES.cookie[2]):null;
+const SPARK_SHAPES=D==='m3'?['sunny','clover','pentagon','circle'].map(k=>({p:new Path2D(SHAPES[k][2]),w:SHAPES[k][0],h:SHAPES[k][1]})):null;
+let fieldGrad=null;
+if(FIELD){
+  fieldGrad=ctx.createLinearGradient(0,-420,0,420);
+  fieldGrad.addColorStop(0,`rgb(${G.n})`);fieldGrad.addColorStop(.47,`rgb(${G.n})`);fieldGrad.addColorStop(.53,`rgb(${G.s})`);fieldGrad.addColorStop(1,`rgb(${G.s})`);
+}
+// クッキー形（M3）または円の輪郭を中心 0,0・半径 r で描く
+function outline(r,color,lw){
+  ctx.strokeStyle=color;
+  if(COOKIE){ctx.save();ctx.scale(r/160,r/160);ctx.translate(-160,-160);ctx.lineWidth=lw*160/r;ctx.stroke(COOKIE);ctx.restore();}
+  else{ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.lineWidth=lw;ctx.stroke();}
+}
+function drawBackdrop(ang){
+  ctx.save();ctx.translate(CX,CY);
+  if(D==='hig'){
+    ctx.rotate(ang);ctx.globalAlpha=Math.min(1,.55+coreGlow*.4);ctx.strokeStyle=fieldGrad;ctx.lineWidth=2.5+coreGlow*1.5;ctx.stroke(FIELD);
+  }else if(D==='fluent'){
+    [230,320,410].forEach(r=>outline(r,'#dedede',2));
+    plateData.forEach(pd=>{
+      if(pd.locked)return;
+      const x=pd.ox-CX,y=pd.oy-CY,l=Math.hypot(x,y);
+      ctx.beginPath();ctx.moveTo(x/l*(CORE_R+14),y/l*(CORE_R+14));ctx.lineTo(x,y);
+      ctx.strokeStyle=pd.lockedType?`rgb(${G[pd.lockedType]})`:Math.abs(y)<1?'#8a8a8a':`rgb(${pd.isN?G.n:G.s})`;
+      ctx.lineWidth=pd.lockedType?6:4;ctx.stroke();
+    });
+  }else{
+    ctx.rotate(ang*.15);ctx.scale(3,3);ctx.translate(-160,-160);ctx.fillStyle='#fceae7';ctx.fill(COOKIE);
+  }
+  ctx.restore();
+}
+function drawCore(ang){
+  ctx.save();ctx.translate(CX,CY);ctx.rotate(ang);
+  const k=1+coreGlow*.03;ctx.scale(k,k);
+  if(COOKIE){ctx.save();ctx.scale(CORE_R/160,CORE_R/160);ctx.translate(-160,-160);ctx.clip(COOKIE);ctx.fillStyle=`rgb(${G.n})`;ctx.fillRect(0,0,320,160);ctx.fillStyle=`rgb(${G.s})`;ctx.fillRect(0,160,320,160);ctx.restore();}
+  else{
+    const gap=D==='fluent'?5:0;
+    ctx.fillStyle=`rgb(${G.n})`;ctx.beginPath();ctx.arc(0,-gap,CORE_R-gap,Math.PI,0);ctx.closePath();ctx.fill();
+    ctx.fillStyle=`rgb(${G.s})`;ctx.beginPath();ctx.arc(0,gap,CORE_R-gap,0,Math.PI);ctx.closePath();ctx.fill();
+  }
+  ctx.font=`${D==='fluent'?600:D==='hig'?800:900} ${Math.round(CORE_R*.54)}px ${G.font}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+  ctx.fillText('N',0,-CORE_R*.46);ctx.fillText('S',0,CORE_R*.5);
+  ctx.restore();
+}
+
+function drawFrame(){
+  ctx.clearRect(0,0,1920,1080);
+  const ang=REDUCED.matches?0:coreAngle; // 動きを減らす設定では磁石を回さない
+  drawBackdrop(ang);
+
+  // 波紋
+  const ring=(x,y,sw,lw)=>{ctx.save();ctx.translate(x,y);outline(sw.r,`rgba(${sw.col},${sw.a})`,lw);ctx.restore();};
+  pShocks=pShocks.filter(sw=>{sw.r+=10;sw.a-=.042;if(sw.a<=0)return false;ring(sw.x,sw.y,sw,3);return true;});
+  shockwaves=shockwaves.filter(sw=>{sw.r+=9;sw.a-=.025;if(sw.a<=0)return false;ring(CX,CY,sw,D==='m3'?8:3);return true;});
+
+  // スパーク（M3 は図形の紙吹雪）
+  sparks=sparks.filter(s=>{
+    s.x+=s.vx;s.y+=s.vy;s.vy+=.12;s.vx*=.99;s.life-=s.decay;
+    if(s.life<=0)return false;
+    const sz=s.size*s.life;
+    ctx.fillStyle=`rgba(${s.col},${s.life})`;
+    if(SPARK_SHAPES){
+      const f=SPARK_SHAPES[Math.floor(s.size*10)%4],k=sz*6/f.w;
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.x*.01);ctx.scale(k,k);ctx.translate(-f.w/2,-f.h/2);ctx.fill(f.p);ctx.restore();
+    }else{
+      ctx.beginPath();ctx.arc(s.x,s.y,sz,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx*2,s.y-s.vy*2);ctx.strokeStyle=`rgba(${s.col},${s.life*.35})`;ctx.lineWidth=sz*.5;ctx.stroke();
+    }
+    return true;
+  });
+
+  // ── MAGNET CORE (with rotation) ──
+  if(timerActive){
+    // 時間ベース回転: 総秒数=1回転
+    const elapsed=(performance.now()-timerStartTime)/1000;
+    coreAngle=(elapsed/timerDuration)*Math.PI*2;
+    const left=Math.max(0,Math.ceil(timerDuration-elapsed));
+    if(left!==timerLeft){timerLeft=left;setTimerLabel(`停止　残り${left}秒`);}
+    // 節目チェック
+    const mc=Math.floor(elapsed/timerMilestone);
+    if(mc>timerLastMilestoneCount&&timerLastMilestoneCount>=0){
+      timerLastMilestoneCount=mc;
+      if(mc>0) fireMilestoneSparks();
+    }
+    // 終了チェック
+    if(elapsed>=timerDuration){
+      timerActive=false;coreAngle=0;coreRotSpeed=0;
+      stopSE('rotation',100);playSE('snap',1);
+      const btn=document.getElementById('btn-timer');
+      setTimerLabel('タイマー終了');btn.disabled=true;
+      busy=false;showingResult=true;setState('done');
+      document.getElementById('btn-spin').disabled=false;
+    }
+  } else {
+    coreAngle+=coreRotSpeed;
+    // N/Sが元の位置（2πの倍数）に達したら → スナップ発動
+    if(snapOnFullRotation&&coreAngle>=snapTargetAngle){
+      snapOnFullRotation=false;
+      coreAngle=0;coreRotSpeed=0;
+      if(snapCallback){snapCallback();snapCallback=null;}
+    }
+  }
+
+  drawCore(REDUCED.matches?0:coreAngle);
+
+  coreGlow=Math.max(0,coreGlow-.012);
+  globalT++;requestAnimationFrame(drawFrame);
+}
+
+/* ══════════════════════════════════════════════════
+   CYCLE
+   ══════════════════════════════════════════════════ */
+let cycleIv;
+function startCycle(ms){clearInterval(cycleIv);cycleIv=setInterval(()=>{plateData.forEach(pd=>{if(pd.state==='idle'&&pd.allItems.length>0){pd.cycleIdx=(pd.cycleIdx+1)%pd.allItems.length;setPlateText(pd.box,pd.allItems[pd.cycleIdx].text);}});},ms||90);}
+function stopCycle(){clearInterval(cycleIv);}
+
+/* ══════════════════════════════════════════════════
+   SPARK EMITTER (effect 3)
+   ══════════════════════════════════════════════════ */
+function startSparks(){
+  if(REDUCED.matches)return;
+  let elapsed=0;
+  const cols=G.spark;
+  sparkIv=setInterval(()=>{
+    elapsed+=20;
+    if(elapsed>(D==='fluent'?2400:1600)){clearInterval(sparkIv);sparkIv=null;return;}
+    // core burst sparks — fast, screen-spanning
+    for(let i=0;i<G.sparkN;i++){
+      const ang=Math.random()*Math.PI*2;
+      const spd=12+Math.random()*28;
+      sparks.push({
+        x:CX+(Math.random()-.5)*120,y:CY+(Math.random()-.5)*120,
+        vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-3,
+        life:1,decay:.008+Math.random()*.012,size:3+Math.random()*7,
+        col:cols[Math.floor(Math.random()*cols.length)]
+      });
+    }
+    // plate-edge sparks — also fast and wide
+    plateData.forEach(pd=>{
+      if(!pd.locked)return;
+      for(let i=0;i<(D==='hig'?3:1);i++){
+        const ang=Math.random()*Math.PI*2;
+        const spd=8+Math.random()*20;
+        const col=G[pd.lockedType];
+        sparks.push({
+          x:pd.ix+(Math.random()-.5)*120,y:pd.iy+(Math.random()-.5)*120,
+          vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-2,
+          life:1,decay:.005+Math.random()*.012,size:2+Math.random()*5.5,col
+        });
+      }
+    });
+  },20);
+}
+
+function clearResultPanel(){
+  document.getElementById('result-area').className='';
+  document.getElementById('result-items').innerHTML='';
+}
+
+/* 結果演出・回転・タイマーの状態をすべて片付ける */
+function clearStageEffects(){
+  if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
+  shockwaves=[];
+  pShocks=[];
+  sparks=[];
+  coreGlow=0;
+  coreAngle=0;coreRotSpeed=0;
+  snapOnFullRotation=false;snapCallback=null;snapTargetAngle=0;
+  timerActive=false;
+  const tb=document.getElementById('btn-timer');
+  tb.disabled=true;setTimerLabel('タイマー開始');
+  renderOrder();setState('idle');
+  // SE全停止
+  stopSE('rotation');
+}
+
+function resetToOrbit(){
+  if(busy || resetting) return;
+  resetting=true;
+  showingResult=false;
+  clearResultPanel();
+  document.getElementById('btn-spin').disabled=true;
+  plateData.forEach(pd=>{
+    pd.state='idle';
+    pd.locked=false;
+    pd.lockedType=null;
+    pd.targetType=null;
+    pd.assignedItem=null;
+    pd.box.className='plate-box';
+    setPlateType(pd);
+    setPlateText(pd.box,pd.allItems.length?pd.allItems[0].text:'—');
+    pd.wrap.style.transition='left .34s cubic-bezier(.25,.7,.2,1),top .34s cubic-bezier(.25,.7,.2,1)';
+    pd.wrap.style.left=pd.ox+'px';
+    pd.wrap.style.top=pd.oy+'px';
+  });
+  clearStageEffects();
+  setTimeout(()=>{
+    resetting=false;
+    document.getElementById('btn-spin').disabled=false;
+  },420);
+}
+
+/* ══════════════════════════════════════════════════
+   SPIN
+   ══════════════════════════════════════════════════ */
+function fire(){
+  if(showingResult){
+    resetToOrbit();
+    return;
+  }
+  if(busy)return;busy=true;
+  showingResult=false;
+  document.getElementById('btn-spin').disabled=true;
+  clearResultPanel();
+
+  const settings=loadSettings();
+
+  // ── リハーサル判定 ──
+  // 仕様: 目標タイプのアイテムを持つプレートの中からランダムに ceil(n/2) 枚選び、
+  //       そのプレートは「目標タイプのアイテムのみ」から抽選する。
+  //       残りは確率設定に従う。演出は通常どおり determineEffect で決まる（上書きなし）。
+  let rehearsalForcedIndices=new Set(); // circle-position index → forceType
+  let rehearsalForceMap={}; // pos → type
+  if(settings.rehearsal&&settings.rehearsal.enabled){
+    // 回数は「未設定」の回でも進める。10回を使い切ったら通常抽選
+    const idx=settings.rehearsal.index||0;
+    const forced=idx<10?settings.rehearsal.sequence[idx]:null;
+    if(idx<10){
+      settings.rehearsal.index=idx+1;
+      saveSettings(settings);
+    }
+    if(forced!=null&&forced!==''){
+      const k=Math.ceil(plateData.length/2);
+      // 目標タイプのアイテムを持つプレートの円周位置インデックスを候補にする
+      const candidates=plateData.map((_,pos)=>pos).filter(pos=>{
+        const pd=plateData[pos];
+        if(pd.isTimer) return (pd.timerEntries||[]).some(e=>(e.type||'futsuu')===forced);
+        return (pd.cfg[forced]||[]).length>0;
+      });
+      // candidatesをシャッフルして先頭k枚を強制対象に
+      for(let i=candidates.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
+      }
+      candidates.slice(0,k).forEach(pos=>{
+        rehearsalForcedIndices.add(pos);
+        rehearsalForceMap[pos]=forced;
+      });
+    }
+  }
+
+  // reset plates to outer orbit
+  plateData.forEach(pd=>{
+    pd.state='idle';pd.locked=false;pd.lockedType=null;pd.assignedItem=null;pd.targetType=null;
+    pd.box.className='plate-box';
+    setPlateType(pd);
+    setPlateText(pd.box,pd.allItems.length?pd.allItems[0].text:'—');
+    pd.wrap.style.transition='none';pd.wrap.style.left=pd.ox+'px';pd.wrap.style.top=pd.oy+'px';
+  });
+  coreGlow=0;pShocks=[];shockwaves=[];sparks=[];
+  renderOrder(true);setState('spinning');
+  if(sparkIv){clearInterval(sparkIv);sparkIv=null;}
+
+  // ── SE: スタート音 + 回転音ループ ──
+  playSE('start');
+  setTimeout(()=>playSE('rotation',.6),200);
+
+  // ── シャッフル開始 + 磁石回転 ──
+  startCycle(80);
+  coreRotSpeed=.07;
+  setTimeout(()=>{coreGlow=.4;wave([[8,.6],[22,.4]]);},300);
+
+  // ── 共有グループ別の使用済みアイテム追跡 ──
+  // key=共有元インデックス, value=Set of used texts
+  const usedByGroup={};
+  function getExcludeSet(pdIdx){
+    const rawCfg=settings.plates[pdIdx]||{};
+    const srcIdx=rawCfg.shareWith!=null?rawCfg.shareWith:pdIdx;
+    if(!usedByGroup[srcIdx]) usedByGroup[srcIdx]=new Set();
+    return usedByGroup[srcIdx];
+  }
+
+  // ── ① 時計回りに1つずつ結果確定（上→右→下→左）──
+  plateData.forEach((pd,i)=>{
+    setTimeout(()=>{
+      let item;
+      const thisForceType=rehearsalForcedIndices.has(i)?rehearsalForceMap[i]:null;
+      if(pd.isTimer){
+        // タイマープレート: 通常の項目と同じく確率設定に従って1件選択
+        const entries=pd.timerEntries.map(e=>({...e,type:e.type||'futsuu'}));
+        let pool=entries;
+        if(thisForceType){
+          const matching=entries.filter(e=>e.type===thisForceType);
+          if(matching.length) pool=matching;
+        }
+        const entry=pickByProbability(pool,settings.probability);
+        pd.timerEntry=entry;
+        item={text:`${entry.seconds}秒`,type:entry.type};
+      } else {
+        const excludeSet=getExcludeSet(pd.cfgIdx);
+        item=pickRandomItem(pd.cfg,thisForceType,excludeSet,settings.probability);
+        excludeSet.add(item.text);
+      }
+      pd.assignedItem=item;
+      pd.lockedType=item.type;
+      pd.targetType=item.type;
+      pd.state='revealed';
+      setPlateText(pd.box,item.text);setPlateType(pd,settings);renderOrder(true);
+      pd.box.classList.add('locked',item.type);
+      const col=G[item.type];
+      pShocks.push({x:pd.ox,y:pd.oy,r:6,a:.8,col},{x:pd.ox,y:pd.oy,r:18,a:.5,col});
+      coreGlow=Math.min(1,.3+i*.2);
+      // SE: 最後の1枚は別の音
+      playSE(i===n-1?'last':'reveal',.8);
+    },TIMING.SHUFFLE_DUR+i*TIMING.REVEAL_GAP);
+  });
+
+  // ── ② すべて出揃い → N/Sが元の位置に戻る瞬間に吸着 ──
+  const ALL_REVEALED=TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP;
+
+  setTimeout(()=>{
+    // 次の2πの倍数（N/S正位置）を計算 — 少なくとも1回転先
+    const minTarget=coreAngle+Math.PI*2;
+    snapTargetAngle=Math.ceil(minTarget/(Math.PI*2))*(Math.PI*2);
+    coreRotSpeed=.065;
+    snapOnFullRotation=true;
+    snapCallback=()=>{
+      stopCycle();
+      // SE: 回転音フェードアウト + 吸着音
+      stopSE('rotation',200);
+      playSE('snap',1);
+      // 全プレート同時にガチャン！
+      plateData.forEach(pd=>{
+        pd.state='locked';
+        pd.locked=true;
+        pd.wrap.style.transition='left .34s cubic-bezier(.18,.85,.1,1.22),top .34s cubic-bezier(.18,.85,.1,1.22)';
+        pd.wrap.style.left=pd.ix+'px';
+        pd.wrap.style.top=pd.iy+'px';
+        const col=G[pd.lockedType];
+        pShocks.push(
+          {x:pd.ix,y:pd.iy,r:8,a:1,col},{x:pd.ix,y:pd.iy,r:22,a:.9,col},
+          {x:pd.ix,y:pd.iy,r:42,a:.65,col},{x:pd.ix,y:pd.iy,r:68,a:.4,col}
+        );
+        pd.box.classList.add('snap-anim');
+        setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
+      });
+      coreGlow=1;
+      wave([[10,.95],[26,.85],[50,.7],[80,.5],[120,.35],[180,.2]]);
+      // ── ③ テロップ表示（演出レベル決定 + SE）──
+      setTimeout(()=>{
+        const eff=determineEffect(settings);
+        if(eff.level===3) playSE('warning',.85);
+        else if(eff.level===2) playSE('caution',.85);
+        playEffect(eff,settings);
+      },TIMING.POST_SNAP);
+    };
+  },ALL_REVEALED+TIMING.POST_REVEAL);
+}
+
+/* ══════════════════════════════════════════════════
+   POST-LOCK EFFECT
+   ══════════════════════════════════════════════════ */
+// 中心から広がる波紋。list = [半径, 濃さ][]
+function wave(list,col){shockwaves.push(...list.map(([r,a])=>({r,a,col:col||G.wave})));}
+function playEffect(eff,settings){
+  if(eff.level===3){
+    setTimeout(()=>{
+      coreGlow=1;
+      wave([[8,1],[24,.95],[50,.85],[90,.7],[150,.5],[230,.35],[340,.22]],G.atari);
+      startSparks();
+      playSE('sparks',.9);
+    },80);
+    setTimeout(()=>wave([[12,.9],[50,.75],[100,.55],[180,.35]],G.n),420);
+    setTimeout(()=>showResult(eff,settings),1600);
+  } else if(eff.level===2){
+    setTimeout(()=>{coreGlow=1;wave([[10,.95],[30,.88],[60,.78],[100,.62],[160,.45],[240,.3]],G.n);},80);
+    setTimeout(()=>wave([[12,.95],[40,.85],[80,.7],[140,.52],[220,.35],[320,.2]],G.s),350);
+    setTimeout(()=>showResult(eff,settings),1000);
+  } else {
+    setTimeout(()=>{coreGlow=.7;wave([[12,.9],[36,.8],[70,.65],[120,.48],[190,.32],[280,.2]]);},80);
+    setTimeout(()=>showResult(eff,settings),780);
+  }
+}
+
+// 枠に入る最大の文字サイズにする。まず1行、one まで縮めても入らなければ折り返す
+function fitText(el,max,one,min){
+  const over=()=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1;
+  let f=max;
+  el.style.whiteSpace='nowrap';el.style.fontSize=f+'px';
+  while(over()&&f>one){f-=2;el.style.fontSize=f+'px';}
+  if(!over())return;
+  el.style.whiteSpace='normal';
+  while(over()&&f>min){f-=2;el.style.fontSize=f+'px';}
+}
+
+const LEVEL={1:{word:'RESULT',shape:'circle'},2:{word:'CAUTION',shape:'softburst'},3:{word:'WARNING',shape:'burst'}};
+function showResult(eff,settings){
+  const area=document.getElementById('result-area'),box=document.getElementById('result-items');
+  const lv=LEVEL[eff.level];
+  const list=plateData.map(pd=>({t:pd.lockedType||'hazure',x:pd.assignedItem?pd.assignedItem.text:'?',g:pd.cfg.genre||`プレート${pd.cfgIdx+1}`}));
+  const item=(p,i)=>`<div class="ri ${p.t}" style="--i:${i}">${D==='m3'?shape(TYPE_SHAPE[p.t]):''}<div class="ri-head"><b class="${D==='fluent'?'badge '+p.t:''}">${icon(p.t)}${esc(getTypeName(p.t,settings))}</b><span class="ri-genre">${esc(p.g)}</span></div><div class="ri-text">${esc(p.x)}</div></div>`;
+  if(D==='hig'){
+    const k=Math.ceil(list.length/2);
+    box.innerHTML=`<div class="half n">${list.slice(0,k).map(item).join('')}</div><div class="half s">${list.slice(k).map(item).join('')}</div>`;
+  }else if(D==='m3'){
+    // あたりは大きな枠へ。片方しかないときは全幅で並べる
+    const a=list.filter(p=>p.t==='atari'),r=list.filter(p=>p.t!=='atari');
+    const grp=(l,cls)=>l.length?`<div class="grp ${cls}${!(a.length&&r.length)&&l.length>3?' two':''}" data-n="${l.length}">${l.map((p,i)=>item(p,cls==='rest'?a.length+i:i)).join('')}</div>`:'';
+    box.innerHTML=grp(a,'big')+grp(r,'rest');
+  }else box.innerHTML=list.map(item).join('');
+  document.getElementById('band-icon').innerHTML=(D==='m3'?shape(lv.shape):'')+(eff.level>1?icon('warn'):D==='m3'?icon('list'):'');
+  document.getElementById('result-word').textContent=lv.word;
+  document.getElementById('result-tally').textContent=['atari','futsuu','hazure'].map(t=>`${getTypeName(t,settings)} ${list.filter(p=>p.t===t).length}`).join(' ／ ');
+  busy=false;
+  showingResult=true;
+  document.getElementById('btn-spin').disabled=false;
+  // タイマープレートがあればタイマーを押せるようにする
+  const timed=plateData.find(pd=>pd.isTimer&&pd.timerEntry);
+  if(timed){document.getElementById('btn-timer').disabled=false;setTimerLabel(`タイマー開始 ${timed.timerEntry.seconds}秒`);}
+  renderOrder();setState('result');
+  area.className=`eff-${eff.level}`;
+  const [max,one,min]={hig:[132,64,30],fluent:[84,50,24],m3:[132,42,22]}[D];
+  box.querySelectorAll('.ri-text').forEach(el=>{fitText(el,max,one,min);el.classList.add('fitted');});
+  // 同じ段で大きさが近いものは、小さいほうに揃える
+  box.querySelectorAll('.half').forEach(h=>{
+    const els=[...h.querySelectorAll('.ri-text')],fs=els.map(e=>parseFloat(e.style.fontSize)),lo=Math.min(...fs);
+    els.forEach((e,i)=>{if(fs[i]<lo*1.35)e.style.fontSize=lo+'px';});
+  });
+  void area.offsetWidth; // 開始状態を確定してから広げる
+  area.classList.add('visible');
+}
+
+/* ══════════════════════════════════════════════════
+   TIMER
+   ══════════════════════════════════════════════════ */
+function startTimer(){
+  if(timerActive) return;
+  const pd=plateData.find(p=>p.isTimer&&p.timerEntry);
+  if(!pd) return;
+  timerDuration=pd.timerEntry.seconds;
+  timerMilestone=pd.timerEntry.milestone;
+  timerLastMilestoneCount=0;
+  timerStartTime=performance.now();
+  timerActive=true;
+  // テロップを閉じて画面をスッキリさせる
+  clearResultPanel();
+  timerLeft=-1;setState('timer');
+  playSE('rotation',.6);
+  document.getElementById('btn-spin').disabled=true;
+}
+
+function stopTimer(){
+  if(!timerActive) return;
+  timerActive=false;
+  coreAngle=0;coreRotSpeed=0;
+  stopSE('rotation',300);
+  setTimerLabel(`タイマー開始 ${timerDuration}秒`);setState('done');
+  document.getElementById('btn-spin').disabled=false;
+}
+
+function fireMilestoneSparks(){
+  // N極・S極の位置を回転角度から算出
+  const nX=CX+Math.sin(coreAngle)*CORE_R*.85;
+  const nY=CY-Math.cos(coreAngle)*CORE_R*.85;
+  const sX=CX-Math.sin(coreAngle)*CORE_R*.85;
+  const sY=CY+Math.cos(coreAngle)*CORE_R*.85;
+  if(!REDUCED.matches) [[nX,nY,G.n],[sX,sY,G.s]].forEach(([px,py,col])=>{
+    for(let i=0;i<22;i++){
+      const ang=Math.random()*Math.PI*2,spd=5+Math.random()*18;
+      sparks.push({x:px+(Math.random()-.5)*30,y:py+(Math.random()-.5)*30,
+        vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-1,
+        life:1,decay:.011+Math.random()*.016,size:2.5+Math.random()*5,col});
+    }
+  });
+  wave([[14,.72],[38,.5],[78,.3]],G.atari);
+  playSE('sparks',.65);
+}
+
+/* ══════════════════════════════════════════════════
+   CONTROLS
+   ══════════════════════════════════════════════════ */
+function updateCount(newN){
+  if(busy||timerActive) return; // 抽選中・タイマー作動中は変更不可
+  showingResult=false;
+  n=newN;document.getElementById('cnt').textContent=n;
+  clearResultPanel();
+  clearStageEffects();
+  const s=loadSettings();s.plateCount=n;saveSettings(s);build();
+}
+document.getElementById('btn-m').onclick=()=>{if(n>1)updateCount(n-1);};
+document.getElementById('btn-p').onclick=()=>{if(n<6)updateCount(n+1);};
+document.getElementById('btn-spin').onclick=fire;
+document.getElementById('btn-timer').onclick=()=>{if(timerActive)stopTimer();else startTimer();};
+
+(function(){const s=loadSettings();n=Math.min(Math.max(s.plateCount||4,1),6);document.getElementById('cnt').textContent=n;})();
+setTimerLabel('タイマー開始');setState('idle');
+build();drawFrame();
+// Webフォント読み込み後に文字サイズを測り直す
+if(document.fonts)document.fonts.ready.then(()=>{if(!busy&&!showingResult)build();});
+</script>
+<script>(function(){function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);document.body.style.transform="scale("+s+")";document.body.style.transformOrigin="top left";document.documentElement.style.overflow="hidden";}fit();window.addEventListener("resize",fit);})();</script>
+</body>
+</html>

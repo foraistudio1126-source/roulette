@@ -1,6 +1,15 @@
 # TV MAGNET
 
-静的 HTML ベースの TV MAGNET ルーレットデモです。`index.html` を起点に各案へ遷移し、`home.html` と `roulette.html` が設定連携付きの実装ページです。
+静的 HTML ベースの TV MAGNET ルーレットデモです。`index.html` を開くと `home.html` に移り、そこで4つのデザインから選んで始めます。設定（プレート・演出・リハーサル）は全デザイン共通です。
+
+| ファイル | 内容 |
+| --- | --- |
+| `home.html` | デザイン選択と設定 |
+| `roulette.html` / `home-original.html` | 原案のルーレット / 原案のホームと設定 |
+| `roulette-design.html` | HIG・Fluent 2・Material 3 のルーレット（`?design=hig` / `fluent` / `m3`） |
+| `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
+
+抽選やタイマーの処理は `roulette.html` と `roulette-design.html` の両方にあります。片方を直したら、もう片方にも反映してください。`home.html` と `home-original.html` の設定処理も同じです。
 
 ## ローカル確認
 

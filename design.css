@@ -1,0 +1,48 @@
+/* TV MAGNET — デザインごとの共通トークン
+   original: 原案の配色 / hig: Apple HIG / fluent: Fluent 2 / m3: Material 3 */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root[data-design=original]{
+  color-scheme:dark;
+  --font:'Helvetica Neue',Arial,'Noto Sans JP',sans-serif;
+  --bg:#04050a;--panel:#04050a;--nav:#08080f;--card:#0d0d1c;--field:#08080f;--fg:#e0e0e0;--fg2:#a6a6bc;--line:#1e1e30;--ctl-line:#3a3a56;
+  --accent:#3388ff;--on-accent:#04050a;--soft:#17233f;--focus:#66aaff;--on:#3388ff;--off:#4a4a62;--danger:#ff7f8d;--ok:#4fd08a;
+  --r-card:8px;--r-field:4px;--r-btn:4px;
+  --atari:#ffaa44;--futsuu:#66aaff;--hazure:#b0b0c4;--atari-bg:transparent;--futsuu-bg:transparent;--hazure-bg:transparent;
+  --card-shadow:inset 0 0 0 1px #1e1e30;
+}
+:root[data-design=hig]{
+  color-scheme:dark;
+  --font:-apple-system,'SF Pro Display',Inter,'Hiragino Sans','Noto Sans JP',sans-serif;
+  --bg:#0a0b12;--panel:#16161b;--nav:#2a2a31;--card:#26262c;--field:#34343c;--fg:#fff;--fg2:rgba(255,255,255,.74);--line:rgba(255,255,255,.14);--ctl-line:transparent;
+  --accent:#fff;--on-accent:#0a0b12;--soft:rgba(255,255,255,.16);--focus:#5cb8ff;--on:#30d158;--off:#5f5f68;--danger:#ff8285;--ok:#30d158;
+  --r-card:28px;--r-field:16px;--r-btn:999px;
+  --atari:#ffd600;--futsuu:#fff;--hazure:#aeaeb2;--atari-bg:transparent;--futsuu-bg:transparent;--hazure-bg:transparent;
+  --card-shadow:none;
+}
+:root[data-design=fluent]{
+  color-scheme:light;
+  --font:'Segoe UI Variable Display','Segoe UI','Noto Sans JP','Yu Gothic UI',sans-serif;
+  --bg:#f5f5f5;--panel:#f5f5f5;--nav:#f0f0f0;--card:#fff;--field:#fff;--fg:#242424;--fg2:#616161;--line:#e0e0e0;--ctl-line:#d1d1d1;
+  --accent:#0f6cbd;--on-accent:#fff;--soft:#ebf3fc;--focus:#0f6cbd;--on:#0f6cbd;--off:#616161;--danger:#c50f1f;--ok:#0e700e;
+  --r-card:12px;--r-field:8px;--r-btn:8px;
+  --atari:#8a3707;--futsuu:#0f548c;--hazure:#424242;--atari-bg:#fff9f5;--futsuu-bg:#ebf3fc;--hazure-bg:#f0f0f0;
+  --card-shadow:0 0 2px rgba(0,0,0,.14),0 2px 4px rgba(0,0,0,.1);
+}
+/* 色は Material 3 Design Kit の Red LT / Blue LT */
+:root[data-design=m3]{
+  color-scheme:light;
+  --font:Roboto,'Noto Sans JP',sans-serif;
+  --bg:#fff8f7;--panel:#fff8f7;--nav:#fceae7;--card:#fff0ee;--field:#fff8f7;--fg:#231918;--fg2:#534341;--line:#d8c2be;--ctl-line:#857370;
+  --accent:#914b43;--on-accent:#fff;--soft:#ffd3cd;--focus:#914b43;--on:#914b43;--off:#857370;--danger:#b3261e;--ok:#3a6a2a;
+  --r-card:32px;--r-field:16px;--r-btn:999px;
+  --atari:#261a00;--futsuu:#001946;--hazure:#231918;--atari-bg:#fadca3;--futsuu-bg:#adc3fe;--hazure-bg:#f1dedc;
+  --card-shadow:none;
+}
+html,body{background:var(--bg);color:var(--fg);font-family:var(--font);}
+button,input,select,textarea{font:inherit;color:inherit;}
+button,select,a{cursor:pointer;}
+button:disabled{cursor:not-allowed;}
+a{color:inherit;text-decoration:none;}
+:focus-visible{outline:4px solid var(--focus);outline-offset:3px;}
+.ic{width:1.15em;height:1.15em;flex:none;display:block;}
+.shape{display:block;flex:none;}
