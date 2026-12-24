@@ -58,7 +58,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 #credit { position:absolute; right:0; bottom:0; padding:14px 22px; font-size:15px; letter-spacing:1px; color:#a9a59b; text-decoration:none; text-shadow:0 1px 3px #000; transition:opacity .45s; }
 .dim #credit { opacity:0; pointer-events:none; }
 #credit:focus-visible { outline:3px solid #ffd24a; }
-#rehearsal-badge { position:absolute; right:110px; top:0; padding:20px 30px; font-size:17px; letter-spacing:3px; color:#ffcf3a; text-shadow:0 1px 3px #000; display:none; }
+#rehearsal-badge { position:absolute; right:236px; top:0; padding:20px 30px; font-size:17px; letter-spacing:3px; color:#ffcf3a; text-shadow:0 1px 3px #000; display:none; }
 #rehearsal-badge.active { display:block; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 /* ── 全体表示：お題の板で画面を埋める ── */
@@ -82,8 +82,23 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 [data-wall=furnace] .dim .pl-face { filter:sepia(.35) saturate(1.3) hue-rotate(-10deg) brightness(.76); }
 
 /* ── 演出の設定 ── */
-#fx-open { position:absolute; right:0; top:0; padding:20px 30px 24px; border:0; background:none; font:inherit; font-size:17px; letter-spacing:2px; color:#d9d5cb; cursor:pointer; text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.6); }
-#fx-open:hover { color:#ffcf3a; }
+/* 画面のボタン（HOME・設定・非表示）は同じ鉄のボタン */
+.sb { position:absolute; display:flex; align-items:center; justify-content:center; gap:12px; border:0; border-radius:9px; font:inherit; letter-spacing:2px; color:#eeeae0; text-decoration:none; text-shadow:0 2px 2px #000; cursor:pointer; background:linear-gradient(#4b5055,#2c3034 45%,#232629); box-shadow:inset 0 2px 1px rgba(255,255,255,.22),inset 0 -3px 3px rgba(0,0,0,.5),0 0 0 2px #14161a,0 6px 12px rgba(0,0,0,.55); transition:filter .45s; }
+.sb:hover { color:#ffcf3a; } .sb:active { transform:translateY(2px); filter:brightness(.8); } .sb:focus-visible { outline:3px solid #ffd24a; outline-offset:3px; }
+.dim .sb { filter:brightness(.78); }
+#stage #back { left:40px; top:28px; width:172px; height:64px; padding:0; font-size:22px; color:#eeeae0; }
+#stage #back:hover { color:#ffcf3a; }
+#fx-open { right:40px; top:28px; width:172px; height:64px; font-size:22px; }
+#hide { left:22px; bottom:24px; width:252px; height:84px; font-size:28px; }
+#hide svg { width:38px; height:38px; }
+#hide-small { position:fixed; left:8px; bottom:8px; display:none; min-width:48px; height:48px; padding:0 16px; border:0; border-radius:8px; background:#33373b; box-shadow:inset 0 0 0 1px #6b7075; font:inherit; font-size:16px; color:#f0ede6; }
+.small #hide { display:none; } .small #hide-small { display:block; }
+/* 「表示」は、あると知っている人にだけ見えるくらいの薄さ。押せる範囲は絵より広い */
+#show { position:fixed; left:0; bottom:0; display:none; width:max(44px,calc(var(--fs,16px)*3)); height:max(44px,calc(var(--fs,16px)*3)); border:0; background:none; color:#fff; cursor:pointer; opacity:.2; }
+#show svg { position:absolute; left:max(8px,calc(var(--fs,16px)*.5)); bottom:max(8px,calc(var(--fs,16px)*.5)); width:max(16px,calc(var(--fs,16px)*1.1)); height:max(16px,calc(var(--fs,16px)*1.1)); filter:drop-shadow(0 0 1px #000); }
+#show:hover { opacity:.7; } #show:focus-visible { opacity:1; outline:3px solid #ffd24a; outline-offset:-4px; }
+.bare #show { display:block; }
+.bare #stage #back,.bare #back-small,.bare #fx-open,.bare #fx-small,.bare #hide,.bare #hide-small { display:none!important; }
 #fx-small { position:fixed; right:8px; top:8px; display:none; min-width:48px; height:48px; padding:0 16px; border:0; border-radius:8px; background:#33373b; box-shadow:inset 0 0 0 1px #6b7075; font:inherit; font-size:16px; color:#f0ede6; }
 .small #fx-open { display:none; } .small #fx-small { display:block; }
 #fx { position:fixed; right:0; top:0; bottom:0; z-index:20; width:min(31em,100vw); font-size:var(--fs,16px); font-weight:500; font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif; color:#f0ede6; background:#202326 linear-gradient(100deg,#34383c,#1d2023 22%,#25292c 60%,#1b1e20); box-shadow:inset 2px 0 0 #565c62,-18px 0 50px rgba(0,0,0,.65); display:flex; flex-direction:column; }
@@ -143,14 +158,17 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
     <canvas id="telop" width="1080" height="136"></canvas>
     <canvas id="sparks" width="1920" height="1080"></canvas>
   </div>
-  <a href="home.html" id="back">← HOME</a>
+  <a href="home.html" id="back" class="sb">← HOME</a>
   <a id="credit" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a>
-  <button type="button" id="fx-open" aria-haspopup="dialog">設定</button>
+  <button type="button" class="sb" id="fx-open" aria-haspopup="dialog">設定</button>
+  <button type="button" class="sb" id="hide" aria-label="HOMEと設定を非表示にする"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg>非表示</button>
   <div id="rehearsal-badge">REHEARSAL</div>
   <div class="sr" id="live" aria-live="polite"></div>
 </div>
 <a href="home.html" id="back-small" aria-label="ホームに戻る">←</a>
 <button type="button" id="fx-small" aria-haspopup="dialog">設定</button>
+<button type="button" id="hide-small" aria-label="ホームと設定を非表示にする">非表示</button>
+<button type="button" id="show" aria-label="HOMEと設定を表示する"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <section id="fx" role="dialog" aria-labelledby="fx-title" hidden>
   <header><h2 id="fx-title">演出の設定</h2><button type="button" id="fx-close">閉じる</button></header>
   <div class="body"></div>
@@ -1232,6 +1250,9 @@ const fxEl=$('fx');
   const open=e=>{if(!fxEl.hidden){close();return;}opener=e.currentTarget;syncFx();fxEl.hidden=false;$('fx-close').focus({preventScroll:true});};
   $('fx-open').onclick=$('fx-small').onclick=open;$('fx-close').onclick=()=>close(true);
   addEventListener('keydown',e=>{if(e.key==='Escape')close(true);});
+  // 非表示: HOME・設定・非表示のボタンを消し、左下に薄い「表示」だけを残す
+  const bare=(on,e)=>{close();document.body.classList.toggle('bare',on);if(e.detail===0)(on?$('show'):$(document.body.classList.contains('small')?'hide-small':'hide')).focus({preventScroll:true});};
+  $('hide').onclick=$('hide-small').onclick=e=>bare(true,e);$('show').onclick=e=>bare(false,e);
   document.addEventListener('pointerdown',e=>{if(!fxEl.contains(e.target)&&!e.target.closest('#fx-open,#fx-small'))close();});
   fxEl.addEventListener('input',e=>{const k=/^(\w+)-pct$/.exec(e.target.name)?.[1];if(k){FX[k].pct=Number(e.target.value);saveFx();syncMove(k);}});
   fxEl.addEventListener('change',e=>{
