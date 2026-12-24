@@ -26,11 +26,11 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     });});
     return c.length?random(c):null;
   }
-  function findSnap(st,items,kind,force,hard){
+  function findSnap(st,items,kind,force,hard,used){
     const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
     if(kind==='drop'){
-      const c=pos.filter(i=>!force[i]); // リハーサルで種別を指定したプレートは落とさない
-      return pos.length>=2&&c.length?{kind,i:random(c)}:null;
+      const c=pos.filter(i=>!force[i]),rest=c.filter(i=>i!==used); // リハーサルで種別を指定したプレートは落とさない。反転したばかりのお題もなるべく残す
+      return pos.length>=2&&c.length?{kind,i:random(rest.length?rest:c)}:null;
     }
     if(!hard){ // 難しい版が1つも登録されていなければ、同じ種別の別のお題に変える
       const l=pos.flatMap(i=>plateData[i].allItems.filter(it=>it.type===items[i].type&&it.text!==items[i].text&&fits(st,items,i,it.text)).map(item=>({kind,i,item})));
@@ -40,18 +40,18 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     if(!c.length)return null;
     const i=random(c);return {kind,i,item:{text:items[i].hard,type:items[i].type,isHard:true}};
   }
-  /* 返り値: items=最後に残るお題 / repel / snap（磁力反転か離脱）。起きるのは多くて1つ */
+  /* 返り値: items=最後に残るお題 / repel / snaps（磁力反転、離脱の順） */
   function plan(st,force){
-    const can=possible(st),got=TVShow.roll(can),wantRepel=got==='repel',kind=wantRepel?null:got;
-    let best={items:drawAll(st,force),repel:null,snap:null},score=-1;
-    const goal=(wantRepel?1:0)+(kind?1:0),clean=items=>!(st.conflicts||[]).some(([a,b])=>items.some(i=>i.text===a)&&items.some(i=>i.text===b));
+    const can=possible(st),want=TVShow.roll(can);
+    let best={items:drawAll(st,force),repel:null,snaps:[]},score=-1;
+    const goal=want.repel+want.flip+want.drop,clean=items=>!(st.conflicts||[]).some(([a,b])=>items.some(i=>i.text===a)&&items.some(i=>i.text===b));
     // 出すと決めた演出が成り立つお題の組が出るまで引き直す
     for(let k=0;k<300&&score<goal;k++){
       const items=k?drawOnce(st,force):best.items;
       if(k&&!clean(items))continue;
-      const repel=wantRepel?findRepel(st,items):null,snap=kind?findSnap(st,items,kind,force,can.hard):null;
-      const sc=(repel?1:0)+(snap?1:0);
-      if(sc>score){best={items,repel,snap};score=sc;}
+      const repel=want.repel?findRepel(st,items):null,flip=want.flip?findSnap(st,items,'flip',force,can.hard):null,drop=want.drop?findSnap(st,items,'drop',force,can.hard,flip?.i):null;
+      const snaps=[flip,drop].filter(Boolean),sc=(repel?1:0)+snaps.length;
+      if(sc>score){best={items,repel,snaps};score=sc;}
     }
     const shown=[...best.items];
     if(best.repel)shown[best.repel.target]=best.repel.first;
@@ -128,7 +128,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
      離れた先で震えるまでは同じ動きで、どちらになるかは分からない。磁石は逆さのまま結果とタイマーに進む */
   function playSnap(sp,st,done){
     const pd=plateData[sp.i],box=pd.box,old=pd.assignedItem.text,far=farPoint(pd),ORANGE='255,146,48';
-    base=Math.PI;roll={from:0,to:Math.PI,t0:performance.now(),dur:450};
+    const from=base;base=from?0:Math.PI;roll={from,to:from+Math.PI,t0:performance.now(),dur:450};
     setTimeout(()=>{
       coreGlow=1;playSE('snap',.9,.7);
       box.classList.remove('snap-anim');box.classList.add('fx-up','fx-fly');pd.wrap.style.zIndex=21;
@@ -180,8 +180,8 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     coreAngle=t<RAMP?v*t*t/(2*RAMP):v*(Math.min(t,b)-RAMP/2+(u>0?u-u*u/(2*BRAKE):0));
     return true;
   }
-  function run(plan,st){
-    const last=TIMING.SHUFFLE_DUR+(n-1)*TIMING.REVEAL_GAP; // 最後の1枚が決まる時刻
+  function run(plan,st,P){
+    const last=P.SHUFFLE_DUR+(n-1)*P.REVEAL_GAP; // 最後の1枚が決まる時刻
     const stop=last+(plan.repel?500+3300:BRAKE),b=stop-BRAKE,len=b-RAMP/2+BRAKE/2;
     spin={t0:performance.now(),v:2*Math.PI*Math.max(1,Math.round(SPEED*len/(2*Math.PI)))/len,b,stop,done:()=>pull(plan,st)};
     if(plan.repel)setTimeout(()=>playRepel(plan.repel,plan.items[plan.repel.target],st),last+500);
@@ -196,7 +196,8 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     setTimeout(()=>{
       playSE('snap',1);coreGlow=1;wave([[150,.9],[190,.5]]);
       plateData.forEach(pd=>pShocks.push({x:pd.ix,y:pd.iy,r:60,a:.7,col:G[pd.lockedType]}));
-      if(plan.snap)setTimeout(()=>playSnap(plan.snap,st,()=>finish(st)),90);else finish(st);
+      const next=k=>k<plan.snaps.length?setTimeout(()=>playSnap(plan.snaps[k],st,()=>next(k+1)),90):finish(st);
+      next(0);
     },PULL);
   }
   function finish(st){
@@ -310,5 +311,5 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   const html=()=>'<a class="pill" id="fx-all" href="'+TVShow.HOME+'">演出・ランキングの設定（ホーム）</a>';
   function clearWord(){word.className='';plateData.forEach(p=>p.box.classList.remove('fx-under'));}
   const clear=clearWord;
-  return {plan,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html,possible};
+  return {TAIL:BRAKE+PULL,plan,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html,possible};
 })();

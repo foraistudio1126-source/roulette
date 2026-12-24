@@ -498,7 +498,7 @@ function drawOnce(settings,forceMap){
     return item;
   });
 }
-/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁力反転・離脱（同時に起きるのは1つまで） */
+/* 返り値: shown=めくる時に見せるお題 / repel=反発 / special=磁力反転・離脱 */
 function planSpin(settings,forceMap){
   // 関連のお題は一緒に出やすくする
   const drawn=TVRelated.draw(()=>drawOnce(settings,forceMap),settings,plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx));
@@ -569,6 +569,7 @@ const TIMING={
   SHUFFLE_DUR:900,  // 回り始めてから最初の1枚が決まるまで（ms）
   REVEAL_GAP:300,    // 1枚ごとの間隔（ms）
   POST_REVEAL:200,   // 全部決まってから減速を始めるまで（ms）
+  STOP:860,          // 減速の長さの目安（ms）
   PULL_DUR:270,      // 吸い寄せられる時間（ms）
   POST_SNAP:250,     // 吸着から照明が落ちるまで（ms）
   SIGN_DELAY:{1:200,2:450,3:700} // 照明が落ちてから看板が落ちるまで（ms）
@@ -954,28 +955,29 @@ function fire(){
   refreshPanel();
   playSE('start');later(200,()=>playSE('rotation',.6));
   // 全部決まったとき、あと少し回ればN極が上に来る速さにする（余分な1回転で待たせない）
-  const T=Math.PI*2,sec=(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL)/1000-.35,far=angle+3.6; // .35 は回り始めの加速の分
+  const T=Math.PI*2,read=TIMING.REVEAL_GAP+TIMING.POST_REVEAL,P=TVShow.pace(TIMING,n,read+TIMING.STOP+TIMING.PULL_DUR); // ホームの「回転の長さ」
+  const slow=P.SHUFFLE_DUR+(n-1)*P.REVEAL_GAP+read,sec=slow/1000-.35,far=angle+3.6; // .35 は回り始めの加速の分
   spin={mode:'up',v:0,top:(Math.round((SPIN_SPEED*sec+far)/T)*T-far)/sec};cycling=true;cycleAcc=0;
 
   // 結果も演出もここで全部決め、以降は見せるだけ
   const plan=planFx(settings,forceMap);
 
-  plateData.forEach((pd,i)=>later(TIMING.SHUFFLE_DUR+i*TIMING.REVEAL_GAP,()=>{
+  plateData.forEach((pd,i)=>later(P.SHUFFLE_DUR+i*P.REVEAL_GAP,()=>{
     const item=plan.shown[i];
     pd.assignedItem=item;pd.lockedType=item.type;pd.labelNext=getTypeName(item.type,settings);
     pd.state='revealed';pd.flipped=false;pd.flipT=performance.now();
     playSE(i===n-1?'last':'reveal',.8);
   }));
 
-  later(TIMING.SHUFFLE_DUR+n*TIMING.REVEAL_GAP+TIMING.POST_REVEAL,()=>{
+  later(slow,()=>{
     cycling=false;
     const v=spin.v,dist=Math.ceil((angle+2.6)/T)*T-angle;
-    spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>plan.repel?playRepel(plan.repel,plan.items[plan.repel.target],settings,()=>pull(settings,plan.snap)):pull(settings,plan.snap)};
+    spin={mode:'stop',v,a0:angle,dist,dur:2*dist/v*1000,t0:prev,done:()=>plan.repel?playRepel(plan.repel,plan.items[plan.repel.target],settings,()=>pull(settings,plan.snaps)):pull(settings,plan.snaps)};
     stopSE('rotation',Math.min(900,spin.dur));
   });
 }
 
-function pull(settings,snap){
+function pull(settings,snaps){
   plateData.forEach((pd,i)=>moveTo(pd,pd.ix,pd.iy,1,REDUCE.matches?1:TIMING.PULL_DUR,easePull,i?null:()=>{
     playSE('snap',1);shake=17;
     plateData.forEach(p=>{
@@ -983,8 +985,8 @@ function pull(settings,snap){
       const a=Math.atan2(FACE.y-p.iy,FACE.x-p.ix);
       burst(p.ix+Math.cos(a)*92,p.iy+Math.sin(a)*60,26,760,null,0);
     });
-    if(snap)later(90,()=>playSnap(snap,settings,()=>later(TIMING.POST_SNAP,()=>finale(settings))));
-    else later(TIMING.POST_SNAP,()=>finale(settings));
+    const next=k=>k<snaps.length?later(90,()=>playSnap(snaps[k],settings,()=>next(k+1))):later(TIMING.POST_SNAP,()=>finale(settings));
+    next(0);
   }));
 }
 
@@ -1094,11 +1096,12 @@ function findRepel(st,items,force){
   });});
   return c.length?randomOf(c):null;
 }
-function findSnap(st,items,kind,force,hard){
+function findSnap(st,items,kind,force,hard,used=[]){
   const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
   if(kind==='drop'){
     const c=pos.filter(i=>!force[i]);            // リハーサルで種別を指定したプレートは外さない
-    return pos.length>=2&&c.length?{kind,targets:[{i:randomOf(c)}]}:null;
+    const rest=c.filter(i=>!used.some(t=>t.i===i)); // 反転したばかりのお題は、なるべく残す
+    return pos.length>=2&&c.length?{kind,targets:[{i:randomOf(rest.length?rest:c)}]}:null;
   }
   const after=[...items],targets=[];
   const fits=(i,t)=>after.every((it,k)=>k===i||(it.text!==t&&!clash(st,it.text,t)));
@@ -1112,16 +1115,17 @@ function findSnap(st,items,kind,force,hard){
   pick();if(targets.length&&Math.random()<TVShow.FLIP_TWO)pick();
   return targets.length?{kind,targets}:null;
 }
-/* 返り値: shown=めくる時に見せるお題 / items=反発の後のお題 / repel / snap（磁力反転か離脱）。起きるのは多くて1つ */
+/* 返り値: shown=めくる時に見せるお題 / items=反発の後のお題 / repel / snaps（磁力反転、離脱の順） */
 function planFx(settings,force){
   const st={...settings,effects:{...settings.effects,special:{repel:false,flip1:0,flip2:0,drop:0}}};
-  const can=possible(st),got=TVShow.roll(can),wantRepel=got==='repel',kind=wantRepel?null:got,goal=(wantRepel?1:0)+(kind?1:0);
+  const can=possible(st),want=TVShow.roll(can),goal=want.repel+want.flip+want.drop;
   let best=null,score=-1;
   for(let k=0;k<300&&score<goal;k++){              // 出すと決めた演出が成り立つお題が出るまで引き直す
     const items=planSpin(st,force).shown,times=plateData.map(pd=>pd.timerEntry);
     if(k&&items.some((a,i)=>items.some((b,j)=>i<j&&clash(st,a.text,b.text))))continue;
-    const repel=wantRepel?findRepel(st,items,force):null,snap=kind?findSnap(st,items,kind,force,can.hard):null,sc=(repel?1:0)+(snap?1:0);
-    if(sc>score){best={items,times,repel,snap};score=sc;}
+    const repel=want.repel?findRepel(st,items,force):null,flip=want.flip?findSnap(st,items,'flip',force,can.hard):null,drop=want.drop?findSnap(st,items,'drop',force,can.hard,flip?.targets):null;
+    const snaps=[flip,drop].filter(Boolean),sc=(repel?1:0)+snaps.length;
+    if(sc>score){best={items,times,repel,snaps};score=sc;}
   }
   plateData.forEach((pd,i)=>{pd.timerEntry=best.times[i];});
   best.shown=[...best.items];if(best.repel)best.shown[best.repel.target]=best.repel.first;
@@ -1213,7 +1217,7 @@ const easeInOut=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
 const rollTo=(to,dur)=>{spin={mode:'kick',a0:angle,a1:to,t0:performance.now(),dur:REDUCE.matches?1:dur};};
 function playSnap(sp,settings,done){
   const hit=sp.targets.map(t=>plateData[t.i]),calm=REDUCE.matches,ms=t=>calm?1:t,spark=(x,y,k,v,z)=>{if(!calm)burst(x,y,k,v,null,0,z);};
-  magnetBase=Math.PI;rollTo(Math.PI,450);
+  magnetBase=magnetBase?0:Math.PI;rollTo(angle+Math.PI,450);
   later(120,()=>{
     playSE('snap',.9,.7);shake=Math.max(shake,14);
     hit.forEach(pd=>{pd.el.classList.add('up');pd.fly={t0:performance.now(),pop:0};spark(pd.ix,pd.iy,90,1100,1.25);moveTo(pd,...farPoint(pd),1,ms(350),easeOut);});

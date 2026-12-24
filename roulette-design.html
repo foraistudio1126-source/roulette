@@ -995,9 +995,10 @@ function fire(){
   const plan=HigFx?HigFx.plan(settings,rehearsalForceMap):null; // HIG の演出は hig-fx.js
   const drawn=plan?plan.shown:drawAll(settings,rehearsalForceMap);
   // 固定（リハーサル）の回は結果を変えないよう、抽選中の演出を起こさない
-  const twist=D==='m3'&&!Object.keys(rehearsalForceMap).length?planTwist(TVShow.roll(),drawn,settings):null;
+  const twist=D==='m3'&&!Object.keys(rehearsalForceMap).length?planTwists(TVShow.roll(),drawn,settings):{repel:null,snaps:[]};
 
   // ── ① 時計回りに1つずつ結果確定（上→右→下→左）──
+  const P=TVShow.pace(TIMING,n,HigFx?HigFx.TAIL:END.READ+END.STOP); // ホームの「回転の長さ」
   plateData.forEach((pd,i)=>{
     setTimeout(()=>{
       const item=drawn[i];
@@ -1013,15 +1014,15 @@ function fire(){
       coreGlow=Math.min(1,.3+i*.2);
       // SE: 最後の1枚は別の音
       playSE(i===n-1?'last':'reveal',.8);
-    },TIMING.SHUFFLE_DUR+i*TIMING.REVEAL_GAP);
+    },P.SHUFFLE_DUR+i*P.REVEAL_GAP);
   });
 
   // ── ② 最後の1枚が決まったら減速し、止まる瞬間に吸着 ──
-  if(HigFx){HigFx.run(plan,settings);return;} // HIG の終わり方は hig-fx.js
-  const brakeAt=TIMING.SHUFFLE_DUR+(n-1)*TIMING.REVEAL_GAP+END.READ,total=brakeAt+(twist?.kind==='repel'?END.REPEL:0)+END.STOP/2;
+  if(HigFx){HigFx.run(plan,settings,P);return;} // HIG の終わり方は hig-fx.js
+  const brakeAt=P.SHUFFLE_DUR+(n-1)*P.REVEAL_GAP+END.READ,total=brakeAt+(twist.repel?END.REPEL:0)+END.STOP/2;
   turn={t0:performance.now(),v:Math.max(1,Math.round(END.SPEED*total/1000/(Math.PI*2)))*Math.PI*2/(total/1000)};
   setTimeout(async()=>{
-    if(twist?.kind==='repel')await playRepel(twist,settings);
+    if(twist.repel)await playRepel(twist.repel,settings);
     stopCycle();
     brake(()=>{endRepel();plateData.forEach(pd=>movePlate(pd,pd.ix,pd.iy,END.PULL,PULL_EASE));},async()=>{
       playSE('snap',1);coreGlow=1;
@@ -1030,9 +1031,8 @@ function fire(){
         pd.box.classList.add('snap-anim');setTimeout(()=>pd.box.classList.remove('snap-anim'),680);
       });
       wave([[10,.95],[26,.85],[50,.7],[80,.5],[120,.35],[180,.2]]);
-      const flip=twist&&twist.kind!=='repel';
-      await wait(flip?END.FLIP:END.HIT);
-      if(flip)await playFlip(twist,settings);
+      if(!twist.snaps.length)await wait(END.HIT);
+      for(const t of twist.snaps){await wait(END.FLIP);await playFlip(t,settings);}
       const eff=determineEffect(settings);
       if(eff.level>1)playSE(eff.level===3?'warning':'caution',.85);
       playEffect(eff,settings);
@@ -1056,7 +1056,12 @@ const others=(s,items,i,types)=>getAllItems(plateData[i].cfg).filter(e=>types.in
 // 反発で引き直すお題。まず同じ種別から、なければ出る確率のあるほかの種別から
 const redraw=(s,items,i)=>pickOne([[items[i].type],['atari','futsuu','hazure'].filter(k=>Number(s.probability?.[k]?.pct)>0)].map(k=>others(s,items,i,k)).find(l=>l.length)||[]);
 /* 何が起きるかを抽選の時点で決める。反発のときは、先に見せる「矛盾した組」を drawn に入れておく */
-function planTwist(kind,drawn,s){
+function planTwists(want,drawn,s){
+  const repel=want.repel?planTwist('repel',drawn,s):null,after=[...drawn];if(repel)after[repel.b]=repel.item; // 反転と離脱は、反発のあとのお題で決める
+  const flip=want.flip?planTwist('flip',after,s):null,drop=want.drop?planTwist('drop',after,s,flip?.targets):null;
+  return {repel,snaps:[flip,drop].filter(Boolean)};
+}
+function planTwist(kind,drawn,s,used=[]){
   const pos=plateData.map((_,i)=>i).filter(i=>!plateData[i].isTimer);
   if(kind==='repel'){
     // 設定「内容」で矛盾にした組のうち、いまのプレートで出せるもの。a が残り、b が item に変わる
@@ -1085,7 +1090,8 @@ function planTwist(kind,drawn,s){
     return {kind,targets};
   }
   // 離脱は、2つ以上お題が残るときだけ
-  return kind==='drop'&&plateData.length>=3&&pos.length?{kind,targets:[{i:pickOne(pos)}]}:null;
+  const rest=pos.filter(i=>!used.some(t=>t.i===i)); // 反転したばかりのお題は、なるべく残す
+  return kind==='drop'&&plateData.length>=3&&pos.length?{kind,targets:[{i:pickOne(rest.length?rest:pos)}]}:null;
 }
 // テロップは上か下の片方に出すので、真上と真下のプレートは同時に飛ばさない
 const isTop=i=>Math.sin(plateData[i].angle)<-.99,isBottom=i=>Math.sin(plateData[i].angle)>.99;
