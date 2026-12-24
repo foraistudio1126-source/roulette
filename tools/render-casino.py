@@ -117,9 +117,9 @@ def wood(name,a,b,scale=1.,polar=False,coat=.9):
     """polar: 木目を盤の円周に沿わせる"""
     m=M(name);vec=None;st=(.22,2.6,2.6)
     if polar:
-        x=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],x.inputs[0]);ang=m.math('ARCTAN2',x.outputs[1],x.outputs[0],False)
+        x=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],x.inputs[0])
         r=m.math('SQRT',m.math('ADD',m.math('MULTIPLY',x.outputs[0],x.outputs[0],False),m.math('MULTIPLY',x.outputs[1],x.outputs[1],False),False),0.,False)
-        c=m.new('CombineXYZ');m.lk(m.math('MULTIPLY',ang,2.6,False),c.inputs[0]);m.lk(r,c.inputs[1]);m.lk(x.outputs[2],c.inputs[2]);vec=c.outputs[0]
+        c=m.new('CombineXYZ');m.lk(m.math('MULTIPLY',m.math('DIVIDE',x.outputs[0],r,False),2.6,False),c.inputs[0]);m.lk(m.math('MULTIPLY',m.math('DIVIDE',x.outputs[1],r,False),.22,False),c.inputs[1]);m.lk(r,c.inputs[2]);vec=c.outputs[0] # 角度を円の上の点で表すと、継ぎ目が出ない
     n=m.noise(3.2*scale,8,.62,st,1.1,vec);fine=m.noise(26*scale,4,.7,(st[0]*.35,st[1],st[2]),0,vec);g=m.math('ADD',m.math('MULTIPLY',n,.75),m.math('MULTIPLY',fine,.25))
     c=m.mix(m.ramp(g,.36,.64),a,b);c=m.mix(m.math('MULTIPLY',m.ramp(fine,.52,.7),.55),c,tuple(v*.35 for v in a));m.set(col=c,rough=.38,coat=coat,coatr=.05);m.bump(fine,.05,.01);return m.m
 def brass(name='br',rough=.16,col=(.86,.60,.24)):
@@ -173,7 +173,7 @@ def suit(d,k,x,y,r):
 def layout(d,q,im):
     """盤を囲む線と TV MAGNET の文字"""
     cx,cy=960,540-CY*100
-    for r,w in((452,4),(443,1.5),(383,1.5)):d.arc([(cx-r)*q,(cy-r)*q,(cx+r)*q,(cy+r)*q],180+38,360-38,fill=235,width=int(w*q))
+    for r,w in((452,4),(443,1.5)):d.arc([(cx-r)*q,(cy-r)*q,(cx+r)*q,(cy+r)*q],180+38,360-38,fill=235,width=int(w*q))
     ft=ImageFont.truetype(PLAY,int(50*q));tx='TV MAGNET';ws=[ft.getlength(c)+15*q for c in tx];p=-(sum(ws)-15*q)/2;R=(402)*q
     for c,w in zip(tx,ws):
         a=(p+(w-15*q)/2)/R;p+=w;t=Image.new('L',(int(100*q),)*2,0);ImageDraw.Draw(t).text((t.width/2,t.height/2),c,font=ft,fill=235,anchor='ms',)
