@@ -328,7 +328,7 @@ function stopSE(key,fadeMs){
 /* ══════════════════════════════════════════════════
    HELPERS
    ══════════════════════════════════════════════════ */
-/* 「お題 > 難しい版」と書かれた行は、お題だけを使う（難しい版は原案の磁極反転専用） */
+/* 「お題 > 難しい版」と書かれた行は、お題だけを使う（難しい版は原案の磁力反転専用） */
 const itemText=raw=>raw.replace(/^(.+?)\s+[>＞]\s+.+$/,'$1');
 function getItems(p,type){return (p[type]||[]).map(t=>({text:itemText(t),type}));}
 function getAllItems(p){return ['atari','futsuu','hazure'].flatMap(t=>getItems(p,t));}
