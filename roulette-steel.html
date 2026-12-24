@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
 <title>TV MAGNET — 鉄工所の電磁石</title>
 <link rel="stylesheet" href="battle.css">
+<script src="battle-fx.js"></script>
 <script src="battle.js"></script>
 <style>
 @font-face { font-family:'Steel Sign'; src:url('steel/MPLUS1p-Black.woff2') format('woff2'); font-weight:900; font-display:block; }
@@ -1040,6 +1041,7 @@ const WALLS=[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furn
 const FX=TVShow.now;
 let wall='iron';
 try{const w=JSON.parse(localStorage.getItem(FX_KEY))?.wall;if(WALLS.some(([k])=>k===w))wall=w;}catch(e){}
+if(TVBattle.skin)wall=TVBattle.skin; // バトルでは、その回に決めた背景
 const wallFile=k=>wall==='iron'?k:k+'_'+wall;
 const ctlFile=k=>wall==='furnace'?k+'_furnace':k; // 操作盤は、光の色が違う溶鉱炉だけ別に描いてある
 /* 背景を読み込んでから差し替える */
@@ -1487,7 +1489,7 @@ function rankData(){
   return d;
 }
 function editRank(change){const d=rankData();change(d);try{localStorage.setItem(RANK_KEY,JSON.stringify(d));}catch(e){}syncScore();}
-const rankBy=d=>d.by||(FX.clear.mode==='goal'?'ok':'pt');
+const rankBy=d=>FX.clear.mode==='goal'&&d.by!=='pt'?'ok':'pt'; // ポイント型は、いつもポイントの合計
 const rankUnit=d=>rankBy(d)==='ok'?'回':'点';
 const scoreOf=(d,id)=>d.log.filter(l=>l.u===id).reduce((a,l)=>a+(rankBy(d)==='ok'?+(l.ok===true):l.pts),0);
 const talker=d=>d.users.find(u=>u.id===d.now);
@@ -1501,6 +1503,8 @@ function record(){
   });
   return t;
 }
+
+window.TVRecord=()=>{if(judging()&&plateData.some(goalOf))record();}; // バトルで次へ進むとき（battle.js）
 
 /* ── 右下のボタン（話す人・結果発表・ランキング） ── */
 const scoreEl=$('score'),sc=$('sc'),whoEl=$('sc-who'),actEl=$('sc-act'),closeEl=$('sc-close');

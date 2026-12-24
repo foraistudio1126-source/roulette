@@ -24,7 +24,7 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
   const quiet=()=>D.mode==='none';
   const user=()=>R.users.find(u=>u.id===R.now);
   const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const byOk=()=>(R.by||(D.mode==='goal'?'ok':'pt'))==='ok';
+  const byOk=()=>D.mode==='goal'&&R.by!=='pt'; // ポイント型は、いつもポイントの合計
   /* 順位の決め方に合わせた成績。達成した回数か、合計ポイント */
   const total=id=>R.log.filter(e=>e.u===id).reduce((a,e)=>a+(byOk()?+(e.ok===true):e.pts),0);
   const unit=()=>byOk()?'回達成':'点';
@@ -77,12 +77,17 @@ var HigScore=TVDesign.get()!=='hig'?null:(function(){
   const foot=rank=>`<footer>${rank?`<button type="button" class="sc-rank">${icon('list')}ランキング</button>`:''}<button type="button" class="sc-close">閉じる</button></footer>`;
 
   /* その回の結果を決めて記録する。押し直してからもう一度判定すると、同じ回の記録を書き直す */
-  function judge(){
-    const ts=HigFx.tasks(),goal=D.mode==='goal';if(!ts.length)return;
+  function record(){
+    const ts=HigFx.tasks(),goal=D.mode==='goal';
     const got=ts.filter(t=>t.ok),pt=got.reduce((a,t)=>a+t.pt,0),aim=TVShow.goal(n),need=Math.min(aim.need,ts.length),goalPt=Math.min(aim.needPt,ts.reduce((a,t)=>a+t.pt,0)); // 出ているお題で届かない目標は、全部できれば達成
     const ok=D.by==='count'?got.length>=need:pt>=goalPt,u=user();
     R.log=R.log.filter(e=>e.id!==round);R.log.push({id:round,u:u?.id||null,pts:pt,ok:goal?ok:null,at:Date.now()});save();
-    const P=usesPoint(),sum=total(u?.id||null);
+    return {ts,goal,got,pt,need,goalPt,ok,u};
+  }
+  window.TVRecord=()=>{if(active()&&showingResult&&HigFx.tasks().length)record();}; // バトルで次へ進むとき（battle.js）
+  function judge(){
+    if(!HigFx.tasks().length)return;
+    const {ts,goal,got,pt,need,goalPt,ok,u}=record(),P=usesPoint(),sum=total(u?.id||null);
     const line=goal?(D.by==='count'?`${ts.length}つのうち${got.length}つ達成（必要な数 ${need}）`:`${pt}点（目標 ${goalPt}点）`):`${u?'':'これまでの'}合計 ${sum}点`;
     const word=t=>t.kind==='clear'?(t.ok?'達成':'未達成'):(t.ok?'守れた':'違反');
     show(goal?(ok?'sc-win':'sc-lose'):'sc-point',`${u?`<p class="sc-name">${esc(u.name)}</p>`:''}
