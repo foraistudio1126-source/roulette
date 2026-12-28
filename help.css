@@ -1,0 +1,37 @@
+/* 「？」のボタンと解説（help.js）。色は design.css の変数を使い、変数のないレガシーのホームでは後ろの値になる */
+:is(#settings,#tvc-dialog) .tvh{position:relative;display:inline-grid;place-items:center;flex:none;width:34px;height:34px;margin:0 0 0 12px;padding:0;min-width:0;min-height:0;border:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px currentColor;
+  color:var(--fg2,#a6a6bc);font:700 20px/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:0;text-indent:0;vertical-align:middle;cursor:pointer;}
+.tvh::after{content:'';position:absolute;inset:-8px;border-radius:50%;} /* 押せる範囲を広げる */
+.tvh:hover{color:var(--fg,#e0e0e0);}
+.tvh:focus-visible{outline:4px solid var(--focus,#66aaff);outline-offset:3px;}
+:root:not([data-design]) :is(#settings,#tvc-dialog) .tvh{width:24px;height:24px;min-height:0;font-size:14px;box-shadow:inset 0 0 0 1.5px currentColor;margin-left:8px;}
+:is(#settings,#tvc-dialog) label+.tvh{margin-left:0;}
+#tvh-dialog{font:400 var(--u)/1.65 var(--font,'Helvetica Neue',Arial,'Noto Sans JP',sans-serif);letter-spacing:normal;color:var(--fg,#e0e0e0);background:var(--panel,#0a0a14);
+  width:min(56em,calc(100vw - 24px));max-height:min(46em,calc(100dvh - 24px));margin:auto;padding:0;border:1px solid var(--line,#2a2a4a);border-radius:min(var(--r-card,8px),28px);overflow:hidden;}
+#tvh-dialog[open]{display:flex;flex-direction:column;}
+#tvh-dialog::backdrop{background:rgba(0,0,0,.62);}
+#tvh-dialog *{letter-spacing:normal;}
+#tvh-dialog header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:1em 1.2em .5em 1.6em;}
+#tvh-dialog h2{font-size:1.4em;line-height:1.3;font-weight:700;}
+#tvh-dialog .tvh-x{min-width:max(44px,2.4em);min-height:max(44px,2.4em);border:0;border-radius:var(--r-btn,4px);background:transparent;color:inherit;font:inherit;cursor:pointer;}
+#tvh-dialog :focus-visible{outline:3px solid var(--focus,#66aaff);outline-offset:-3px;}
+.tvh-body{overflow-y:auto;padding:0 1.6em 1.6em;}
+.tvh-body>*+*{margin-top:1em;}
+.tvh-shots{display:grid;grid-template-columns:minmax(0,1fr);gap:1em;}
+.tvh-shots:is(.n2,.n3,.n4){grid-template-columns:repeat(2,minmax(0,1fr));}
+.tvh-shots.n3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.tvh-shots img{display:block;width:100%;height:auto;max-height:23em;object-fit:contain;border-radius:min(var(--r-field,4px),12px);background:#000;}
+.tvh-shots figcaption{margin-top:.4em;font-size:.86em;line-height:1.5;}
+#tvh-dialog table{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.5;}
+#tvh-dialog :is(th,td){padding:.55em .7em;border-top:1px solid var(--line,#2a2a4a);text-align:left;vertical-align:top;}
+#tvh-dialog th{white-space:nowrap;font-weight:700;padding-left:0;}
+#tvh-dialog h3{font-size:1em;font-weight:700;padding-top:1em;border-top:1px solid var(--line,#2a2a4a);}
+#tvh-dialog ul{margin-top:.5em;padding-left:1.2em;font-size:.92em;}
+#tvh-dialog li+li{margin-top:.45em;}
+@media (max-width:959px){
+  :root :is(#settings,#tvc-dialog) .tvh.tvh{width:26px;height:26px;font-size:15px;margin-left:8px;}
+  .tvh::after{inset:-9px;}
+  .tvh-shots:is(.n2,.n3,.n4){grid-template-columns:minmax(0,1fr);}
+  #tvh-dialog header{padding:10px 8px 4px 16px;}.tvh-body{padding:0 16px 20px;}
+  #tvh-dialog th{white-space:normal;min-width:6em;}
+}

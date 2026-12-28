@@ -252,13 +252,13 @@ ${SAMPLE}
 - キーの後に「このキーをコピーして、TV MAGNET の『設定 → インポート → キーを入力する』に貼り付けてください」と一言添えます。
 - 後から直しを頼まれたら、直した部分だけでなく、キー全体をもう一度書きます。`;
   const MODES={
-    auto:{name:'AIにお任せ',note:'テーマもお題も、すべてAIが決めます。渡すとすぐにキーが返ってきます。',
+    auto:{name:'AIにお任せ',
       role:`# 進め方：すべてお任せ
 - 質問や確認はしません。この文章を受け取ったら、最初の返事でキーを出してください。
 - テーマ、ジャンル、お題、確率、矛盾、関連のすべてを、あなたが決めます。
 - 毎回同じにならないよう、意外性のあるテーマを1つ選び、全体をそのテーマでそろえます。
 - キーの前に、選んだテーマを1行で書きます。`},
-    theme:{name:'テーマを決めて丸投げ',note:'AIが最初に1回だけテーマを聞きます。答えると、あとは全部作ってくれます。',
+    theme:{name:'テーマを決めて丸投げ',
       role:`# 進め方：テーマだけ聞いて、あとはお任せ
 - 最初の返事では、次の4つを1つのメッセージでまとめて聞きます。答えは短くてよく、わからないものは飛ばしてよいと伝えます。
   1. テーマや場面（例：忘年会、配信、授業、家族の集まり）
@@ -268,7 +268,7 @@ ${SAMPLE}
 - 相手がすでにテーマを書いているときは、聞かずにキーを作ります。
 - 答えをもらったら、それ以上は質問せず、足りない部分はあなたが決めて、次の返事でキーを出します。
 - キーの前に、どんな方針で作ったかを2行以内で書きます。`},
-    help:{name:'AIは補助',note:'AIと相談しながら、入れるお題を自分で選んでいきます。',
+    help:{name:'AIは補助',
       role:`# 進め方：相談しながら一緒に決める
 - 決めるのは相手です。あなたは案を出し、選びやすくする役です。勝手に決めて先に進みません。
 - 1回の返事で聞くことは1つだけにし、返事は短くします。次の順で進めます。
@@ -290,27 +290,25 @@ ${SAMPLE}
   const BACKUP='tvmagnet-before-import';
   const TABS={prompt:'システムプロンプト',input:'キーを入力する',output:'キーを作成する'};
   const page=$('page-import');
-  page.innerHTML=`<div class="section-title">インポート</div>
-    <div class="section-sub">設定をまとめて入れたり、書き出したりできます</div>
+  page.innerHTML=`<div class="section-title">インポート${TVHelp.btn('import')}</div>
     <div class="key-tabs" role="tablist">${Object.entries(TABS).map(([k,t])=>`<button type="button" role="tab" id="key-tab-${k}" aria-controls="key-${k}" data-tab="${k}">${t.replace('プロンプト','<wbr>プロンプト')}</button>`).join('')}</div>
     <div class="key-panel" id="key-prompt" role="tabpanel" aria-labelledby="key-tab-prompt">
-      <p>ChatGPT や Claude などのAIに貼り付けると、このサイト専用のキーを作ってもらえます。</p>
-      <div class="key-modes">${Object.entries(MODES).map(([k,m])=>`<label><input type="radio" name="key-mode" value="${k}"><span><b>${m.name}</b><small>${m.note}</small></span></label>`).join('')}</div>
+      <h3>AIにキーを作ってもらう${TVHelp.btn('prompt','システムプロンプト')}</h3>
+      <div class="key-modes">${Object.entries(MODES).map(([k,m])=>`<label><input type="radio" name="key-mode" value="${k}"><span><b>${m.name}</b></span></label>`).join('')}</div>
       <label class="key-check"><input type="checkbox" id="key-with"><span>いまの設定もAIに渡す<small id="key-with-note"></small></span></label>
       <div class="key-row"><button type="button" class="key-main" id="key-copy-prompt">システムプロンプトをコピー</button></div>
       <details><summary>文章を見る</summary><textarea readonly id="key-prompt-text" aria-label="システムプロンプト"></textarea></details>
     </div>
     <div class="key-panel" id="key-input" role="tabpanel" aria-labelledby="key-tab-input">
-      <p>キーを貼り付けると中身を確認できます。AIの返事をまるごと貼り付けてもかまいません。</p>
+      <h3>キーを貼り付ける${TVHelp.btn('keyin')}</h3>
       <textarea id="key-text" aria-label="キー" spellcheck="false" placeholder="${HEAD}&#10;プレート数: 4&#10;…&#10;${TAIL}"></textarea>
       <div id="key-result" aria-live="polite"></div>
       <div class="key-row"><button type="button" class="key-main" id="key-apply" disabled>この設定に入れ替える</button><button type="button" id="key-undo"></button></div>
     </div>
     <div class="key-panel" id="key-output" role="tabpanel" aria-labelledby="key-tab-output">
-      <p>いまの設定を書き出したキーです。ほかの人に渡したり、別の端末に移したり、控えとして残したりできます。</p>
+      <h3>いまの設定のキー${TVHelp.btn('keyout')}</h3>
       <textarea readonly id="key-out" aria-label="いまの設定のキー"></textarea>
       <div class="key-row"><button type="button" class="key-main" id="key-copy-out">キーをコピー</button></div>
-      <p class="key-small">入るもの：内容、矛盾、関連、確率、固定。背景や演出など、デザインごとの設定は入りません。</p>
     </div>`;
   let mode='auto',withNow=null,parsed=null;
   const hasItems=()=>S.plates.some(p=>TYPES.some(t=>p[t]?.length)||p.timerEntries?.length);
@@ -330,7 +328,7 @@ ${SAMPLE}
     const any=hasItems(),use=any&&(withNow??mode==='help');
     page.querySelectorAll('[name=key-mode]').forEach(r=>{r.checked=r.value===mode;});
     $('key-with').checked=use;$('key-with').disabled=!any;
-    $('key-with-note').textContent=any?'登録済みのお題に足したり直したりしたいときに使います。':'まだお題が登録されていません。';
+    $('key-with-note').textContent=any?'':'まだお題が登録されていません。';
     $('key-prompt-text').value=prompt(mode,use?S:null);
   }
   const summary=(s,only)=>s.plates.map((p,i)=>{

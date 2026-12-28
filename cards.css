@@ -13,6 +13,8 @@
 .tvc-tag{font-size:.75em;font-weight:700;padding:2px 12px;border-radius:999px;}
 .gtype-row{display:flex;align-items:center;gap:12px;font-size:21px;}
 .gtype-label{flex:none;margin-right:4px;}
+.timer-title{display:flex;align-items:center;font-size:21px;}
+:root:not([data-design]) .timer-title{font-size:15px;color:#a6a6bc;margin-bottom:12px;}
 .gtype-row button{flex:1;max-width:220px;min-height:60px;border:0;border-radius:var(--r-btn,4px);background:var(--field,#08080f);box-shadow:inset 0 0 0 1px var(--ctl-line,#3a3a56);color:var(--fg,#e0e0e0);font:inherit;font-weight:600;cursor:pointer;}
 .gtype-row button[aria-pressed=true]{background:var(--accent,#3388ff);box-shadow:none;color:var(--on-accent,#04050a);}
 .gtype-row button[aria-pressed=true]::before{content:'✓ ';}
@@ -38,10 +40,10 @@
 .tvc-name{display:flex;gap:.6em;}
 #tvc-dialog #tvc-input{font-size:1.2em;font-weight:700;}
 #tvc-dialog #tvc-del{flex:none;padding:0 1.2em;background:transparent;color:var(--danger,#ff7f8d);box-shadow:inset 0 0 0 1px currentColor;}
-.tvc-seg{display:grid;grid-template-columns:1fr 1fr;gap:.5em;}
+.tvc-seg{display:grid;grid-template-columns:1fr 1fr auto;gap:.5em;align-items:center;}
+#tvc-dialog .tvc-seg .tvh{width:1.7em;height:1.7em;margin:0 .4em;font-size:.95em;background:transparent;}
 #tvc-dialog .tvc-seg button{background:var(--soft,#17233f);font-weight:600;}
 #tvc-dialog .tvc-seg button[aria-pressed=true]{background:var(--accent,#3388ff);color:var(--on-accent,#04050a);}
-#tvc-note{font-size:.88em;color:var(--fg2,#a6a6bc);}
 #tvc-linked{display:flex;flex-wrap:wrap;gap:.5em;max-height:7em;overflow-y:auto;flex:none;}
 #tvc-linked:empty{display:none;}
 #tvc-dialog .tvc-chip{display:flex;align-items:center;gap:.6em;padding:0 1em;border-radius:999px;font-weight:600;text-align:left;}
@@ -61,6 +63,7 @@
 @media(max-width:959px){
   .gtype-row{font-size:15px;gap:8px;flex-wrap:wrap;}
   .gtype-label{flex:1 0 100%;}
+  .timer-title{font-size:15px;}
   .gtype-row button{min-height:46px;padding:0 6px;white-space:nowrap;}
   :root:not([data-design]) .pill-gtype{display:block;margin:2px 0;padding:0;font-size:12px;letter-spacing:0;white-space:normal;box-shadow:none;color:#dcdce8;}
   .tvc-card{font-size:16px;min-height:52px;padding:10px 14px;}
