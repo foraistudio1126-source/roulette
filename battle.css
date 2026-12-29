@@ -54,9 +54,9 @@
 #battle-card img~div{max-width:50vw;}
 /* 磁遊・磁台：○回戦と、出る人の全員 */
 #battle-card ul{display:flex;flex-wrap:wrap;justify-content:center;gap:2vmin 3.2vmin;max-width:88vw;margin-top:4vmin;list-style:none;}
-#battle-card .me:has(ul){text-align:center;}#battle-card .me:has(ul) h1{margin-inline:auto;}
+#battle-card .me:has(ul){text-align:center;}#battle-card .me:has(ul) :is(p,h1){margin-inline:auto;}
 #battle-card li{display:flex;flex-direction:column;align-items:center;gap:1vmin;font-size:4.4vmin;font-weight:700;line-height:1.3;text-shadow:0 .3vmin 1.6vmin rgba(0,0,0,.8);}
-#battle-card .me li img{width:19vmin;height:19vmin;}
+#battle-card[data-fx] .me li img{width:19vmin;height:19vmin;border-width:.7vmin;}
 #battle-card li b{margin-right:.4em;color:#ffd600;}
 #battle-card[data-fx=poker] .me:has(ul){margin-bottom:20vmin;}#battle-card[data-fx=poker] li b{color:#d9b36c;}
 #battle-card[data-fx=poker] .me li img{width:15vmin;height:20vmin;border-width:.7vmin;border-radius:1.4vmin;}
@@ -73,7 +73,7 @@
 @keyframes battle-soft{from{opacity:0;transform:scale(1.25);filter:blur(24px);}to{opacity:1;transform:none;filter:blur(0);}}
 
 #battle-card[data-fx=m3]{background:#fff8f7;color:#231918;font-family:Roboto,'Noto Sans JP',sans-serif;}
-#battle-card[data-fx=m3] :is(p,h1){text-shadow:none;}
+#battle-card[data-fx=m3] :is(p,h1,li){text-shadow:none;}
 #battle-card[data-fx=m3] .me img{border-radius:14vmin;}
 #battle-card[data-fx=m3] p{width:max-content;padding:.1em .7em;margin-bottom:.35em;border-radius:99px;background:#914b43;color:#fff;}
 #battle-card[data-fx=m3].go .me{animation:battle-pop .7s var(--at) cubic-bezier(.3,1.7,.5,1) both;}
@@ -82,7 +82,7 @@
 #battle-card[data-fx=steel]{background:#0b0c0e;color:#17181a;font-family:'Steel Sign','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif;}
 #battle-card[data-fx=steel] .me{min-width:92vmin;min-height:46vmin;padding:7vmin 9vmin;background:url(steel/board_idle.webp) center/100% 100%;box-shadow:0 3vmin 6vmin rgba(0,0,0,.75);}
 #battle-card[data-fx=steel] .me img{width:52vmin;height:52vmin;border:1.2vmin solid;border-color:#9aa1a7 #5b6167 #3a3f44 #7b8288;}
-#battle-card[data-fx=steel] :is(p,h1){font-weight:900;text-shadow:none;}
+#battle-card[data-fx=steel] :is(p,h1,li){font-weight:900;text-shadow:none;}
 #battle-card[data-fx=steel] h1{font-size:15vmin;}
 #battle-card[data-fx=steel] p{color:#b3261b;}
 #battle-card[data-fx=steel].go .me{animation:battle-drop .62s var(--at) both;}
