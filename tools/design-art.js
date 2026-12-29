@@ -1,9 +1,9 @@
-/* 磁浮の4つのデザインと、磁遊・磁台の画面を撮って home-art/ に保存する（ホームのデザイン選択の絵）。
+/* 磁浮・磁遊の4つのデザインと、磁台の画面を撮って home-art/ に保存する（ホームのデザイン選択の絵）。
    使い方: node tools/design-art.js [名前...]（playwright と、python3 + Pillow が必要） */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{execFileSync}=require('child_process');
-const ROOT=path.join(__dirname,'..'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'art-')),TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};
+const ROOT=path.join(__dirname,'..'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'art-')),TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp'};
 /* [ページ, デザイン, 撮る時刻（null は回す前）, 幅] */
-const ALL=[['float','original',null,1100],['float','hig',null,1100],['float','m3',null,1100],['float','steel',null,1100],['play','original',null,1600],['stage','original',6.2,1600]];
+const ALL=[['float','original',null,1100],['float','hig',null,1100],['float','m3',null,1100],['float','steel',null,1100],['play','original',null,1100],['play','hig',null,1100],['play','m3',null,1100],['play','steel',null,1100],['stage','original',6.2,1600]];
 const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path.join(ROOT,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':TYPE[path.extname(u)]||''});r.end(d);});});
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),want=process.argv.slice(2),names=[];
