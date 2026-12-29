@@ -77,7 +77,7 @@ const TN=24;function trail(c){const p=new Float32Array((TN+1)*6),g=new T.BufferG
   const m=new T.Mesh(g,flat(c,{...ADD,side:T.DoubleSide,opacity:.6}));m.frustumCulled=false;S.add(m);
   return {m,free(){g.dispose();m.material.dispose();m.removeFromParent()},set(h,y){for(let i=0;i<=TN;i++){const a=h[Math.min(i,h.length-1)],b=h[Math.min(i+1,h.length-1)],c=h[Math.max(0,Math.min(i,h.length-1)-1)],dx=c[0]-b[0],dz=c[1]-b[1],l=Math.hypot(dx,dz)||1,w=R*.86*(1-i/TN)**.8;p.set([a[0]-dz/l*w,y,a[1]+dx/l*w,a[0]+dz/l*w,y,a[1]-dx/l*w],i*6)}g.attributes.position.needsUpdate=true}};}
 
-const GO=1.1,HOP=.62,STOP=1/120; // GO: 弾け飛ぶ時刻 / HOP: 吸い付くまでの秒数 / STOP: 計算の刻み
+const GO=1.1,HOP=.62,OUT=1.15,STOP=1/120; // GO: 弾け飛ぶ時刻 / HOP: 吸い付くまでの秒数 / OUT: 弾かれた札が場外へ出るまでの秒数 / STOP: 計算の刻み
 const PS=1.34,EDGE=1.12*PS/2+R-.05,flatQ=new T.Quaternion().setFromEuler(new T.Euler(-TAU/4,0,0)),seat=c=>[c.p[0],c.p[1]+(c.p[1]<0?EDGE:-EDGE)]; // seat: 札に付いた磁石の場所
 let N=[],P=[],K=[],mine=[],order=[],flips=[],steals=[],sim=0,end=0,beatAt=0,told=0; // end: 全員が決まって、結果を並べ始める時刻
 /* 札の場所：上下の2列。n枚を半分ずつ */
@@ -89,15 +89,15 @@ function script(f){
   const n=N.length,gap=.2+f*Math.max(.42,.8-.06*n),used=K.map(()=>0);let t=GO+.5+f*1.55;
   K.forEach(k=>{k.ev=[]});P.forEach(c=>{c.open=c.out=c.go=null;c.knock=[]});flips=[];steals=[];
   const land=(i,c,at,from=null)=>{const k=K[i],p=k.ev.at(-1);k.ev.push({c,at,from,t0:Math.max(p?p.off+.12:GO+.02,at-(from==null?HOP:HOP+.2)),off:Infinity});c.knock.push(at);c.open??=at+.06;};
-  const flip=(c,at,i)=>{c.out=at+HOP;c.upc.go=at;c.upc.open=at+HOP+.16;flips.push({at,c,i});};
+  const flip=(c,at,i)=>{c.out=at+HOP;c.upc.go=at;c.upc.open=at+HOP+.6;flips.push({at,c,i});};
   order.forEach((i,k)=>{
     const c=mine[i],{rob,early}=c;if(k)t+=k===n-1?.3+f*1.4:gap;
     if(rob){ // 先に別の人が付いて、そのあとで本人が押し出す
       const l=order.slice(k+1).sort((a,b)=>used[a]-used[b]||c.rank[a]-c.rank[b]),v=l[0];used[v]++;
-      land(v,c,t);t+=1.3;if(early){flip(c,t,v);t+=1.75;}
+      land(v,c,t);t+=1.3;if(early){flip(c,t,v);t+=2.2;}
       K[v].ev.at(-1).off=t;land(i,c,t,v);steals.push({at:t,c,i,v});t+=c.upc&&!early?.95:.6;
     }else{land(i,c,t);if(c.upc)t+=.95;}
-    if(c.upc&&!early){flip(c,t,i);t+=1.4;}
+    if(c.upc&&!early){flip(c,t,i);t+=1.85;}
   });
   return t;
 }
@@ -131,8 +131,8 @@ const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text
     const load=run&&t<GO?cl(t/GO)**2:0,boom=run&&t>=GO?Math.exp(-(t-GO)*3.2):0;
     if(run){
       if(load&&dt){for(let i=0;i<3;i++){const a=rnd(0,TAU),r=rnd(3.5,7.5),v=r/.42;bit(Math.cos(a)*r,.6,-.4+Math.sin(a)*r*.5,-Math.cos(a)*v,rnd(0,2),-Math.sin(a)*v*.5,any(['#ff6b6d','#5cb8ff','#ffffff']),.42,rnd(.5,1.1),3);}shake(load*.05);}
-      at('c1',.35,()=>ring(0,-.4,'#ffffff',7,1.2,.5,.6));at('c2',.7,()=>{ring(0,-.4,'#ffffff',6,1,.38,.8);se('reveal',.4,1.5)});
-      at('go',GO,()=>{se('reveal',.9,.7);se('last',.7,.8);se('sparks',.5);flare(0,-.4,'#ffffff',11,.6);flare(0,-.4,'#ffd9a0',6,.9,.7);[7,10,13].forEach((r,i)=>ring(0,-.4,i%2?'#5cb8ff':i?'#ff6b6d':'#ffffff',.6,r,.7+i*.22,1));K.forEach((k,i)=>spray(0,-.4,COLOR[i],26,24,1.5));shake(.42)});
+      at('c2',.7,()=>se('reveal',.4,1.5));
+      at('go',GO,()=>{se('reveal',.9,.7);se('last',.7,.8);se('sparks',.5);flare(0,-.4,'#ffffff',6.5,.4,.8);K.forEach((k,i)=>spray(0,-.4,COLOR[i],26,24,1.5));shake(.42)});
     }
     // ── 磁石乗っ取り ──
     if(run)steals.forEach(({at:w,c,i,v},j)=>{const [x,z]=seat(c),s=c.side;
@@ -143,7 +143,7 @@ const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text
       const v=t-w,[x,z]=c.p,u=c.upc,[ux,uz]=u.p;if(v>0){pole*=Math.cos(TAU/2*io(cl(v/.4)));surge=Math.max(surge,Math.exp(-v*2.4))}
       at('f'+j,w,()=>{told=w;telop(`磁力反転　${N[i]}`);se('reveal',.9,.6);ring(0,-.4,'#ff6b6d',1,12,.7,.7);ring(0,-.4,'#5cb8ff',1,9,.7,.7);ring(ux,uz,'#ffffff',3,1.2,.3,1);shake(.1)});
       at('h'+j,w+HOP,()=>{se('snap',1,.65);se('last',1);flare(x,z,'#ffffff',6,.45);ring(x,z,'#ffffff',1,5,.55,1);ring(x,z,'#5cb8ff',1,7.5,.8,.9);spray(x,z,'#c4c9da',50,19,1.5,Math.atan2(z<0?-.6:.6,Math.sign(x-ux)||1),2.2);shake(.34)});
-      at('g'+j,w+HOP+.45,()=>{told=w+HOP+.45;telop(`${N[i]}　あたりに昇格`,'win')});});
+      at('g'+j,w+HOP+.9,()=>{told=w+HOP+.9;telop(`${N[i]}　あたりに昇格`,'win')});});
     if(run&&told&&t>told+2){told=0;telop('')}
     strips.forEach(o=>{o.scale.y=Math.abs(pole)<.02?.02:pole});bandM.opacity=cl(load*.9+boom+surge)*(1-fin);
     boardM.color.set('#232a44').multiplyScalar(dim);rimM.color.set('#e8ebf4').multiplyScalar(mix(1,.04,fin));lineM.opacity=.92*(1-fin);S.shade(1-fin);
@@ -153,7 +153,7 @@ const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text
     K.forEach((k,i)=>{
       let y=.36+(run&&!k.on?i*.035:0),{x,z}=k;if(!run){y+=.05+Math.sin(clock*1.6+k.h)*.04;z=k.z=-.4+Math.sin(clock*.9+k.h)*.1;k.hist=[[x,z]];}
       if(run)k.ev.forEach((e,j)=>{const [ex,ez]=seat(e.c);at(`l${i}-${j}`,e.t0,()=>e.from==null&&se('reveal',.35,1.5));
-        if(e.from==null)at(`s${i}-${j}`,e.at,()=>{se('snap',.95,rnd(.9,1.1));if(i===order[n-1]&&j===k.ev.length-1)se('last',.6);flare(ex,ez,COLOR[i],4.4,.45);ring(ex,ez,'#ffffff',R,2.8,.45,1);ring(ex,ez,COLOR[i],R,4.4,.7,.9);spray(ex,ez,COLOR[i],26,12,1.1);shake(.13)});});
+        if(e.from==null)at(`s${i}-${j}`,e.at,()=>{se('snap',.95,rnd(.9,1.1));if(i===order[n-1]&&j===k.ev.length-1)se('last',.6);flare(ex,ez,COLOR[i],2.6,.35,.5);ring(ex,ez,COLOR[i],R,1.9,.4,.45);spray(ex,ez,COLOR[i],14,8);shake(.05)});});
       /* 札が入れ替わった反動で、磁石も少し下がる */
       const f=k.on&&k.on.out!=null?t-k.on.out:-1;if(f>0&&f<.5)z+=(z<0?1:-1)*Math.sin(cl(f/.5)*TAU/2)*.5;
       const [hx,hy]=cell(i),pw=2.3*s2,ks=s2*.76,all=pw+R*2*ks+.18;k.o.position.set(x,y,z);k.o.quaternion.identity();k.o.scale.setScalar(1);
@@ -161,18 +161,19 @@ const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text
       last(i).goal=[hx+all/2-pw/2,hy];k.trail.m.visible=run&&t>=GO*.4&&fin<.05;if(k.trail.m.visible)k.trail.set(k.hist,.24+i*.004);
     });
     P.forEach((c,ci)=>{
-      let [x,z]=c.p,y=.3+(run?0:Math.sin(clock*1.3+c.h)*.015),rx=0,ry=0,sc=PS;const o=c.o,who=mine.findIndex((_,i)=>last(i)===c),dir=z<0?-1:1;
+      let [x,z]=c.p,y=.3+(run?0:Math.sin(clock*1.3+c.h)*.015),rx=0,ry=0,rz=0,sc=PS;const o=c.o,who=mine.findIndex((_,i)=>last(i)===c),dir=z<0?-1:1;
       if(run){
         c.knock.forEach(w=>{const u=cl((t-w)/.3);if(u>0&&u<1){z+=Math.sin(u*TAU/2)*.2*dir;}});
         if(c.up){ // 飛んでくる札：震えて浮き、外れの札にぶつかって、その場所に収まる
           const h=mine.find(m=>m.upc===c),v=t-c.go,[tx,tz]=h.p,u=cl((v-.2)/(HOP-.2))**2.2,w=cl((v-HOP)/.14),side=Math.sign(tx-x)||1,near=tx-side*2.3*PS*.8;
           if(v>0){y+=v<HOP?mix(out(cl(v/.2))*1.1,.35,u):mix(.35,0,w);if(v<.25){x+=rnd(-.05,.05);z+=rnd(-.05,.05)}x=v<HOP?mix(x,near,u):mix(near,tx,out(w));z=mix(z,tz,v<HOP?u:1);ry=v<HOP?side*.28*Math.sin(u*TAU/2):0;}
         }
-        if(c.out!=null&&t>c.out){const v=t-c.out,s=Math.sign(x-c.upc.p[0])||1;x+=s*13*v;z+=(z<0?-9:7)*v;y+=5*v;rx+=v*13;ry+=v*4;o.visible=v<1.3;}else o.visible=true;
+        /* 弾かれた札：お題を見せたまま舞い上がり、回りながら画面の外へ飛んでいく。端までの遠さによらず、OUT 秒で出る */
+        if(c.out!=null&&t>c.out){const v=(t-c.out)/OUT,s=Math.sign(x-c.upc.p[0])||1;x=mix(x,s*13.5,v**1.5);z+=(z<0?1.6:-2.2)*v;y+=5.2*Math.sin(cl(v)*TAU*.36);rx=Math.sin(v*9)*.35;ry=s*Math.sin(v*7)*.35;rz=-s*v**1.4*TAU*.9;o.visible=v<1.15;if(dt&&v<1&&fin===0)for(let i=0;i<2;i++)bit(x+rnd(-.8,.8),y,z+rnd(-.5,.5),-s*rnd(2,7),rnd(-1,2),rnd(-2,2),i?'#c4c9da':'#ffffff',.5,1.2,7);}else o.visible=true;
         const u=c.open==null?0:cl((t-c.open)/.46);if(u<1)rx+=TAU/2*(1-io(u));y+=Math.sin(u*TAU/2)*1.5;sc*=1+Math.sin(u*TAU/2)*.12;
-        if(c.open!=null)at('o'+ci,c.open+.26,()=>{const k=c.x.type,q=k==='atari'?'#ffd600':k==='hazure'?'#8a8fa3':'#dfe8ff';flare(x,z,q,k==='atari'?6:3.6,.6,k==='hazure'?.4:.8);if(k==='atari'){se('sparks',.8);se('last',.6,1.25);ring(x,z,q,1,5.4,.8,1);ring(x,z,'#ffffff',1,3.8,.6,.9);spray(x,z,q,60,15,1.5);shake(.12)}else if(k==='hazure')se('snap',.5,.5);else spray(x,z,q,14,8);});
+        if(c.open!=null)at('o'+ci,c.open+.26,()=>{const k=c.x.type,big=c.up,q=k==='atari'?'#ffd600':k==='hazure'?'#8a8fa3':'#dfe8ff';flare(x,z,q,big?6:3,.6,big?.8:k==='hazure'?.25:.5);if(k==='atari'){se('sparks',.8);se('last',.6,1.25);if(big){ring(x,z,q,1,5.4,.8,1);ring(x,z,'#ffffff',1,3.8,.6,.9);shake(.12)}spray(x,z,q,big?60:30,big?15:11,big?1.5:1.1)}else if(k==='hazure')se('snap',.5,.5);else spray(x,z,q,14,8);});
       }else{o.visible=true;rx=TAU/2;}
-      o.position.set(x,y,z);o.quaternion.copy(flatQ);if(ry)o.rotateY(ry);if(rx)o.rotateX(rx);o.scale.setScalar(sc);
+      o.position.set(x,y,z);o.quaternion.copy(flatQ);if(ry)o.rotateY(ry);if(rz)o.rotateZ(rz);if(rx)o.rotateX(rx);o.scale.setScalar(sc);
       if(who>=0&&fin>0){o.position.lerp(facing(cam,c.goal[0],c.goal[1],D),fin);o.quaternion.slerp(cam.quaternion,fin);o.scale.setScalar(mix(PS,s2,fin))}
       o.dim(who>=0?1:mix(1,.07,Math.max(fin,run?cl((t-end)/.5):0)));
     });
