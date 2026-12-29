@@ -18,8 +18,8 @@ for t in('','_rust','_paint','_furnace'): # 床の種類ごと
         if has(n+t):save(n+t,enc(exr(n+t),16),91)
     if has('bcnL'+t): # だいだい色の光だけなので、明るさを R=左 G=右 に入れ、色は画面側で付ける
         l,r=(exr(n+t)@np.array([.6,.4,0],'f4') for n in('bcnL','bcnR'));save('bcn'+t,enc(np.stack([l,r,r*0],-1),16),88)
-if has('env_amb'): # 向きを three.js の正距円筒に合わせる。投光器の照り返しは少しだけ足す
-    e=exr('env_amb')+exr('env_key')*.8;save('env',enc(np.roll(e,-e.shape[1]//4,1),64),92)
+for t in ('','_rust','_paint','_furnace'): # 映り込む景色。向きを three.js の正距円筒に合わせる。投光器の照り返しは少しだけ足す
+    if has('env_key'+t):e=exr('env_amb'+t)+exr('env_key'+t)*.8;save('env'+t,enc(np.roll(e,-e.shape[1]//4,1),64),92)
 
 def film(a):a=np.clip(a*(2.51*a+.03)/(a*(2.43*a+.59)+.14),0,1);return np.where(a<.0031308,12.92*a,1.055*np.maximum(a,1e-6)**(1/2.4)-.055)
 if has('card_back'): # 結果の全体表示。画面と同じ調子に焼き込み、見出しとお題の板に切り分ける（1cqw = 19.2px）
