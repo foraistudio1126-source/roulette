@@ -7,13 +7,27 @@ const TVKey=(function(){
   const TYPES=['atari','futsuu','hazure'],NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
   const typeOf=t=>/あたり|当たり|アタリ/.test(t)?'atari':/普通/.test(t)?'futsuu':/外れ|はずれ|ハズレ/.test(t)?'hazure':null;
   const LEVELS={strong:'強',mid:'中',weak:'弱'};
-  const FIELDS=['plates','plateCount','probability','rehearsal','conflicts','relations'];
+  /* 磁浮・磁遊（1人に1つだけ決める）のキーは、制限型・クリア型・時間型の3つに分けて書く。磁砲・磁台のキーとは形が違う */
+  const GAME=window.TVGame,SINGLE=!!GAME?.single,THREE=TVPlateType.THREE,KIND_LINE='種類: 磁浮・磁遊';
+  const FIELDS=SINGLE?['plates','probability','rehearsal']:['plates','plateCount','probability','rehearsal','conflicts','relations'];
   const clone=o=>JSON.parse(JSON.stringify(o));
   const base=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?m[1]:raw;};
   const texts=plates=>new Set(plates.flatMap(p=>[...TYPES.flatMap(t=>(p[t]||[]).map(base)),...(p.timerEntries||[]).map(e=>`${e.seconds}秒`)]));
 
   // ══ 書き出し ══
+  const timeLine=e=>`- ${e.seconds}秒 / 節目${e.milestone}秒 / ${NAMES[e.type||'futsuu']}`;
+  const fixedLines=r=>['','[固定]',`固定モード: ${r.enabled?'オン':'オフ'}`,'順番: '+Array.from({length:10},(_,i)=>NAMES[r.sequence?.[i]]||'未設定').join(', '),`REHEARSAL表示: ${r.showBadge===false?'オフ':'オン'}`,TAIL];
+  function write3(s){
+    const out=[HEAD,KIND_LINE,'確率: '+TYPES.map(t=>NAMES[t]+s.probability[t].pct).join(' ')];
+    s.plates.forEach((p,i)=>{
+      out.push('',`[${THREE[i]}]`);
+      if(i===2) out.push(...(p.timerEntries||[]).map(timeLine));
+      else TYPES.forEach(t=>{if(p[t]?.length) out.push(`${NAMES[t]}:`,...p[t].map(x=>`- ${x}`));});
+    });
+    return [...out,...fixedLines(s.rehearsal)].join('\n');
+  }
   function write(s){
+    if(SINGLE) return write3(s);
     const out=[HEAD,`プレート数: ${s.plateCount||4}`,
       '確率: '+TYPES.map(t=>NAMES[t]+s.probability[t].pct).join(' '),
       '優先度: '+TYPES.map(t=>NAMES[t]+LEVELS[s.probability[t].priority]).join(' ')];
@@ -27,14 +41,12 @@ const TVKey=(function(){
         // 時間固定を選んでいなくても、登録済みの時間は残す
         if(TVPlateType.of(p)!=='time') out.push('時間固定: オフ');
         out.push('時間:');
-        (p.timerEntries||[]).forEach(e=>out.push(`- ${e.seconds}秒 / 節目${e.milestone}秒 / ${NAMES[e.type||'futsuu']}`));
+        out.push(...p.timerEntries.map(timeLine));
       }
     });
     const known=texts(s.plates);
     [['矛盾',s.conflicts],['関連',s.relations]].forEach(([n,ps])=>out.push('',`[${n}]`,...(ps||[]).filter(([a,b])=>known.has(a)&&known.has(b)).map(p=>`- ${p.join(' × ')}`)));
-    const r=s.rehearsal;
-    out.push('','[固定]',`固定モード: ${r.enabled?'オン':'オフ'}`,'順番: '+Array.from({length:10},(_,i)=>NAMES[r.sequence?.[i]]||'未設定').join(', '),`REHEARSAL表示: ${r.showBadge===false?'オフ':'オン'}`,TAIL);
-    return out.join('\n');
+    return [...out,...fixedLines(s.rehearsal)].join('\n');
   }
 
   // ══ 読み込み ══ 返り値: {errors,warns,key,next}。errors があれば next は作らない
@@ -51,8 +63,11 @@ const TVKey=(function(){
     if(Number(h[1])>1) return {errors:['このサイトより新しい形のキーなので、読み込めません。'],warns};
     if(end<0) return {errors:['キーが途中で切れています。最後の行の「TVMAGNET-END」まで貼り付けてください。'],warns};
     const body=rest.slice(0,end);
-    if(body.trim()===SAMPLE.split(HEAD)[1].split(TAIL)[0].trim()) return {errors:['これはAIに渡すシステムプロンプトの見本です。AIが返してきたキーを貼り付けてください。'],warns};
+    if(body.trim()===(SINGLE?SAMPLE3:SAMPLE).split(HEAD)[1].split(TAIL)[0].trim()) return {errors:['これはAIに渡すシステムプロンプトの見本です。AIが返してきたキーを貼り付けてください。'],warns};
 
+    const has3=/^[#*\s]*[\[［【]\s*(制限型|クリア型|時間型)/m.test(body)||/^[#*\s]*種類\s*[:：].*(磁浮|磁遊)/m.test(body);
+    if(has3&&!SINGLE) return {errors:['これは磁浮・磁遊のキーです。磁砲・磁台とは設定の形が違うので、読み込めません。'],warns};
+    if(has3&&/^[#*\s]*[\[［【]\s*プレート/m.test(body)) return {errors:['磁浮・磁遊のキーに［プレート］があります。［制限型］［クリア型］［時間型］だけで書いてください。'],warns,key};
     let plate=null,section='top',list=null;const pairs=[];
     const nk=v=>v.normalize('NFKC').trim(),on=v=>/^(オン|on|はい|有効)$/i.test(nk(v))?true:/^(オフ|off|いいえ|無効|なし)$/i.test(nk(v))?false:null;
     body.split('\n').forEach((line,i)=>{
@@ -62,7 +77,11 @@ const TVKey=(function(){
       const bullet=/^(?:[-*•‐–—]\s+|[・●]\s*|\d{1,2}[.)．]\s+)(.+)$/.exec(raw);
       if(!bullet){
         const line2=raw.replace(/^[#*\s]+|\*+$/g,'').replace(/\*\*/g,'');
-        const sec=/^[\[［【]\s*(プレート\s*([0-9０-９]+)|矛盾|関連|固定)\s*[\]］】]\s*(.*)$/.exec(line2);
+        const sec=/^[\[［【]\s*(プレート\s*([0-9０-９]+)|矛盾|関連|固定|制限型|クリア型|時間型)\s*[\]］】]\s*(.*)$/.exec(line2);
+        if(sec&&THREE.includes(sec[1])){
+          const n=THREE.indexOf(sec[1]);if(key.plates[n]) bad(`${sec[1]}が2回あります`);
+          plate=key.plates[n]=TVPlateType.blank(n);list=n===2?'time':null;section='plate';return;
+        }
         if(sec){
           list=null;plate=null;section=sec[1].slice(0,2);
           if(sec[2]!=null){
@@ -78,6 +97,7 @@ const TVKey=(function(){
         }
         const kv=/^([^:：]{1,14})\s*[:：]\s*(.*)$/.exec(line2);
         const k=kv&&nk(kv[1]).replace(/\s/g,''),v=kv?kv[2].trim():'';
+        if(k==='種類'){list=null;return;}
         if(k==='プレート数'){const n=Number(/\d+/.exec(nk(v))?.[0]);n>=1&&n<=6?key.plateCount=n:bad('1〜6の数字で書いてください');list=null;return;}
         if(k==='確率'||k==='優先度'){
           const p=key.probability=key.probability||{atari:{},futsuu:{},hazure:{}};list=null;
@@ -92,6 +112,7 @@ const TVKey=(function(){
         if(plate){
           const t=k&&/^(あたり|当たり|アタリ|普通|外れ|はずれ|ハズレ)$/.test(k)?typeOf(k):null;
           if(t){list=t;if(v&&!/^[（(]?なし[)）]?$/.test(v)) bad('お題は次の行から、1行に1つずつ「- 」を付けて書いてください');return;}
+          if(k==='時間'&&has3&&!plate.timerMode) return bad('時間は［時間型］に書いてください');
           if(k==='時間'){list='time';plate.timerEntries=plate.timerEntries||[];if(v&&!/^[（(]?なし[)）]?$/.test(v)) bad('時間は次の行から、1行に1つずつ「- 」を付けて書いてください');return;}
           if(k==='型'){const g=/時間/.test(v)?'time':/制限/.test(v)?'limit':/クリア/.test(v)?'clear':null;if(g==='time') plate.timerMode=true;else if(g) plate.genreType=g;else if(v&&!/なし|未/.test(v)) bad('「制限型」「クリア型」「時間固定」のどれかで書いてください');return;}
           if(k==='共有'){const n=/\d+/.exec(nk(v));if(n) plate.shareWith=Number(n[0])-1;else if(v&&!/なし/.test(v)) bad('「プレート1」のように書いてください');return;}
@@ -112,12 +133,12 @@ const TVKey=(function(){
       // ここから一覧の中身。「- 」が消えていても、一覧の途中なら項目とみなす
       const v=(bullet?bullet[1]:raw).trim();
       if(/^[（(]?なし[)）]?$/.test(v)&&list) return;
-      if(plate&&TYPES.includes(list)) plate[list].push(v);
-      else if(plate&&list==='time'){
+      if(plate&&TYPES.includes(list)&&!(has3&&plate.timerMode)) plate[list].push(v);
+      else if(plate&&(list==='time'||(has3&&plate.timerMode))){ // 磁浮・磁遊の時間型では、「あたり:」の下に書かれた時間も読む
         const [a,b='',c='']=nk(v).split(/[\/／|｜]/),sec=x=>{const m=/(\d+)\s*(分|秒)?/.exec(x);return m?m[1]*(m[2]==='分'?60:1):null;};
         const s=sec(a),m=sec(b)??Math.max(1,Math.round(s/3));
         if(!s||s>3600||m<1||m>3600) return bad('「30秒 / 節目10秒 / 普通」のように、1〜3600秒で書いてください');
-        plate.timerEntries.push({seconds:s,milestone:m,type:typeOf(c)||typeOf(v)||'futsuu'});
+        plate.timerEntries.push({seconds:s,milestone:m,type:typeOf(c)||typeOf(v)||(TYPES.includes(list)?list:'futsuu')});
       }
       else if(list==='pairs') pairs.push({k:section==='矛盾'?'conflicts':'relations',v,at});
       else warns.push(`${at}は読み飛ばしました`);
@@ -127,6 +148,22 @@ const TVKey=(function(){
 
     // いまの設定に重ねる。キーに書かれていない項目は変えない
     const next=clone(cur);
+    if(SINGLE){
+      const ns=Object.keys(key.plates).map(Number),touched=new Set(ns.length&&!has3?[0,1,2]:ns);
+      if(has3) ns.forEach(i=>{next.plates[i]=key.plates[i];});
+      else if(ns.length){ // 磁砲・磁台のキーは、型ごとの3つにまとめて読み込む
+        const all=ns.map(i=>key.plates[i]);all.forEach(p=>{if(p.timerEntries?.length&&p.timerMode==null) p.timerMode=true;});
+        next.plates=TVPlateType.three({plates:all}).plates;
+        warns.push('磁砲・磁台のキーなので、お題を型ごとにまとめました。型を選んでいないプレートのお題は、クリア型に入れました');
+        if(key.conflicts?.length||key.relations?.length||pairs.length) warns.push('矛盾と関連は、1人に1つだけ決めるルーレットでは使わないので外しました');
+      }
+      delete key.conflicts;delete key.relations;delete key.plateCount;
+      if(key.probability) TYPES.forEach(t=>Object.assign(next.probability[t],key.probability[t]));
+      if(key.rehearsal) Object.assign(next.rehearsal,key.rehearsal,{index:0});
+      const sum=TYPES.reduce((n,t)=>n+Number(next.probability[t].pct),0);if(key.probability&&sum!==100) warns.push(`確率の合計が${sum}%です。設定「確率」で100%に直してください`);
+      if(!next.plates.some(p=>TYPES.some(t=>p[t]?.length)||p.timerEntries?.length)) warns.push('お題が1つもありません');
+      return {errors,warns,key,next,touched};
+    }
     while(next.plates.length<6) next.plates.push({genre:`プレート${next.plates.length+1}`,atari:[],futsuu:[],hazure:[]});
     Object.entries(key.plates).forEach(([i,p])=>{
       if(p.timerEntries?.length&&p.timerMode==null) p.timerMode=true;
@@ -251,26 +288,73 @@ ${SAMPLE}
 - 渡す前に、矛盾と関連の文字がお題と同じか、確率の合計が100か、最後の行があるかを確かめます。
 - キーの後に「このキーをコピーして、TV MAGNET の『設定 → インポート → キーを入力する』に貼り付けてください」と一言添えます。
 - 後から直しを頼まれたら、直した部分だけでなく、キー全体をもう一度書きます。`;
-  /* 磁浮・磁遊・磁台では、使わない機能（時間固定・型。1つだけ決めるものでは矛盾・関連も）の説明を外す */
-  const GAME=window.TVGame,OTHER=!!GAME?.id&&GAME.id!=='jihou';
-  const ABOUT={
-    float:`- 1〜6枚のプレートがあり、1枚が1つのジャンルです。ボタンを押すと、全部のお題、または選んだジャンルの中から1つだけ選ばれ、1人が挑戦します。
-- お題は1つだけで成り立つように作ってください。例：「即興ラップで自己紹介」`,
-    play:`- 1〜6枚のプレートがあり、1枚が1つのジャンルです。2〜6人で遊び、ボタンを押すと、全部のお題、または選んだジャンルの中から、1人に1つずつ別のお題が決まります。
-- お題は1つだけで成り立ち、だれに当たっても困らないように作ってください。例：「ずっと敬語で話す」`,
-    stage:`- 2〜6人で遊びます。1〜4枚目のプレートから、1人につき、お題が1つずつ選ばれます。
-- 1人に出たお題は、全部まとめて1つのチャレンジになります。例：「好きな食べ物を紹介」＋「オペラ歌手風に」＋「語尾に『ピコ』」
-- どのお題が組み合わさっても成り立ち、だれに当たっても困らないように作ってください。1枚のプレートは1つのジャンルです。`
-  };
-  const adapt=t=>{
-    if(!OTHER) return t;
-    const cut=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i):s.length;return i<0||j<0?s:s.slice(0,i)+s.slice(j);};
-    let sample=cut(SAMPLE,'[プレート1]','[プレート2]').replace(/^型: .*\n/gm,'').replace(/\[プレート(\d)\]/g,(m,n)=>`[プレート${n-1}]`).replace('プレート数: 4','プレート数: 3');
-    if(!GAME.links) sample=cut(sample,'[矛盾]',TAIL);
-    const [a,b]=t.split(SAMPLE);
-    const lines=s=>cut(s,'- 1〜6枚の','- お題は3つの種別').replace('# TV MAGNET とは\n',m=>m+ABOUT[GAME.id]+'\n').split('\n').filter(l=>!/時間固定|クリア型|制限型|制限時間/.test(l)&&(GAME.links||!/^\s*(-|\d\.) .*(矛盾|関連)/.test(l)||/テーマ、ジャンル|渡す前に/.test(l))).join('\n').replace('、矛盾、関連のすべて','のすべて').replace('矛盾と関連の文字がお題と同じか、','');
-    return b==null?lines(a):lines(a)+sample+lines(b);
-  };
+  /* ── 磁浮・磁遊 ── */
+  const SAMPLE3=`${HEAD}
+${KIND_LINE}
+確率: あたり30 普通40 外れ30
+
+[制限型]
+あたり:
+- オペラ歌手風に話す
+普通:
+- ずっと敬語で話す
+外れ:
+- 笑顔で話す
+
+[クリア型]
+あたり:
+- 即興ラップで自己紹介
+普通:
+- ものまねを1つする
+外れ:
+- 好きな食べ物を言う
+
+[時間型]
+- 15秒 / 節目5秒 / あたり
+- 30秒 / 節目10秒 / 普通
+${TAIL}`;
+  const GUIDE3=`# TV MAGNET とは
+- ${GAME?.id==='play'?'2〜6人で遊びます。ボタンを押すと、1人に1つずつ、別々のお題が決まります。':'ボタンを押すと、お題が1つだけ選ばれ、1人が挑戦します。'}
+- お題は3つの型に分けて登録します。
+  - 制限型：ずっと守るもの（声、語尾、話し方など）。破ると違反
+  - クリア型：やり切れば達成になるもの（挑戦の本体）
+  - 時間型：制限時間だけを出すもの。その時間のあいだ話す、続ける、という使い方
+- 3つの型は、区切らずに全部混ぜて抽選します。1人に決まるのは、その中の1つだけです。
+- ほかのお題と組み合わさることはありません。1つだけで成り立つように作ってください。例：「ずっと敬語で話す」「ものまねを1つする」
+- お題は3つの種別にも分けます。
+  - あたり：いちばん盛り上がる、派手なもの
+  - 普通：だれでも気軽にできるもの
+  - 外れ：地味なもの、肩すかしで笑えるもの
+- 磁力反転という演出で、外れが、あたりのどれか1つに変わることがあります。
+
+# お題の作り方
+- 特に指定がなければ、制限型とクリア型は、それぞれ、あたり3・普通4・外れ3くらい、時間型は2〜3個にします。使わない型は、見出しだけ残して空にします。
+- お題は12文字以内を目安に、見た瞬間に何をするかわかる言葉にします。
+- だれに当たっても困らないものにします。けがをする、飲酒や飲食を強要する、性的、差別的、特定の人を傷つける、法律に触れるお題は入れません。
+- 同じお題を2回書かず、似たお題ばかりにしないでください。
+
+# キーの書き方
+次の形を必ず守ってください。これは見本なので、中身はそのまま使わないでください。
+
+\`\`\`text
+${SAMPLE3}
+\`\`\`
+
+- 1行目は「${HEAD}」、2行目は「${KIND_LINE}」、最後の行は「${TAIL}」です。
+- 見出し（[制限型] [クリア型] [時間型]）と項目名（あたり: など）は、見本と同じ文字を使います。見出しを増やしません。
+- お題は1行に1つ、行の先頭に「- 」を付けます。説明やコメントは書きません。
+- 時間型は「- 30秒 / 節目10秒 / 普通」の形で書きます。種別は、きつい長さを「あたり」、ちょうどよい長さを「普通」、楽な長さを「外れ」にします。「節目」は、残り時間を知らせる間隔です。
+- 確率は整数で、合計を100にします。
+
+# キーを渡すとき
+- キーは1つのコードブロックに入れ、途中を省略せず、全部を書きます。
+- 渡す前に、確率の合計が100か、最後の行があるかを確かめます。
+- キーの後に「このキーをコピーして、TV MAGNET の${GAME?.name}の『設定 → インポート → キーを入力する』に貼り付けてください」と一言添えます。
+- 後から直しを頼まれたら、直した部分だけでなく、キー全体をもう一度書きます。`;
+  /* 磁台：書き方は磁砲と同じで、遊び方の説明だけが違う */
+  const adapt=t=>GAME?.id!=='stage'?t:t.replace(/- 1〜6枚のプレートがあり、.*\n- 選ばれたお題は、.*\n/,`- 2〜6人で遊びます。1〜6枚のプレートがあり、ボタンを押すと、1人につき、それぞれのプレートからお題が1つずつ選ばれます。使うのは4枚までです。
+- 1人に出たお題は、全部まとめて1つのチャレンジになります。だれに当たっても困らないように作ってください。
+`);
   const MODES={
     auto:{name:'AIにお任せ',
       role:`# 進め方：すべてお任せ
@@ -300,8 +384,13 @@ ${SAMPLE}
 - 途中で「あとは任せる」と言われたら、残りはあなたが決めます。
 - 相手が「キーを作って」と言うか、内容に納得するまで、キーは出しません。ひと通り決まったら、キーを作ってよいか聞きます。`}
   };
+  const GAME_MODES=!SINGLE?{}:{
+    auto:m=>m.replace('テーマ、ジャンル、お題、確率、矛盾、関連のすべて','テーマ、お題、時間、確率のすべて'),
+    help:m=>m.replace(/  2\. ジャンル.*\n  3\. ジャンルごとに/,'  2. 制限型とクリア型のそれぞれで、').replace(/  4\. .*\n/,'  3. 時間型を入れるか、入れるなら何秒にするかを聞く\n')
+  };
   function prompt(mode,s){
-    return adapt(`あなたは、お題ルーレット「TV MAGNET」の設定を作る担当です。会話は相手の言語で行い、最後に、サイトに貼り付けるための「キー」を1つ作ります。\n\n${MODES[mode].role}\n\n${GUIDE}`)
+    const role=GAME_MODES[mode]?.(MODES[mode].role)??MODES[mode].role;
+    return adapt(`あなたは、お題ルーレット「TV MAGNET」の設定を作る担当です。会話は相手の言語で行い、最後に、サイトに貼り付けるための「キー」を1つ作ります。\n\n${role}\n\n${SINGLE?GUIDE3:GUIDE}`)
       +(s?`\n\n# いまの設定\n相手がいま使っている設定です。これをもとに、足したり直したりしてください。変えないと決まった部分や、上の説明にない行は、そのまま残します。\n\n\`\`\`text\n${write(s)}\n\`\`\``:'');
   }
 
@@ -321,7 +410,7 @@ ${SAMPLE}
     </div>
     <div class="key-panel" id="key-input" role="tabpanel" aria-labelledby="key-tab-input">
       <h3>キーを貼り付ける${TVHelp.btn('keyin')}</h3>
-      <textarea id="key-text" aria-label="キー" spellcheck="false" placeholder="${HEAD}&#10;プレート数: 4&#10;…&#10;${TAIL}"></textarea>
+      <textarea id="key-text" aria-label="キー" spellcheck="false" placeholder="${HEAD}&#10;${SINGLE?KIND_LINE:'プレート数: 4'}&#10;…&#10;${TAIL}"></textarea>
       <div id="key-result" aria-live="polite"></div>
       <div class="key-row"><button type="button" class="key-main" id="key-apply" disabled>この設定に入れ替える</button><button type="button" id="key-undo"></button></div>
     </div>
@@ -354,7 +443,7 @@ ${SAMPLE}
   const summary=(s,only)=>s.plates.map((p,i)=>{
     if(!only(i)) return '';
     const n=p.shareWith!=null?`プレート${p.shareWith+1}と共有`:p.timerMode?`時間 ${(p.timerEntries||[]).length}件`:TYPES.map(t=>`${NAMES[t]}${p[t].length}`).join('・');
-    return `<li><b>プレート${i+1}　${esc(p.genre)}</b><span>${TVPlateType.of(p)?GENRE_TYPES[TVPlateType.of(p)]+'　':''}${n}</span></li>`;
+    return `<li><b>${SINGLE?'':`プレート${i+1}　`}${esc(p.genre)}</b><span>${TVPlateType.of(p)&&!SINGLE?GENRE_TYPES[TVPlateType.of(p)]+'　':''}${n}</span></li>`;
   }).join('');
   function check(){
     const v=$('key-text').value,box=$('key-result');parsed=null;
@@ -373,7 +462,8 @@ ${SAMPLE}
       if(k.probability) rows.push(`<li><b>確率</b><span>${TYPES.map(t=>`${NAMES[t]}${s.probability[t].pct}%`).join('・')}</span></li>`);
       if(k.conflicts||k.relations) rows.push(`<li><b>結びつき</b><span>${[k.conflicts&&`矛盾${s.conflicts.length}組`,k.relations&&`関連${s.relations.length}組`].filter(Boolean).join('・')}</span></li>`);
       if(k.rehearsal) rows.push(`<li><b>固定</b><span>${s.rehearsal.enabled?'オン':'オフ'}</span></li>`);
-      const rest=[ps.length&&ps.length<6&&`プレート${[0,1,2,3,4,5].filter(i=>!ps.includes(i)).map(i=>i+1).join('・')}`,!ps.length&&'プレートの内容',!k.plateCount&&'プレート数',!k.probability&&'確率',!k.conflicts&&'矛盾',!k.relations&&'関連',!k.rehearsal&&'固定'].filter(Boolean);
+      const missing=s.plates.map((p,i)=>i).filter(i=>!ps.includes(i));
+      const rest=[ps.length&&missing.length&&(SINGLE?missing.map(i=>THREE[i]).join('・'):`プレート${missing.map(i=>i+1).join('・')}`),!ps.length&&(SINGLE?'内容':'プレートの内容'),...(SINGLE?[]:[!k.plateCount&&'プレート数']),!k.probability&&'確率',...(SINGLE?[]:[!k.conflicts&&'矛盾',!k.relations&&'関連']),!k.rehearsal&&'固定'].filter(Boolean);
       box.innerHTML=`<div class="key-box"><h3>入れ替わる設定</h3><ul class="key-sum">${summary(s,i=>ps.includes(i))}${rows.join('')}</ul>${rest.length?`<p class="key-small">キーに書かれていないので変わらないもの：${rest.join('、')}</p>`:''}${r.warns.length?`<h3>確認してください</h3><ul>${li(r.warns)}</ul>`:''}</div>`;
     }
     $('key-apply').disabled=!parsed;
@@ -388,7 +478,7 @@ ${SAMPLE}
     const pick=o=>Object.fromEntries(FIELDS.map(f=>[f,o[f]??(/s$/.test(f)?[]:undefined)]));
     localStorage.setItem(BACKUP,JSON.stringify({at:Date.now(),redo,s:pick(S)}));
     Object.assign(S,clone(pick(s)));
-    TVPlateType.fix(S); // 前の版で控えた設定に戻すとき
+    if(SINGLE) TVPlateType.three(S);TVPlateType.fix(S); // 前の版で控えた設定に戻すとき
     saveSettings(S);
     renderPlateIndicators();selectPlate(0);loadProbUI();loadRehearsalUI();
     drawUndo();

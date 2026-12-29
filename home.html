@@ -174,6 +174,11 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .slot-num{font-size:20px;color:var(--fg2);margin-bottom:10px;}
 .slot-select{width:100%;}
 
+/* ─── 設定：4つのルーレットのタブ ─── */
+#set-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 18px;padding:4px;border-radius:var(--r-btn);background:var(--field);box-shadow:inset 0 0 0 1px var(--ctl-line);}
+#set-tabs a{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:var(--r-btn);font-size:20px;font-weight:600;white-space:nowrap;}
+#set-tabs [aria-current]{background:var(--accent);color:var(--on-accent);font-weight:700;}
+
 /* ─── 設定：参加者（磁遊・磁台） ─── */
 #people-list{display:flex;flex-direction:column;gap:14px;max-width:900px;}
 .person-row{display:flex;align-items:center;gap:18px;}
@@ -182,8 +187,11 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 #people-add{align-self:flex-start;}
 
 /* ─── ルーレットごとに、使わない設定を出さない ─── */
-html:not([data-game=jihou]) :is(#nav-show,#nav-battle,#noun-mode-row,.prob-table :is(th,td):nth-child(3),.gtype-row:not(:has([data-gtype=time][aria-pressed=true])),[data-gtype=limit],[data-gtype=clear]){display:none!important;}
-html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[data-game=stage]) #design-pick,.share-row[hidden]{display:none!important;}
+html:not([data-game=jihou]) #nav-battle{display:none!important;}
+/* 磁浮・磁遊：プレートは 制限型・クリア型・時間型 の3枚に固定なので、名前・共有・型は選ばない */
+:is([data-game=float],[data-game=play]) :is(.genre-row,.share-row,.gtype-row,#noun-mode-row,.prob-table :is(th,td):nth-child(3)){display:none!important;}
+:is([data-game=float],[data-game=play]) #plate-indicators{grid-template-columns:repeat(3,minmax(0,1fr));}
+html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[data-game=stage]) #design-pick{display:none!important;}
 :is([data-game=play],[data-game=stage]) #settings-close{margin-top:auto;}
 :is([data-game=float],[data-game=play]) :is(#tvc-dialog .tvc-seg,#tvc-linked,#tvc-find,#tvc-pick){display:none!important;}
 
@@ -215,6 +223,7 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
   [data-design=m3] #settings-nav{width:220px;padding:40px 14px 24px;}
   [data-design=m3] .nav-item{font-size:20px;}
   [data-design=m3] .nav-section{font-size:28px;}
+  [data-design=m3] #set-tabs{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:24px;}
 }
 
 /* ─── スマホ・タブレット ─── */
@@ -249,7 +258,8 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
   .card-start{height:48px;padding:0 24px 0 20px;font-size:17px;}
   .card-last{left:18px;top:18px;height:32px;font-size:13px;padding:0 14px;}
   #settings.open{flex-direction:column;}
-  #settings-nav,[data-design=hig] #settings-nav{width:100%;margin:0;border-radius:0;box-shadow:none;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 8px;gap:2px;}
+  #settings-nav,[data-design=hig] #settings-nav{width:100%;margin:0;border-radius:0;box-shadow:none;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 8px;gap:2px;}
+  #set-tabs,[data-design=m3] #set-tabs{width:100%;margin:0 0 6px;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-btn);}#set-tabs a{min-height:40px;font-size:15px;}
   .nav-section,.nav-item .ic{display:none;}
   .nav-item{flex:none;min-height:44px;padding:0 6px;font-size:13px!important;}
   #settings-close{order:9;flex:none;margin:0 0 0 auto;min-height:44px;padding:0 9px;font-size:13px;white-space:nowrap;}
@@ -263,6 +273,8 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
   :is(.genre-input,.share-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.import-textarea){min-height:46px;font-size:16px;padding:0 12px;}
   .import-textarea{padding:12px;}
   #plate-indicators{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  :is([data-game=float],[data-game=play]) #plate-indicators .plate-pill{padding-left:10px;padding-right:6px;}
+  :is([data-game=float],[data-game=play]) .pill-counts{flex-wrap:wrap;gap:2px 7px;}
   :root{--r-card:20px!important;--r-field:10px!important;}
   .plate-pill{min-height:88px;padding:10px 16px;}
   .pill-label,.pill-counts,.pill-shared,.pill-timer,.pill-noun{font-size:13px;}.pill-genre{font-size:17px;}
@@ -409,6 +421,9 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
     <!-- nav -->
     <div id="settings-nav">
       <div class="nav-section" id="nav-title">設定</div>
+      <nav id="set-tabs" aria-label="設定するルーレット">
+        <a href="home.html?r=stage#settings" data-g="stage">磁台</a><a href="home.html?r=play#settings" data-g="play">磁遊</a><a href="home.html?r=float#settings" data-g="float">磁浮</a><a href="home.html?r=jihou#settings" data-g="jihou">磁砲</a>
+      </nav>
       <button class="nav-item active" onclick="showSection('plates')"><i data-ic="plates"></i>内容</button>
       <button class="nav-item" id="nav-people" onclick="showSection('people');drawPeople()"><i data-ic="person"></i>参加者</button>
       <button class="nav-item" onclick="showSection('effects')"><i data-ic="fx"></i>確率</button>
@@ -588,7 +603,8 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
 const KEY=TVGame.key('tvmagnet'); // 設定の保存先。ルーレットごとに別
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 const DEFAULT = {
-  plates: Array.from({length:6},(_,i)=>({
+  // 磁浮・磁遊は、制限型・クリア型・時間型の3枚に固定
+  plates: TVGame.single?[0,1,2].map(i=>TVPlateType.blank(i)):Array.from({length:6},(_,i)=>({
     genre: `プレート${i+1}`,
     atari:[],futsuu:[],hazure:[]
   })),
@@ -621,6 +637,7 @@ function loadSettings(){
   // DEFAULT 自体が編集で書き換わらないよう、必ず複製を返す
   const next=migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
   // 前の版で、プレート1以外を時間固定にしていた設定を直す
+  if(TVGame.single&&!TVPlateType.isThree(next)) localStorage.setItem(KEY,JSON.stringify(TVPlateType.three(next)));
   const moved=TVPlateType.fix(next);
   if(moved.swapped!=null||moved.off.length) localStorage.setItem(KEY,JSON.stringify(next));
   return next;
@@ -675,7 +692,7 @@ function plateHistRedo(){
   _restorePlateHist();
 }
 function resetCurrentPlate(){
-  if(!confirm(`プレート${currentPlate+1}の設定をリセットします。よろしいですか？`)) return;
+  if(!confirm(`${TVGame.single?S.plates[currentPlate].genre:`プレート${currentPlate+1}`}の設定をリセットします。よろしいですか？`)) return;
   S.plates[currentPlate]=JSON.parse(JSON.stringify(DEFAULT.plates[currentPlate%6]));
   saveSettings(S);
   renderPlateIndicators();
@@ -686,6 +703,7 @@ function resetCurrentPlate(){
 document.getElementById('home-title').textContent=TVGame.name||'磁石でルーレットーク!!';
 document.getElementById('home-sub').textContent=TVGame.id?'デザインを選んではじめる':'ルーレットを選ぶ';
 document.getElementById('nav-title').textContent=TVGame.name+'の設定';
+document.querySelector(`#set-tabs [data-g="${TVGame.id}"]`)?.setAttribute('aria-current','page');
 if(TVGame.name) document.title=TVGame.name+' — TV MAGNET';
 
 // ─── 参加者（磁遊・磁台） ───
@@ -697,7 +715,9 @@ function drawPeople(focus){
 }
 document.getElementById('people-list').addEventListener('change',e=>{
   const i=[...document.querySelectorAll('#people-list input')].indexOf(e.target);if(i<0) return;
-  S.people[i]=e.target.value=e.target.value.trim()||`${i+1}番`;saveSettings(S);
+  const old=S.people[i],name=e.target.value=e.target.value.trim()||`${i+1}番`;
+  S.people[i]=name;saveSettings(S);
+  if(name!==old&&!S.people.includes(old)) TVShow.rank.rename(old,name); // ランキングの記録も引き継ぐ
 });
 document.getElementById('people-list').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(b){S.people.splice(Number(b.dataset.del),1);saveSettings(S);drawPeople();}
@@ -759,9 +779,9 @@ function renderPlateIndicators(){
     const d = document.createElement('div');
     d.className='plate-pill'+(i===currentPlate?' active':'');
     // 時間固定はプレート1から動かさない
-    const pinned=i===0&&TVPlateType.of(pl)==='time';
+    const pinned=TVGame.single||(i===0&&TVPlateType.of(pl)==='time');
     d.draggable=!pinned;
-    if(pinned) d.title='時間固定のプレートは動かせません';
+    if(pinned&&!TVGame.single) d.title='時間固定のプレートは動かせません';
     d.dataset.idx=i;
     // click はドラッグ後には発火しない
     d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-pressed',i===currentPlate);
@@ -816,7 +836,7 @@ function renderPlateIndicators(){
       dragSrc=null;
     });
     const shared=pl.shareWith!=null;
-    const gtype=TVPlateType.of(pl)?`<span class="pill-gtype">${GENRE_TYPES[TVPlateType.of(pl)]}</span>`:'';
+    const gtype=TVPlateType.of(pl)&&!TVGame.single?`<span class="pill-gtype">${GENRE_TYPES[TVPlateType.of(pl)]}</span>`:'';
     const timerMode=!!pl.timerMode&&!shared;
     const head=`<div class="pill-label">プレート ${i+1}${gtype}</div><div class="pill-genre">${esc(pl.genre||'未設定')}</div>`;
     if(timerMode){
@@ -846,7 +866,6 @@ function selectPlate(i){
     sel.innerHTML+=`<option value="${j}"${pl.shareWith===j?' selected':''}>プレート${j+1}（${esc(p.genre||'未設定')}）と共有</option>`;
   });
   const isShared=pl.shareWith!=null;
-  document.querySelector('.share-row').hidden=!TVGame.links&&!isShared; // 条件が1つのルーレットでは共有を使わない
   const timerMode=!!pl.timerMode&&!isShared;
   // 時間固定を選べるのはプレート1だけ（共有中は選べない）
   document.querySelector('[data-gtype=time]').hidden=i!==0||isShared;
@@ -1101,7 +1120,7 @@ function clearRehearsal(){
 </script>
 <script>
 TVShow.mount(document.getElementById('show-form'));
-TVBattle.mount(document.getElementById('battle-form'));
+if(!TVGame.id||TVGame.id==='jihou') TVBattle.mount(document.getElementById('battle-form'));
 if(location.hash.startsWith('#settings')) openSettings();
 if(location.hash==='#settings-show') document.getElementById('nav-show').click();
 if(location.hash==='#settings-battle') document.getElementById('nav-battle').click();
