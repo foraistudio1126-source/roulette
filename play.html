@@ -10,6 +10,9 @@
 <script src="design.js"></script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
+<script src="battle-fx.js"></script>
+<script src="battle.js"></script>
+<link rel="stylesheet" href="battle.css">
 <script src="bg.js"></script><!-- シンプルの背景の絵 -->
 <link rel="stylesheet" href="kit/kit.css">
 <script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
@@ -137,7 +140,7 @@ const g={S,cam,dress:k=>V.dress(k),turns:()=>N.length,chars:()=>people().join(''
     });
     if(run)once('win',end+1.2,()=>se('result_caution',.8));
   },
-  names:()=>N,hits:()=>N.map((_,i)=>({x:g.mine[i],who:i,el:last(i).o,w:2.3,h:1.12})),
+  names:()=>N,hits:()=>N.map((_,i)=>({x:g.mine[i],who:i,el:last(i).o,w:2.3,h:1.12,and:{el:K[i].o,at:[[-R,.17,-R],[R,.17,-R],[-R,.17,R],[R,.17,R]]}})), // and: バトルで一緒に押せる、名前の磁石
   done(){say(N.map((x,i)=>`${x}：${NAME[g.mine[i].type]} ${g.mine[i].text}`).join('、'));},
   story:()=>({K,P,mine,order,flips,steals,end,last}) // 確認用
 };
