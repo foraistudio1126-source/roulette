@@ -56,9 +56,9 @@ export function draw(pool,force,used=new Set()){
 /* 磁浮・磁遊：制限型・クリア型・時間型を全部混ぜたお題。同じ文字のお題は1つにまとめる */
 export let pool=[];
 const readPool=()=>{pool=[...new Map(plates().flatMap(g=>g.items).map(x=>[x.text,x])).values()];};
-/* 磁浮・磁遊の1人分。磁力反転が起きるときは、外れの x が、あとで当たりの up に変わる。「固定」で決めた種別は変えない */
-export function pick1(force,used){
-  const can=!force&&FX.flip.on&&pct('hazure')>0&&pool.some(x=>x.type==='hazure'&&!used.has(x.text))&&pool.some(x=>x.type==='atari'&&!used.has(x.text));
+/* 磁浮・磁遊の1人分。磁力反転が起きるときは、外れの x が、あとで当たりの up に変わる。「固定」で決めた種別は変えない。no なら磁力反転を起こさない */
+export function pick1(force,used,no=false){
+  const can=!no&&!force&&FX.flip.on&&pct('hazure')>0&&pool.some(x=>x.type==='hazure'&&!used.has(x.text))&&pool.some(x=>x.type==='atari'&&!used.has(x.text));
   const flip=can&&Math.random()*100<FX.flip.pct,x=draw(pool,flip?'hazure':force,used);
   return {x,up:flip?any(pool.filter(y=>y.type==='atari'&&!used.has(y.text))):null};
 }
@@ -126,10 +126,10 @@ export const cardFace=(x,open)=>tex(704,326,g=>{
   g.fillStyle='#fff';g.fillRect(0,0,704,326);const H=open?74:42,[bg,fg]=open?TONE[x.type]:[RED,'#fff'];g.fillStyle=bg;g.fillRect(0,326-H,704,H);
   if(open){const s=`${NAME[x.type]}・${x.genre}`;let f=46;g.font=`900 ${f}px ${FONT}`;const w=g.measureText(s).width;if(w>590)g.font=`900 ${f*=590/w}px ${FONT}`;const tw=Math.min(w,590);g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(s,(704-tw)/2+30,291);mark(g,x.type,(704-tw)/2,289,19,fg);}
   g.translate(352,(326-H)/2+4);put(g,x.text,640,open?228:250,150,INK);});
-export function card(x){
-  const o=new T.Group(),b=new T.Mesh(PG,std('#ffffff',.4)),f=new T.Mesh(PF,flat('#ffffff',{map:cardFace(x)}));f.position.z=.083;b.castShadow=true;o.add(b,f);
+export function card(x,opened=false){
+  const o=new T.Group(),b=new T.Mesh(PG,std('#ffffff',.4)),f=new T.Mesh(PF,flat('#ffffff',{map:cardFace(x,opened)}));f.position.z=.083;b.castShadow=true;o.add(b,f);
   o.dim=v=>{b.material.color.setScalar(v);f.material.color.setScalar(v);};
-  let cur=x,opened=false;
+  let cur=x;
   /* 書いてあるお題と、種別を見せるかを変える。同じなら何もしない */
   o.show=(y,open)=>{if(y===cur&&open===opened)return;cur=y;opened=open;f.material.map.dispose();f.material.map=cardFace(y,open);};
   o.open=()=>o.show(cur,true);
@@ -148,7 +148,7 @@ $('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="fl
   <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
 export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
 export const say=s=>{$('say').textContent=s;};
-/* 磁力反転などを知らせる帯。tone: '' か 'win'（昇格） */
+/* 磁力反転などを知らせる帯。tone: ''・'win'（昇格）・'rob'（乗っ取り） */
 export function telop(s,tone=''){const e=$('telop');e.hidden=!s;if(!s)return;e.textContent=s;e.className=tone;void e.offsetWidth;e.classList.add('pop');say(s);}
 export function showKind(x){const k=$('kind');k.dataset.t=x.type;k.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${ICON[x.type]}</svg><span></span><span></span>`;
   const [a,b]=k.querySelectorAll('span');a.textContent=NAME[x.type];b.textContent=x.genre;b.style.fontWeight=500;k.hidden=false;k.classList.add('pop');}
