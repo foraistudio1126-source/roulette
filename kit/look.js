@@ -13,7 +13,8 @@ export const LIST={
   'steel-2':[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']],
   steel:[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]
 }[D];
-const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['Enter','結果発表'],['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']];
+const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['Enter','結果発表'],['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']],B=window.TVBattle;
+if(B?.on){KEYS.splice(3,1,...(B.group?[['1〜6',G.id==='play'?'順位を付ける・取り消す':'タイマーを始める']]:[]),['N',B.group?'次の回戦':'次の人']);}
 
 /* いちばん奥の絵。x は画像の URL か、1920×1080 に描く関数。null なら消す。base はページの地の色 */
 export function drop(x,base){
@@ -28,7 +29,7 @@ export function look(paint,opts=[]){
   const dress=v=>{document.documentElement.dataset.back=v;paint(v);}; // data-back: 背景に合わせてボタンの色を変える（kit.css）
   const {ui,design}=document.documentElement.dataset,mark=ui!==undefined&&design!=='original',ic=(n,c)=>window.TVDesign.icon(n,c),ck=ui!==undefined&&design==='m3'?ic('check','ck'):''; // 磁砲と同じく、シンプルとポップの「閉じる」は×の印、ポップの選択中は✓にする
   const all=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}},one=v=>LIST.some(([k])=>k===v)?v:LIST[0][0];
-  let {v,auto}=all()[D]||{};v=one(v);auto=!!auto;
+  let {v,auto}=all()[D]||{};v=one(v);auto=!!auto;if(B?.on){v=one(B.skin);auto=false;} // バトルでは、その回に決めた背景のまま
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...all(),[D]:{v,auto}}));}catch{}};
   const th=k=>`kit/look/${G.id}-${D}-${k}.webp`,open=$('to-set');
   document.body.insertAdjacentHTML('beforeend',`<section id="look" role="dialog" aria-labelledby="look-t" hidden>

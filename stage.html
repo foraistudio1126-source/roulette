@@ -9,6 +9,9 @@
 <script src="game.js"></script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
+<script src="battle-fx.js"></script>
+<script src="battle.js"></script>
+<link rel="stylesheet" href="battle.css">
 <script src="fx-plan.js"></script>
 <script src="related.js"></script>
 <link rel="stylesheet" href="kit/kit.css">
@@ -123,6 +126,7 @@ const g={S,cam,dress:legacy(S,light,40),turns:()=>N.length,chars:()=>people().jo
     if(run){once('down',.7*quick,()=>se('reveal',.5,.7));once('win',end+(FX.view==='part'?.4:1.2),()=>fanfare(sets.flat()));}
   },
   names:()=>N,hits:()=>M.flatMap((m,i)=>m.live.map(p=>({x:p.ev.filter(e=>e.k===p.k&&e.item).at(-1)?.item||p.x,who:i,el:p.o,w:2.3,h:1.12}))),
+  magnets:()=>M.map(m=>({el:m.o,at:[[-1.15,-1.13,.3],[1.15,-1.13,.3],[-1.15,1.04,.3],[1.15,1.04,.3]]})),
   done(){say(N.map((x,i)=>`${x}：${sets[i].map(y=>`${NAME[y.type]} ${y.text}`).join('、')}`).join('。'));}
 };
 /* 反発：2枚が手前に出てぶつかり、片方（q.k）が別のお題に変わる */
