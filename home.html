@@ -191,7 +191,7 @@ html:not([data-game=jihou]) #nav-battle{display:none!important;}
 /* 磁浮・磁遊：プレートは 制限型・クリア型・時間型 の3枚に固定なので、名前・共有・型は選ばない */
 :is([data-game=float],[data-game=play]) :is(.genre-row,.share-row,.gtype-row,#noun-mode-row,.prob-table :is(th,td):nth-child(3)){display:none!important;}
 :is([data-game=float],[data-game=play]) #plate-indicators{grid-template-columns:repeat(3,minmax(0,1fr));}
-html:not([data-game=play],[data-game=stage]) #nav-people,[data-game=play] #design-pick,[data-game=stage] #design-pick label:has([value=steel]){display:none!important;}
+html:not([data-game=play],[data-game=stage]) #nav-people,[data-game=play] #design-pick{display:none!important;}
 [data-game=play] #settings-close{margin-top:auto;}
 :is([data-game=float],[data-game=play]) :is(#tvc-dialog .tvc-seg,#tvc-linked,#tvc-find,#tvc-pick){display:none!important;}
 
@@ -426,6 +426,13 @@ html:not([data-game=play],[data-game=stage]) #nav-people,[data-game=play] #desig
       <span class="art shot" style="background-image:url(home-art/stage-m3.webp)"></span>
       <h2>ポップ</h2>
       <p>色とりどりの札と、紙吹雪</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-steel" href="stage.html?design=steel">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-steel.webp)"></span>
+      <h2>写実</h2>
+      <p>電磁石が鉄板を吸い上げる、鉄工所</p>
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>

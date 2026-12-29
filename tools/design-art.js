@@ -1,15 +1,15 @@
-/* 磁浮の4つと磁台の3つのデザイン、磁遊の画面を撮って home-art/ に保存する（ホームのデザイン選択の絵）。
+/* 磁浮と磁台の4つのデザイン、磁遊の画面を撮って home-art/ に保存する（ホームのデザイン選択の絵）。
    使い方: node tools/design-art.js [名前...]（playwright と、python3 + Pillow が必要） */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{execFileSync}=require('child_process');
 const ROOT=path.join(__dirname,'..'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'art-')),TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};
 /* [ページ, デザイン, 撮る時刻（null は回す前）, 幅] */
-const ALL=[['float','original',null,1100],['float','hig',null,1100],['float','m3',null,1100],['float','steel',null,1100],['play','original',null,1600],['stage','original',3.3,1100],['stage','hig',3.3,1100],['stage','m3',3.3,1100]];
+const ALL=[['float','original',null,1100],['float','hig',null,1100],['float','m3',null,1100],['float','steel',null,1100],['play','original',null,1600],['stage','original',3.3,1100],['stage','hig',3.3,1100],['stage','m3',3.3,1100],['stage','steel',3.3,1100]];
 const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path.join(ROOT,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':TYPE[path.extname(u)]||''});r.end(d);});});
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),want=process.argv.slice(2),names=[];
   await Promise.all(ALL.filter(([p,d])=>!want.length||want.includes(p+'-'+d)).map(async([pg,d,at,w])=>{
     const p=await b.newPage({viewport:{width:w,height:Math.round(w*9/16)}});p.on('pageerror',e=>console.error(pg,d,e.message));
-    await p.goto(`http://localhost:${srv.address().port}/${pg}.html?design=${d}`);await p.waitForFunction(()=>window.TVKit,null,{timeout:40000});
+    await p.goto(`http://localhost:${srv.address().port}/${pg}.html?design=${d}`);await p.waitForFunction(()=>window.TVKit,null,{timeout:40000});await p.waitForFunction(()=>{const l=TVKit.g.look?.();return !l||l.ready>=1;},null,{timeout:40000}); // 写実は、絵がそろってから
     await p.addStyleTag({content:'.c,#rehearsal,#telop{display:none!important}'});
     if(at!=null){await p.keyboard.press('Space');for(let t=1;t<at;t+=.35)await p.evaluate(t=>new Promise(r=>{TVKit.seek(t);requestAnimationFrame(()=>requestAnimationFrame(r))}),t);}
     else await p.waitForTimeout(500);
