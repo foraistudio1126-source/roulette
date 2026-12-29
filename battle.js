@@ -1,4 +1,7 @@
-/* バトル（番組用）。登録した人が1人ずつ、決めたデザインのルーレットに出てくる。
+/* バトル（番組用）。4つのルーレットで別々に設定する（保存先の名前は game.js）。
+   磁砲・磁浮：登録した人が1人ずつ、決めたデザインのルーレットに出てくる。
+   磁遊・磁台：参加者の全員が一緒に回す。何回戦するかを、最初にカジノの盤（battle-order.html）で決める。
+     磁遊は、結果の札を押した順に順位が付く。磁台は、順番も盤で決められ、その順にタイマーを回す
    ホームの「設定 → バトル」で編集する。人の名簿は、ランキングと同じ tvmagnet-ranking の users を使う。
    localStorage の tvmagnet-battle に
    {turn, first, rounds, by, pool, picks, person, order, intro, rank, run} の形で入る。写真は tvmagnet-photo に {人のid:画像}。
@@ -11,40 +14,48 @@
      pool  : ランダムの範囲 all=全部 / pick=picks に選んだものだけ
      intro : 登場演出（battle-fx.js の LIST）
      rank  : ランキング each=一人終わるごと / last=最後に全員（下の順位から発表） / none=なし
+   磁遊・磁台だけの項目
+     turn  : 磁台の順番 both=回戦数と同時に決める / sep=回戦数のあとに決める / none=決めない（押した磁石からタイマーが始まる）
+     nums  : 回戦数の盤に入れる数　sec: 磁台で、時間のお題が出なかった人の持ち時間（秒）
+     by・order は、人ではなく回戦ごと。run は ids=参加者（磁台で順番を決めたときは、その順）、order=順番を決めたか、
+     rounds=何回戦か、at=今の回戦、designs=それぞれの回戦の背景、n=終えた回戦
      run   : 進行中のバトル。ids=出る順、at=今の人、designs=それぞれが使ったデザイン、n=それぞれが終えた勝負の数
    ルーレットは ?battle=番号 を付けて開くと、その番号の人の回になる */
 window.TVBattle=(function(){
-  const KEY='tvmagnet-battle',PHOTO='tvmagnet-photo',RANK='tvmagnet-ranking',AIR='tvmagnet-air',USERS=16;
+  const G=window.TVGame,ID=G?.id||'jihou',MULTI=!!G?.multi,named=n=>G?G.key(n):n;
+  const KEY=named('tvmagnet-battle'),PHOTO=named('tvmagnet-photo'),RANK=named('tvmagnet-ranking'),AIR='tvmagnet-air',USERS=16;
   const DESIGNS=[
     ['original','レガシー',[['sand','砂鉄'],['studio','スタジオ'],['aurora','オーロラ'],['plain','元の背景']]],
     ['hig','シンプル',[['none','なし'],['aurora','極光'],['dust','砂鉄'],['poles','二極']]],
     ['m3','ポップ',[['none','なし'],['cookie','クッキーの波紋'],['poles','二極の色面'],['shapes','シェイプの磁場']]],
-    ['steel','写実',[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]]];
+    ['steel','写実',[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]]].slice(0,MULTI?1:4); // 磁遊・磁台のデザインは1つ
   const IDS=DESIGNS.map(d=>d[0]),SKINS=DESIGNS.flatMap(([d,,l])=>l.map(([v])=>d+':'+v)),kind=s=>s.split(':')[0];
-  const PAGE={original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:'roulette-design.html?design=m3&',steel:'roulette-steel.html?'};
-  const HOME='home.html?r=jihou#settings-battle';
+  const PAGE=MULTI?{original:ID+'.html?'}:ID==='float'?Object.fromEntries(IDS.map(d=>[d,`float.html?design=${d}&`])):{original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:'roulette-design.html?design=m3&',steel:'roulette-steel.html?'};
+  const TOP='home.html?r='+ID,HOME=TOP+'#settings-battle',WHEEL='battle-order.html'+(ID==='jihou'?'?':`?r=${ID}&`);
+  const TURN={play:['none'],stage:['both','sep','none']}[ID]||['wheel','fixed'],BY=MULTI?['order','random','rest']:['person','order','random','rest'];
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const load=()=>{
-    const p=read(KEY)||{},one=(v,l)=>l.includes(v)?v:l[0],picks=SKINS.filter(s=>!p.picks||p.picks.includes(s));
-    return {turn:one(p.turn,['wheel','fixed']),first:one(p.first,['small','big','toss']),rounds:Math.min(9,Math.max(1,Math.round(+p.rounds)||1)),by:one(p.by,['person','order','random','rest']),
+    const p=read(KEY)||{},one=(v,l)=>l.includes(v)?v:l[0],picks=SKINS.filter(s=>!p.picks||p.picks.includes(s)),nums=[1,2,3,4,5,6,7,8,9].filter(n=>(p.nums||[1,2,3,4,5]).includes(n));
+    return {turn:one(p.turn,TURN),first:one(p.first,['small','big','toss']),rounds:Math.min(9,Math.max(1,Math.round(+p.rounds)||1)),by:one(p.by,BY),nums:nums.length?nums:[1,2,3,4,5],sec:Math.min(3600,Math.max(1,Math.round(+p.sec)||30)),
       person:p.person||{},order:p.order||[],pool:one(p.pool,['all','pick']),picks:picks.length?picks:SKINS,
       intro:one(p.intro,['design','poker','legacy','thunder','flip']),rank:one(p.rank,['each','last','none']),run:p.run?.ids?.length?{designs:[],n:{},...p.run}:null};
   };
   const edit=f=>{const b=load();f(b);write(KEY,b);return b;};
-  const ranking=()=>Object.assign({users:[],now:null,by:null,log:[]},read(RANK));
-  const editRank=f=>{const d=ranking();f(d);write(RANK,d);};
+  const ranking=()=>MULTI?window.TVShow.rank.data():Object.assign({users:[],now:null,by:null,log:[]},read(RANK));
+  const editRank=f=>{if(MULTI)return window.TVShow.rank.edit(f);const d=ranking();f(d);write(RANK,d);};
   const photos=()=>read(PHOTO)||{};
   const people=()=>{const p=photos();return ranking().users.map(u=>({id:u.id,name:u.name,photo:p[u.id]||''}));};
   const raw=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
   /* デザイン d の、いま使っている背景 */
   function skinOf(d){
+    if(ID!=='jihou'){const s=d+':'+read(named('tvmagnet-look'))?.[d]?.v;return SKINS.includes(s)?s:{original:'original:plain',hig:'hig:none',m3:'m3:shapes',steel:'steel:iron'}[d];} // 初期値は kit/look.js と同じ
     const v={original:raw('tvmagnet_bg'),hig:raw('tvmagnet-bg')||'aurora',m3:raw('tvmagnet-bg-m3')||'cookie',steel:read('tvmagnet-steel')?.wall}[d],s=d+':'+v;
     return SKINS.includes(s)?s:SKINS.find(x=>kind(x)===d);
   }
   /* 選んでいない人・順番は、ホームで選んでいるデザイン */
-  const base=()=>{const d=raw('tvmagnet-design');return skinOf(IDS.includes(d)?d:'hig');};
+  const base=()=>{const d=raw(named('tvmagnet-design'));return skinOf(IDS.includes(d)?d:ID==='jihou'?'hig':'original');};
   const fix=s=>SKINS.includes(s)?s:IDS.includes(s)?skinOf(s):base();
 
   /* 押したキー。日本語入力がオンで文字が分からないときは、キーの場所から読む */
@@ -78,36 +89,60 @@ window.TVBattle=(function(){
   }
   /* i 番目から先で、名簿に残っている人（いなければ -1） */
   const seek=(r,i)=>{const has=new Set(ranking().users.map(u=>u.id));return r.ids.findIndex((id,k)=>k>=i&&has.has(id));};
+  /* 磁遊・磁台：何回戦か（n）と参加者を決めて始める。order は、ids が順番を決めた並びかどうか */
+  const setup=(n,ids,order)=>{edit(b=>{b.run={ids:ids||ranking().users.map(u=>u.id),order:!!order,rounds:n,at:0,designs:[],n:{}};});editRank(d=>{d.log=[];});};
+  /* i 番目から先の、次の回（人か回戦）。なければ -1 */
+  const after=(r,i)=>MULTI?i<r.rounds?i:-1:seek(r,i);
   /* 新しいバトルを始める。ポイントはバトルごとに0から */
   const line=ids=>{edit(b=>{b.run={ids,at:0,designs:[],n:{}};});editRank(d=>{d.log=[];});};
   function go(i){
-    const b=load(),k=b.run?seek(b.run,i):-1;
-    if(k<0){edit(x=>{x.run=null;});location.href='home.html?r=jihou';return;}
+    const b=load(),k=b.run?after(b.run,i):-1;
+    if(k<0){edit(x=>{x.run=null;});location.href=TOP;return;}
     const d=design(b,k);b.run.at=k;b.run.designs[k]=d;write(KEY,b);
     location.href=PAGE[kind(d)]+'battle='+k;
   }
   function start(){
     const ids=ranking().users.map(u=>u.id);if(!ids.length)return;
-    if(load().turn==='wheel'&&ids.length>1){location.href='battle-order.html';return;}
+    const {turn,nums}=load();
+    if(MULTI){
+      if(nums.length>1)location.href=WHEEL+'part='+(turn==='both'?'both':'rounds');
+      else decided(nums[0]);
+      return;
+    }
+    if(turn==='wheel'&&ids.length>1){location.href=WHEEL;return;}
     line(ids);go(0);
   }
+
+  /* 何回戦かが決まったあと。磁台で順番も決めるなら、その盤へ */
+  function decided(n){if(load().turn==='none'){setup(n);go(0);}else location.href=WHEEL+'n='+n;}
 
   // ══ ルーレットの画面 ══
   const root=document.documentElement,q=new URLSearchParams(location.search).get('battle');
   let skin=null,leave=null,boardEl=null,skip=null,early=false; // skin=この回の背景、leave=「次の人」を押したときの動き、early=読み込み中に N が押された
-  const on=q!==null&&/roulette/.test(location.pathname)&&enter();
-  if(q!==null&&!on&&/roulette/.test(location.pathname))location.replace('home.html?r=jihou'); // 終わったバトルに「戻る」で入ったとき
+  const page=location.pathname.split('/').pop(),KIT=/^(float|play|stage)/.test(page),here=q!==null&&(KIT||/^roulette/.test(page));
+  let group=null; // 磁遊・磁台の、この回戦に出る人 {ids,names,order,sec,no}
+  /* 画面の準備ができたら f を呼ぶ。磁浮・磁遊・磁台は、部品（kit.js）が揃うまで待つ */
+  const loaded=()=>KIT?!!window.TVKit:document.readyState!=='loading',ready=f=>loaded()?f():addEventListener(KIT?'kitready':'DOMContentLoaded',f,{once:true});
+  let check=()=>{};
+  const on=here&&enter();
+  if(here&&!on)location.replace(TOP); // 終わったバトルに「戻る」で入ったとき
   function enter(){
-    const b=load(),i=Number(q),me=b.run&&people().find(p=>p.id===b.run.ids[i]);
+    const b=load(),i=Number(q),all=people();let me;
+    if(MULTI){
+      if(!b.run||!(i>=0&&i<b.run.rounds))return false;
+      const l=b.run.ids.map(id=>all.find(p=>p.id===id)).filter(Boolean);if(!l.length)return false;
+      group={ids:l.map(p=>p.id),names:l.map(p=>p.name),order:b.run.order,sec:b.sec,no:i+1};
+      me={name:`${i+1}回戦`,sub:b.run.rounds>1&&i===b.run.rounds-1?'最終戦':`全${b.run.rounds}回戦`,all:l};
+    }else me=b.run&&all.find(p=>p.id===b.run.ids[i]);
     if(!me)return false;
     const s=fix(b.run.designs[i]||design(b,i));skin=s.split(':')[1];if(window.TVBack)TVBack.now=skin;
-    b.run.at=i;b.run.designs[i]=s;write(KEY,b);editRank(d=>{d.now=me.id;}); // 話す人は自動でこの人になる
+    b.run.at=i;b.run.designs[i]=s;write(KEY,b);if(!MULTI)editRank(d=>{d.now=me.id;}); // 話す人は自動でこの人になる
     root.dataset.battle='';
     addEventListener('keydown',boardKey,true);
     card(me,i,s,b.intro);
     addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-    addEventListener('DOMContentLoaded',()=>{nextButton(i);limit(i,b.rounds);if(early)document.querySelector('#battle-next').click();});
-    addEventListener('load',()=>{ // ボタンを隠していたら、次の人の画面でも隠す
+    ready(()=>{nextButton(i);limit(i,MULTI?1:b.rounds);if(early)document.querySelector('#battle-next').click();});
+    addEventListener(KIT?'kitready':'load',()=>{ // ボタンを隠していたら、次の人の画面でも隠す
       let air;try{air=sessionStorage.getItem(AIR);sessionStorage.removeItem(AIR);}catch(e){}
       if(air)document.querySelector('#btn-hide,#hide')?.click();
     });
@@ -116,15 +151,15 @@ window.TVBattle=(function(){
   /* 登場の画面。押すとルーレットに進む */
   function card(me,i,s,intro){
     const c=document.createElement('div');c.id='battle-card';c.dataset.d=kind(s);
-    c.setAttribute('role','dialog');c.setAttribute('aria-label',`${i+1}番手 ${me.name}`);c.tabIndex=-1;
-    c.innerHTML=`<div class="me">${me.photo?`<img src="${esc(me.photo)}" alt="">`:''}<div><p>${i+1}番手</p><h1>${esc(me.name)}</h1></div></div>`;
+    const no=me.sub||`${i+1}番手`;c.setAttribute('role','dialog');c.setAttribute('aria-label',`${no} ${me.name}`);c.tabIndex=-1;
+    c.innerHTML=me.all?`<div class="me"><div><p>${no}</p><h1>${me.name}</h1><ul>${me.all.map((p,k)=>`<li>${p.photo?`<img src="${esc(p.photo)}" alt="">`:''}<span>${group.order?`<b>${k+1}</b>`:''}${esc(p.name)}</span></li>`).join('')}</ul></div></div>`:`<div class="me">${me.photo?`<img src="${esc(me.photo)}" alt="">`:''}<div><p>${no}</p><h1>${esc(me.name)}</h1></div></div>`;
     root.append(c);TVBattleFx.run(c,intro,s,i);
     const lock=v=>{if(document.body)document.body.inert=v;};
     const size=()=>{const h=c.querySelector('h1');h.style.fontSize='';const max=innerWidth*(me.photo&&innerWidth>innerHeight?.46:.8);if(h.scrollWidth>max)h.style.fontSize=parseFloat(getComputedStyle(h).fontSize)*max/h.scrollWidth+'px';};
     size();addEventListener('resize',size);document.fonts?.ready.then(size);c.addEventListener('ready',size);
     addEventListener('DOMContentLoaded',()=>{if(c.isConnected){lock(true);c.focus({preventScroll:true});size();}});
     const close=()=>{
-      if(document.readyState==='loading'){addEventListener('DOMContentLoaded',close,{once:true});return;} // ルーレットの準備ができるまでは閉じない（閉じても SPIN が効かない）
+      if(!loaded()){ready(close);return;} // ルーレットの準備ができるまでは閉じない（閉じても SPIN が効かない）
       removeEventListener('keydown',key,true);removeEventListener('resize',size);lock(false);c.classList.add('out');setTimeout(()=>c.remove(),350);
     };
     const key=e=>{
@@ -135,17 +170,18 @@ window.TVBattle=(function(){
   }
   /* 「話す人」を選ぶところに、「次の人」を置く */
   function nextButton(i){
-    const at=document.querySelector('#talker'),box=document.querySelector('#sc-who,#who'),r=load().run,k=seek(r,i+1),b=document.createElement('button');
-    b.type='button';b.id='battle-next';b.textContent=k<0?'終了':'次の人';
-    if(k>=0)b.title=ranking().users.find(u=>u.id===r.ids[k]).name;
-    if(at){b.className='btn';at.after(b);}
+    const at=document.querySelector('#talker'),box=document.querySelector('#sc-who,#who'),r=load().run,k=after(r,i+1),b=document.createElement('button');
+    b.type='button';b.id='battle-next';b.textContent=k<0?'終了':MULTI?'次の回戦':'次の人';
+    if(k>=0&&!MULTI)b.title=ranking().users.find(u=>u.id===r.ids[k]).name;
+    if(KIT){b.className='b c low';document.querySelector('#pick').after(b);}
+    else if(at){b.className='btn';at.after(b);}
     else box.querySelector('select').before(b); // シンプルとポップは、最後の子を「話す人」の一覧として書き直す
     leave=()=>{
-      const c=document.body.classList;try{if(root.hasAttribute('data-hidden')||c.contains('chrome-off')||c.contains('bare'))sessionStorage.setItem(AIR,'1');}catch(e){}
+      const c=document.body.classList;try{if(root.hasAttribute('data-hidden')||root.classList.contains('onair')||c.contains('chrome-off')||c.contains('bare'))sessionStorage.setItem(AIR,'1');}catch(e){}
       go(i+1);
     };
     b.onclick=()=>{if(!boardEl)record();if(!standings(i,k<0))leave();}; // 回転中でもタイマー中でも、いつでも移れる
-    document.querySelectorAll('a[href="home.html?r=jihou"]').forEach(a=>{a.href=HOME;});
+    document.querySelectorAll(`a[href="${TOP}"]`).forEach(a=>{a.href=HOME;});
   }
 
   /* 出ている結果を記録する。「結果発表」を押さずに進んでも、ポイントが抜けない（TVRecord は各デザインにある） */
@@ -153,7 +189,7 @@ window.TVBattle=(function(){
   /* 1人の勝負の数。結果が出ている回も1回に数え、終わったら SPIN を押せなくする */
   function limit(i,max){
     let shown=false,n=load().run.n[i]||0;
-    const check=()=>{
+    check=()=>{
       if(showingResult)shown=true;
       else if(shown&&!timerActive){shown=false;n++;edit(b=>{b.run.n[i]=n;});}
       root.toggleAttribute('data-over',n+(shown?1:0)>=max);
@@ -161,38 +197,43 @@ window.TVBattle=(function(){
     check();setInterval(check,200);
     addEventListener('click',e=>{
       const t=e.target.closest?.('#btn-spin,#btn-m,#btn-p');if(!t||t.disabled)return;
-      check();if(showingResult&&!timerActive)record();
+      check();if(showingResult&&!timerActive&&!(KIT&&root.hasAttribute('data-over')))record();
       if(t.id==='btn-spin'&&root.hasAttribute('data-over')){e.preventDefault();e.stopImmediatePropagation();}
     },true);
   }
 
   // ══ ランキング ══
   /* {id,name,v,no} を順位の順に。同じ成績は同じ順位 */
-  function ranked(ids,ok){
+  function ranked(ids,ok,skip){ // skip: 数えない SPIN（直前の回戦の前の順位を出すとき）
     const d=ranking(),l=ids.map(id=>d.users.find(u=>u.id===id)).filter(u=>u&&u.show!==false)
-      .map(u=>({id:u.id,name:u.name,v:d.log.filter(e=>e.u===u.id).reduce((a,e)=>a+(ok?+(e.ok===true):e.pts),0)})).sort((a,b)=>b.v-a.v);
+      .map(u=>({id:u.id,name:u.name,v:d.log.filter(e=>e.u===u.id&&e.id!==skip).reduce((a,e)=>a+(ok?+(e.ok===true):e.pts),0)})).sort((a,b)=>b.v-a.v);
     return l.map(u=>({...u,no:1+l.filter(o=>o.v>u.v).length}));
   }
   /* 設定に合わせてランキングを出す。出すものがなければ false。閉じると次の人へ進む */
   function standings(i,end){
     if(boardEl){skip?skip():leave();return true;}
-    const {rank,run}=load(),clear=window.TVShow?.now.clear||{mode:'none'};
-    if(rank==='none'||clear.mode==='none'||(rank==='last'&&!end))return false;
+    const {rank,run}=load(),clear=window.TVShow?.now.clear||{mode:'none'},place=ID==='play'; // 磁遊は、押した順の点で決まる
+    if(rank==='none'||(clear.mode==='none'&&!place)||(rank==='last'&&!end))return false;
     if(!ranking().log.length)return false; // 判定できるお題がまだ出ていない
-    const ok=clear.mode==='goal'&&ranking().by!=='pt',me=run.ids[i],now=ranked(run.ids.slice(0,i+1),ok);
-    if(!now.length||(rank==='each'&&!end&&!now.some(u=>u.id===me)))return false;
+    const ok=!place&&clear.mode==='goal'&&ranking().by!=='pt',me=MULTI?null:run.ids[i],now=ranked(MULTI?run.ids:run.ids.slice(0,i+1),ok);
+    if(!now.length||(rank==='each'&&!MULTI&&!end&&!now.some(u=>u.id===me)))return false;
     const all=ranked(run.ids,ok).length,two=all>8,rows=two?Math.ceil(all/2):all,h=Math.min(190,Math.floor(800/rows)),d=kind(run.designs[i]);
     const c=boardEl=document.createElement('div');c.id='battle-rank';c.dataset.d=d;c.tabIndex=-1;c.setAttribute('role','dialog');c.setAttribute('aria-label','ランキング');c.classList.toggle('two',two);
-    c.innerHTML=`<div class="st" style="--h:${h}px"><h1>ランキング</h1><div class="cam"><ol>${now.map(u=>`<li data-u="${esc(u.id)}"><i></i><span>${esc(u.name)}</span><b>${u.v}<small>${ok?'回':d==='hig'||d==='steel'?'点':'pt'}</small></b></li>`).join('')}</ol></div><u></u></div>`;
+    c.innerHTML=`<div class="st" style="--h:${h}px"><h1>${!MULTI?'ランキング':end?'最終ランキング':`${i+1}回戦までのランキング`}</h1><div class="cam"><ol>${now.map(u=>`<li data-u="${esc(u.id)}"><i></i><span>${esc(u.name)}</span><b>${u.v}<small>${ok?'回':d==='hig'||d==='steel'?'点':'pt'}</small></b></li>`).join('')}</ol></div><u></u></div>`;
     if(busy){const se=window.playSE;c.back=()=>{window.playSE=se;};window.playSE=()=>{};window.stopSE?.('rotation',200);} // 回っている途中なら、後ろの音を止める
-    document.querySelector('#battle-card')?.remove();root.append(c);document.body.inert=true;
+    document.querySelector('#battle-card')?.remove();root.append(c);root.dataset.board='';document.body.inert=true;
     const st=c.firstChild,fit=()=>{const s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform=`translate(-50%,-50%) scale(${s})`;};fit();addEventListener('resize',fit);c.unfit=()=>removeEventListener('resize',fit);
     const li=id=>c.querySelector(`[data-u="${CSS.escape(id)}"]`),top=165+(800-rows*h)/2;
     const lay=l=>l.forEach((u,k)=>{const e=li(u.id);e.style.setProperty('--x',(two&&k>=rows?910:0)+'px');e.style.setProperty('--y',top+(k%rows)*h+'px');e.querySelector('i').textContent=u.no;e.classList.toggle('top',u.no===1&&u.v>0);});
     now.forEach(u=>{const e=li(u.id),s=e.querySelector('span'),k=s.scrollWidth/s.clientWidth;if(k>1)s.style.fontSize=parseFloat(getComputedStyle(s).fontSize)/k+'px';});
     c.focus({preventScroll:true});c.onclick=()=>skip?skip():leave();
     const F=TVBattleFx,still=F.calm(),jobs=[],at=(ms,f)=>jobs.push(setTimeout(f,still?0:ms));c.stop=()=>{jobs.forEach(clearTimeout);c.unfit();};
-    if(rank==='each'){ // これまでの順位を見せてから、今の人を入れる
+    if(rank==='each'&&MULTI){ // 前の回戦までの順位を見せてから、今回の分を足して並べ替える
+      const id=ranking().log.at(-1).id,old=ranked(run.ids,ok,id);
+      const val=l=>l.forEach(u=>{li(u.id).querySelector('b').firstChild.data=u.v;});
+      now.forEach(u=>li(u.id).classList.add('on'));if(!i){lay(now);F.play('snap',.9);}
+      else{lay(old);val(old);at(1000,()=>{c.classList.add('move');lay(now);val(now);F.play('reveal',.8);at(520,()=>F.play('snap',.9));});}
+    }else if(rank==='each'){ // これまでの順位を見せてから、今の人を入れる
       const old=now.filter(u=>u.id!==me);lay(old.map(u=>({...u,no:1+old.filter(o=>o.v>u.v).length})));old.forEach(u=>li(u.id).classList.add('on'));
       const e=li(me);
       if(e)at(old.length?900:350,()=>{c.classList.add('move');lay(now);e.classList.add('new');F.play('reveal',.8);at(old.length?520:60,()=>{e.classList.add('on');F.play('snap',.9);if(now.find(u=>u.id===me).no===1)F.play('last',.8);});});
@@ -232,7 +273,7 @@ window.TVBattle=(function(){
     if(!boardEl&&(k!=='n'||e.target.closest?.('input:not([type=radio],[type=checkbox]),select,textarea')))return;
     e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
     if(!boardEl){const b=document.querySelector('#battle-next');if(b)b.click();else early=true;return;}
-    if(k==='Escape'){boardEl.stop();boardEl.back?.();skip=null;boardEl.remove();boardEl=null;document.body.inert=false;}
+    if(k==='Escape'){boardEl.stop();boardEl.back?.();skip=null;boardEl.remove();boardEl=null;delete root.dataset.board;document.body.inert=false;}
     else if([' ','Enter','n'].includes(k))skip?skip():leave();
   }
 
@@ -240,33 +281,38 @@ window.TVBattle=(function(){
   let el=null,note='';
   const seg=(name,label,list,v)=>`<div class="tvs-seg" role="radiogroup" aria-label="${label}">${list.map(([k,t])=>`<label><input type="radio" name="tvb-${name}" value="${k}"${k===v?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
   const tip=id=>window.TVHelp?.btn(id)||''; // 「？」の解説（help.js）
-  const pick=(name,label,v,more='')=>`<select name="tvb-${name}" aria-label="${esc(label)}"${more}>${DESIGNS.map(([d,t,l])=>`<optgroup label="${t}">${l.map(([k,n])=>`<option value="${d}:${k}"${d+':'+k===v?' selected':''}>${t}・${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const pick=(name,label,v,more='')=>`<select name="tvb-${name}" aria-label="${esc(label)}"${more}>${DESIGNS.map(([d,t,l])=>`<optgroup label="${t}">${l.map(([k,n])=>`<option value="${d}:${k}"${d+':'+k===v?' selected':''}>${MULTI?n:t+'・'+n}</option>`).join('')}</optgroup>`).join('')}</select>`;
   function draw(){
     if(!el)return;
-    const b=load(),list=people(),r=b.run,k=r?seek(r,r.at):-1,cam=window.TVDesign?.icon('person')||'';
+    const b=load(),list=people(),r=b.run,k=r?after(r,r.at):-1,cam=window.TVDesign?.icon('person')||'';
     el.innerHTML=`
-      <div class="tvb-go">${k>=0?`<button type="button" class="tvs-btn main" data-act="resume">続きから　${k+1}番手 ${esc(list.find(p=>p.id===r.ids[k]).name)}</button><button type="button" class="tvs-btn" data-act="start">最初から</button>`
+      <div class="tvb-go">${k>=0?`<button type="button" class="tvs-btn main" data-act="resume">続きから　${MULTI?`${k+1}回戦（全${r.rounds}回戦）`:`${k+1}番手 ${esc(list.find(p=>p.id===r.ids[k]).name)}`}</button><button type="button" class="tvs-btn" data-act="start">最初から</button>`
         :`<button type="button" class="tvs-btn main" data-act="start"${list.length?'':' disabled'}>開始</button>`}</div>
       <div>
-      <section><h3>手番${tip('turn')}</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div>
-        ${b.turn==='wheel'?`<div class="tvs-row">${seg('first','数字での決め方',[['small','数が小さい方が若い'],['big','数が大きい方が若い'],['toss','最後に決める']],b.first)}</div>`:''}</section>
-      <section><h3>何回勝負${tip('rounds')}</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>
-      <section><h3>デザイン${tip('by')}</h3><div class="tvs-row">${seg('by','デザインの決め方',[['person','人ごと'],['order','順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']],b.by)}</div>
-        ${b.by==='order'?list.map((p,i)=>`<div class="tvs-row"><div><b>${i+1}番手</b></div>${pick('order',`${i+1}番手のデザイン`,fix(b.order[i]),` data-i="${i}"`)}</div>`).join(''):''}
-        ${['random','rest'].includes(b.by)?`<div class="tvs-row">${seg('pool','ランダムに出すデザイン',[['all','全部出す'],['pick','選択する']],b.pool)}</div>${b.pool==='pick'?DESIGNS.map(([d,t,l])=>`<div class="tvs-row"><div><b>${t}</b></div><div class="tvb-picks" role="group" aria-label="${t}">${l.map(([k,n])=>`<label><input type="checkbox" name="tvb-picks" value="${d}:${k}"${b.picks.includes(d+':'+k)?' checked':''}><span>${n}</span></label>`).join('')}</div></div>`).join(''):''}`:''}</section>
-      <section><h3>登場演出${tip('intro')}</h3><div class="tvs-row">${seg('intro','登場演出',TVBattleFx.LIST,b.intro)}</div></section>
-      <section><h3>ランキング${tip('brank')}</h3><div class="tvs-row">${seg('rank','ランキングの表示',[['each','一人終わるごと'],['last','最後に全員'],['none','なし']],b.rank)}</div></section>
+      ${MULTI?`<section><h3>何回戦${tip('rounds')}</h3><div class="tvs-row tvb-nums"><div>盤に入れる数</div><div class="tvb-picks" role="group" aria-label="盤に入れる回戦の数">${[1,2,3,4,5,6,7,8,9].map(n=>`<label><input type="checkbox" name="tvb-nums" value="${n}"${b.nums.includes(n)?' checked':''}><span>${n}</span></label>`).join('')}</div></div></section>`:''}
+      ${ID==='stage'?`<section><h3>順番${tip('turn')}</h3><div class="tvs-row">${seg('turn','順番を決めるルーレット',[['both','同時に回す'],['sep','別々に回す'],['none','行わない']],b.turn)}</div>
+        ${b.turn!=='none'?`<div class="tvs-row">${seg('first','数字での決め方',FIRST,b.first)}</div>`:''}</section>
+      <section><h3>タイマー${tip('bsec')}</h3><div class="tvs-row"><div>時間のお題がない人</div><span class="tvs-num"><input type="number" inputmode="numeric" name="tvb-sec" min="1" max="3600" value="${b.sec}" aria-label="時間のお題がない人の持ち時間">秒</span></div></section>`:''}
+      ${MULTI?'':`<section><h3>手番${tip('turn')}</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div>
+        ${b.turn==='wheel'?`<div class="tvs-row">${seg('first','数字での決め方',FIRST,b.first)}</div>`:''}</section>
+      <section><h3>何回勝負${tip('rounds')}</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>`}
+      <section><h3>${LOOK}${tip('by')}</h3><div class="tvs-row">${seg('by',LOOK+'の決め方',[['person','人ごと'],['order',MULTI?'回戦ごと':'順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']].filter(([v])=>BY.includes(v)),b.by)}</div>
+        ${b.by==='order'?(MULTI?Array.from({length:Math.max(...b.nums)}):list).map((p,i)=>`<div class="tvs-row"><div><b>${i+1}${MULTI?'回戦':'番手'}</b></div>${pick('order',`${i+1}${MULTI?'回戦の背景':'番手のデザイン'}`,fix(b.order[i]),` data-i="${i}"`)}</div>`).join(''):''}
+        ${['random','rest'].includes(b.by)?`<div class="tvs-row">${seg('pool',`ランダムに出す${LOOK}`,[['all','全部出す'],['pick','選択する']],b.pool)}</div>${b.pool==='pick'?DESIGNS.map(([d,t,l])=>`<div class="tvs-row">${MULTI?'':`<div><b>${t}</b></div>`}<div class="tvb-picks" role="group" aria-label="${t}">${l.map(([k,n])=>`<label><input type="checkbox" name="tvb-picks" value="${d}:${k}"${b.picks.includes(d+':'+k)?' checked':''}><span>${n}</span></label>`).join('')}</div></div>`).join(''):''}`:''}</section>
+      <section><h3>登場演出${tip('intro')}</h3><div class="tvs-row">${seg('intro','登場演出',TVBattleFx.LIST.map(([v,t])=>[v,MULTI&&v==='design'?'N極とS極':t]),b.intro)}</div></section>
+      <section><h3>ランキング${tip('brank')}</h3><div class="tvs-row">${seg('rank','ランキングの表示',[['each',MULTI?'1回戦ごと':'一人終わるごと'],['last','最後に全員'],['none','なし']],b.rank)}</div></section>
       </div><div>
       <section><h3>人${tip('people')}</h3>
         ${list.map((p,i)=>`<div class="tvs-row tvb-p" data-u="${esc(p.id)}"><span class="tvb-photo"><label>${p.photo?`<img src="${esc(p.photo)}" alt="">`:cam+'<span>写真</span>'}<input type="file" name="tvb-photo" accept="image/*" aria-label="${esc(p.name)}の写真"></label>${p.photo?`<button type="button" data-act="nophoto" aria-label="${esc(p.name)}の写真を消す">×</button>`:''}</span>
-          <input type="text" name="tvb-name" maxlength="12" value="${esc(p.name)}" aria-label="名前">
+          ${MULTI?`<b>${esc(p.name)}</b></div>`:`<input type="text" name="tvb-name" maxlength="12" value="${esc(p.name)}" aria-label="名前">
           ${b.by==='person'?pick('person',p.name+'のデザイン',fix(b.person[p.id])):''}
           ${b.turn==='fixed'?`<button type="button" class="tvs-btn" data-act="up" aria-label="${esc(p.name)}を1つ前へ"${i?'':' disabled'}>↑</button>`:''}
-          <button type="button" class="tvs-btn" data-act="del">削除</button></div>`).join('')}
-        ${list.length<USERS?'<div class="tvs-row"><input type="text" id="tvb-add" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
+          <button type="button" class="tvs-btn" data-act="del">削除</button></div>`}`).join('')}
+        ${MULTI?'<div class="tvs-row"><button type="button" class="tvs-btn" data-act="members">名前と人数を変える</button></div>':list.length<USERS?'<div class="tvs-row"><input type="text" id="tvb-add" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
         <p role="status"${note?'':' hidden'}>${note}</p>
       </section></div>`;
   }
+  const FIRST=[['small','数が小さい方が若い'],['big','数が大きい方が若い'],['toss','最後に決める']],LOOK=MULTI?'背景':'デザイン';
   const say=t=>{note=t;draw();note='';};
   function add(){
     const i=el.querySelector('#tvb-add'),name=i.value.trim();if(!name){i.focus();return;}
@@ -287,11 +333,13 @@ window.TVBattle=(function(){
     if(k==='name'){ // 欄は残したまま値だけ直す（Tab で次の欄へ移れるように）
       editRank(d=>{const u=d.users.find(u=>u.id===id);u.name=t.value.trim()||u.name;t.value=u.name;});return;
     }
-    if(k==='picks'){
-      const l=[...el.querySelectorAll('[name=tvb-picks]:checked')].map(e=>e.value);
-      if(l.length)edit(b=>{b.picks=l;});else t.checked=true; // 1つは残す
+    if(k==='picks'||k==='nums'){
+      const l=[...el.querySelectorAll(`[name=${t.name}]:checked`)].map(e=>k==='nums'?+e.value:e.value);
+      if(l.length)edit(b=>{b[k]=l;});else t.checked=true; // 1つは残す
+      if(k==='nums'&&load().by==='order'){draw();el.querySelector(`[name=tvb-nums][value="${t.value}"]`).focus({preventScroll:true});}
       return;
     }
+    if(k==='sec'){edit(b=>{b.sec=+t.value;});t.value=load().sec;return;}
     edit(b=>{if(k==='person')b.person[id]=t.value;else if(k==='order')b.order[t.dataset.i]=t.value;else b[k]=t.value;});
     if(['turn','by','pool'].includes(k)){draw();el.querySelector(`[name="${t.name}"][value="${t.value}"]`).focus({preventScroll:true});}
   }
@@ -305,6 +353,7 @@ window.TVBattle=(function(){
       if(act==='add')add();
       else if(act==='start')start();
       else if(act==='resume'){const r=load().run;go(r.at);}
+      else if(act==='members')document.getElementById('nav-people').click();
       else if(act==='nophoto'){const p=photos();delete p[id];write(PHOTO,p);draw();}
       else if(act==='up'){
         editRank(d=>{const i=d.users.findIndex(u=>u.id===id);if(i>0)d.users.splice(i-1,0,...d.users.splice(i,1));});
@@ -319,5 +368,10 @@ window.TVBattle=(function(){
     if(read(PHOTO))write(PHOTO,keep(photos()));if(read(KEY))edit(b=>{b.person=keep(b.person);});
     draw();
   }
-  return {on,skin,keyOf,mount,draw,people,first:()=>load().first,line,go,HOME};
+  /* 参加者の名前（磁遊・磁台では id も同じ）を変えたときに、写真と進行中のバトルも引き継ぐ */
+  function rename(a,b){
+    const p=photos();if(p[a]&&!p[b]){p[b]=p[a];delete p[a];write(PHOTO,p);}
+    if(read(KEY)?.run)edit(x=>{if(x.run)x.run.ids=x.run.ids.map(id=>id===a?b:id);});
+  }
+  return {on,skin,group,keyOf,mount,draw,people,first:()=>load().first,conf:load,line,setup,decided,go,rename,check:()=>check(),HOME,WHEEL};
 })();
