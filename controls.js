@@ -8,7 +8,7 @@
   const bg=document.createElement('canvas');bg.id='bg';TVBack.paint(bg,TVBack.now);document.body.prepend(bg);root.dataset.back=TVBack.now;
 
   const bar=document.createElement('div');bar.id='small-bar';
-  bar.innerHTML=`<a href="home.html">${icon('back')}ホーム</a><button type="button" id="small-set" aria-haspopup="dialog">${icon('gear')}設定</button><button type="button" id="small-hide">${icon('eyeoff')}非表示</button>`;
+  bar.innerHTML=`<a href="home.html?r=jihou">${icon('back')}ホーム</a><button type="button" id="small-set" aria-haspopup="dialog">${icon('gear')}設定</button><button type="button" id="small-hide">${icon('eyeoff')}非表示</button>`;
   const back=document.createElement('button');back.type='button';back.id='btn-show';
   back.setAttribute('aria-label','ホームと設定を表示');back.title='表示';back.innerHTML=icon('eye');
   root.append(bar,back);

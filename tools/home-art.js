@@ -4,8 +4,8 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'home-art'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'art-'));
 const PAGE=`<!DOCTYPE html><body style="margin:0;background:transparent"><canvas id="c" width="900" height="1160"></canvas>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&text=お題&display=block">
-<script type="importmap">{"imports":{"three":"/float/three.module.min.js"}}</script><script type="module">
-import * as T from 'three';import {RoundedBoxGeometry} from '/float/RoundedBoxGeometry.js';
+<script type="importmap">{"imports":{"three":"/kit/three.module.min.js"}}</script><script type="module">
+import * as T from 'three';import {RoundedBoxGeometry} from '/kit/RoundedBoxGeometry.js';
 const RED='#ff4245',BLUE='#0091ff',YEL='#ffd600',INK='#11131c',PI=Math.PI;
 const R=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(900,1160,false);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 const std=(color,rough=.42,o={})=>new T.MeshStandardMaterial({color,roughness:rough,...o});

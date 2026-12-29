@@ -6,6 +6,7 @@
 <title>TV MAGNET</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
+<script src="game.js"></script>
 <script src="design.js"></script>
 <script src="plate-types.js"></script>
 <script src="help.js"></script>
@@ -21,9 +22,10 @@
 <style>
 html,body{width:1920px;height:1080px;overflow:hidden;}
 
-/* ─── ホーム（ルーレット選択 → 磁砲だけデザイン選択） ─── */
+/* ─── ホーム（ルーレットを選ぶ → それぞれのホームでデザインを選ぶ。設定はそれぞれのホームにだけある） ─── */
 #to-machines{display:flex;align-items:center;gap:12px;height:72px;padding:0 30px 0 22px;border-radius:var(--r-btn);background:var(--soft);font-size:24px;font-weight:600;white-space:nowrap;}
-[data-view=machines] :is(#to-machines,#designs),[data-view=jihou] #machines{display:none!important;}
+[data-game=none] :is(#to-machines,#gear-btn),html:not([data-game=none]) #machines,.designs{display:none!important;}
+[data-game=jihou] [data-for=jihou],[data-game=float] [data-for=float],[data-game=play] [data-for=play],[data-game=stage] [data-for=stage]{display:flex!important;}
 #machines{flex:1;min-height:0;display:flex;gap:20px;padding:0 60px 60px;}
 .machine{position:relative;flex:1 1 80px;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:36px;border-radius:32px;color:#fff;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1);}
 a.machine:is(:hover,:focus-visible){flex-grow:1.2;}
@@ -32,20 +34,17 @@ a.machine:is(:hover,:focus-visible) img{transform:translateX(-50%) scale(1.05);}
 .machine h2{position:relative;font-size:84px;line-height:1.1;font-weight:900;}
 .machine p{position:relative;font-size:28px;line-height:1.4;font-weight:600;margin:10px 0 24px;white-space:nowrap;}
 .m-go{position:relative;display:flex;align-items:center;gap:14px;height:84px;padding:0 40px 0 32px;border-radius:42px;background:#fff;font-size:30px;font-weight:700;white-space:nowrap;}
-.m-jihou .m-go{padding:0 40px;}
 .m-jihou{background:#b3141d;}.m-jihou .m-go{color:#8f0d15;}
 .m-float{background:#0c3fae;}.m-float .m-go{color:#0c3fae;}
-/* まだ遊べないもの */
-.soon{background:var(--card);color:var(--fg2);}
-.soon img{filter:grayscale(1);opacity:.5;}
-.soon .m-go{padding:0;background:none;}
+.m-play{background:#ffc400;color:#1c1500;}.m-play .m-go{background:#1c1500;color:#fff;}
+.m-stage{background:#0a6b4b;}.m-stage .m-go{color:#0a5a3f;}
 
 #home{position:absolute;inset:0;display:flex;flex-direction:column;}
 #home-head{height:136px;flex:none;display:flex;align-items:center;gap:28px;padding:0 60px;}
 #home-title{font-size:56px;line-height:1.2;font-weight:800;}
 #home-sub{font-size:24px;color:var(--fg2);}
 #gear-btn{margin-left:auto;height:72px;padding:0 32px;border:0;border-radius:var(--r-btn);background:var(--soft);display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;}
-#designs{flex:1;min-height:0;display:flex;gap:20px;padding:0 60px 60px;}
+.designs{flex:1;min-height:0;display:flex;gap:20px;padding:0 60px 60px;}
 .design-card{position:relative;flex:1 1 80px;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:40px;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1);}
 .design-card:is(:hover,:focus-visible){flex-grow:1.28;}
 .design-card .art{position:absolute;left:50%;top:0;width:1100px;height:600px;transform:translateX(-50%);pointer-events:none;}
@@ -72,6 +71,9 @@ a.machine:is(:hover,:focus-visible) img{transform:translateX(-50%) scale(1.05);}
 .d-m3 .card-last{background:#fff8f7;}
 .d-steel{background:#1c1f22;color:#f0ede6;border-radius:12px;font-family:'Hiragino Sans','Noto Sans JP',Arial,sans-serif;}
 .design-card.d-steel .art{width:1600px;height:884px;background:linear-gradient(rgba(20,22,24,0) 58%,rgba(20,22,24,.86) 76%,#141618 90%),url(steel/card.webp) center/100% 100%;}
+/* 実際の画面を絵にしたもの（tools/design-art.js） */
+.design-card .art.shot,.design-card.d-steel .art.shot{width:1100px;height:619px;background-size:cover;background-position:center;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent);}
+:is([data-for=play],[data-for=stage]) .design-card .art.shot{left:auto;right:2px;top:20px;width:1500px;height:844px;transform:none;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 30%);mask:linear-gradient(90deg,transparent 4%,#000 30%);}
 .d-steel h2{font-weight:900;}.d-steel p{color:#cfccc4;}
 .d-steel .card-start{background:linear-gradient(#d42a20,#a81510);color:#fff;border-radius:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 0 0 3px #0d0e0f;}
 .d-steel .card-last{background:rgba(13,14,15,.78);border-radius:6px;}
@@ -172,6 +174,19 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 .slot-num{font-size:20px;color:var(--fg2);margin-bottom:10px;}
 .slot-select{width:100%;}
 
+/* ─── 設定：参加者（磁遊・磁台） ─── */
+#people-list{display:flex;flex-direction:column;gap:14px;max-width:900px;}
+.person-row{display:flex;align-items:center;gap:18px;}
+.person-row span{width:1.6em;font-size:24px;color:var(--fg2);text-align:right;}
+.person-row input{flex:1;}
+#people-add{align-self:flex-start;}
+
+/* ─── ルーレットごとに、使わない設定を出さない ─── */
+html:not([data-game=jihou]) :is(#nav-show,#nav-battle,#noun-mode-row,.prob-table :is(th,td):nth-child(3),.gtype-row:not(:has([data-gtype=time][aria-pressed=true])),[data-gtype=limit],[data-gtype=clear]){display:none!important;}
+html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[data-game=stage]) #design-pick,.share-row[hidden]{display:none!important;}
+:is([data-game=play],[data-game=stage]) #settings-close{margin-top:auto;}
+:is([data-game=float],[data-game=play]) :is(#tvc-dialog .tvc-seg,#tvc-linked,#tvc-find,#tvc-pick){display:none!important;}
+
 /* ═══ 原案 ═══ */
 [data-design=original] .plate-pill.active{background:#17233f;box-shadow:inset 0 0 0 2px var(--accent);}
 /* ═══ HIG ═══ */
@@ -210,15 +225,14 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   #home-sub{order:3;width:100%;}
   #home-title{font-size:30px;}#home-sub{font-size:14px;}
   #gear-btn{height:48px;padding:0 20px;font-size:16px;}
-  [data-view=machines] #home-title{font-size:19px;}[data-view=machines] #gear-btn{padding:0 14px;}[data-view=machines] #home-sub{display:none;}
-  .m-jihou .m-go{padding:0 22px;}
+  [data-game=none] #home-title{font-size:21px;}
   #to-machines{height:48px;padding:0 18px 0 12px;font-size:16px;}
   #machines{flex-direction:column-reverse;justify-content:flex-end;gap:14px;padding:0 20px 24px;}
   .machine,a.machine:is(:hover,:focus-visible){flex:none;height:230px;padding:20px;border-radius:24px;}
   .machine img,a.machine:is(:hover,:focus-visible) img{left:auto;right:8px;top:8px;width:166px;height:214px;transform:none;}
   .machine h2{font-size:44px;}.machine p{font-size:16px;margin:4px 0 14px;}
-  .m-go{height:48px;padding:0 22px 0 18px;font-size:17px;gap:10px;}.soon{height:170px!important;}.soon img{width:120px!important;height:155px!important;}.soon .m-go{height:auto;}
-  #designs{flex-direction:column;gap:14px;padding:0 20px 24px;}
+  .m-go{height:48px;padding:0 22px 0 18px;font-size:17px;gap:10px;}
+  .designs{flex-direction:column;gap:14px;padding:0 20px 24px;}
   .design-card,.design-card:is(:hover,:focus-visible){flex:none;height:280px;padding:22px;}
   .design-slot{flex:none;}.design-slot .design-card{flex:1;}
   .orig-home{left:20px;right:auto;top:18px;height:44px;font-size:13px;padding:0 14px;}
@@ -230,6 +244,8 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .design-card.d-steel .art{width:640px;height:354px;right:-260px;background:linear-gradient(90deg,rgba(20,22,24,.92) 6%,rgba(20,22,24,0) 62%),url(steel/card.webp) center/100% 100%;}
   .design-card h2{font-size:32px;}
   .design-card p{font-size:14px;margin:4px 0 14px;}
+  .design-card .art.shot,.design-card.d-steel .art.shot{width:440px;height:248px;right:-120px;-webkit-mask:linear-gradient(90deg,transparent 22%,#000 62%);mask:linear-gradient(90deg,transparent 22%,#000 62%);}
+  :is([data-for=play],[data-for=stage]) .design-card{height:400px;}:is([data-for=play],[data-for=stage]) .design-card .art.shot{width:100%;height:230px;right:0;top:0;-webkit-mask:none;mask:none;}
   .card-start{height:48px;padding:0 24px 0 20px;font-size:17px;}
   .card-last{left:18px;top:18px;height:32px;font-size:13px;padding:0 14px;}
   #settings.open{flex-direction:column;}
@@ -265,6 +281,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   .rehearsal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .rehearsal-slot{padding:12px 14px;}.slot-num{font-size:14px;margin-bottom:6px;}
   .rehearsal-actions{flex-wrap:wrap;}
+  .person-row{gap:10px;}.person-row .action-btn{padding:0 14px;}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
 </style>
@@ -274,39 +291,39 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 <!-- ─── HOME ─── -->
 <main id="home">
   <header id="home-head">
-    <a id="to-machines" href="#" aria-label="ルーレット選択に戻る"><i data-ic="back"></i>戻る</a>
+    <a id="to-machines" href="home.html" aria-label="ルーレット選択に戻る"><i data-ic="back"></i>戻る</a>
     <h1 id="home-title"></h1>
     <div id="home-sub"></div>
     <button id="gear-btn" onclick="openSettings()"><i data-ic="gear"></i>設定</button>
   </header>
   <!-- 左から 磁台・磁遊・磁浮・磁砲。絵は tools/home-art.js で描く -->
   <div id="machines">
-    <div class="machine m-stage soon">
+    <a class="machine m-stage" href="home.html?r=stage">
       <img src="home-art/stage.webp" alt="">
       <h2>磁台</h2>
       <p>複数人が<br>複数の条件を決める</p>
-      <span class="m-go">準備中</span>
-    </div>
-    <div class="machine m-play soon">
+      <span class="m-go"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="machine m-play" href="home.html?r=play">
       <img src="home-art/play.webp" alt="">
       <h2>磁遊</h2>
       <p>複数人が<br>一つずつ条件を決める</p>
-      <span class="m-go">準備中</span>
-    </div>
-    <a class="machine m-float" href="float.html">
+      <span class="m-go"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="machine m-float" href="home.html?r=float">
       <img src="home-art/float.webp" alt="">
       <h2>磁浮</h2>
       <p>一人が<br>一つの条件を決める</p>
       <span class="m-go"><i data-ic="play"></i>はじめる</span>
     </a>
-    <a class="machine m-jihou" href="#jihou">
+    <a class="machine m-jihou" href="home.html?r=jihou">
       <img src="home-art/jihou.webp" alt="">
       <h2>磁砲</h2>
       <p>一人が<br>複数の条件を決める</p>
-      <span class="m-go">デザインを選ぶ</span>
+      <span class="m-go"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>
-  <div id="designs">
+  <div class="designs" data-for="jihou">
     <div class="design-slot">
     <a class="design-card d-original" href="roulette.html" onclick="TVDesign.set('original')">
       <span class="card-last">前回の選択</span>
@@ -339,14 +356,61 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>
+  <div class="designs" data-for="float">
+    <a class="design-card d-original" href="float.html?design=original">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/float-original.webp)"></span>
+      <h2>レガシー</h2>
+      <p>磁石の上に浮かぶ白い札</p>
+      <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+    <a class="design-card d-hig" href="float.html?design=hig">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/float-hig.webp)"></span>
+      <h2>シンプル</h2>
+      <p>磁力線に浮かぶ、暗い舞台</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-m3" href="float.html?design=m3">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/float-m3.webp)"></span>
+      <h2>ポップ</h2>
+      <p>弾んで、弾けて、紙吹雪</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-steel" href="float.html?design=steel">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/float-steel.webp)"></span>
+      <h2>写実</h2>
+      <p>鉄板が落ちる、鉄工所</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+  </div>
+  <div class="designs" data-for="play">
+    <a class="design-card d-original" href="play.html">
+      <span class="art shot" style="background-image:url(home-art/play-original.webp)"></span>
+      <h2>レガシー</h2>
+      <p>名前の磁石が弾け飛び、1つずつお題に吸い付く</p>
+      <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+  </div>
+  <div class="designs" data-for="stage">
+    <a class="design-card d-original" href="stage.html">
+      <span class="art shot" style="background-image:url(home-art/stage-original.webp)"></span>
+      <h2>レガシー</h2>
+      <p>人数分の磁石が、箱の中からお題を拾い上げる</p>
+      <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+  </div>
 </main>
 
 <!-- ─── SETTINGS ─── -->
 <div id="settings">
     <!-- nav -->
     <div id="settings-nav">
-      <div class="nav-section">設定</div>
+      <div class="nav-section" id="nav-title">設定</div>
       <button class="nav-item active" onclick="showSection('plates')"><i data-ic="plates"></i>内容</button>
+      <button class="nav-item" id="nav-people" onclick="showSection('people');drawPeople()"><i data-ic="person"></i>参加者</button>
       <button class="nav-item" onclick="showSection('effects')"><i data-ic="fx"></i>確率</button>
       <button class="nav-item" onclick="showSection('rehearsal')"><i data-ic="list"></i>固定</button>
       <button class="nav-item" id="nav-show" onclick="showSection('show');TVShow.draw()"><i data-ic="timer"></i>演出</button>
@@ -436,6 +500,13 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
         </div>
       </div>
 
+      <!-- ── 参加者（磁遊・磁台） ── -->
+      <div class="section-page" id="page-people">
+        <div class="section-title" data-h="members">参加者</div>
+        <div id="people-list"></div>
+        <button class="action-btn" id="people-add">＋ 参加者を追加</button>
+      </div>
+
       <!-- ── 確率 ── -->
       <div class="section-page" id="page-effects">
         <div class="section-title" data-h="prob">確率</div>
@@ -514,6 +585,7 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 
 <script>
 // ─── DATA ───
+const KEY=TVGame.key('tvmagnet'); // 設定の保存先。ルーレットごとに別
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 const DEFAULT = {
   plates: Array.from({length:6},(_,i)=>({
@@ -545,12 +617,12 @@ function migrateSettings(s){
 
 function loadSettings(){
   let s=null;
-  try{ s=JSON.parse(localStorage.getItem('tvmagnet')); }catch(e){}
+  try{ s=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   // DEFAULT 自体が編集で書き換わらないよう、必ず複製を返す
   const next=migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
   // 前の版で、プレート1以外を時間固定にしていた設定を直す
   const moved=TVPlateType.fix(next);
-  if(moved.swapped!=null||moved.off.length) localStorage.setItem('tvmagnet',JSON.stringify(next));
+  if(moved.swapped!=null||moved.off.length) localStorage.setItem(KEY,JSON.stringify(next));
   return next;
 }
 function saveSettings(s){
@@ -564,7 +636,7 @@ function saveSettings(s){
     _plateHistIdx=_plateHistStack.length-1;
     _updateHistBtns();
   }
-  localStorage.setItem('tvmagnet',JSON.stringify(s));
+  localStorage.setItem(KEY,JSON.stringify(s));
 }
 function getSettings(){ return loadSettings(); }
 
@@ -587,7 +659,7 @@ function _updateHistBtns(){
 }
 function _restorePlateHist(){
   [S.plates,S.conflicts,S.relations]=JSON.parse(_plateHistStack[_plateHistIdx]);
-  localStorage.setItem('tvmagnet',JSON.stringify(S));
+  localStorage.setItem(KEY,JSON.stringify(S));
   renderPlateIndicators();
   selectPlate(currentPlate);
   _updateHistBtns();
@@ -610,15 +682,27 @@ function resetCurrentPlate(){
   selectPlate(currentPlate);
 }
 
-// ─── ルーレット選択とデザイン選択（#jihou）の切り替え ───
-function showView(){
-  const j=location.hash==='#jihou';
-  document.documentElement.dataset.view=j?'jihou':'machines';
-  document.getElementById('home-title').textContent=j?'磁砲':'磁石でルーレットーク!!';
-  document.getElementById('home-sub').textContent=j?'デザインを選んではじめる':'ルーレットを選ぶ';
-  scrollTo(0,0);
+// ─── ルーレットを選ぶ画面と、それぞれのホーム（home.html?r=float など） ───
+document.getElementById('home-title').textContent=TVGame.name||'磁石でルーレットーク!!';
+document.getElementById('home-sub').textContent=TVGame.id?'デザインを選んではじめる':'ルーレットを選ぶ';
+document.getElementById('nav-title').textContent=TVGame.name+'の設定';
+if(TVGame.name) document.title=TVGame.name+' — TV MAGNET';
+
+// ─── 参加者（磁遊・磁台） ───
+function drawPeople(focus){
+  const list=document.getElementById('people-list'),P=S.people=S.people||[...TVGame.PEOPLE];
+  list.innerHTML=P.map((n,i)=>`<div class="person-row"><span>${i+1}</span><input class="genre-input" value="${esc(n)}" maxlength="10" aria-label="${i+1}人目の名前"><button class="action-btn" data-del="${i}"${P.length<=TVGame.MIN?' disabled':''}>削除</button></div>`).join('');
+  document.getElementById('people-add').disabled=P.length>=TVGame.MAX;
+  if(focus!=null) list.querySelectorAll('input')[focus]?.select();
 }
-addEventListener('hashchange',showView);showView();
+document.getElementById('people-list').addEventListener('change',e=>{
+  const i=[...document.querySelectorAll('#people-list input')].indexOf(e.target);if(i<0) return;
+  S.people[i]=e.target.value=e.target.value.trim()||`${i+1}番`;saveSettings(S);
+});
+document.getElementById('people-list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(b){S.people.splice(Number(b.dataset.del),1);saveSettings(S);drawPeople();}
+});
+document.getElementById('people-add').onclick=()=>{S.people.push(`${S.people.length+1}番`);saveSettings(S);drawPeople(S.people.length-1);};
 
 // ─── SETTINGS OPEN/CLOSE ───
 function openSettings(){
@@ -632,10 +716,11 @@ function openSettings(){
   selectPlate(0);
   loadProbUI();
   loadRehearsalUI();
+  if(TVGame.multi) drawPeople();
 }
 function closeSettings(){
   document.getElementById('settings').classList.remove('open');
-  if(location.hash.startsWith('#settings')) history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash.startsWith('#settings')) history.replaceState(null,'',location.pathname+'?r='+(TVGame.id||'jihou'));
 }
 
 // ─── DESIGN ───
@@ -761,6 +846,7 @@ function selectPlate(i){
     sel.innerHTML+=`<option value="${j}"${pl.shareWith===j?' selected':''}>プレート${j+1}（${esc(p.genre||'未設定')}）と共有</option>`;
   });
   const isShared=pl.shareWith!=null;
+  document.querySelector('.share-row').hidden=!TVGame.links&&!isShared; // 条件が1つのルーレットでは共有を使わない
   const timerMode=!!pl.timerMode&&!isShared;
   // 時間固定を選べるのはプレート1だけ（共有中は選べない）
   document.querySelector('[data-gtype=time]').hidden=i!==0||isShared;
@@ -933,9 +1019,10 @@ function saveProb(){
 }
 
 // ─── REHEARSAL ───
+const TURN=TVGame.multi?'番目':'回目'; // 磁遊・磁台は、1人の番につき1つ使う
 function rehearsalIdxLabel(r){
   if(!r.enabled) return '';
-  return r.index<10?`次は ${r.index+1}回目`:'10回分終了（通常抽選）';
+  return r.index<10?`次は ${r.index+1}${TURN}`:'10回分終了（通常抽選）';
 }
 
 function loadRehearsalUI(){
@@ -951,8 +1038,8 @@ function loadRehearsalUI(){
   for(let i=0;i<10;i++){
     const slot = document.createElement('div'); slot.className='rehearsal-slot';
     const val = r.sequence[i]||'';
-    slot.innerHTML=`<div class="slot-num">${i+1}回目</div>
-      <select class="slot-select" id="slot-${i}" aria-label="${i+1}回目の結果">
+    slot.innerHTML=`<div class="slot-num">${i+1}${TURN}</div>
+      <select class="slot-select" id="slot-${i}" aria-label="${i+1}${TURN}の結果">
         <option value="">未設定</option>
         <option value="atari" ${val==='atari'?'selected':''}>${esc(TYPE_NAMES.atari)}</option>
         <option value="futsuu" ${val==='futsuu'?'selected':''}>${esc(TYPE_NAMES.futsuu)}</option>

@@ -1,0 +1,179 @@
+/* 磁浮・磁遊・磁台の共通部品：お題と抽選、文字、音、3D の素材、画面のボタンと進行 */
+import * as T from 'three';
+import {RoundedBoxGeometry} from './RoundedBoxGeometry.js';
+export {T,RoundedBoxGeometry};
+const G=window.TVGame,root=document.documentElement;
+export const $=i=>document.getElementById(i),TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)');
+export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,out=u=>1-(1-u)**3,io=u=>u*u*(3-2*u),rnd=(a,b)=>a+Math.random()*(b-a);
+export const back=u=>1+2.7*(u-1)**3+1.7*(u-1)**2; // 行き過ぎてから戻る
+export const any=l=>l[Math.floor(Math.random()*l.length)];
+export const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+export const FONT="'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
+
+// ── お題（このルーレットの設定から） ──
+export const TYPES=['atari','futsuu','hazure'],NAME={atari:'あたり',futsuu:'普通',hazure:'外れ'};
+export const TONE={atari:['#ffd600','#11131c'],futsuu:['#dfe3ee','#11131c'],hazure:['#4a4c58','#ffffff']}; // 種別の色 [地, 文字]
+const ICON={atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',futsuu:'<circle cx="12" cy="12" r="8"/>',hazure:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const PCT={atari:30,futsuu:40,hazure:30},KEY=G.key('tvmagnet'),GENRE=G.key('tvmagnet-genre');
+export const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}};
+const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}};
+const text=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?m[1]:raw;}; // 以前の「お題 > 難しい版」の行は、お題だけを使う
+/* 設定がまだ無いときだけ使う見本（保存はしない） */
+const SAMPLE=[
+  {genre:'お題',atari:['即興ラップ','全力ダンス','一発ギャグ'],futsuu:['早口言葉','自己紹介','ものまね'],hazure:['ほめ殺し','恥ずかしい話']},
+  {genre:'声',atari:['オペラ歌手風','アニメ声'],futsuu:['ひそひそ声','実況アナ風','ロボット口調'],hazure:['いつもの声']},
+  {genre:'語尾',atari:['ピコ','でござる'],futsuu:['ですぞ','だニャン','なのだ'],hazure:['語尾は自由']}
+];
+/* お題のあるプレート。ほかと内容を共有しているプレートは、磁台だけが使う */
+export function plates(){
+  const P=(load().plates||[]).slice(0,6),name=(p,i)=>p.genre||`プレート${i+1}`;
+  const list=(p,genre)=>TYPES.flatMap(t=>(p[t]||[]).map(x=>({text:text(x),type:t,genre})));
+  const l=P.map((p,i)=>{const src=p.shareWith!=null?(G.id==='stage'?P[p.shareWith]:null):p;return {id:String(i),from:p.shareWith??i,name:name(p,i),items:!src||src.timerMode?[]:list(src,name(p,i))};}).filter(g=>g.items.length);
+  return l.length?l:SAMPLE.slice(0,G.id==='stage'?3:1).map((p,i)=>({id:'sample'+i,from:i,name:p.genre,items:list(p,p.genre)}));
+}
+export const people=()=>{const l=(load().people||G.PEOPLE).map(x=>String(x).trim()).filter(Boolean).slice(0,G.MAX);return l.length<G.MIN?[...l,...G.PEOPLE.slice(l.length,G.MIN)]:l;};
+/* 「固定」で決めた種別。n人分をまとめて返す（1人の番につき1つ使う） */
+export const forced=n=>{const r=load().rehearsal,k=r?.index||0;return Array.from({length:n},(_,i)=>r?.enabled&&k+i<10?r.sequence?.[k+i]||null:null);};
+const advance=n=>{const s=load(),r=s.rehearsal;if(!r?.enabled||(r.index||0)>=10)return;r.index=Math.min(10,(r.index||0)+n);save(s);};
+/* 確率の設定で種別を選び、その中から1つ選ぶ。used（ほかの人に出たお題）は、残りがあるかぎり避ける */
+export function draw(pool,force,used=new Set()){
+  const s=load(),has=t=>pool.some(x=>x.type===t),pct=t=>Math.max(0,Number(s.probability?.[t]?.pct??PCT[t])||0);
+  let type=force&&has(force)?force:null;
+  if(!type){const all=TYPES.filter(t=>has(t)&&pct(t)>0),left=all.filter(t=>pool.some(x=>x.type===t&&!used.has(x.text))),on=left.length?left:all;let k=Math.random()*on.reduce((a,t)=>a+pct(t),0);type=on.find(t=>(k-=pct(t))<0)||on.at(-1);}
+  const l=type?pool.filter(x=>x.type===type):pool,free=l.filter(x=>!used.has(x.text));
+  return any(free.length?free:l);
+}
+/* 磁浮・磁遊：画面で選んだジャンルのお題。同じ文字のお題は1つにまとめる */
+export let pool=[];
+function readGenre(){
+  const l=plates(),s=$('genre');let saved='';try{saved=localStorage.getItem(GENRE)||'';}catch{}
+  s.replaceChildren(...(l.length>1?[new Option('すべて','all')]:[]),...l.map(g=>new Option(g.name,g.id)));
+  s.value=[...s.options].some(o=>o.value===saved)?saved:s.options[0].value;
+  pool=[...new Map(l.filter(g=>s.value==='all'||g.id===s.value).flatMap(g=>g.items).map(x=>[x.text,x])).values()];
+}
+/* 磁台：1人あたりの条件の数。保存先は磁砲の「プレート数」と同じ */
+export let rows=[];
+function readRows(){
+  const l=plates(),s=$('genre'),max=Math.min(4,l.length),n=cl(Number(load().plateCount)||3,1,max);
+  s.replaceChildren(...Array.from({length:max},(_,i)=>new Option(`${i+1}つ`,i+1)));s.value=n;rows=l.slice(0,n);
+}
+
+// ── 文字 ──
+const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+/* 助詞・「っ」「。」などが行の頭に、「（ が行の終わりに来ないようにつなぐ */
+const words=s=>{if(!seg)return [...s];const l=[];for(const {segment:x} of seg.segment(s)){const q=l.at(-1);if(q&&(/[「『（(【]$/.test(q)||/^([ぁ-ん]{1,2}|[ァィゥェォッャュョー、。！？!?」』）)】].*)$/.test(x)))l[l.length-1]+=x;else l.push(x);}return l;};
+/* 文字を枠に収める。改行は言葉の切れ目で（1〜3行） */
+export function put(g,text,w,h,max,color,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
+  g.font=`900 100px ${FONT}`;const W=cut1?text.match(/.[ぁぃぅぇぉっゃゅょァィゥェォッャュョー]*/gu)||['']:words(text),wid=s=>g.measureText(s).width;let best={s:0};
+  const cut=(from,n,L)=>{if(n===1){const l=[...L,W.slice(from).join('')],m=Math.max(...l.map(wid)),s=Math.min(max,w/m*100,h/(l.length*1.18));if(s>best.s*(l.length>(best.L?.length??1)?1.2:1))best={s,L:l};return}
+    for(let k=from+1;k<=W.length-n+1;k++)cut(k,n-1,[...L,W.slice(from,k).join('')])};
+  for(let n=1;n<=Math.min(3,W.length);n++)cut(0,n,[]);
+  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+  best.L.forEach((l,i)=>g.fillText(l,0,(i-(best.L.length-1)/2)*best.s*1.18+best.s*.03));
+}
+/* 種別の記号（◎ ○ ×）を描く */
+export function mark(g,type,x,y,r,color){
+  g.save();g.strokeStyle=g.fillStyle=color;g.lineWidth=r*.3;g.lineCap='round';g.beginPath();
+  if(type==='hazure'){const k=r*.72;g.moveTo(x-k,y-k);g.lineTo(x+k,y+k);g.moveTo(x+k,y-k);g.lineTo(x-k,y+k);g.stroke();}
+  else{g.arc(x,y,r*.85,0,TAU);g.stroke();if(type==='atari'){g.beginPath();g.arc(x,y,r*.38,0,TAU);g.fill();}}
+  g.restore();
+}
+
+// ── 音 ──
+let ac=null;const buf={};
+async function wake(){
+  if(ac){ac.resume();return;}
+  ac=new AudioContext();
+  await Promise.all(['start','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+}
+export function se(k,v=1,r=1){if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();}
+
+// ── 3D の素材 ──
+export const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
+export const std=(color,rough=.5,metal=0,o={})=>new T.MeshStandardMaterial({color,roughness:rough,metalness:metal,...o});
+export const flat=(color,o={})=>new T.MeshBasicMaterial({color,...o});
+export const mesh=(g,m,p=[0,0,0],r=[0,0,0])=>{const o=new T.Mesh(g,m);o.position.set(...p);o.rotation.set(...r);o.castShadow=o.receiveShadow=true;return o;};
+/* 明かりと影だけの床（影は床の後ろの CSS の背景に落ちる） */
+export const world=shadow=>{const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x8890a8,1.7));const l=new T.DirectionalLight(0xffffff,2.3);l.position.set(-3.5,11,5);l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-11,right:11,top:9,bottom:-9,near:1,far:30});l.shadow.radius=6;l.shadow.bias=-.0006;l.shadow.normalBias=.03;s.add(l);
+  const f=new T.Mesh(new T.PlaneGeometry(80,60),new T.ShadowMaterial({opacity:shadow}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);s.shade=v=>{f.material.opacity=shadow*v};return s};
+export const glow=(r=26)=>{const o=new T.Mesh(new T.CircleGeometry(r,64),flat('#ffffff',{transparent:true,depthWrite:false,map:tex(512,512,g=>{const q=g.createRadialGradient(256,256,20,256,256,250);q.addColorStop(0,'#3a4468');q.addColorStop(.45,'#1a1f33');q.addColorStop(1,'rgba(10,11,18,0)');g.fillStyle=q;g.fillRect(0,0,512,512)})}));o.rotation.x=-Math.PI/2;o.position.y=-.02;o.renderOrder=-1;return o;};
+/* 角の丸い板。face は表の面（uv は 0〜1） */
+export const rr=(w,h,r)=>{const s=new T.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-TAU/4,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,TAU/4);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,TAU/4,TAU/2);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,TAU/2,TAU*3/4);return s;};
+export const sheet=(shape,w,h)=>{const g=new T.ShapeGeometry(shape,24),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/w+.5,p.getY(i)/h+.5);return g;};
+export const slab=(shape,d,bevel=.03)=>{const g=new T.ExtrudeGeometry(shape,{depth:d-bevel*2,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelOffset:-bevel,bevelSegments:3,curveSegments:24});g.translate(0,0,-d/2+bevel);return g;};
+/* 磁遊・磁台の札。白い板に赤い帯。決まったら帯を種別の色にして、種別とジャンルを書く */
+const PG=new RoundedBoxGeometry(2.3,1.12,.16,4,.07),PF=new T.PlaneGeometry(2.2,1.02);
+export const cardFace=(x,open)=>tex(704,326,g=>{
+  g.fillStyle='#fff';g.fillRect(0,0,704,326);const H=open?74:42,[bg,fg]=open?TONE[x.type]:[RED,'#fff'];g.fillStyle=bg;g.fillRect(0,326-H,704,H);
+  if(open){const s=`${NAME[x.type]}・${x.genre}`;let f=46;g.font=`900 ${f}px ${FONT}`;const w=g.measureText(s).width;if(w>590)g.font=`900 ${f*=590/w}px ${FONT}`;const tw=Math.min(w,590);g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(s,(704-tw)/2+30,291);mark(g,x.type,(704-tw)/2,289,19,fg);}
+  g.translate(352,(326-H)/2+4);put(g,x.text,640,open?228:250,150,INK);});
+export function card(x){
+  const o=new T.Group(),b=new T.Mesh(PG,std('#ffffff',.4)),f=new T.Mesh(PF,flat('#ffffff',{map:cardFace(x)}));f.position.z=.083;b.castShadow=true;o.add(b,f);
+  o.dim=v=>{b.material.color.setScalar(v);f.material.color.setScalar(v);};
+  o.open=()=>{f.material.map.dispose();f.material.map=cardFace(x,true);};
+  o.free=()=>{f.material.map.dispose();f.material.dispose();b.material.dispose();o.removeFromParent();};
+  return o;
+}
+/* カメラの正面 d の距離に、画面と平行に置いたときの位置 */
+export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
+
+// ── 画面 ──
+$('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="kind" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+  <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><a id="to-set" class="b c up" href="home.html?r=${G.id}#settings">設定</a>
+  <button type="button" id="btn-hide" class="b c low">非表示</button>
+  <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'ジャンル'}</span><select id="genre"></select></label>
+  <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
+  <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
+export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
+export const say=s=>{$('say').textContent=s;};
+export function showKind(x){const k=$('kind');k.dataset.t=x.type;k.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${ICON[x.type]}</svg><span></span><span></span>`;
+  const [a,b]=k.querySelectorAll('span');a.textContent=NAME[x.type];b.textContent=x.genre;b.style.fontWeight=500;k.hidden=false;k.classList.add('pop');}
+
+// ── 進行 ──
+let fired=new Set(),now={t:0,clock:0,state:'idle'};
+/* 時刻 at を過ぎたら1回だけ f を呼ぶ */
+export const once=(k,at,f)=>{if(now.t>=at&&!fired.has(k)){fired.add(k);f()}};
+/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, turns()＝何人分か, chars()＝使う文字} */
+export async function run(g){
+  const btn=$('btn-spin'),read=()=>{(G.id==='stage'?readRows:readGenre)();const r=load().rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
+  let last=0;
+  const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;say('');g.lay();btn.textContent='SPIN';btn.disabled=$('genre').disabled=false;};
+  function press(){
+    if(now.state==='done'){idle();return;}
+    if(now.state!=='idle')return;
+    wake().then(()=>{if(now.t<.5)se('start',.7);});
+    advance(g.turns()); // 「固定」は、SPIN したときに進める
+    fired=new Set();now.t=0;now.state='run';g.plan();btn.disabled=$('genre').disabled=true;
+    if(calm.matches)now.t=g.T;
+  }
+  btn.onclick=press;
+  $('genre').onchange=()=>{const v=$('genre').value;if(G.id==='stage'){const s=load();s.plateCount=Number(v);save(s);}else try{localStorage.setItem(GENRE,v);}catch{}read();idle();};
+  function loop(ms){
+    const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
+    if(now.state==='run'&&now.t>=g.T){now.state='done';btn.disabled=false;btn.textContent='もう一度';g.done();}
+    g.step({...now,dt});R3.render(g.S,g.cam);requestAnimationFrame(loop);
+  }
+  const fit=()=>{const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
+  new ResizeObserver(fit).observe($('stage'));
+  // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
+  let hide=false,peek=0,byTab=false;
+  const air=()=>root.classList.toggle('onair',hide&&performance.now()>=peek);
+  const toggle=()=>{hide=!hide;peek=0;$('btn-hide').textContent=hide?'表示':'非表示';air();};
+  $('btn-hide').onclick=toggle;
+  const wakeUi=()=>{if(!hide)return;peek=performance.now()+2500;air();setTimeout(air,2520);};
+  addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&(e.movementX||e.movementY))wakeUi();});
+  addEventListener('pointerdown',e=>{byTab=false;if(e.pointerType==='touch')wakeUi();},true);
+  addEventListener('keydown',e=>{
+    if(e.key==='Tab'){byTab=true;return;}
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('select'))return;
+    if(e.key===' '){if(byTab&&e.target.closest?.('a,button'))return;e.preventDefault();if(!e.repeat)press();}
+    else if(e.key.toLowerCase()==='h'&&!e.repeat)toggle();
+  });
+  addEventListener('keyup',e=>{if(e.key===' '&&!byTab)e.preventDefault();}); // 前に押したボタンが、もう一度押されないようにする
+  addEventListener('storage',e=>{if(e.key===KEY&&now.state==='idle'){read();idle();}}); // 別のタブで設定を変えたとき
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload();}); // 設定から「戻る」で来たとき
+  read();
+  await Promise.race([document.fonts.load(`900 100px 'Noto Sans JP'`,g.chars()+'NSあたり普通外れ・'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+  idle();requestAnimationFrame(loop);
+  window.TVKit={g,now,draw,pool:()=>pool,rows:()=>rows,seek:x=>{now.t=x;}}; // 確認用
+}

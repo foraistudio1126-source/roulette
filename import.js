@@ -251,6 +251,26 @@ ${SAMPLE}
 - 渡す前に、矛盾と関連の文字がお題と同じか、確率の合計が100か、最後の行があるかを確かめます。
 - キーの後に「このキーをコピーして、TV MAGNET の『設定 → インポート → キーを入力する』に貼り付けてください」と一言添えます。
 - 後から直しを頼まれたら、直した部分だけでなく、キー全体をもう一度書きます。`;
+  /* 磁浮・磁遊・磁台では、使わない機能（時間固定・型。1つだけ決めるものでは矛盾・関連も）の説明を外す */
+  const GAME=window.TVGame,OTHER=!!GAME?.id&&GAME.id!=='jihou';
+  const ABOUT={
+    float:`- 1〜6枚のプレートがあり、1枚が1つのジャンルです。ボタンを押すと、全部のお題、または選んだジャンルの中から1つだけ選ばれ、1人が挑戦します。
+- お題は1つだけで成り立つように作ってください。例：「即興ラップで自己紹介」`,
+    play:`- 1〜6枚のプレートがあり、1枚が1つのジャンルです。2〜6人で遊び、ボタンを押すと、全部のお題、または選んだジャンルの中から、1人に1つずつ別のお題が決まります。
+- お題は1つだけで成り立ち、だれに当たっても困らないように作ってください。例：「ずっと敬語で話す」`,
+    stage:`- 2〜6人で遊びます。1〜4枚目のプレートから、1人につき、お題が1つずつ選ばれます。
+- 1人に出たお題は、全部まとめて1つのチャレンジになります。例：「好きな食べ物を紹介」＋「オペラ歌手風に」＋「語尾に『ピコ』」
+- どのお題が組み合わさっても成り立ち、だれに当たっても困らないように作ってください。1枚のプレートは1つのジャンルです。`
+  };
+  const adapt=t=>{
+    if(!OTHER) return t;
+    const cut=(s,a,b)=>{const i=s.indexOf(a),j=b?s.indexOf(b,i):s.length;return i<0||j<0?s:s.slice(0,i)+s.slice(j);};
+    let sample=cut(SAMPLE,'[プレート1]','[プレート2]').replace(/^型: .*\n/gm,'').replace(/\[プレート(\d)\]/g,(m,n)=>`[プレート${n-1}]`).replace('プレート数: 4','プレート数: 3');
+    if(!GAME.links) sample=cut(sample,'[矛盾]',TAIL);
+    const [a,b]=t.split(SAMPLE);
+    const lines=s=>cut(s,'- 1〜6枚の','- お題は3つの種別').replace('# TV MAGNET とは\n',m=>m+ABOUT[GAME.id]+'\n').split('\n').filter(l=>!/時間固定|クリア型|制限型|制限時間/.test(l)&&(GAME.links||!/^\s*(-|\d\.) .*(矛盾|関連)/.test(l)||/テーマ、ジャンル|渡す前に/.test(l))).join('\n').replace('、矛盾、関連のすべて','のすべて').replace('矛盾と関連の文字がお題と同じか、','');
+    return b==null?lines(a):lines(a)+sample+lines(b);
+  };
   const MODES={
     auto:{name:'AIにお任せ',
       role:`# 進め方：すべてお任せ
@@ -281,13 +301,13 @@ ${SAMPLE}
 - 相手が「キーを作って」と言うか、内容に納得するまで、キーは出しません。ひと通り決まったら、キーを作ってよいか聞きます。`}
   };
   function prompt(mode,s){
-    return `あなたは、お題ルーレット「TV MAGNET」の設定を作る担当です。会話は相手の言語で行い、最後に、サイトに貼り付けるための「キー」を1つ作ります。\n\n${MODES[mode].role}\n\n${GUIDE}`
+    return adapt(`あなたは、お題ルーレット「TV MAGNET」の設定を作る担当です。会話は相手の言語で行い、最後に、サイトに貼り付けるための「キー」を1つ作ります。\n\n${MODES[mode].role}\n\n${GUIDE}`)
       +(s?`\n\n# いまの設定\n相手がいま使っている設定です。これをもとに、足したり直したりしてください。変えないと決まった部分や、上の説明にない行は、そのまま残します。\n\n\`\`\`text\n${write(s)}\n\`\`\``:'');
   }
 
   // ══ 画面 ══
   const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-  const BACKUP='tvmagnet-before-import';
+  const BACKUP=GAME?GAME.key('tvmagnet-before-import'):'tvmagnet-before-import';
   const TABS={prompt:'システムプロンプト',input:'キーを入力する',output:'キーを作成する'};
   const page=$('page-import');
   page.innerHTML=`<div class="section-title">インポート${TVHelp.btn('import')}</div>

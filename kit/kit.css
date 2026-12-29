@@ -1,0 +1,52 @@
+/* 磁浮・磁遊・磁台の画面。デザインの違いは --変数 で決める */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{color-scheme:dark;--bg:#0a0b12;--fg:#fff;--btn:#2a2c38;--btn-fg:#fff;--main:#fff;--main-fg:#0a0b12;--r:99px;--ring:#5cb8ff;--edge:none;--credit:rgba(10,11,18,.8);--font:'Noto Sans JP','Hiragino Sans',sans-serif;}
+[data-design=hig]{--bg:radial-gradient(90% 80% at 50% 58%,#141827,#05060a 70%);--btn:rgba(255,255,255,.14);--edge:inset 0 0 0 1px rgba(255,255,255,.16);--font:-apple-system,'SF Pro Display','Hiragino Sans','Noto Sans JP',sans-serif;}
+[data-design=m3]{color-scheme:light;--bg:#ffd3cd;--fg:#3b0906;--btn:#fff8f7;--btn-fg:#3b0906;--main:#3b0906;--main-fg:#fff8f7;--ring:#3b0906;--credit:#fff8f7;--font:Roboto,'Noto Sans JP',sans-serif;}
+[data-design=steel]{--bg:#121416;--btn:linear-gradient(#4a4f55,#2c3034);--main:linear-gradient(#d42a20,#a81510);--main-fg:#fff;--r:.42cqw;--edge:inset 0 1px 0 rgba(255,255,255,.28),0 0 0 .16cqw #0d0e0f;--ring:#ffd34d;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);}
+button,select,a{font:inherit;color:inherit;cursor:pointer;}
+:focus-visible{outline:4px solid var(--ring);outline-offset:3px;}
+/* 画面いっぱいに入る 16:9。中の寸法は cqw（1920px 幅で 1cqw = 19.2px） */
+#stage{position:absolute;left:50%;top:50%;width:min(100vw,177.778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);container-type:inline-size;}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.b{position:absolute;display:flex;align-items:center;justify-content:center;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-fg);box-shadow:var(--edge);font-weight:700;font-size:1.25cqw;text-decoration:none;white-space:nowrap;transition:opacity .25s;}
+.b:disabled{opacity:.45;cursor:not-allowed;}
+.up{top:1.67cqw;height:3.75cqw;width:9.375cqw;}
+.low{top:49.9cqw;height:4.375cqw;}
+#back{left:2.08cqw;}#to-set{right:2.08cqw;}
+#btn-hide{left:2.08cqw;width:12.5cqw;}
+#pick{left:21.6cqw;width:27.4cqw;padding:0 1.6cqw;gap:1cqw;justify-content:flex-start;}
+#pick select{flex:1;min-width:0;height:100%;border:0;background:transparent;font-weight:700;text-overflow:ellipsis;outline:none;}
+#pick select option{background:#2a2c38;color:#fff;}[data-design=m3] #pick select option{background:#fff8f7;color:#3b0906;}
+#pick:focus-within{outline:4px solid var(--ring);outline-offset:3px;}
+#pick span{font-weight:500;}
+#btn-spin{left:50.2cqw;width:12.66cqw;background:var(--main);color:var(--main-fg);font-size:1.6cqw;}
+#rehearsal{position:absolute;right:12.6cqw;top:2.1cqw;height:2.9cqw;display:flex;align-items:center;padding:0 1.5cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:700;font-size:1.25cqw;}
+/* 磁浮：決まったお題の種別とジャンル。色と記号は磁砲のシンプルと同じ */
+#kind{position:absolute;left:50%;top:var(--kind-top,8.2cqw);transform:translate(-50%,0);display:flex;align-items:center;gap:1cqw;padding:.7cqw 2.2cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:900;font-size:2.3cqw;line-height:1.3;white-space:nowrap;}
+#kind[data-t=atari]{background:#ffd600;}#kind[data-t=hazure]{background:#4a4c58;color:#fff;}
+#kind svg{width:1em;height:1em;}
+#kind.pop{animation:pop .4s cubic-bezier(.3,1.5,.5,1);}
+@keyframes pop{from{opacity:0;transform:translate(-50%,1cqw) scale(.8)}}
+#credit{position:absolute;right:2.08cqw;top:51.3cqw;font-size:max(.83cqw,10px);color:var(--fg);text-decoration:none;background:var(--credit);padding:.3em .8em;border-radius:99px;}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:1.7cqw;line-height:1.8;padding:8cqw;}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+[hidden]{display:none!important;}
+/* 「非表示」。マウスを動かした間だけボタンが戻る */
+.onair .c{opacity:0!important;pointer-events:none;}
+.onair,.onair *{cursor:none!important;}
+/* スマホ縦：ルーレットの下にボタンを並べる */
+@media (max-width:959px) and (orientation:portrait){
+  #stage{top:76px;transform:translateX(-50%);}
+  .b{font-size:16px;height:52px;}
+  .up{top:-64px;width:auto;padding:0 20px;}#back{left:12px;}#to-set{right:12px;}
+  .low{top:auto;}
+  #pick{left:12px;right:12px;width:auto;top:calc(100% + 16px);padding:0 18px;gap:12px;}
+  #btn-spin{left:12px;right:12px;width:auto;height:64px;top:calc(100% + 80px);font-size:20px;}
+  #btn-hide{left:12px;width:auto;padding:0 20px;top:calc(100% + 160px);}
+  #credit{top:calc(100% + 172px);right:12px;font-size:12px;}
+  #rehearsal{top:-56px;right:50%;transform:translateX(50%);height:36px;padding:0 14px;font-size:13px;}
+}
+@media (max-width:959px) and (orientation:landscape){.b{font-size:max(1.25cqw,13px);}.up,.low{height:max(4.4cqw,40px);}.low{top:auto;bottom:1.4cqw;}#credit{display:none;}}
+@media (prefers-reduced-motion:reduce){#kind.pop{animation:none;}}

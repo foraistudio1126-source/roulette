@@ -204,5 +204,5 @@ window.TVShow=(function(){
       draw();
     });
   }
-  return {LABEL,now,save,pace,goal,lastSec,mount,draw,HOME:'home.html#settings-show'};
+  return {LABEL,now,save,pace,goal,lastSec,mount,draw,HOME:'home.html?r=jihou#settings-show'};
 })();

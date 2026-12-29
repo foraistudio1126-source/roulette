@@ -22,7 +22,7 @@ window.TVBattle=(function(){
     ['steel','写実',[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]]];
   const IDS=DESIGNS.map(d=>d[0]),SKINS=DESIGNS.flatMap(([d,,l])=>l.map(([v])=>d+':'+v)),kind=s=>s.split(':')[0];
   const PAGE={original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:'roulette-design.html?design=m3&',steel:'roulette-steel.html?'};
-  const HOME='home.html#settings-battle';
+  const HOME='home.html?r=jihou#settings-battle';
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -82,7 +82,7 @@ window.TVBattle=(function(){
   const line=ids=>{edit(b=>{b.run={ids,at:0,designs:[],n:{}};});editRank(d=>{d.log=[];});};
   function go(i){
     const b=load(),k=b.run?seek(b.run,i):-1;
-    if(k<0){edit(x=>{x.run=null;});location.href='home.html';return;}
+    if(k<0){edit(x=>{x.run=null;});location.href='home.html?r=jihou';return;}
     const d=design(b,k);b.run.at=k;b.run.designs[k]=d;write(KEY,b);
     location.href=PAGE[kind(d)]+'battle='+k;
   }
@@ -96,7 +96,7 @@ window.TVBattle=(function(){
   const root=document.documentElement,q=new URLSearchParams(location.search).get('battle');
   let skin=null,leave=null,boardEl=null,skip=null,early=false; // skin=この回の背景、leave=「次の人」を押したときの動き、early=読み込み中に N が押された
   const on=q!==null&&/roulette/.test(location.pathname)&&enter();
-  if(q!==null&&!on&&/roulette/.test(location.pathname))location.replace('home.html'); // 終わったバトルに「戻る」で入ったとき
+  if(q!==null&&!on&&/roulette/.test(location.pathname))location.replace('home.html?r=jihou'); // 終わったバトルに「戻る」で入ったとき
   function enter(){
     const b=load(),i=Number(q),me=b.run&&people().find(p=>p.id===b.run.ids[i]);
     if(!me)return false;
@@ -145,7 +145,7 @@ window.TVBattle=(function(){
       go(i+1);
     };
     b.onclick=()=>{if(!boardEl)record();if(!standings(i,k<0))leave();}; // 回転中でもタイマー中でも、いつでも移れる
-    document.querySelectorAll('a[href="home.html"]').forEach(a=>{a.href=HOME;});
+    document.querySelectorAll('a[href="home.html?r=jihou"]').forEach(a=>{a.href=HOME;});
   }
 
   /* 出ている結果を記録する。「結果発表」を押さずに進んでも、ポイントが抜けない（TVRecord は各デザインにある） */
