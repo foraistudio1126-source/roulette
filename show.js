@@ -1,19 +1,19 @@
 /* 演出の設定。同じルーレットのデザインどうしで共通（デザインは見た目だけを変える）。
-   磁砲と磁台は同じ画面。1人に1つだけ決める磁浮・磁遊では、反発と離脱が起きないので磁力反転だけになる。
+   磁砲と磁台は同じ画面。1人に1つだけ決める磁浮・磁遊では、反発と離脱は起きない。磁遊には磁石乗っ取りがある。
    ホームの「設定 → 演出」で編集し、ルーレットはどのデザインもここの値を読む。
    localStorage の tvmagnet-show（磁砲のほかは tvmagnet-show@stage など）に
-   {view, count, spin, clear:{mode,by,need,needPt,pts,own}, repel|flip|drop:{on,pct,max}, by:{solo,chain}} の形で入る。
+   {view, count, spin, clear:{mode,by,need,needPt,pts,own}, repel|flip|drop|steal:{on,pct,max}, by:{solo,chain}} の形で入る。
      view  : full=全体表示 / part=部分表示
      count : 残り何秒からカウント音を鳴らすか（0=鳴らさない、3600=毎秒）
      spin  : SPIN から吸着までの秒数（0=標準。枚数に合わせて変わる）
      clear : mode none=なし・goal=達成型・point=ポイント型 / by count=お題の数・pt=ポイント / own=お題ごとの点
              flow false=固定型（need・needPt・pts を使う）・true=流動型（per[プレートの枚数] の need・needPt・pts を使う）。読むときは goal(枚数)
-     repel=反発 / flip=磁力反転 / drop=離脱。on=使う、pct=確率、max=1回の SPIN で起きる上限（反発にはない）
+     repel=反発 / flip=磁力反転 / drop=離脱 / steal=磁石乗っ取り（磁遊だけ）。on=使う、pct=確率、max=1回の SPIN で起きる上限（反発と乗っ取りにはない）
      by    : 離脱の抽選方法 solo=個別に抽選・chain=磁力反転の後に抽選。どちらか1つは選ぶ
              抽選のしかたは fx-plan.js、説明の文は help.js にある */
 window.TVShow=(function(){
   const G=window.TVGame,name=n=>G?G.key(n):n,single=!!G?.single,multi=!!G?.multi;
-  const KEY=name('tvmagnet-show'),RANK=name('tvmagnet-ranking'),SET=name('tvmagnet'),KINDS=['repel','flip','drop'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
+  const KEY=name('tvmagnet-show'),RANK=name('tvmagnet-ranking'),SET=name('tvmagnet'),KINDS=['repel','flip','drop','steal'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
   const LABEL={clear:'達成',limit:'条件'}; // お題の画面に出す、型の名前（クリア型・制限型）
   const COUNT=G?.id==='stage'?[1,2,3,4]:[1,2,3,4,5,6]; // プレートの枚数（磁台は1人の条件の数）
   const SPIN=[3,60]; // 回転の長さで選べる秒数
@@ -26,14 +26,14 @@ window.TVShow=(function(){
     p=p||{};const c=p.clear||{},
       rule=(v,d,max)=>({need:num(v?.need,d.need,1,max),needPt:num(v?.needPt,d.needPt,1,9999),pts:Object.fromEntries(TYPES.map(([t])=>[t,num(v?.pts?.[t],d.pts[t],0,9999)]))}),
       base=rule(c,{need:2,needPt:5,pts:{atari:3,futsuu:2,hazure:1}},6),
-      one=(k,pct)=>({on:p[k]?.on!==false,pct:num(p[k]?.pct,pct,1,100),...(k==='repel'?{}:{max:num(p[k]?.max,2,1,4)})}),
+      one=(k,pct)=>({on:p[k]?.on!==false,pct:num(p[k]?.pct,pct,1,100),...(k==='repel'||k==='steal'?{}:{max:num(p[k]?.max,2,1,4)})}),
       by={solo:p.by?.solo!==false,chain:p.by?.chain!==false};if(!by.solo&&!by.chain)by.solo=true;
     return {
       view:p.view==='part'?'part':'full',count:num(p.count,5,0,3600),spin:num(p.spin,0,0,60)&&num(p.spin,0,...SPIN),
       clear:{mode:['none','point'].includes(c.mode)?c.mode:'goal',by:c.by==='pt'?'pt':'count',flow:c.flow===true,...base,
         per:c.per?Object.fromEntries(COUNT.map(k=>[k,rule(c.per[k],{...base,need:Math.min(base.need,k)},k)])):null,
         own:Object.fromEntries(Object.entries(c.own||{}).map(([t,v])=>[t,num(v,0,0,9999)]))},
-      repel:one('repel',20),flip:one('flip',20),drop:one('drop',10),by
+      repel:one('repel',20),flip:one('flip',20),drop:one('drop',10),steal:one('steal',20),by
     };
   }
   /* 以前はデザインごとに保存していた。最後に使っていたデザインの値を引き継ぐ */
@@ -127,6 +127,7 @@ window.TVShow=(function(){
         ${now.spin?row('回す秒数','',field('spin',now.spin,'秒','回す秒数',...SPIN)):''}
         ${single?'':fx('repel','反発')+row('抽選方法','draw',`<div class="tvs-checks" role="group" aria-label="磁力反転と離脱の抽選方法">${by('solo','個別に抽選する')}${by('chain','磁力反転の後に離脱を抽選する')}</div>`)}
         ${fx('flip','磁力反転')}
+        ${G?.id==='play'?fx('steal','磁石乗っ取り'):''}
         ${single?'':fx('drop','離脱',!now.by.solo&&!now.flip.on?'磁力反転がオフなので起きません':'')}
       </section>
       <section><h3>ランキング${q('rank','ランキング')}</h3>
