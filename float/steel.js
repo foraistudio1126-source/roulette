@@ -4,7 +4,7 @@
 import {T,drop,TAU,cl,mix,out,io,rnd,put,tex,std,flat,mesh,rr,slab,facing,R3,se,once,pull,pullSound} from '../kit/kit.js';
 const M=16,ME=64,OVER=1.04; // 絵の明るさの上限（pack-float.py と同じ）と、揺れてもふちが見えないように広く描いた割合（render-float.py と同じ）
 const W=2.4,H=1.14,D=.11,TOP=1.26,KEY=new T.Vector3(-3.4,12.4,4.2),BCN=[-1,1].map(s=>new T.Vector3(s*6.9,2.84,-4.4)),MAX=8,G=34;
-const PAINT={idle:[.56,.555,.52],atari:[.80,.40,.014],hazure:[.085,.09,.096]};
+const PAINT={idle:[.45,.445,.415],atari:[.80,.40,.014],hazure:[.085,.09,.096]};
 const img=(n,f)=>new T.TextureLoader().load(`float/steel/${n}.webp`,f,undefined,f);
 
 /* ── 共通の式 ── */
@@ -26,7 +26,7 @@ function real(m,own={},paint=''){
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW,vL,vN;').replace('#include <fog_vertex>','vW=(modelMatrix*vec4(transformed,1.)).xyz;vL=position;vN=normal;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vW,vL,vN;${LIB}\nfloat pr=0.,pm=0.;vec2 pn=vec2(0.);${paint}`)
       .replace('#include <map_fragment>',paint?'diffuseColor.rgb=coat();':'').replace('#include <roughnessmap_fragment>',`float roughnessFactor=${paint?'pr':'roughness'};`).replace('#include <metalnessmap_fragment>',`float metalnessFactor=${paint?'pm':'metalness'};`)
-      .replace('#include <normal_fragment_maps>',paint?'normal=normalize(normal+mat3(vX,vY,vec3(0.))*vec3(pn,0.));':'').replace('#include <lights_fragment_begin>',LIGHTS).replace('#include <aomap_fragment>','{float o=sky(vW);reflectedLight.indirectDiffuse*=o;reflectedLight.indirectSpecular*=o;}');
+      .replace('#include <normal_fragment_maps>',paint?'normal=normalize(normal+mat3(vX,vY,vec3(0.))*vec3(pn,0.));':'').replace('#include <lights_fragment_begin>',LIGHTS).replace('#include <aomap_fragment>','{float o=sky(vW);reflectedLight.indirectDiffuse*=o;reflectedLight.indirectSpecular*=o;'+(paint?'reflectedLight.indirectSpecular*=mix(.38,1.,pm);reflectedLight.directSpecular*=mix(.45,1.,pm);':'')+'}');
     if(paint){s.vertexShader=s.vertexShader.replace('varying vec3 vW,vL','varying vec3 vX,vY,vW,vL').replace('vL=position;','vL=position;vX=normalize(normalMatrix*vec3(1.,0.,0.));vY=normalize(normalMatrix*vec3(0.,1.,0.));');s.fragmentShader=s.fragmentShader.replace('varying vec3 vW,vL','varying vec3 vX,vY,vW,vL')}
   };
   m.customProgramCacheKey=()=>'steel'+paint.length;return m;
@@ -36,7 +36,7 @@ const COAT=`uniform sampler2D A,B,ink;uniform vec2 flip;uniform vec3 paint,lette
 vec3 coat(){vec2 q=vL.xy/vec2(${W},${H})+.5,t=(q-.5)*flip+.5;vec4 a=texture2D(A,t),b=texture2D(B,t);float front=step(.6,vN.z),k=smoothstep(.28,.62,texture2D(ink,q).r)*front,chip=mix(1.,a.g,front),e=sin(dot(vL,vec3(9.,13.,31.)))*.5+.5,rust=mix(mix(.12,.42,e*texture2D(A,vL.xy*.23+.3).r*2.),a.b,front);
   pn=(b.rg-.5)*flip*-.95*abs(vN.z);vec3 c=mix(paint,letter,k*(1.-smoothstep(.45,.8,a.b)*.7));
   c=mix(c,c*vec3(.30,.25,.19),a.r*.95*(1.-.6*k));c=mix(c,vec3(.17,.066,.026),smoothstep(.12,.5,a.b)*.72);float r=smoothstep(.2,.5,rust);c=mix(c,mix(vec3(.40,.39,.375),vec3(.13,.046,.019),r),chip);
-  pr=mix(mix(.46,b.b,front),.62,k);pm=chip*(1.-r)*.85;return c;}`;
+  pr=mix(mix(.46,b.b,front),.62,k);pm=chip*(1.-r)*.85;return c*mix(1.,mix(.80,1.06,q.y),front)*(1.+lit);}`; // lit: 前に出た板だけ、暗い中でも読めるように明るくする;
 const FACE=`uniform sampler2D A,B;uniform vec2 turn;
 vec3 coat(){vec2 q=vL.xy/3.38+.5;vec4 b=texture2D(B,q);pn=(b.rg-.5)*1.3*vN.z;pr=b.b;pm=.22;return pow(texture2D(A,q).rgb,vec3(2.2));}`;
 
@@ -84,7 +84,7 @@ export default function(){
     for(const [n,t] of Object.entries({amb,key,bcn})){pic[n].value?.dispose();pic[n].value=t}if(env.width)reflect(env);loaded=true};let loaded=false;
 
   /* 磁石の面。鉄板をいっしょに引き回して回る */
-  const faceT={A:{value:img('facea')},B:{value:img('faceb')}},disc=new T.Group(),iron=real(std('#8f8c87',.36,.9)),darkI=real(std('#5a5753',.45,.85));disc.position.y=TOP;A.add(disc);for(const k in faceT)faceT[k].value.anisotropy=8;
+  const faceT={A:{value:img('facea')},B:{value:img('faceb')}},disc=new T.Group(),iron=real(std('#b9b6b0',.40,.72)),darkI=real(std('#96938d',.42,.72));disc.position.y=TOP;A.add(disc);for(const k in faceT)faceT[k].value.anisotropy=8;
   {const g=new T.CylinderGeometry(1.69,1.69,.12,96);g.rotateX(Math.PI/2);const f=add(g,real(std('#fff',.4,.2),faceT,FACE),[0,-.035,0],[-Math.PI/2,0,0],disc);f.name='face';
     add(new T.BoxGeometry(3.36,.028,.075),iron,[0,.03,0],[0,0,0],disc);add(new T.CylinderGeometry(.33,.35,.10,48),iron,[0,.06,0],[0,0,0],disc);add(new T.CylinderGeometry(.18,.19,.13,6),darkI,[0,.16,0],[0,.3,0],disc)}
 
@@ -92,7 +92,7 @@ export default function(){
   const mat2=[0,1].map(v=>['a','b'].map(k=>{const x=img(`plate${v}${k}`);x.anisotropy=8;return{value:x}})),geo=slab(rr(W,H,.055),D,.012),hexG=new T.CylinderGeometry(.052,.054,.05,6),wash=new T.CylinderGeometry(.080,.082,.016,24);for(const g of[hexG,wash])g.rotateX(Math.PI/2);
   const write=x=>{const m=tex(1024,486,g=>{g.fillStyle='#000';g.fillRect(0,0,1024,486);g.translate(512,246);put(g,x,806,404,236,'#fff')});m.colorSpace=T.NoColorSpace;return m};
   function plate(x,i){
-    const v=mat2[i%2],o=new T.Group(),u={A:v[0],B:v[1],ink:{value:write(x.text)},flip:{value:new T.Vector2(i&2?-1:1,i&4?-1:1)},paint:{value:new T.Vector3(...PAINT.idle)},letter:{value:new T.Vector3(.013,.013,.014)}},m=real(std('#fff'),u,COAT);
+    const v=mat2[i%2],o=new T.Group(),u={A:v[0],B:v[1],ink:{value:write(x.text)},lit:{value:0},flip:{value:new T.Vector2(i&2?-1:1,i&4?-1:1)},paint:{value:new T.Vector3(...PAINT.idle)},letter:{value:new T.Vector3(.009,.009,.010)}},m=real(std('#fff'),u,COAT);
     o.add(mesh(geo,m));for(const s of[-1,1]){o.add(mesh(wash,iron,[s*(W/2-.13),0,D/2+.008]),mesh(hexG,darkI,[s*(W/2-.13),0,D/2+.04],[0,0,rnd(0,1)]))}A.add(o);
     return{o,m,u,x,h:rnd(0,9),yaw:rnd(-.5,.5),
       paint(k){u.paint.value.set(...PAINT[k]);if(k==='hazure')u.letter.value.set(.62,.60,.54)},text(y){this.x=y;u.ink.value.dispose();u.ink.value=write(y.text)},
@@ -161,7 +161,7 @@ export default function(){
         if(w&&q&&t<fin+.5){x=mix(x,0,q.k)*q.near;z=mix(z,.2,q.k);y=mix(y,TOP+.29,q.k)+q.lift;rx=mix(rx,-Math.PI/2,cl(q.k))+q.spin;ry*=1-cl(q.k);rz=mix(rz,q.shake,cl(q.k))}
         if(w&&q?.up&&p.x!==up){p.text(up)}
         p.o.position.set(x,y,z);p.o.rotation.set(rx,ry,rz);
-        if(w&&t>fin+.5){const u=io(cl((t-fin-.5)/1));p.o.position.lerp(facing(cam,0,.02,7.7),u);p.o.quaternion.slerp(cam.quaternion,u);p.o.rotateX(u*TAU);s=mix(1,1.55,u);if(u>.5)once('paint',fin,()=>{if(p.x.type!=='futsuu')p.paint(p.x.type)})}
+        if(w&&t>fin+.5){const u=io(cl((t-fin-.5)/1));p.o.position.lerp(facing(cam,0,.02,7.7),u);p.o.quaternion.slerp(cam.quaternion,u);p.o.rotateX(u*TAU);s=mix(1,1.55,u);p.u.lit.value=u*.75;if(u>.5)once('paint',fin,()=>{if(p.x.type!=='futsuu')p.paint(p.x.type)})}
         p.o.scale.setScalar(s);p.o.updateMatrixWorld();U.inv.value[i].copy(p.o.matrixWorld).invert();U.tint.value[i].copy(p.u.paint.value).multiplyScalar(.30*am+.42*lk);
         if(run&&i!==win){const last=order.at(-1)===i;once('f'+i,f-.02,()=>se(last?'last':'reveal',.45,.8))}
       });U.N.value=n;
