@@ -93,7 +93,7 @@ Gen.init({label:'項目数',rail:['wheel/rail.webp','wheel/spin_off.webp'],count
     const f=x-k,push=state==='run'&&!skin.quiet?(v>9?.8+.2*Math.sin(clock*70):io(cl((f-.45)/.5))):0;flap+=(push-flap)*Math.min(1,dt*(push>flap?60:26));
     pins.forEach(p=>p.style.transform=`rotate(${-20*flap}deg)`);
     skin.turn(ang,state==='run'&&!Gen.calm?(ang-before)*.75:0,{t,dt,state,clock,win,n,items,off,T});
-    const z=state==='idle'?1:1+.42*io(cl((t-T+1.8)/2));zoom+=(z-zoom)*Math.min(1,z<zoom?dt*7:1);Gen.zoom(zoom,960,44);$('world').style.translate=`0 ${(zoom-1)*60}px`;
+    const z=state==='idle'?1:1+.42*io(cl((t-T+1.8)/2));zoom+=(z-zoom)*Math.min(1,z<zoom?dt*7:1);Gen.zoom(zoom,960,44);$('world').style.translate=`0 ${(zoom-1)*44}px`;
     confetti(clock,dt);
   },
   done(){Gen.plate(items[win]);Gen.say(items[win]);se('result_caution',.8);}
