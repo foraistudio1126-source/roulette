@@ -1,9 +1,16 @@
 /* 磁浮の写実。鉄工所の電磁石が鉄板を浮かせ、電力の切れた板から重く落ちる。最後の1枚に回転灯が当たる */
-import {T,RoundedBoxGeometry,TAU,cl,mix,out,io,rnd,FONT,put,tex,std,flat,mesh,facing,R3,se,once,pull,pullSound} from '../kit/kit.js';
+import {T,drop,RoundedBoxGeometry,TAU,cl,mix,out,io,rnd,FONT,put,tex,std,flat,mesh,facing,R3,se,once,pull,pullSound} from '../kit/kit.js';
 /* 汚れとさび。むらのある点を重ねて描く */
 const grime=(g,w,h,n,colors,max)=>{for(let i=0;i<n;i++){const r=rnd(max*.15,max),x=rnd(0,w),y=rnd(0,h),q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,colors[i%colors.length]);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}};
 const scratch=(g,w,h,n)=>{for(let i=0;i<n;i++){g.strokeStyle=`rgba(${i%2?'255,255,255':'0,0,0'},${rnd(.04,.14)})`;g.lineWidth=rnd(.5,1.6);const x=rnd(0,w),y=rnd(0,h),a=rnd(-.4,.4);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*rnd(20,160),y+Math.sin(a)*60);g.stroke()}};
-const panels=(w,h,cols,rowsN,base)=>g=>{g.fillStyle=base;g.fillRect(0,0,w,h);grime(g,w,h,90,['rgba(0,0,0,.2)','rgba(255,255,255,.05)','rgba(20,24,30,.25)'],w*.14);grime(g,w,h,26,['rgba(120,58,22,.34)','rgba(90,42,18,.28)'],w*.05);scratch(g,w,h,160);
+/* 床と壁の4種類。base: 床と壁の色 / stain: 上に重ねる汚れ [色, 数, 大きさ（幅に対する割合）] / key・back: 明かりと奥の色 */
+const WALL={
+  iron:{base:['#4a5056','#3d4349'],stain:[],key:'#ffe9c7',back:'#0c0e10'},
+  rust:{base:['#71452a','#633a22'],stain:[[['rgba(168,84,30,.55)','rgba(58,28,14,.5)','rgba(196,110,48,.35)'],70,.09],[['rgba(40,20,12,.5)','rgba(210,128,60,.3)'],120,.025]],key:'#ffe3c2',back:'#120b07'},
+  paint:{base:['#3f7d6b','#34695a'],stain:[[['rgba(120,62,30,.75)','rgba(84,42,22,.7)'],16,.035],[['rgba(20,50,42,.45)','rgba(140,190,172,.16)'],60,.1]],key:'#fff0d8',back:'#08110e'},
+  furnace:{base:['#3a3431','#38302c'],stain:[[['rgba(150,60,18,.34)','rgba(20,14,12,.55)'],60,.1]],key:'#ffb06a',back:'#160a05'}
+};
+const panels=(w,h,cols,rowsN,base,stain)=>g=>{g.fillStyle=base;g.fillRect(0,0,w,h);stain.forEach(([c,n,s])=>grime(g,w,h,n,c,w*s));grime(g,w,h,90,['rgba(0,0,0,.2)','rgba(255,255,255,.05)','rgba(20,24,30,.25)'],w*.14);grime(g,w,h,26,['rgba(120,58,22,.34)','rgba(90,42,18,.28)'],w*.05);scratch(g,w,h,160);
   const cw=w/cols,ch=h/rowsN;for(let r=0;r<rowsN;r++)for(let c=0;c<=cols;c++){const x=(c+(r%2)*.5)*cw,y=r*ch;g.strokeStyle='rgba(0,0,0,.75)';g.lineWidth=5;g.strokeRect(x,y,cw,ch);g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=2;g.strokeRect(x+5,y+5,cw-10,ch-10);
     for(const [a,b] of [[22,22],[cw-22,22],[22,ch-22],[cw-22,ch-22]]){g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.arc(x+a+2,y+b+3,9,0,TAU);g.fill();g.fillStyle='#8d949b';g.beginPath();g.arc(x+a,y+b,8,0,TAU);g.fill();g.fillStyle='#c6ccd1';g.beginPath();g.arc(x+a-2,y+b-2,3.4,0,TAU);g.fill()}}};
 export default function(){
@@ -15,9 +22,14 @@ export default function(){
   const key=new T.SpotLight('#ffe9c7',420,40,.62,.7,1.7);key.position.set(-5,13,7);key.target.position.set(0,1,0);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=5;key.shadow.bias=-.0004;key.shadow.normalBias=.03;S.add(key,key.target);
   const rim=new T.DirectionalLight('#7fb0ff',.7);rim.position.set(6,5,-6);S.add(rim);const fill=new T.DirectionalLight('#c9d6e6',.55);fill.position.set(-3,6,12);S.add(fill);
   const lamp=new T.SpotLight('#ff9d1f',0,40,.5,.6,1.3);lamp.position.set(0,5.4,-5);S.add(lamp,lamp.target);
-  const floorT=tex(1536,1536,panels(1536,1536,4,6,'#4a5056'));floorT.wrapS=floorT.wrapT=T.RepeatWrapping;floorT.repeat.set(2,2);
-  const floor=mesh(new T.PlaneGeometry(44,34),std('#ffffff',.62,.55,{map:floorT}),[0,0,-2],[-Math.PI/2,0,0]);S.add(floor);
-  const wallT=tex(2048,1024,panels(2048,1024,6,3,'#3d4349'));S.add(mesh(new T.PlaneGeometry(44,16),std('#ffffff',.7,.45,{map:wallT}),[0,7.6,-9]));
+  const floor=mesh(new T.PlaneGeometry(44,34),std('#ffffff',.62,.55),[0,0,-2],[-Math.PI/2,0,0]),wall=mesh(new T.PlaneGeometry(44,16),std('#ffffff',.7,.45),[0,7.6,-9]);S.add(floor,wall);
+  /* 溶鉱炉の照り返し */
+  const fire=new T.PointLight('#ff5a14',0,40,1.2);fire.position.set(7,2.2,-7);const fire2=fire.clone();fire2.position.x=-8;S.add(fire,fire2);let hot=0;
+  const dress=k=>{
+    const {base,stain,key:c,back:b}=WALL[k];[floor,wall].forEach(o=>o.material.map?.dispose());
+    const f=tex(1536,1536,panels(1536,1536,4,6,base[0],stain));f.wrapS=f.wrapT=T.RepeatWrapping;f.repeat.set(2,2);floor.material.map=f;wall.material.map=tex(2048,1024,panels(2048,1024,6,3,base[1],stain));
+    [floor,wall].forEach(o=>{o.material.needsUpdate=true});key.color.set(c);S.background.set(b);S.fog.color.set(b);hot=k==='furnace'?1:0;drop(null,b);
+  };
   /* 電磁石：鉄の台、銅のコイル、塗りのはげた上面 */
   const iron=std('#3b4046',.45,.9),dark=std('#1d2023',.55,.85),B=new T.Group();S.add(B);const cyl=(r1,r2,h,y,m)=>B.add(mesh(new T.CylinderGeometry(r1,r2,h,80),m,[0,y,0]));
   cyl(2.75,2.9,.26,.13,dark);cyl(2.05,2.05,.62,.55,dark);cyl(2.62,2.62,.2,.95,iron);
@@ -37,7 +49,7 @@ export default function(){
   const NS=260,sp=[...Array(NS)].map(()=>({p:new T.Vector3(0,-9,0),v:new T.Vector3(),l:0})),spG=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(NS*6),3)),sparks=new T.LineSegments(spG,new T.LineBasicMaterial({color:'#ffc46b',toneMapped:false}));sparks.frustumCulled=false;S.add(sparks);let ns=0,shake=0;
   const spray=(p,n,v)=>{for(let i=0;i<n;i++){const s=sp[ns++%NS],a=rnd(0,TAU);s.p.copy(p);s.v.set(Math.cos(a)*rnd(.3,1)*v,rnd(.2,1)*v,Math.sin(a)*rnd(.3,1)*v);s.l=rnd(.25,.7)}};
   let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU),G=26,tmp=new T.Vector3();
-  return{S,cam,tail:1.9,card:()=>({el:P[win].o,w:2.4,h:1.14}),
+  return{S,cam,dress,tail:1.9,card:()=>({el:P[win].o,w:2.4,h:1.14}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o);p.f.material.map.dispose();p.f.material.dispose()});
       P=items.map((x,i)=>{const o=new T.Group(),b=mesh(geo,iron),f=new T.Mesh(face,std('#ffffff',.55,.2,{map:skin(x.text,'idle')}));f.position.z=.067;f.receiveShadow=true;o.add(b,f);S.add(o);const p={o,b,f,x,h:rnd(0,9),v:n>5?(i%2?-.45:.45):0,yaw:rnd(-.35,.35)};
         p.paint=k=>{p.f.material.map.dispose();p.f.material.map=skin(p.x.text,k)};if(waiting)waiting.push(()=>{if(P.includes(p))p.paint('idle')});return p})},
@@ -49,6 +61,7 @@ export default function(){
       key.intensity=420*(run?mix(1-.1*Math.abs(Math.sin(t*37))*(t<end?1:0),.5,done):1);
       /* 磁力反転：電流の向きが変わり、火花が散って明かりが落ちる */
       if(q){pullSound(end);key.intensity*=mix(1,.35,Math.sin(cl((t-end-.3)/1.5)*Math.PI));[[.35,.2],[1,.45],[1.65,.5]].forEach(([a,s],i)=>once('z'+i,end+a,()=>{shake=s;for(let j=0;j<8;j++)spray(tmp.set(Math.cos(j*.8)*2.3,1.15,Math.sin(j*.8)*2.3).clone(),12,4+i*2)}))}
+      fire.intensity=hot*(190+34*Math.sin(clock*7)+22*Math.sin(clock*17.3))*(1-.5*done);fire2.intensity=fire.intensity*.6;
       const la=clock*4.2;lamp.intensity=run?900*done:0;lamp.target.position.set(Math.sin(la)*9,1,Math.cos(la)*9);domeM.emissiveIntensity=.25+done*(1.6+1.6*Math.max(0,Math.cos(la)));
       P.forEach((p,i)=>{
         const w=run&&i===win,f=run&&i!==win?falls[i]:1e9,a=(run&&t>f?off+clock*.07+turn(f):ang)+i/n*TAU;
