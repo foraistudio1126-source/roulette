@@ -15,7 +15,7 @@ window.Gen=(function(){
     ac=new AudioContext();
     // sounds: {名前:[長さ,…]}。se_名前.wav を長さごとに切り分けて、名前0・名前1… にする
     const cut=Object.entries(G?.sounds||{}).map(async([f,L])=>{try{const b=await ac.decodeAudioData(await(await fetch(`se/se_${f}.wav`)).arrayBuffer()),x=b.getChannelData(0);let at=0;L.forEach((s,i)=>{const n=Math.round(s*b.sampleRate),q=ac.createBuffer(1,n,b.sampleRate);q.copyToChannel(x.slice(at,at+n),0);buf[f+i]=q;at+=n;});}catch{}});
-    await Promise.all([...cut,...['start','rotation','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}})]);
+    await Promise.all([...cut,...['start','rotation','reveal','last','snap','result_caution',...G?.clips||[]].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}})]);
   };
   const se=(k,v=1,r=1,at=0,dur)=>{if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,at);if(dur){a.gain.setValueAtTime(v,ac.currentTime+dur-.6);a.gain.linearRampToValueAtTime(0,ac.currentTime+dur);s.stop(ac.currentTime+dur);}live.push(s);if(live.length>40)live.shift();};
   const tick=(f=1900,v=.12,d=.03)=>{if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.4,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);};
@@ -76,16 +76,16 @@ window.Gen=(function(){
     const tall=innerWidth<960&&innerHeight>innerWidth,k=tall?innerWidth/1920:Math.min(innerWidth/1920,innerHeight/1080);
     $('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${tall?64:(innerHeight-1080*k)/2}px) scale(${k})`;G?.fit?.(k*Math.min(2,devicePixelRatio));
   }
-  /* g: {live:「動きを減らす」でも、自分で進める, label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
+  /* g: {clips:[ほかに使う se/se_名前.mp3], live:「動きを減らす」でも、自分で進める, label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
       <a id="back" class="b c" href="generic.html#more">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
       <button type="button" id="btn-hide" class="b c" data-hide>${icon('eye')}<span>非表示</span></button>${g.reset?'<button type="button" id="btn-reset" class="b c" data-reset>はじめから</button>':''}
-      <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb">${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
+      <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb" data-label>${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
       <div id="say" role="status"></div>`);
     document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html#more">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
-      ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output>${name}<b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
+      ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output><span data-label>${name}</span><b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
       <button type="button" class="b wide" data-spin>${g.go||'SPIN'}</button>${g.reset?'<button type="button" class="b half" data-reset>はじめから</button>':''}</div>`);
     const on=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=f);
     on('[data-spin]',press);on('[data-minus]',()=>step(-1));on('[data-plus]',()=>step(1));on('[data-hide]',toggle);on('[data-reset]',()=>{if(state!=='run'){g.reset();idle();}});on('[data-set]',()=>g.settings());
@@ -112,6 +112,11 @@ window.Gen=(function(){
     return()=>{if(state==='run')return;d.showModal();d.querySelector('[aria-current]').focus();};
   }
   const zoom=(k,x,y)=>{const w=$('world');w.style.setProperty('--zx',x+'px');w.style.setProperty('--zy',y+'px');w.style.transform=`scale(${k})`;};
-  const api={count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  /* 操作盤の −＋ が数えるものを替える */
+  function recount(label,c){
+    if(state==='run')return;G.count=c;count=cl(c.value,c.min,c.max);document.querySelectorAll('[data-label]').forEach(e=>e.textContent=label);
+    document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',label+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',label+'を増やす'));idle();
+  }
+  const api={recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;},get time(){return t;}};
   return api;
 })();
