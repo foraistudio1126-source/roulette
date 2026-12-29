@@ -43,6 +43,15 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:none
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font-size:30px;transition:opacity .5s;z-index:9;text-align:center;line-height:1.8;}
 #load.off{opacity:0;pointer-events:none;}
+/* 遊びかたを選ぶ */
+#choose{position:fixed;inset:0;margin:auto;width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:18px;background:var(--panel,#1d0f0a);color:var(--fg);padding:clamp(18px,2.6vw,40px);box-shadow:0 30px 100px rgba(0,0,0,.6);}
+#choose::backdrop{background:rgba(0,0,0,.6);}
+#choose h2{font-size:clamp(18px,1.6vw,28px);margin-bottom:18px;}
+#choose div{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+#choose a{display:block;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.08);text-align:center;font-size:clamp(18px,1.7vw,30px);}
+#choose a[aria-current]{box-shadow:0 0 0 4px var(--ring);}
+#choose img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#000;}#choose b{display:block;padding:14px;}
+#choose .b{position:static;margin:26px auto 0;width:220px;height:60px;font-size:20px;}
 [hidden]{display:none!important;}
 /* 「非表示」。マウスを動かした間だけ戻る */
 .onair .c{opacity:0!important;pointer-events:none;}

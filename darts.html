@@ -97,7 +97,8 @@ function drawFly(i){ // 飛ぶ矢の絵は、盤の真上に刺さるもの。�
   if(i===shown)return;shown=i;fg.clearRect(0,0,1920,1080);if(i<0)return;const u=i/FLIES;fg.drawImage(F[i],(hx-CX)*u,(hy-CY+HIT)*u,1920,1080);
 }
 let next=()=>{},THROW=.1,STUCK=.4,zoom=1,old=0,ox=CX,oy=CY;
-Gen.init({label:'項目数',go:'THROW',rail:['generic/rail.webp','generic/throw_off.webp'],count:{min:2,max:12,value:8},T:2.3,plateMax:108,
+const choose=Gen.chooser('あそびかた',[['darts.html','ダーツ','generic/pick-darts.webp'],['pong.html','ビアポン','generic/pick-pong.webp']],'darts.html','tvmagnet-darts');
+Gen.init({label:'項目数',go:'THROW',setLabel:'種類',settings:choose,sync(s){document.querySelectorAll('[data-set]').forEach(b=>b.disabled=s==='run');},rail:['generic/rail_throw.webp','generic/throw_off.webp'],count:{min:2,max:12,value:8},T:2.3,plateMax:108,
   async ready(){
     const [light,lut]=await Promise.all([img('darts/light.webp'),img('darts/lut.png'),img('darts/bg.webp'),...Array.from({length:DARTS},(_,i)=>img(`darts/dart_${String(i).padStart(2,'0')}.webp`).then(x=>D[i]=x)),...Array.from({length:FLIES},(_,i)=>img(`darts/fly_${String(i).padStart(2,'0')}.webp`).then(x=>F[i]=x))]);
     disc=Disc($('disc'),{r:R/416,light,lut,gain:[2/.8,0],sisal:true,rings:[RING.bull,RING.outer,RING.in,RING.out,0]});

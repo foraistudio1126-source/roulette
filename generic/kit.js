@@ -1,4 +1,4 @@
-/* 汎用ルーレット（ダーツ・シンプル・ビンゴ）の共通部品：画面の合わせ方、操作盤、進行、音、キー、文字。
+/* 汎用ルーレット（ダーツ・ビアポン・シンプル・ビンゴ・サイコロ）の共通部品：画面の合わせ方、操作盤、進行、音、キー、文字。
    いまはデザインの試作なので、項目は見本を使う。差し込むときは Gen.ITEMS を設定から渡す */
 window.Gen=(function(){
   const $=i=>document.getElementById(i),TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -48,6 +48,7 @@ window.Gen=(function(){
   const once=(k,at,f)=>{if(t>=at&&!fired.has(k)){fired.add(k);f();}};
   const setState=s=>{state=root.dataset.state=s;const run=s==='run';document.querySelectorAll('[data-spin]').forEach(b=>b.disabled=run||G.full?.());sync();};
   function sync(){const c=G.count;document.querySelectorAll('[data-num]').forEach(e=>e.textContent=G.num?G.num():count);if(c){document.querySelectorAll('[data-minus]').forEach(b=>b.disabled=state==='run'||count<=c.min);document.querySelectorAll('[data-plus]').forEach(b=>b.disabled=state==='run'||count>=c.max);}G.sync?.(state);}
+  const range=(name,min,max,v)=>{Object.assign(G.count,{min,max});G.label=name;count=v;$('lb').textContent=name;document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',name+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',name+'を増やす'));document.querySelectorAll('#pad output').forEach(o=>o.firstChild.data=name);}; // 数えるものを替える
   const step=d=>{const c=G.count;if(!c||state==='run')return;count=cl(count+d,c.min,c.max);idle();};
   function idle(){t=0;fired=new Set();$('plate')?.classList.remove('on');$('say').textContent='';G.idle?.(count);setState('idle');}
   function press(){
@@ -73,11 +74,11 @@ window.Gen=(function(){
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
-      <a id="back" class="b c" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon('brush')}デザイン</button>`:''}
+      <a id="back" class="b c" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
       <button type="button" id="btn-hide" class="b c" data-hide>${icon('eye')}<span>非表示</span></button>${g.reset?'<button type="button" id="btn-reset" class="b c" data-reset>はじめから</button>':''}
       <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb">${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
       <div id="say" role="status"></div>`);
-    document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon('brush')}デザイン</button>`:''}
+    document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
       ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output>${name}<b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
       <button type="button" class="b wide" data-spin>${g.go||'SPIN'}</button>${g.reset?'<button type="button" class="b half" data-reset>はじめから</button>':''}</div>`);
     const on=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=f);
@@ -96,7 +97,14 @@ window.Gen=(function(){
     fit();idle();requestAnimationFrame(loop);$('load').classList.add('off');
     api.test={get state(){return state},get t(){return t},seek:x=>{t=x;},press,G};
   }
+  /* 遊びかたを選ぶ小さな画面。list:[[ページ,名前,絵]]、now=いまのページ。選ぶと key に覚えて、そのページへ移る */
+  function chooser(title,list,now,key){
+    try{localStorage.setItem(key,now);}catch{}
+    document.body.insertAdjacentHTML('beforeend',`<dialog id="choose" aria-label="${title}"><h2>${title}</h2><div>${list.map(([u,n,i])=>`<a href="${u}" ${u===now?'aria-current="page"':''}><img loading="lazy" src="${i}" alt=""><b>${n}</b></a>`).join('')}</div><button type="button" class="b">閉じる</button></dialog>`);
+    const d=$('choose');d.onclick=e=>{const a=e.target.closest('a');if(a?.hasAttribute('aria-current')){e.preventDefault();d.close();}else if(e.target===d||e.target.closest('button'))d.close();};
+    return()=>{if(state!=='run')d.showModal();};
+  }
   const zoom=(k,x,y)=>{const w=$('world');w.style.setProperty('--zx',x+'px');w.style.setProperty('--zy',y+'px');w.style.transform=`scale(${k})`;};
-  const api={$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  const api={chooser,range,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
   return api;
 })();

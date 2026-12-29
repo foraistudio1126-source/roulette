@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja" data-design="anime">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>サイコロ — TV MAGNET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="generic/kit.css">
+<style>
+#bg2{width:1920px;height:1080px;left:0;top:0;}
+[data-design=anime] #real,[data-design=real] :is(#bg2,#fx){display:none!important;}
+[data-design=real]{--bg:#0a0504;}
+[data-design=real] #plate{border-radius:14px;color:#2a1507;text-shadow:0 1px 0 rgba(255,240,200,.65);
+  background:linear-gradient(103deg,rgba(255,255,255,0) 30%,rgba(255,250,225,.55) 42%,rgba(255,255,255,0) 54%),linear-gradient(#e9c980,#c8984a 55%,#a87632);
+  box-shadow:inset 0 0 0 3px rgba(80,44,10,.55),inset 0 0 0 7px rgba(255,232,170,.5),0 0 0 14px #3a130a,0 26px 60px 10px rgba(0,0,0,.65);}
+#plate{top:748px;padding:20px 84px 24px;}
+/* ── アニメ調 ── */
+[data-design=anime]{color-scheme:light;--ink:#1b1038;--bg:#ffc928;--fg:#1b1038;--font:'Dela Gothic One','M PLUS Black','Hiragino Sans','Noto Sans JP',sans-serif;--btn:#fff;--btn-fg:#1b1038;--edge:inset 0 0 0 5px #1b1038,6px 7px 0 #1b1038;--r:20px;--ring:#0078ff;--panel:#fff;}
+[data-design=anime] body{font-weight:400;}
+[data-design=anime] #plate{background:#fff;color:#ff2f5b;border-radius:26px;box-shadow:inset 0 0 0 9px var(--ink),12px 14px 0 var(--ink);-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;transform:translateX(-50%) rotate(-2deg);}
+[data-design=anime] #plate.on{animation:don .42s cubic-bezier(.2,1.5,.4,1);}
+@keyframes don{from{opacity:0;transform:translateX(-50%) rotate(-9deg) scale(2.1);}}
+[data-design=anime] #rail img{display:none;}
+[data-design=anime] #rail::before{content:'';position:absolute;left:0;top:22px;width:292px;height:84px;border-radius:var(--r);background:#fff;box-shadow:var(--edge);}
+[data-design=anime] :is(#lb,#minus,#plus,#num){color:var(--ink);font-family:var(--font);}[data-design=anime] #lb{left:22px;font-size:20px;}[data-design=anime] #num{font-size:32px;font-weight:400;}
+[data-design=anime] #minus::before{content:'−';}[data-design=anime] #plus::before{content:'＋';}[data-design=anime] :is(#minus,#plus){font-size:26px;}
+[data-design=anime] #spin{left:308px;top:22px;width:258px;height:84px;border-radius:var(--r);background:#ff2f5b;color:#fff;box-shadow:var(--edge);font-size:34px;}
+[data-design=anime] #spin:disabled{background:#c9b6c4;}
+#rail :is(#minus,#plus):disabled{opacity:.35;}
+[data-design=anime] #pad .wide{background:#ff2f5b;color:#fff;}
+@media (prefers-reduced-motion:reduce){[data-design=anime] #plate.on{animation:none;}}
+/* ── 選ぶ画面 ── */
+#set{position:fixed;inset:0;margin:auto;width:min(880px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:18px;background:var(--panel,#1d0f0a);color:var(--fg);padding:clamp(18px,2.6vw,40px);box-shadow:0 30px 100px rgba(0,0,0,.6);}
+#set::backdrop{background:rgba(0,0,0,.6);}
+#set h2{font-size:clamp(18px,1.6vw,28px);font-weight:inherit;margin:0 0 14px;}#set div+h2{margin-top:26px;}
+#set div{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+#set div button{border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--fg) 9%,transparent);font-size:clamp(16px,1.5vw,26px);padding:14px;}
+#set #p-design button{padding:0 0 14px;}#set img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:12px;background:#000;}
+#set button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ring);}
+#set .b{position:static;margin:28px auto 0;width:220px;height:60px;font-size:20px;}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="world">
+    <img id="real" class="fill" src="dice/bg.webp" alt="">
+    <canvas id="bg2" width="1920" height="1080"></canvas>
+    <canvas id="dice" class="fill"></canvas>
+    <canvas id="fx" class="fill" width="1920" height="1080"></canvas>
+  </div>
+  <div id="load">読み込み中…</div>
+</main>
+<dialog id="set" aria-label="デザインと面">
+  <h2>デザイン</h2><div id="p-design"></div>
+  <h2>面</h2><div id="p-face"></div>
+  <button type="button" id="set-close" class="b">閉じる</button>
+</dialog>
+<script src="generic/kit.js"></script>
+<script src="dice/view.js"></script>
+<script>
+/* サイコロ：投げて、上を向いた面に決まる。出目は先に公平に決め、転がり方を計算したあとで、上に来る面がその目になるよう面を割り当てる。
+   見た目は2つ（アニメ調・写実）。面は、項目（2〜6個）か数字の目（1〜3個のサイコロ）。描き方と転がり方の計算は dice/view.js */
+{
+const {$,TAU,cl,mix,io,out,rnd,img,se,tick,once}=Gen,KEY='tvmagnet-dice',root=document.documentElement;
+const DESIGNS=[['anime','アニメ調'],['real','写実']],FACES=[['item','項目'],['pip','数字の目']],W=6.15,D=3.75;
+const COL=['#ff2f5b','#0087ff','#ffb400','#00b36b','#8b3dff','#ff7a00'],INK='#1b1038',MINCHO=s=>`800 ${s}px 'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif`,DELA=s=>`400 ${s}px 'Dela Gothic One','M PLUS Black','Noto Sans JP',sans-serif`;
+let set={d:'anime',f:'item'},view,cam,n=0,faces=[],roll=null,turns=[],wins=[],END=2,zoom=1,ox=960,oy=540,dirty=true,cur=[],hits=[],still=false;
+try{set={...set,...JSON.parse(localStorage.getItem(KEY))};}catch{}
+{const q=new URLSearchParams(location.search);if(DESIGNS.some(d=>d[0]===q.get('d')))set.d=q.get('d');if(FACES.some(d=>d[0]===q.get('f')))set.f=q.get('f');}
+const pip=()=>set.f==='pip',many=()=>pip()?n:1,half=()=>many()>1?.98:1.32,AGAIN='もう1回';
+// ── 面の絵 ──（6面を 3×2 に。深さの絵は、写実で文字や目を彫って見せるのに使う）
+const mk=()=>{const c=document.createElement('canvas');c.width=1536;c.height=1024;return c;},art=mk(),dent=mk();
+const PIPS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+/* 項目を、1〜3行のいちばん大きく書ける形にする */
+function lines(g,F,t){const L=[...t];let best={s:0};for(let k=1;k<=Math.min(3,L.length);k++){const m=Math.ceil(L.length/k),R=[];for(let i=0;i<L.length;i+=m)R.push(L.slice(i,i+m).join(''));if(R.some(r=>/^[ーっゃゅょッャュョァィゥェォ]/.test(r))&&k>1)continue;g.font=F(100);const w=Math.max(...R.map(r=>g.measureText(r).width))/100,s=Math.min(300,390/w,400/(R.length*1.08));if(s>best.s*1.12)best={s,R};}return best;}
+function paint(){
+  const g=art.getContext('2d'),d=dent.getContext('2d'),real=set.d==='real',F=real?MINCHO:DELA;faces=Array.from({length:6},(_,i)=>pip()?i+1:n===4||n===5?(i<n?Gen.ITEMS[i]:AGAIN):Gen.ITEMS[i%n]);
+  if(!pip()&&n===2)faces=[0,1,0,1,0,1].map(i=>Gen.ITEMS[i]); // 1の面から順に交互
+  d.fillStyle='#000';d.fillRect(0,0,1536,1024);
+  faces.forEach((v,i)=>{
+    const x=i%3*512+256,y=Math.floor(i/3)*512+256,k=pip()?i:Gen.ITEMS.indexOf(v),again=v===AGAIN;
+    g.save();g.beginPath();g.rect(x-256,y-256,512,512);g.clip();
+    g.fillStyle=real?'#f1e9d8':pip()||again?'#ffffff':mixc(COL[k],'#ffffff',.80);g.fillRect(x-256,y-256,512,512);
+    if(!real){g.strokeStyle=pip()?'#e3dcff':again?'#cfc8e6':COL[k];g.lineWidth=20;g.beginPath();g.roundRect(x-200,y-200,400,400,64);if(!pip())g.stroke();}
+    if(pip()){for(const [a,b] of PIPS[v]){const r=v===1?86:50,X=x+a*118,Y=y+b*118;
+      g.fillStyle=v===1?(real?'#a3150f':'#ff2f5b'):real?'#17130f':INK;g.beginPath();g.arc(X,Y,r,0,TAU);g.fill();if(!real){g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(X-r*.36,Y-r*.38,r*.2,0,TAU);g.fill();}
+      const q=d.createRadialGradient(X,Y,0,X,Y,r*1.06);q.addColorStop(0,'#fff');q.addColorStop(.55,'#c4c4c4');q.addColorStop(.85,'#6a6a6a');q.addColorStop(1,'#000');d.fillStyle=q;d.beginPath();d.arc(X,Y,r*1.06,0,TAU);d.fill();}}
+    else{const {s,R}=lines(g,F,v);g.font=d.font=F(s);g.textAlign=d.textAlign='center';g.textBaseline=d.textBaseline='middle';R.forEach((t,j)=>{const Y=y+(j-(R.length-1)/2)*s*1.08+s*.03;
+      if(real){g.fillStyle=again?'#6b6256':k%2?'#15233f':'#8e1410';g.fillText(t,x,Y);d.filter='blur(2px)';d.fillStyle='#8a8a8a';d.fillText(t,x,Y);d.filter='none';}
+      else{g.lineJoin='round';g.lineWidth=s*.16;g.strokeStyle=INK;g.strokeText(t,x,Y);g.fillStyle=again?'#fff':mixc(COL[k],'#ffffff',.06);g.fillText(t,x,Y);}});}
+    g.restore();});
+  view.faces(art,dent);dirty=true;
+}
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));function mixc(a,b,u){const A=hex(a),B=hex(b);return`rgb(${A.map((x,i)=>Math.round(mix(x,B[i],u)))})`;}
+// ── 向き ── 列優先の3×3。面 1〜6 の法線と上（view.js の face と同じ並び）
+const NU=[[[0,0,1],[0,1,0]],[[0,-1,0],[0,0,1]],[[1,0,0],[0,0,1]],[[-1,0,0],[0,0,1]],[[0,1,0],[0,0,1]],[[0,0,-1],[0,1,0]]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mul=(a,b)=>{const r=[];for(let c=0;c<3;c++)for(let i=0;i<3;i++)r.push(a[i]*b[c*3]+a[3+i]*b[c*3+1]+a[6+i]*b[c*3+2]);return r;},T=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];
+/* 止まったときの向き m で、上を向く面を f に、手前から読める向きにする回転（盤の形は変わらない） */
+function relabel(m,f){const row=i=>[m[i],m[3+i],m[6+i]],snap=v=>{const k=v.map(Math.abs).indexOf(Math.max(...v.map(Math.abs)));return v.map((x,i)=>i===k?Math.sign(x):0);},up=snap(row(2)),y=row(1).map((x,i)=>up[i]?0:x),no=snap(y),A=[...up,...no,...cross(up,no)],[N,U]=NU[f],B=[...N,...U,...cross(N,U)];return mul(A,T(B));}
+const slerp=(a,b,u)=>{const s=a.reduce((x,v,i)=>x+v*b[i],0)<0?-1:1,q=a.map((v,i)=>v*(1-u)+b[i]*s*u),l=Math.hypot(...q);return q.map(v=>v/l);};
+const spin=a=>[Math.cos(a),Math.sin(a),0,-Math.sin(a),Math.cos(a),0,0,0,1];
+const rest=()=>{const m=many(),h=half();return Array.from({length:m},(_,i)=>({p:[(i-(m-1)/2)*h*3,m>1?(i%2?.5:-.3):.1,h],m:mul(spin([-.42,.30,-.2][i]),relabel(spin(0),[0,4,5][i]))}));};
+function pose(t){ // 計算した転がり方の、時刻 t の位置と向き
+  const F=roll.F,x=cl(t*60,0,F.length-1),i=Math.min(F.length-2,Math.floor(x)),u=x-i;
+  return F[i].map((a,k)=>{const b=F[i+1][k];return{p:a.p.map((v,j)=>mix(v,b.p[j],u)),m:mul(roll.mat(slerp(a.q,b.q,u)),turns[k])};});
+}
+const see=(x,y,z)=>{const [a,b,c]=cam.pos,s=Math.sin(cam.el),q=Math.cos(cam.el),Y=y-b,H=z-c,d=Y*q-H*s;return[960+cam.f*(x-a)/d,540-cam.f*(Y*s+H*q)/d,cam.f/d];};
+// ── アニメ調の背景と効果 ──
+const SUN=document.createElement('canvas');SUN.width=SUN.height=1200;{const g=SUN.getContext('2d');g.translate(600,600);g.fillStyle='#ffdc4a';for(let i=0;i<16;i++){g.beginPath();g.moveTo(0,0);g.arc(0,0,1200,i*TAU/16,(i+.5)*TAU/16);g.fill();}}
+let DOT=null;
+function scene(clock){
+  const g=$('bg2').getContext('2d');g.fillStyle='#ffc21a';g.fillRect(0,0,1920,1080);g.save();g.translate(960,470);g.rotate(Gen.calm?0:clock*.05);g.scale(2.1,2.1);g.drawImage(SUN,-600,-600);g.restore();
+  if(!DOT){DOT=document.createElement('canvas');DOT.width=1920;DOT.height=1080;const d=DOT.getContext('2d');
+    for(let j=0;j<40;j++)for(let i=0;i<72;i++){const x=i*28+(j%2)*14,y=j*28,e=Math.max(Math.abs(x-960)/960,Math.abs(y-540)/540)-.55;if(e<=0)continue;d.fillStyle='#ff8a1f';d.beginPath();d.arc(x,y,Math.min(13,e*26),0,TAU);d.fill();}
+    // 台：太い線の楕円
+    d.fillStyle=INK;d.beginPath();d.ellipse(960,592,846,446,0,0,TAU);d.fill();d.fillStyle='#0f9fe0';d.beginPath();d.ellipse(960,586,830,430,0,0,TAU);d.fill();d.fillStyle='#35c4ff';d.beginPath();d.ellipse(960,566,830,424,0,0,TAU);d.fill();
+    d.strokeStyle='#fff';d.lineWidth=10;d.beginPath();d.ellipse(960,566,770,382,0,0,TAU);d.stroke();d.fillStyle='rgba(255,255,255,.28)';d.beginPath();d.ellipse(960,566,830,424,0,Math.PI*1.08,Math.PI*1.42);d.ellipse(960,566,800,400,0,Math.PI*1.42,Math.PI*1.08,true);d.fill();
+    const star=(x,y,r,c)=>{d.fillStyle=c;d.strokeStyle=INK;d.lineWidth=9;d.lineJoin='round';d.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,a=i*TAU/10-TAU/4+.2;d.lineTo(x+q*Math.cos(a),y+q*Math.sin(a));}d.closePath();d.stroke();d.fill();};
+    star(150,250,66,'#ff5d8f');star(1770,300,80,'#fff');star(330,140,34,'#fff');star(1610,150,40,'#ff5d8f');star(112,760,48,'#fff');star(1830,790,54,'#ff5d8f');}
+  g.drawImage(DOT,0,0);
+}
+const fx=$('fx').getContext('2d');let fxOn=false;
+function effects(t,run,clock){
+  if(set.d!=='anime'||!run){if(fxOn){fx.clearRect(0,0,1920,1080);fxOn=false;}return;}fx.clearRect(0,0,1920,1080);fxOn=true;
+  if(t<END-.1&&!Gen.calm){const k=Math.floor(clock*14),r=i=>{const x=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return x-Math.floor(x);},f=cl((END-.1-t)/.4);fx.fillStyle='#fff';for(let i=0;i<54;i++){const a=(i+r(i))*TAU/54,q=720+260*r(i+99),w=.006+.016*r(i+50);fx.globalAlpha=f;fx.beginPath();fx.moveTo(960+q*Math.cos(a)*1.15,540+q*Math.sin(a)*.72);fx.lineTo(960+1500*Math.cos(a-w),540+1500*Math.sin(a-w));fx.lineTo(960+1500*Math.cos(a+w),540+1500*Math.sin(a+w));fx.fill();}fx.globalAlpha=1;} // 集中線
+  for(const h of hits){const e=t-h.t;if(e<0||e>.34)continue;const u=e/.34,s=h.s;fx.save();fx.translate(h.x,h.y);fx.strokeStyle=INK;fx.fillStyle='#fff';fx.lineWidth=7*(1-u);for(let i=0;i<9;i++){const a=i*TAU/9+h.a,q=s*(60+110*out(u)),l=s*46*(1-u);fx.beginPath();fx.moveTo(q*Math.cos(a),q*.62*Math.sin(a));fx.lineTo((q+l)*Math.cos(a),(q+l)*.62*Math.sin(a));fx.stroke();}
+    for(let i=0;i<5;i++){const a=i*TAU/5+h.a*2,q=s*(50+80*out(u));fx.globalAlpha=1-u;fx.lineWidth=5;fx.beginPath();fx.arc(q*Math.cos(a),q*.6*Math.sin(a),s*22*(1-u*.4),0,TAU);fx.fill();fx.stroke();}fx.restore();}
+  const words=[[.10,'コロ',330,330,-.2],[.62,'コロ',1590,430,.16],[1.12,'コロ',420,760,.1]];fx.textAlign='center';fx.textBaseline='middle';fx.lineJoin='round';
+  for(const [a,w,x,y,q] of words){const e=t-a;if(e<0||e>.95||t>END-.05)continue;const s=e<.12?1.7-.7*e/.12:1;fx.save();fx.translate(x,y+(Gen.calm?0:6*Math.sin(clock*30)));fx.rotate(q);fx.scale(s,s);fx.globalAlpha=cl((.95-e)/.15);fx.font=DELA(118);fx.lineWidth=30;fx.strokeStyle=INK;fx.strokeText(w,0,0);fx.lineWidth=12;fx.strokeStyle='#fff';fx.strokeText(w,0,0);fx.fillStyle='#ff2f5b';fx.fillText(w,0,0);fx.restore();}
+}
+// ── 選ぶ画面 ──
+async function dress(){root.dataset.design=set.d;await Promise.race([document.fonts.load(set.d==='real'?MINCHO(60):DELA(60),Gen.ITEMS.join('')+AGAIN+'コロ0123456789＋＝'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});$('spin').textContent=set.d==='anime'?'なげる':'THROW';if(n)paint();dirty=true;}
+function menu(){const b=(k,t,on,i='')=>`<button type="button" data-k="${k}" aria-pressed="${on}">${i}${t}</button>`;$('p-design').innerHTML=DESIGNS.map(([k,t])=>b(k,t,k===set.d,`<img src="dice/th-${k}.webp" alt="">`)).join('');$('p-face').innerHTML=FACES.map(([k,t])=>b(k,t,k===set.f)).join('');}
+const range=()=>pip()?Gen.range('個数',1,3,2):Gen.range('項目数',2,6,6);
+$('set').onclick=async e=>{const b=e.target.closest('[data-k]');
+  if(b){const id=b.parentNode.id,k=b.dataset.k;if(id==='p-design'){set.d=k;await dress();}else if(set.f!==k){set.f=k;n=0;range();Gen.idle();}try{localStorage.setItem(KEY,JSON.stringify(set));}catch{}menu();document.querySelector(`#${id} [data-k="${k}"]`).focus();}
+  else if(e.target===$('set')||e.target.closest('#set-close'))$('set').close();};
+Gen.init({label:'項目数',go:'THROW',rail:['generic/rail_throw.webp','generic/throw_off.webp'],count:{min:2,max:6,value:6},T:3,
+  settings(){if(Gen.state==='run')return;menu();$('set').showModal();},
+  sync(s){document.querySelectorAll('[data-set]').forEach(b=>b.disabled=s==='run');},
+  async ready(){
+    cam=await(await fetch('dice/cam.json')).json();const [env,lut]=await Promise.all([img('dice/env.webp'),img('dice/lut.png'),img('dice/bg.webp')]);view=DiceView($('dice'),{env,lut,cam});range();await dress();
+  },
+  fit(k){if(!view)return;const s=cl(k*1.45,.6,1.5);view.size(Math.round(1920*s),Math.round(1080*s));dirty=true;},
+  idle(c){if(c!==n){n=c;paint();}cur=rest();hits=[];dirty=true;},
+  plan(){
+    const m=many(),h=half();wins=Array.from({length:m},()=>Math.floor(Math.random()*6));roll=rollDice(m,h,set.d==='anime'?5.6:W,D,!pip(),m>1?[4.9,2.7]:[3.6,2.3])||roll;const F=roll.F,last=F[F.length-1];turns=last.map((b,i)=>relabel(roll.mat(b.q),wins[i]));END=F.length/60;this.T=END+.75;still=false;
+    let was=-1;hits=roll.hits.filter(([t,v])=>v>6&&t-was>.11&&(was=t,true)).map(([t,v])=>{const p=F[Math.min(F.length-1,Math.round(t*60))][0].p,[x,y]=see(p[0],p[1],0);return{t,v,x,y,s:cl(v/16,.5,1.3),a:rnd(0,6)};}).filter(h=>h.y<1080);
+    const S=last.map(b=>see(...b.p)),lo=k=>Math.min(...S.map(p=>p[k])),hi=k=>Math.max(...S.map(p=>p[k])),x=(lo(0)+hi(0))/2,y=(lo(1)+hi(1))/2,Z=m>1?cl(1800/(hi(0)-lo(0)+h*S[0][2]*3.1),1,1.25):1.42, // 全部のサイコロが画面に入るように寄る
+      q=(h,s,M)=>Z>1.01?cl((s-Z*h)/(1-Z),0,M):M/2;ox=q(x,960+(x-960)*.3,1920);oy=q(y,m>1?430:400,1080);this.Z=Z;
+  },
+  step({t,dt,state,clock}){
+    const on=state!=='idle',run=state==='run';let z=1;
+    if(on){hits.forEach((h,i)=>once('h'+i,h.t,()=>{tick(set.d==='real'?520:760,cl(h.v/60,.05,.32),.05);if(h.v>10)se('snap',cl(h.v/40,.1,.5),set.d==='real'?.8:1.3);}));if(!still||dirty){still=t>=END;cur=pose(t);dirty=true;}z=1+((this.Z||1.4)-1)*io(cl((t-END+.25)/.8));}
+    if(set.d==='anime')scene(clock);
+    if(dirty){dirty=false;view.draw(cur,half(),set.d==='anime'?1:0,set.d==='anime'?[99,99]:[6.2,3.8]);}
+    effects(t,on,clock);
+    zoom+=(z-zoom)*Math.min(1,z<zoom?dt*14:1);if(Math.abs(zoom-z)<.001)zoom=z;Gen.zoom(zoom,ox,oy);
+  },
+  done(){const v=wins.map(i=>faces[i]),s=pip()?(v.length>1?`${v.join('＋')}＝${v.reduce((a,b)=>a+b)}`:String(v[0])):v[0];Gen.plate(s);Gen.say(s);se('result_caution',.8);}
+});
+}
+</script>
+</body>
+</html>

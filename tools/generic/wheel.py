@@ -1,9 +1,9 @@
 """シンプルなルーレットの「写実」（鉄工所の円盤）を描く。
 使い方: python wheel.py <作業フォルダ> <bg|light|spec|over|pegs|rail> [iron|rust|paint] [draft]
   bg    鉄の壁と円盤の台 → w_bg_<壁>.png     light / spec 円盤の面に当たる光と、つやの映り込み（色と文字は wheel.html が描く）
-  over  真ん中の輪とボルト → w_hub.png、針 → w_pin.png     pegs 縁のくぎ24本。15度を6コマ → w_pegs_0〜5.png     rail 操作盤 → w_rail.png w_spin_off.png"""
+  over  真ん中の輪とボルト → w_hub.png、針 → w_pin.png（light に bare を付けると、磁石なしの光 → w_light0.png）     pegs 縁のくぎ24本。15度を6コマ → w_pegs_0〜5.png     rail 操作盤 → w_rail.png w_spin_off.png"""
 from common import *
-JOB=ARGS[0];WALL=next((a for a in ARGS if a in('iron','rust','paint')),'iron')
+JOB=ARGS[0];BARE='bare' in ARGS;WALL=next((a for a in ARGS if a in('iron','rust','paint')),'iron')
 CY=478;Y=(540-CY)/100;C=(0,Y,0);R=3.56;RIM=4.02;PEG=3.79;HUB=1.02      # wheel.html と同じ値
 s=reset(100);camera(50,CY)
 def steel(name,base=(.12,.125,.13),rust=.35,rough=.40,scale=1.,brushed=True):
@@ -65,7 +65,9 @@ def pegs(off=0.):
         a=k*math.pi/12+off;o=lathe('peg',[(.085,0),(.085,.05),(.052,.07),(.052,.30),(.066,.34),(.060,.40),(.03,.43),(.0001,.435)],(PEG*math.cos(a),Y+PEG*math.sin(a),.11),zinc,40)
 BOX=[960-460,CY-460,920,920]
 if JOB=='bg':disc(M('d').set(col=(.02,.02,.02),rough=.5).m);curve('w_lut');shot('w_bg_'+WALL)
-if JOB=='light':hub();disc(M('white').set(col=(.8,.8,.8),rough=1.,spec=0.).m);light('w_light',BOX,.5)
+if JOB=='light':
+    if not BARE:hub()
+    disc(M('white').set(col=(.8,.8,.8),rough=1.,spec=0.).m);light('w_light0' if BARE else 'w_light',BOX,.5)
 if JOB=='spec':
     m=M('gl').set(col=(0,0,0),rough=.30,coat=.7,coatr=.12,spec=.5);m.bump(m.noise(3.2,6,.65),.05,.02);disc(m.m);light('w_spec',BOX,2.)
 if JOB in('over','pegs'):

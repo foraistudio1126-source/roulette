@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ビアポン — TV MAGNET</title>
+<link rel="stylesheet" href="generic/kit.css">
+<style>
+@font-face{font-family:'M PLUS Black';src:url('steel/MPLUS1p-Black.woff2') format('woff2');font-weight:900;font-display:block;}
+:root{--bg:#070a14;}
+#shade{background:radial-gradient(60% 62% at 50% 42%,transparent 55%,rgba(0,0,0,.72));opacity:0;}
+#plate{top:712px;padding:20px 84px 24px;border-radius:28px;color:#fff;font-family:'M PLUS Black','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:900;text-shadow:0 4px 0 rgba(90,0,0,.55);background:linear-gradient(#e0281f,#b81712);box-shadow:inset 0 0 0 8px #fff,0 26px 60px 10px rgba(0,0,0,.65);}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="world">
+    <img class="fill" src="pong/bg.webp" alt="">
+    <canvas id="under" class="fill"></canvas>
+    <canvas id="cups" class="fill"></canvas>
+    <canvas id="ball" class="fill"></canvas>
+  </div>
+  <div id="shade" class="fill" style="position:absolute;pointer-events:none"></div>
+  <div id="load">読み込み中…</div>
+</main>
+<script src="generic/kit.js"></script>
+<script>
+/* ビアポン：台に並んだカップへピンポン玉を投げ、入ったカップの項目に決まる。
+   絵は tools/generic/pong.py（Blender）。カップは置く場所ごとの絵、名札と玉はここで描く。座標は 1=カップの口の半径 .80 の長さ、x=右 y=奥 z=上 */
+{
+const {$,TAU,cl,mix,io,rnd,img,se,tick,once}=Gen,FONT=s=>`900 ${s}px 'M PLUS Black','Noto Sans JP',sans-serif`;
+const THROW=.15,REST=2.1,BR=.34,G=26,Z=1.5; // 投げる時刻、入ってから結果までの長さ、玉の半径、重力、寄る倍率
+const LAY={2:[0,2,0],3:[0,3,0],4:[0,4,0],5:[0,3,2],6:[3,2,1],7:[0,4,3],8:[3,3,2],9:[4,3,2],10:[4,3,3],11:[4,4,3],12:[5,4,3]}; // 奥・中・手前の数
+let cam,I={},ballImg,items=[],n=0,cups=[],win=0,path=[],FLY=1,k=1,zoom=1,ox=960,oy=540,dirty=true,lit=-1,shown=false;
+const see=(x,y,z)=>{const [a,b,c]=cam.pos,s=Math.sin(cam.el),q=Math.cos(cam.el),Y=y-b,H=z-c,d=Y*q-H*s,u=Y*s+H*q;return[960+cam.f*(x-a)/d,540-cam.f*u/d,cam.f/d];}; // 画面の x・y と、1 の長さ
+const place=()=>{cups=[];LAY[n].forEach((m,r)=>{for(let i=0;i<m;i++)cups.push({r,c:4+(2*i-(m-1)),x:(2*i-(m-1))*cam.pitch,y:cam.row[r]});});};
+/* 名札：カップの前の面（円すい）に沿わせて貼る */
+function tag(g,cup,i){
+  const W=720,H=300,c=tag.c||(tag.c=document.createElement('canvas'));c.width=W;c.height=H;const t=c.getContext('2d'),on=i===lit,dim=lit>=0&&!on;
+  t.fillStyle=on?'#ffd23c':'#f7f4ec';t.beginPath();t.roundRect(4,4,W-8,H-8,40);t.fill();t.strokeStyle=on?'#7a1009':'#1c2c66';t.lineWidth=10;t.beginPath();t.roundRect(20,20,W-40,H-40,28);t.stroke();
+  t.font=FONT(100);const w=t.measureText(items[i]).width,s=Math.min(210,620/w*100);t.font=FONT(s);t.fillStyle='#16203f';t.textAlign='center';t.textBaseline='middle';t.fillText(items[i],W/2,H/2+s*.04);
+  const sh=t.createLinearGradient(0,0,W,0);for(const [p,a] of[[0,.34],[.22,.06],[.36,0],[.6,.1],[1,.56]])sh.addColorStop(p,`rgba(20,8,10,${a})`);t.globalCompositeOperation='source-atop';t.fillStyle=sh;t.fillRect(0,0,W,H);if(dim){t.fillStyle='rgba(6,8,18,.5)';t.fillRect(0,0,W,H);}t.globalCompositeOperation='source-over';
+  const rad=z=>.525+.125*z,A=1.02,z1=1.76,z0=1.0,N=90,face=Math.atan2(cam.pos[0]-cup.x,-(cam.pos[1]-cup.y)); // カメラのほうを向ける
+  for(let j=0;j<N;j++){const at=u=>{const a=face-A+2*A*u,p=z=>see(cup.x+rad(z)*Math.sin(a),cup.y-rad(z)*Math.cos(a),z);return[p(z1),p(z0),a];},[p,q]=at(j/N),[p2,q2]=at((j+1)/N);
+    g.save();g.setTransform(k*(p2[0]-p[0])/(W/N),k*(p2[1]-p[1])/(W/N),k*(q[0]-p[0])/H,k*(q[1]-p[1])/H,k*p[0],k*p[1]);g.drawImage(c,j*W/N,0,W/N+1.500,H,0,0,W/N+1.500,H);g.restore();}
+}
+function draw(){
+  const g=$('cups').getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);
+  cups.forEach((cup,i)=>{g.setTransform(k,0,0,k,0,0);const id=`${cup.r}_${cup.c}`,[x,y,w,h]=cam.rects[id];g.drawImage(I[id],x,y,w,h);tag(g,cup,i);});
+}
+/* 玉の道すじ。放物線をつないだもの：[時刻, 始点, 速さ]。ときどき台で1回はねてから入る */
+function aim(){
+  const c=cups[win],from=[rnd(-1.4,1.4),-15.5,3.2],end=[c.x,c.y+.15,1.62],bounce=c.r<2&&Math.random()<.35,leg=(a,b,top)=>{const up=Math.sqrt(2*G*(top-a[2])),T=up/G+Math.sqrt(2*(top-b[2])/G);return{a,T,v:[(b[0]-a[0])/T,(b[1]-a[1])/T,up]};};
+  if(bounce){const m=[mix(from[0],end[0],.62),-6.4,BR];path=[leg(from,m,4.6),leg(m,end,4.2)];}else path=[leg(from,end,6.6)];
+  FLY=path.reduce((s,p)=>s+p.T,0);
+}
+const where=t=>{for(const p of path){if(t<=p.T)return[p.a[0]+p.v[0]*t,p.a[1]+p.v[1]*t,p.a[2]+p.v[2]*t-G*t*t/2];t-=p.T;}return null;};
+function drawBall(t,run){
+  const g=$('ball').getContext('2d');if(!shown&&t<0)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);const w=$('under').getContext('2d');w.setTransform(1,0,0,1,0,0);w.clearRect(0,0,1e4,1e4);w.setTransform(k,0,0,k,0,0);shown=t>=0;if(t<0)return;g.setTransform(k,0,0,k,0,0);
+  const c=cups[win],put=(p,al=1)=>{const [x,y,s]=see(...p),d=2.35*BR*s*120/96;g.globalAlpha=al;g.drawImage(ballImg,x-d/2,y-d/2,d,d);g.globalAlpha=1;};
+  if(t<FLY){
+    const p=where(t),[x,y,s]=see(p[0]+.12*p[2],p[1]+.1*p[2],0);
+    if(y<1080){w.fillStyle=`rgba(0,0,8,${cl(.55-p[2]*.07,.1,.5)})`;w.beginPath();w.ellipse(x,y,BR*s*(1+p[2]*.06),BR*s*.67*(1+p[2]*.06),0,0,TAU);w.fill();} // 影は台の上に。カップより下に描く
+    if(run&&!Gen.calm)for(let i=3;i>0;i--)if(t-i*.011>0)put(where(t-i*.011),.22);
+    put(p);return;}
+  const e=t-FLY,bob=1.62-.16*Math.exp(-e*4)*Math.cos(e*15),sw=.10*Math.exp(-e*1.4);put([c.x+sw*Math.sin(e*7),c.y+.15+sw*(Math.cos(e*7)-1),bob]);
+  const [x,y,s]=see(c.x,c.y,1.8);
+  if(e<.75){const f=e/.75;g.strokeStyle=`rgba(255,240,200,${.8*(1-f)})`;g.lineWidth=4;g.beginPath();g.ellipse(x,y+4,s*(.3+.36*f),s*(.2+.24*f),0,0,TAU);g.stroke();
+    for(let i=0;i<20;i++){const h=i*2.399,v=.7+.9*((i*7)%5)/5,p=[c.x+Math.cos(h)*v*e*1.5,c.y+Math.sin(h)*v*e*1.5,1.8+(4.2+2.6*((i*3)%4)/4)*e-11*e*e],q=see(...p);if(p[2]<1.5)continue;g.fillStyle=i%3?'rgba(246,184,66,.95)':'rgba(255,246,220,.95)';g.beginPath();g.arc(q[0],q[1],Math.max(0,(.055-.04*f)*q[2]),0,TAU);g.fill();}}
+}
+const choose=Gen.chooser('あそびかた',[['darts.html','ダーツ','generic/pick-darts.webp'],['pong.html','ビアポン','generic/pick-pong.webp']],'pong.html','tvmagnet-darts');
+Gen.init({label:'カップ',go:'THROW',setLabel:'種類',settings:choose,rail:['generic/rail_throw.webp','generic/throw_off.webp'],count:{min:2,max:12,value:10},T:3,plateMax:108,
+  sync(s){document.querySelectorAll('[data-set]').forEach(b=>b.disabled=s==='run');},
+  async ready(){
+    cam=await(await fetch('pong/cam.json')).json();
+    [ballImg]=await Promise.all([img('pong/ball.webp'),img('pong/bg.webp'),...Object.keys(cam.rects).map(async k=>{I[k]=await img(`pong/cup_${k}.webp`);}),document.fonts.load(FONT(60),'焼肉').catch(()=>{})]);
+  },
+  fit(s){k=cl(s*1.5,.6,1.8);for(const i of['under','cups','ball']){$(i).width=1920*k;$(i).height=1080*k;}dirty=true;},
+  idle(c){if(c!==n){n=c;items=Gen.ITEMS.slice(0,n);place();}lit=-1;dirty=true;},
+  plan(){win=Math.floor(Math.random()*n);lit=-1;dirty=true;aim();this.T=THROW+FLY+REST;const [x,y]=see(cups[win].x,cups[win].y,1.5),q=(h,s,m)=>cl((s-Z*h)/(1-Z),0,m);ox=q(x,960+(x-960)*.3,1920);oy=q(y,410,1080);},
+  step({t,dt,state}){
+    let z=1;const e=t-THROW-FLY,on=state!=='idle';
+    if(on){once('go',THROW-.05,()=>se('reveal',.35,1.6));if(path.length>1)once('bo',THROW+path[0].T,()=>tick(1300,.3,.05));once('in',THROW+FLY,()=>{se('snap',.8,1.4);tick(420,.25,.16);});once('lit',THROW+FLY+.55,()=>{lit=win;dirty=true;});z=1+(Z-1)*io(cl((e-.3)/1.1));}
+    if(dirty){dirty=false;draw();}
+    drawBall(on?t-THROW:-1,state==='run');
+    zoom+=(z-zoom)*Math.min(1,z<zoom?dt*16:1);Gen.zoom(zoom,ox,oy);$('shade').style.opacity=cl((zoom-1)/.45);
+  },
+  done(){Gen.plate(items[win]);Gen.say(items[win]);se('result_caution',.8);}
+});
+}
+</script>
+</body>
+</html>

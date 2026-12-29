@@ -1,6 +1,7 @@
 """ダーツの絵を描く。使い方: python darts.py <作業フォルダ> <bg|light|dart|fly|rail> [draft] [from to]
   bg    キャビネットと盤の台 → bg.png     light 盤の面に当たる光 → light.png（盤の色と文字は darts.html が描く）
   dart  刺さった矢。刺さる場所で見え方が変わるので、盤のまわり15度ごとの24枚 → dart_00〜23.png     fly 飛んでくる矢 → fly_00〜17.png
+  plain シンプルなルーレットの「ダーツの的風」の背景 → plain_wood.png plain_brick.png（brick を付ける）     pin その針（下向きの矢） → pin.png
   rail  操作盤 → rail.png throw_off.png（wide を付けると、−＋ のないビンゴ用 rail_wide.png spin_off.png）
 まとめるのは pack.py"""
 from common import *
@@ -29,17 +30,26 @@ if JOB=='rail':
 world(.10)
 # ══ 壁とキャビネット ══
 wall=wood('wall',(.006,.016,.011),(.016,.042,.028),.8,.5,True)
-for i in range(-9,10):box('w',1.17,14,.2,(i*1.2,0,-1.15),wall,.045,3)
+BRICK='brick' in ARGS
+if BRICK: # れんがの壁
+    box('w',26,16,.2,(0,0,-1.25),M('mo').set(col=(.13,.12,.11),rough=.95).m,0);bm=[]
+    for i in range(5):
+        m=M('bk');n=m.noise(3.2,7,.7);m.set(col=m.mix(n,(.10+.02*i,.022+.004*i,.012),(.27+.03*i,.075+.01*i,.040)),rough=.88,spec=.2);m.bump(m.noise(14,6,.7),.5,.03);bm.append(m.m)
+    for j in range(-10,11):
+        for i in range(-9,10):box('w',1.24,.52,.30,(i*1.31+(j%2)*.655,j*.59,-1.18+rng.uniform(-.03,.03)),bm[rng.randrange(5)],.035,3)
+else:
+  for i in range(-9,10):box('w',1.17,14,.2,(i*1.2,0,-1.15),wall,.045,3)
 felt=M('felt');n=felt.noise(150,3,.7);felt.set(col=felt.mix(felt.noise(1.3,5,.6),(.008,.060,.034),(.014,.092,.052)),rough=.95,sheen=.3,spec=.15);felt.bump(n,.4,.012)
 yb=Y;HH=4.42;FW=.34
-box('back',9.3,HH*2,.1,(0,yb,-.62),felt.m,0)
+PLAIN=JOB in('plain','pin')
+if not PLAIN:box('back',9.3,HH*2,.1,(0,yb,-.62),felt.m,0)
 def frame(cx,w,h,z,d,fw):
     for sx in(-1,1):box('fr',fw,h,d,(cx+sx*(w-fw)/2,yb,z),mahv,.05,5)
     for sy in(-1,1):box('fr',w-2*fw+.01,fw,d,(cx,yb+sy*(h-fw)/2,z),mah,.05,5)
-frame(0,9.42,HH*2,-.55,.62,FW)
+if not PLAIN:frame(0,9.42,HH*2,-.55,.62,FW)
 sl=M('slate');d=sl.noise(.55,5,.55,(1,.7,1),.3);d2=sl.noise(3.2,7,.72,(3.2,.35,1),.25)
 dust=sl.math('MULTIPLY',sl.ramp(sl.math('ADD',sl.math('MULTIPLY',d,.75),sl.math('MULTIPLY',d2,.25)),.36,.74),.075);sl.set(col=sl.mix(dust,(.016,.019,.018),(.75,.76,.70)),rough=.82,spec=.25);sl.bump(sl.noise(60,4,.6),.08,.01)
-for sx in(-1,1):
+for sx in(() if PLAIN else (-1,1)):
     cx=sx*7.02;frame(cx,4.5,HH*2,-.60,.42,.40);box('slate',3.75,8.1,.05,(cx,yb,-.5),sl.m,0)
     box('bead',3.78,.05,.10,(cx,yb+4.0,-.45),br,.02,3);box('bead',3.78,.05,.10,(cx,yb-4.0,-.45),br,.02,3)
     for sy in(-1,1):box('bead',.05,8.05,.10,(cx+sy*1.865,yb,-.45),br,.02,3)
@@ -86,6 +96,11 @@ face=mesh('face',[(R*math.cos(i*math.pi/128),R*math.sin(i*math.pi/128),0) for i 
 KEY=dict(loc=(-2.2,8.2,8.5),to=(0,Y,0));L=[area(KEY['loc'],KEY['to'],1.5,1700,(1.,.80,.56)),area((6.5,7,9),(2,0,0),1.4,330,(1.,.72,.46)),area((0,-9,9),(0,-2,0),5,230,(.80,.88,1.)),spot((0,4,17),(0,Y,0),1900,(1.,.88,.68),32,.8,.6)]
 for sx in(-1,1):L.append(spot((sx*5.6,8,6),(sx*7,yb+.5,-.5),900,(1.,.82,.58),62,.9,.4))
 if JOB=='bg':curve();shot('bg')
+if JOB=='plain': # 壁に掛けた盤。まわりに、壁を守る黒い輪
+    rb=M('rb');n=rb.noise(60,3,.7);rb.set(col=(.012,.012,.013),rough=.6,spec=.35);rb.bump(n,.3,.01);lathe('sur',[(R+.44,-.98),(R+.46,-.62),(R+.40,-.50),(R+.12,-.50),(R+.06,-.60)],C,rb.m);lathe('sur',[(R+.30,-.50),(R+.29,-.47),(R+.26,-.47),(R+.25,-.50)],C,br)
+    s.cycles.samples=min(s.cycles.samples,72);shot('plain_brick' if BRICK else 'plain_wood')
+if JOB=='pin':
+    e=dart();e.scale=(.50,)*3;e.location=(0,(540-128)/100,.42);e.rotation_euler=(-math.pi/2+.10,0,0);hide('dart');face.visible_camera=True;face.is_shadow_catcher=True;shot('pin',[960-80,0,160,200],True)
 if JOB=='light':light('light',[960-416,CY-416,832,832],.5)
 if JOB in('dart','fly'):
     hide('dart');face.visible_camera=True;face.is_shadow_catcher=True;e=dart();e.scale=(1.35,)*3

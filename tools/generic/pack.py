@@ -12,15 +12,29 @@ def put(src,dst,q=88,alpha=False,soft=False):
 put('darts/bg.png','darts/bg.webp',90);put('darts/light.png','darts/light.webp',95)
 for i in range(24):put(f'darts/dart_{i:02d}.png',f'darts/dart_{i:02d}.webp',84,True,True)
 for i in range(18):put(f'darts/fly_{i:02d}.png',f'darts/fly_{i:02d}.webp',76,True)
-for f in('rail','throw_off','rail_wide','spin_off'):put(f'darts/{f}.png',f'generic/{f}.webp',92,True)
+for a,b in(('rail','rail_throw'),('throw_off','throw_off'),('rail_wide','rail_wide'),('spin_off','spin_off')):put(f'darts/{a}.png',f'generic/{b}.webp',92,True) # generic/rail.webp（SPIN）は、以前に描いたもの
 for f in('iron','rust','paint'):put(f'wheel/w_bg_{f}.png',f'wheel/bg-{f}.webp',88)
+put('wheel/w_light0.png','wheel/light0.webp',95);put('looks/plain_hub.png','wheel/hub0.webp',90,True)
+for f in('wood','brick'):put(f'darts/plain_{f}.png',f'wheel/dart/bg-{f}.webp',88)
+put('darts/pin.png','wheel/dart/pin.webp',90,True)
+for k,bg in(('cup',('deck','table')),('casino',('green','blue')),('board',('town','desk'))):
+    for f in bg:put(f'looks/{k}_bg_{f}.png',f'wheel/{k}/bg-{f}.webp',88)
+    for f in('light','spec'):put(f'looks/{k}_{f}.png',f'wheel/{k}/{f}.webp',95)
+    if os.path.exists(W+f'looks/{k}_lut.png'):shutil.copy(W+f'looks/{k}_lut.png',ROOT+f'wheel/{k}/lut.png')
+for a,b in(('cup_top','cup/cup'),('cup_pin','cup/pin'),('ball','cup/ball'),('board_hub','board/hub'),('board_pin','board/pin'),('casino_ball','casino/ball'),*((f'casino_hub_{i}',f'casino/hub_{i}') for i in range(6)),*((f'car_{i}',f'ferris/car_{i}') for i in range(6))):put(f'looks/{a}.png',f'wheel/{b}.webp',90,True,'cup_top'==a)
+put('pong/bg.png','pong/bg.webp',90);put('pong/ball.png','pong/ball.webp',90,True)
+for r in range(3):
+    for c in range(9):put(f'pong/cup_{r}_{c}.png',f'pong/cup_{r}_{c}.webp',86,True,True)
+put('dice/bg.png','dice/bg.webp',90);put('dice/env.png','dice/env.webp',95)
+for a,b in(('pong/cam.json','pong/cam.json'),('dice/cam.json','dice/cam.json'),('dice/lut.png','dice/lut.png')):
+    if os.path.exists(W+a):shutil.copy(W+a,ROOT+b)
 for f in('light','spec'):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',95)
 for f in('hub','pin','rail','spin_off',*(f'pegs_{i}' for i in range(6))):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',90,True)
 put('bingo/bg.png','bingo/bg.webp',90);put('bingo/full.png','bingo/full.webp',90)
 for k in 'BINGO':put(f'bingo/ball_{k}.png',f'bingo/ball_{k}.webp',90,True)
 for a,b in(('darts/lut.png','darts/lut.png'),('wheel/w_lut.png','wheel/lut.png'),('bingo/rects.json','bingo/rects.json')):
     if os.path.exists(W+a):shutil.copy(W+a,ROOT+b)
-if len(glob.glob(W+'bingo/spin_*.png'))>=130: # カゴの動画。色の範囲を絵とそろえる
+if len(glob.glob(W+'bingo/spin_*.png'))>=130 and os.path.getmtime(ROOT+'bingo/spin.mp4')<os.path.getmtime(W+'bingo/spin_000.png'): # カゴの動画。色の範囲を絵とそろえる
     import imageio_ffmpeg
     F=[imageio_ffmpeg.get_ffmpeg_exe(),'-y','-loglevel','error','-framerate','25','-i',W+'bingo/spin_%03d.png','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
     subprocess.run(F+['-c:v','libx264','-crf','17','-preset','slow','-g','25','-movflags','+faststart',ROOT+'bingo/spin.mp4'],check=True)
