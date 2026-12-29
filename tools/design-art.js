@@ -12,7 +12,7 @@ const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path
     await p.goto(`http://localhost:${srv.address().port}/${pg}.html?design=${d}&way=drop`);await p.waitForFunction(()=>window.TVKit,null,{timeout:40000});
     await p.addStyleTag({content:'.c,#rehearsal{display:none!important}'});
     if(at!=null){await p.keyboard.press('Space');for(let t=1;t<at;t+=.35)await p.evaluate(t=>new Promise(r=>{TVKit.seek(t);requestAnimationFrame(()=>requestAnimationFrame(r))}),t);}
-    else await p.waitForTimeout(500);
+    else{await p.waitForFunction(()=>(TVKit.g.look()?.ready??1)>=1,null,{timeout:40000});await p.waitForTimeout(500);} // 写実は、絵を読み込むまで暗い
     await p.screenshot({path:path.join(TMP,`${pg}-${d}.png`)});names.push(`${pg}-${d}`);await p.close();
   }));
   await b.close();srv.close();

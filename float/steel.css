@@ -1,0 +1,10 @@
+/* 磁浮の写実の、結果の全体表示。板は Blender で描いた絵（tools/render-float.py の card）。場所と大きさは kit.css のまま */
+[data-game=float][data-design=steel] #full{--dark:rgba(5,6,8,.62);--plate:url(steel/card_idle.webp);--band:url(steel/head_idle.webp);--wear:rgba(255,250,240,.10);}
+[data-game=float][data-design=steel] #full[data-t=atari]{--dark:rgba(5,6,8,.62);--plate:url(steel/card_atari.webp);--band:url(steel/head_atari.webp);}
+[data-game=float][data-design=steel] #full[data-t=hazure]{--plate:url(steel/card_hazure.webp);--band:url(steel/head_hazure.webp);--wear:rgba(0,0,0,.22);}
+[data-game=float][data-design=steel] #full::after{top:1.25cqw;bottom:auto;height:48.3cqw;border:0;border-radius:.5cqw;background:url(steel/back.webp) 0 0/100% 100%;filter:none;box-shadow:0 1cqw 2.4cqw #000;}
+[data-game=float][data-design=steel] #full-head{border-image:none;background:var(--band) 0 0/100% 100%;border-radius:.3cqw;filter:drop-shadow(.25cqw .55cqw .5cqw rgba(0,0,0,.75));}
+[data-game=float][data-design=steel] #full-card{border-image:none;background:var(--plate) 0 0/100% 100%;border-radius:.45cqw;box-shadow:.4cqw 1cqw 1.3cqw rgba(0,0,0,.8);}
+[data-game=float][data-design=steel] #full-card .deco{display:none;}
+/* 文字も、板に塗ったペンキに見せる：わずかなかすれを重ねる */
+[data-game=float][data-design=steel] #full-card .t{background:radial-gradient(60cqw 22cqw at 18% 0,var(--wear),transparent 70%),linear-gradient(var(--ink),var(--ink));-webkit-background-clip:text;background-clip:text;color:transparent;}
