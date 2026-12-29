@@ -25,8 +25,8 @@
 | `related.js` | 「関連」にしたお題を同じ回に出やすくする処理。強さは `RATE` で調整 |
 | `back.js` | スマホなど小さい画面で出す「ホームに戻る」ボタン |
 | `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
-| `generic.html` | 汎用ルーレットの試作の入口（ダーツ・カジノ・シンプル・ビンゴ） |
-| `darts.html` / `wheel.html` / `bingo.html` | 汎用ルーレットの試作：ダーツ / シンプル / ビンゴ。画像は `darts/`・`wheel/`・`bingo/`、共通の処理と操作盤は `generic/` |
+| `generic.html` | 汎用ルーレットの試作の入口（ダーツ・カジノ・シンプル・ビンゴ・サイコロ） |
+| `darts.html` / `pong.html` / `wheel.html` / `bingo.html` / `dice.html` | 汎用ルーレットの試作：ダーツ / ビアポン / シンプル / ビンゴ / サイコロ。画像は `darts/`・`pong/`・`wheel/`・`bingo/`・`dice/`、共通の処理と操作盤は `generic/` |
 
 抽選やタイマーの処理は `roulette.html`・`roulette-design.html`・`roulette-steel.html` の3つにあります。1つを直したら、ほかの2つにも反映してください。`home.html` と `home-original.html` の設定処理も同じです。演出の設定は `show.js`、お題と特殊演出の抽選は `fx-plan.js` の1か所にまとまっていて、各デザインは決まった結果を見せるだけです。
 
@@ -41,11 +41,15 @@
 磁砲とは別に使える、項目を1つ決めるだけのルーレットです。いまはデザインだけで、項目は見本（`generic/kit.js` の `ITEMS`）です。`home.html` からのリンクや設定とのつながりはまだありません。入口は `generic.html` です。
 
 - **ダーツ**（`darts.html`）：「THROW」を押すと、止まっている盤にダーツを投げ、刺さったところの項目に決まります。左の黒板に項目、右の黒板にこれまでの結果が出ます。項目は2〜12個です
-- **シンプル**（`wheel.html`）：右上の「デザイン」で、レガシー・シンプル・ポップ・写実の4つから見た目を選び、それぞれの背景も選べます。`tvmagnet-wheel` に保存します。URL の `?d=original` / `hig` / `m3` / `steel` でも開けます。見た目の違いは `wheel/skins.js` にまとまっています
+- **ビアポン**（`pong.html`）：「THROW」を押すと、台に並んだカップへピンポン玉を投げ、入ったカップの項目に決まります。ダーツとは、右上の「種類」で切り替えます。最後に選んだほうを `tvmagnet-darts` に覚え、入口の「ダーツ」のカードから開きます
+- **シンプル**（`wheel.html`）：右上の「デザイン」で9つの見た目から選び、それぞれの背景も選べます。`tvmagnet-wheel` に保存します。URL の `?d=` でも開けます。
+  - レガシー `original`・シンプル `hig`・ポップ `m3`・写実 `steel`：真ん中の磁石のあり・なしも選べます（URL では `&mag=0` で磁石なし）。`wheel/skins.js`
+  - ダーツの的 `dart`・ビアポン `cup`・観覧車 `ferris`・カジノ `casino`・ボードゲーム `board`：`wheel/looks.js`。ボードゲームは人生ゲーム風の見た目ですが、商品名は画面に出していません
 - **ビンゴ**（`bingo.html`）：カゴから出た玉の数字（1〜75）に決まります。一度出た数字は、「はじめから」を押すまで出ません。`tvmagnet-bingo` に保存します
+- **サイコロ**（`dice.html`）：3・4・6・8・10・12・20面を、操作盤の −＋ で選べます。右上の「デザイン」で、アニメ調と写実（木の質感）、書いてあるもの（項目か数字）、個数（数字のときだけ1〜3個）を選べます。3面は上に来た辺、4面は上に来た頂点、ほかは真上の面の値に決まります。出目は先に公平に決め、転がり方を計算したあとで向きを合わせます。`tvmagnet-dice` に保存します。URL の `?d=real&n=20&f=pip&k=1` のようにも開けます。形と転がり方は `dice/shapes.js`、描き方は `dice/view.js`
 - **カジノ**：別の PR で作成済みです。`generic.html` のカードは、差し込むまで押せません
 
-画像と動画を読み込むので、HTML を直接開くと動きません。フォルダで `python3 -m http.server 8000` を実行し、`http://localhost:8000/generic.html` を開いてください。スペースキーで SPIN（ダーツは THROW）、H キーで「非表示」です。
+画像と動画を読み込むので、HTML を直接開くと動きません。フォルダで `python3 -m http.server 8000` を実行し、`http://localhost:8000/generic.html` を開いてください。スペースキーで SPIN（ダーツ・ビアポン・サイコロは投げる）、H キーで「非表示」です。
 
 写実の絵は `tools/generic/` の Blender（Python モジュールの `bpy`）で描き、`pack.py` で WebP と動画にまとめます。選択画面の小さい絵は `thumbs.js`（Playwright）で撮り直します。
 

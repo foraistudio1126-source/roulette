@@ -48,7 +48,6 @@ window.Gen=(function(){
   const once=(k,at,f)=>{if(t>=at&&!fired.has(k)){fired.add(k);f();}};
   const setState=s=>{state=root.dataset.state=s;const run=s==='run';document.querySelectorAll('[data-spin]').forEach(b=>b.disabled=run||G.full?.());sync();};
   function sync(){const c=G.count;document.querySelectorAll('[data-num]').forEach(e=>e.textContent=G.num?G.num():count);if(c){document.querySelectorAll('[data-minus]').forEach(b=>b.disabled=state==='run'||count<=c.min);document.querySelectorAll('[data-plus]').forEach(b=>b.disabled=state==='run'||count>=c.max);}G.sync?.(state);}
-  const range=(name,min,max,v)=>{Object.assign(G.count,{min,max});G.label=name;count=v;$('lb').textContent=name;document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',name+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',name+'を増やす'));document.querySelectorAll('#pad output').forEach(o=>o.firstChild.data=name);}; // 数えるものを替える
   const step=d=>{const c=G.count;if(!c||state==='run')return;count=cl(count+d,c.min,c.max);idle();};
   function idle(){t=0;fired=new Set();$('plate')?.classList.remove('on');$('say').textContent='';G.idle?.(count);setState('idle');}
   function press(){
@@ -102,9 +101,9 @@ window.Gen=(function(){
     try{localStorage.setItem(key,now);}catch{}
     document.body.insertAdjacentHTML('beforeend',`<dialog id="choose" aria-label="${title}"><h2>${title}</h2><div>${list.map(([u,n,i])=>`<a href="${u}" ${u===now?'aria-current="page"':''}><img loading="lazy" src="${i}" alt=""><b>${n}</b></a>`).join('')}</div><button type="button" class="b">閉じる</button></dialog>`);
     const d=$('choose');d.onclick=e=>{const a=e.target.closest('a');if(a?.hasAttribute('aria-current')){e.preventDefault();d.close();}else if(e.target===d||e.target.closest('button'))d.close();};
-    return()=>{if(state!=='run')d.showModal();};
+    return()=>{if(state==='run')return;d.showModal();d.querySelector('[aria-current]').focus();};
   }
   const zoom=(k,x,y)=>{const w=$('world');w.style.setProperty('--zx',x+'px');w.style.setProperty('--zy',y+'px');w.style.transform=`scale(${k})`;};
-  const api={chooser,range,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  const api={chooser,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
   return api;
 })();

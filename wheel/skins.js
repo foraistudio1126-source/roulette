@@ -108,7 +108,8 @@ window.Skins=(function(){
       if(S.mag){ns(g,128,'#c1251c','#1c5cb0',['#efe6d0','#efe6d0'],F,64);g.fillStyle='#0d0e10';g.fillRect(-128,-2,256,4);}
     },
     over(pg,a,blur,c,s,pk){const w=TAU/24,x=((a%w)+w)%w,i=Math.round(x/(w/6)),f=x-i*w/6,m=Math.min(4,Math.ceil(Math.abs(blur)/.03)||1),key=(a%TAU).toFixed(4)+pk+m;if(key===s.last)return;s.last=key; // くぎ24本。いちばん近いコマを、残りの角度だけ回す
-      pg.clearRect(-460,-460,920,920);for(let q=0;q<m;q++){pg.save();pg.globalAlpha=1/(q+1);pg.rotate(f+(m>1?blur*q/m:0));pg.drawImage(s.A.P[i%6],-460,-460,920,920);pg.restore();}}
+      pg.clearRect(-460,-460,920,920);for(let q=0;q<m;q++){pg.save();pg.globalAlpha=1/(q+1);pg.rotate(f+(m>1?blur*q/m:0));pg.drawImage(s.A.P[i%6],-460,-460,920,920);pg.restore();}
+      if(!S.mag){pg.save();pg.globalCompositeOperation='destination-out';pg.beginPath();pg.arc(0,0,240,0,TAU);pg.fill();pg.restore();}} // くぎの絵には、磁石の影が入っている。磁石なしでは消す
   });}
   return S;
 })();
