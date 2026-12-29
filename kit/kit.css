@@ -137,13 +137,22 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 }
 @media (max-width:959px) and (orientation:landscape){.bx{font-size:13px;padding:8px 24px;}}
 @media (prefers-reduced-motion:reduce){#flash.go,#telop.pop,#hits .on span,#clock.ping{animation:none;}}
+/* ── 磁浮：二次元と三次元の切り替え。背景は、二次元だけ同じデザインの磁砲に合わせる ── */
+#dim{right:12.2cqw;width:15.4cqw;padding:.3cqw;gap:.2cqw;}#dim a{flex:1;height:100%;display:grid;place-items:center;border-radius:inherit;color:inherit;text-decoration:none;}
+#dim [aria-current]{background:var(--main);color:var(--main-fg);}
+#stage:has(#dim) #rehearsal{right:28.6cqw;}
+#flat{position:absolute;inset:0;width:100%;height:100%;display:block;}
+[data-dim='2'][data-design=original]{--bg:#04050a;}[data-dim='2'][data-design=original] #flat{background:url(../bg/sand.webp) center/cover;}[data-dim='2'][data-design=original] #flat.studio{background-image:url(../bg/studio.webp);}
+[data-dim='2'][data-design=hig]{--bg:radial-gradient(62vw 110vh at 50% -13%,rgba(255,66,69,.42),transparent),radial-gradient(62vw 110vh at 50% 110%,rgba(0,145,255,.42),transparent),#0a0b12;}
+[data-dim='2'][data-design=m3]{--bg:#fff0ee;}
+@media (max-width:959px) and (orientation:portrait){#dim{right:auto;left:50%;transform:translateX(-50%);width:152px;padding:4px;gap:2px;font-size:14px;}#stage:has(#dim) #rehearsal{top:4px;right:auto;left:6px;transform:none;height:22px;padding:0 9px;font-size:10px;}}
 /* ── 磁浮のレガシー：「決まり方」の欄 ── */
 .ways #pick{left:15.4cqw;width:17cqw;}#pick-way{left:33.2cqw;width:16.2cqw;}
 .ways:has(#pick[hidden]) #pick-way{left:15.4cqw;}
 .ways:not(:has(#pick[hidden])):has(#btn-time:not([hidden])) #pick-way{display:none;} /* 時間のお題が出ている間は、同じ場所にタイマーのボタンを出す */
 @media (max-width:959px) and (orientation:portrait){
   .ways{--way:64px;}.ways:has(#pick[hidden]){--way:0px;}
-  #pick-way{left:12px;right:12px;width:auto;top:calc(100% + 16px);display:flex!important;padding:0 18px;gap:12px;}.ways #pick{left:12px;right:12px;width:auto;top:calc(100% + 80px);}
+  #pick-way,.ways:has(#pick[hidden]) #pick-way{left:12px;right:12px;width:auto;top:calc(100% + 16px);display:flex!important;padding:0 18px;gap:12px;}.ways #pick{left:12px;right:12px;width:auto;top:calc(100% + 80px);}
 }
 @media (max-width:959px) and (orientation:landscape){.ways .pick{padding:0 10px;}.ways .pick span{display:none;}}
 /* ── 磁浮：全体表示のカードを押したとき ── 達成は緑、違反は赤。写実は鉄板のままで、判を押す */

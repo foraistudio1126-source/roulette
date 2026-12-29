@@ -1,10 +1,11 @@
 /* 磁浮のレガシー。白い札が磁石の上に浮いていて、5つの決まり方のどれかで1枚に決まる。最後は、決まった札が画面いっぱいに広がる。
-   決まる1枚は札を並べた時点で決まっている（float.html）。ここは見せ方だけで、すべて「時刻 t の関数」なので、どの瞬間にも飛べる。
+   決まる1枚は札を並べた時点で決まっている（float.html）。ここは見せ方だけで、すべて「時刻 t の関数」なので、どの瞬間にも飛べる。二次元版は flat.js、決まり方の名前と時刻表は ways.js（共通）。
    決まり方ごとに違うのは WAY の中（磁石の形、札の並び先、カメラ、時刻表）。進み方は one＝一つだけくっつく / rest＝一つだけ残る / fall＝落ちる の3通り */
-import {T,RoundedBoxGeometry,TAU,RED,BLUE,INK,FONT,$,any,calm,cl,mix,out,io,rnd,put,tex,std,flat,mesh,world,glow,se,once,spot,telop,pull,pullSound,FLIP,spinSec} from '../kit/kit.js';
-const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),hash=x=>{const s=Math.sin(x*127.1+11.7)*43758.5453;return s-Math.floor(s)};
+import {T,RoundedBoxGeometry,TAU,RED,BLUE,INK,FONT,calm,cl,mix,out,io,rnd,put,tex,std,flat,mesh,world,glow,se,once,spot,pull,pullSound} from '../kit/kit.js';
+import {hash,picker,table,toss,tossSound} from './ways.js';
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const W=2.3,H=1.12; // 札の大きさ
-const NAMES=[['一つだけくっつく',{tower:'塔',arc:'放電'}],['一つだけ残る',{ring:'輪',chain:'鎖',drop:'落ちる'}]],KEYS=NAMES.flatMap(g=>Object.keys(g[1])),SAVE=window.TVGame.key('tvmagnet-way');
+
 
 export default function(){
 const S=world(.6),cam=new T.PerspectiveCamera(33,16/9,.1,80);S.background=new T.Color('#0a0b12');S.add(glow());
@@ -123,34 +124,7 @@ drop:{mode:'fall',ax:'',d:.16,cam:[[0,8.3,12],[0,1.75,0]],to:[[0,8.3,12],[0,1.75
   hero:c=>P(0,3.35+Math.sin(c.k*1.7)*.07,3.2,-.42,0,0,2.05)}
 };
 
-/* ── 時刻表：SPIN のときに、いつ・どれが・どう動くかを全部決める ── */
 let key='',D=null,G=null,plates=[],win=0,plan=null,start=0;
-function table({order,falls,end,up}){
-  const n=plates.length,m=n-1,sec=spinSec(),p={order,falls,end,up,ev:[]},ev=(t,f,v,r,len)=>p.ev.push([t,f,v,r,len]); // sec: 設定「回転の長さ」。0 なら標準
-  if(D.mode==='one'){
-    p.hops=[];p.tease=[];
-    if(!m)p.end=sec||1.6;
-    else if(D.hop){ // 電気が札から札へ飛び移り、だんだん遅くなって止まる。長く回すときは、飛び移る回数を増やす
-      let t=.9;const L=sec?Math.max(6,Math.round((sec-1.15)/.263)):Math.max(11,n*2+1);for(let j=0;j<L;j++){p.hops.push({i:((win-(L-1-j))%n+n)%n,t});t+=.1+.62*(j/(L-1))**2.8}
-      const f=sec?sec/(t+.25):1;p.end=(t+.25)*f;p.hops.forEach((h,j)=>{h.t*=f;ev(h.t,'reveal',.35,1.5-.5*j/L)})}
-    else{ // 何回か（標準は4回）、くっつきそうになって離れる
-      p.end=sec||6.1;const N=Math.max(1,Math.round((p.end-3.25)/.95)+1),from=N>1?1.1:p.end-2.15,gap=N>1?(p.end-3.25)/(N-1):0;
-      for(let j=0;j<N;j++){const last=j===N-1,h={i:order[j%m],t:from+gap*j,d:last?1.35:1,k:N>1?mix(.55,.9,j/(N-1)):.9};p.tease.push(h);ev(h.t+h.d*.3,'sparks',.35,1,.7);ev(h.t+h.d*.62,last?'last':'reveal',.6)}}
-    ev(p.end-.5,'sparks',.5,1,.7);ev(p.end,'snap',1,.8);p.wait=1.35;
-  }else if(D.mode==='rest'){ // 1枚ずつつながる。最初は速く、最後の1枚はたっぷり待たせる
-    let t=0;p.J=(m<2?[3.6].slice(1-m):[...[1.7,.72,.66,.6,.62,.72].slice(0,m-1),2.35]).map(x=>t+=x);const f=sec&&m?sec/t:1;p.J=p.J.map(x=>x*f);p.end=m?t*f:sec||1.2;p.wait=1.5;
-    p.duel=m>1?p.J[m-2]+.05:m?p.end/3:1e9;p.J.forEach((x,k)=>{ev(x-.5,'sparks',.35,1,.7);ev(x,'snap',k===m-1?1:.7,.9+k*.03)});if(m)ev(p.duel+.45,'last',.6);
-  }else{p.wait=1.6;order.forEach((i,k)=>ev(falls[i]-.02,k===m-1?'last':'reveal',.6))}
-  /* fin: 前に出し始める時刻（磁力反転があると、その分あと）  show: 全体表示を広げ始める時刻 */
-  p.fin=p.end+(up?FLIP:0);p.show=p.fin+p.wait;
-  /* 決まる瞬間に、いちばん手前が札と札のすき間になるように、回す量を合わせる（どれが決まるかとは無関係） */
-  const rev=Math.max(1,p.end/6.5),g=TAU/n,z=(D.hop?.6:2.3)*rev,want=Math.PI/2+g/2-(start+p.end)*.12;p.spin=D.mode==='fall'?9.7*rev:z+(((want-z)%g)+g)%g;
-  return p;
-}
-/* 「一つだけくっつく」の磁力反転。v: くっついてからの秒数。磁石が裏返って札を弾き、札が回りながら当たりに変わり、もう一度くっつく
-   （「一つだけ残る」は、ほかのデザインと同じ kit の pull。残った札が一度引き寄せられ、当たりになって弾かれる） */
-const toss=v=>({k:v<.45?0:v<.95?out((v-.45)/.5):v<1.95?1:1-cl((v-1.95)/.27)**2.4,roll:Math.PI*(io(cl((v-.5)/.4))+io(cl((v-1.4)/.4))),spin:TAU*out(cl((v-.95)/.9)),up:v>1.28});
-function tossSound(end){once('m1',end+.3,()=>{telop('磁力反転');se('reveal',.8,.6)});once('m2',end+.45,()=>{se('last',.9);se('sparks',.7,1,.7)});once('m3',end+1.35,()=>telop('あたりに昇格','win'));once('m4',end+2.22,()=>se('snap',1,.8))}
 
 /* ── 1コマを描く。t は SPIN からの秒数（回す前は -1）、k0 は SPIN したときの時計 ── */
 const place=(i,a,dim=1)=>{const o=plates[i].o;o.position.copy(a.p);o.quaternion.copy(a.q);o.scale.setScalar(a.s);o.updateMatrixWorld();plates[i].dim(dim)};
@@ -215,21 +189,15 @@ function draw(t,k0){
   if(run){p.ev.forEach(([t,...a],i)=>once('ev'+i,t,()=>se(...a)));if(p.up)(one?tossSound:pullSound)(p.end)}
 }
 
-/* ── 決まり方を選ぶ欄 ── */
-$('stage').classList.add('ways');
-$('pick').insertAdjacentHTML('afterend',`<label id="pick-way" class="b c low pick"><span>決まり方</span><select id="way" aria-label="決まり方"><option value="any">おまかせ</option>${NAMES.map(([l,o])=>`<optgroup label="${l}">${Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</optgroup>`).join('')}</select></label>`);
-const sel=$('way'),ask=new URLSearchParams(location.search).get('way');let saved='';try{saved=localStorage.getItem(SAVE)}catch{} // ?way=ring のように、URL でも選べる
-sel.value=[ask,saved].find(v=>KEYS.includes(v))??'any';
-const me={S,cam,redo(){}, // redo: 並べ直す（float.html が入れる）。回したあとに選んだときは、次の「もう一度」から変わる
+const way=picker(()=>me.redo()),me={S,cam,redo(){}, // redo: 並べ直す（float.html が入れる）
   card:()=>({el:plates[win].o,w:W,h:H}),
   build(items,w){
-    const next=sel.value==='any'?any(KEYS.filter(k=>k!==key)):sel.value; // おまかせは、同じ決まり方が続かない
+    const next=way.next(key);
     if(next!==key){key=next;D=WAY[key];G?.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});if(G)S.remove(G);G=new T.Group();S.add(G);D.build(G)}
     plates.forEach(p=>p.free());plates=items.map(x=>plate(x,D));win=w;plan=null;
   },
-  plan(p){plan=table(p);return plan.show},
-  step({t,clock,state}){sel.disabled=state==='run';if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
+  plan(p){plan=table({mode:D.mode,hop:D.hop,n:plates.length,win,start},p);return plan.show},
+  step({t,clock,state}){way.lock(state==='run');if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
   look:()=>({key,plan,win,spots:plates.map(p=>spot(cam,{el:p.o,w:W,h:H}))})}; // look: 確認用
-sel.onchange=()=>{try{localStorage.setItem(SAVE,sel.value)}catch{}me.redo()};
 return me;
 }

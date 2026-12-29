@@ -207,7 +207,7 @@ export function pullSound(end){
 }
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
-/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, turns()＝何人分か, chars()＝使う文字} */
+/* g: {S,cam（二次元では無し）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, turns()＝何人分か, chars()＝使う文字} */
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   $('pick').hidden=G.id!=='stage';
@@ -229,9 +229,9 @@ export async function run(g){
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
     if(now.state==='run'&&now.t>=g.T){now.state='done';btn.textContent='もう一度';$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1);}
-    g.step({...now,dt});sc.frame(g.cam);R3.render(g.S,g.cam);requestAnimationFrame(loop);
+    g.step({...now,dt});sc.frame(g.cam);if(g.S)R3.render(g.S,g.cam);requestAnimationFrame(loop);
   }
-  const fit=()=>{const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
+  const fit=()=>{if(!g.S)return;const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
   new ResizeObserver(fit).observe($('stage'));
   // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
   let hide=false,peek=0,byTab=false;
