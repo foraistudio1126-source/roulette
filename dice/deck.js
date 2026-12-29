@@ -29,6 +29,8 @@ window.Decks=(function(){
     const list=(Array.isArray(d?.list)?d.list:[]).filter(x=>x&&!parse(x.roll).error).slice(0,MAX).map(x=>({name:name(x.name||''),roll:text(parse(x.roll))}));
     return{list:list.length?list:SAMPLE.map(x=>({...x})),at:Math.min(Math.max(0,Math.round(d?.at)||0),(list.length||SAMPLE.length)-1)};
   }
+  /* 自分で作った卓があるか（見本のままなら、ない） */
+  const made=d=>JSON.stringify(d.list)!==JSON.stringify(SAMPLE);
   const save=d=>{try{localStorage.setItem(KEY,JSON.stringify(d));return true;}catch{return false;}};
   /* 文章 → デッキの一覧。読めない行があれば errors に入れる */
   function read(src){
@@ -52,5 +54,5 @@ window.Decks=(function(){
 
 # 見本
 ${write(SAMPLE)}`;
-  return{KEY,MAX,DICE,LEN,SIDES,SAMPLE,PROMPT,parse,text,show,coin,bodies,load,save,read,write};
+  return{KEY,MAX,DICE,LEN,SIDES,SAMPLE,PROMPT,parse,text,show,coin,bodies,made,load,save,read,write};
 })();

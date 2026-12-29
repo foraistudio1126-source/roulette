@@ -82,10 +82,10 @@ window.Gen=(function(){
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
       <a id="back" class="b c" href="generic.html#more">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
       <button type="button" id="btn-hide" class="b c" data-hide>${icon('eye')}<span>非表示</span></button>${g.reset?'<button type="button" id="btn-reset" class="b c" data-reset>はじめから</button>':''}
-      <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb">${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
+      <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb" data-label>${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
       <div id="say" role="status"></div>`);
     document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html#more">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
-      ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output>${name}<b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
+      ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output><span data-label>${name}</span><b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
       <button type="button" class="b wide" data-spin>${g.go||'SPIN'}</button>${g.reset?'<button type="button" class="b half" data-reset>はじめから</button>':''}</div>`);
     const on=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=f);
     on('[data-spin]',press);on('[data-minus]',()=>step(-1));on('[data-plus]',()=>step(1));on('[data-hide]',toggle);on('[data-reset]',()=>{if(state!=='run'){g.reset();idle();}});on('[data-set]',()=>g.settings());
@@ -112,6 +112,11 @@ window.Gen=(function(){
     return()=>{if(state==='run')return;d.showModal();d.querySelector('[aria-current]').focus();};
   }
   const zoom=(k,x,y)=>{const w=$('world');w.style.setProperty('--zx',x+'px');w.style.setProperty('--zy',y+'px');w.style.transform=`scale(${k})`;};
-  const api={count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  /* 操作盤の −＋ が数えるものを替える */
+  function recount(label,c){
+    if(state==='run')return;G.count=c;count=cl(c.value,c.min,c.max);document.querySelectorAll('[data-label]').forEach(e=>e.textContent=label);
+    document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',label+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',label+'を増やす'));idle();
+  }
+  const api={recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
   return api;
 })();
