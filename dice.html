@@ -38,6 +38,8 @@
 #set div button{border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--fg) 9%,transparent);font-size:clamp(16px,1.5vw,26px);padding:14px;}
 #set #p-design button{padding:0 0 14px;}#set img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:12px;background:#000;}
 #set button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ring);}
+#set #p-sides{grid-template-columns:repeat(10,1fr);gap:10px;}#p-sides button{padding-left:0;padding-right:0;white-space:nowrap;}#p-sides [data-k='2']{font-size:.72em;}#p-design img{height:clamp(96px,17dvh,200px);object-fit:cover;}
+@media (max-width:959px) and (orientation:portrait){#set #p-sides{grid-template-columns:repeat(5,1fr);}}
 #set #p-many{grid-template-columns:repeat(3,1fr);}
 #set .b{position:static;margin:28px auto 0;width:220px;height:60px;font-size:20px;}
 </style>
@@ -54,6 +56,7 @@
 </main>
 <dialog id="set" aria-label="デザインと面">
   <h2>デザイン</h2><div id="p-design"></div>
+  <h2>面の数</h2><div id="p-sides"></div>
   <h2>書いてあるもの</h2><div id="p-face"></div>
   <h2 id="h-many">個数</h2><div id="p-many"></div>
   <button type="button" id="set-close" class="b">閉じる</button>
@@ -62,12 +65,12 @@
 <script src="dice/shapes.js"></script>
 <script src="dice/view.js"></script>
 <script>
-/* サイコロ：投げて、上を向いた目に決まる。形は 2（コイン）・3・4・6・8・10・12・20面（操作盤の −＋ で替える）。
+/* サイコロ：投げて、上を向いた目に決まる。形は 2（コイン）〜20面（操作盤の −＋ か、デザインの画面で替える）。
    出目は先に公平に決める。転がり方を計算したあとで、上に来た所がその目になるように、形の変わらない回転で向きを合わせる。
    見た目は2つ（アニメ調・写実）。面には、項目か数字を書く（数字のときは1〜3個）。形と転がり方は dice/shapes.js、描き方は dice/view.js */
 {
 const {$,TAU,cl,mix,io,out,rnd,img,se,tick,once}=Gen,KEY='tvmagnet-dice',root=document.documentElement;
-const DESIGNS=[['anime','アニメ調'],['real','写実']],FACES=[['item','項目'],['pip','数字']],MANY=[[1,'1個'],[2,'2個'],[3,'3個']],SIDES=[2,3,4,6,8,10,12,20],W=6.15,D=3.75;
+const DESIGNS=[['anime','アニメ調'],['real','写実']],FACES=[['item','項目'],['pip','数字']],MANY=[[1,'1個'],[2,'2個'],[3,'3個']],SIDES=Array.from({length:19},(_,i)=>i+2),W=6.15,D=3.75;
 const ITEMS=[...Gen.ITEMS,'うなぎ','そば','たこ焼き','ステーキ','天丼','焼き鳥','親子丼','ピザ']; // 20面の分まで
 const COL=['#ff2f5b','#0087ff','#ffb400','#00b36b','#8b3dff','#ff7a00'],INK='#1b1038',MINCHO=s=>`800 ${s}px 'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif`,DELA=s=>`400 ${s}px 'Dela Gothic One','M PLUS Black','Noto Sans JP',sans-serif`;
 let set={d:'anime',f:'item',k:2},view,cam,n=0,S=null,roll=null,knocks=[],shuffle=0,span=[],dye=0,turns=[],wins=[],END=2,zoom=1,ox=960,oy=540,dirty=true,cur=[],hits=[],still=false;
@@ -116,6 +119,11 @@ function paint(){
       if(real)burn(g,rr*.12);g.fillStyle=!v?(real?'#b3170c':'#ff2f5b'):real?'#1c0d06':INK;g.beginPath();g.arc(X,Y,rr,0,TAU);g.fill();g.shadowBlur=0;if(!real){g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(X-rr*.36,Y-rr*.38,rr*.2,0,TAU);g.fill();}
       const h=d.createRadialGradient(X,Y,0,X,Y,rr*1.06);[1,.98,.92,.81,.62,.36,0].forEach((v,i)=>{const c=Math.round(v*255);h.addColorStop([0,.18,.38,.58,.77,.91,1][i],`rgb(${c},${c},${c})`);});d.fillStyle=h;d.beginPath();d.arc(X,Y,rr*1.06,0,TAU);d.fill();}}
     else if(v>=0){if(!real){g.fillStyle=mixc(color(v),'#ffffff',.80);g.fillRect(-C,-C,2*C,2*C);line(P,.80,color(v),C*.030);}word(v,P,S.k*q*.55+C*(real?.02:.055),C*.62);}
+    else if(S.rod){ // 細長い形：辺ごとの値。面が細いときは、辺をまたいで書く（隣り合う2つの面に、半分ずつ出る）
+      const X=Math.max(...P.map(p=>p[0])),Y=Math.max(...P.map(p=>p[1]));
+      S.marks.forEach((k,w)=>{const c=S.dot(k.dir,f.n);if(c<Math.cos(TAU/2/S.n)-.001)return;const top=S.dot(k.dir,f.up)>0,e=top?-Y:Y,z=S.wrap?Y*.93:0,Z=S.wrap?[[-X*.93,-z],[X*.93,-z],[X*.93,z],[-X*.93,z]]:[[-X*.93,-Y],[X*.93,-Y],[X*.93,0],[-X*.93,0]];
+        if(!real){g.fillStyle=mixc(color(w),'#ffffff',S.wrap?.72:.80);g.fillRect(-X*1.2,top?-Y*1.2:0,X*2.4,Y*1.2);}
+        for(const c of[g,d]){c.save();if(S.wrap)c.translate(0,e);else if(!top)c.rotate(Math.PI);}word(w,Z,S.wrap?0:S.k*q*.5+C*.008,C*.4);g.restore();d.restore();});}
     else{ // 3面・4面：1つの面に、辺や頂点ごとの値を、それぞれの向きで書く
       const mx=P.reduce((a,p)=>a+p[0],0)/P.length,my=P.reduce((a,p)=>a+p[1],0)/P.length;if(!real)line(P,.84,'#d9d0ff',C*.022);
       S.marks.forEach((k,w)=>{const X=S.dot(k.dir,f.rt),Y=-S.dot(k.dir,f.up);if(S.n===4?S.dot(k.dir,f.n)<0:S.dot(k.dir,f.n)<.1)return;const a=S.n===3?(Y<0?0:Math.PI):Math.atan2(X,-Y),ro=([x,y])=>[x*Math.cos(-a)-y*Math.sin(-a),x*Math.sin(-a)+y*Math.cos(-a)];
@@ -134,7 +142,7 @@ function settle(m,w){let best=null;const k=S.marks[w];for(const g of S.group){co
 const slerp=(a,b,u)=>{const s=a.reduce((x,v,i)=>x+v*b[i],0)<0?-1:1,q=a.map((v,i)=>v*(1-u)+b[i]*s*u),l=Math.hypot(...q);return q.map(v=>v/l);};
 const spin=a=>[Math.cos(a),Math.sin(a),0,-Math.sin(a),Math.cos(a),0,0,0,1];
 const stand=(w,a)=>{const k=S.marks[w],z=k.dir,t=S.dot(k.north,z),l=k.north.map((x,i)=>x-z[i]*t),y=l.map(v=>v/Math.hypot(...l)),x=[y[1]*z[2]-y[2]*z[1],y[2]*z[0]-y[0]*z[2],y[0]*z[1]-y[1]*z[0]];return S.mul(spin(a),S.T([...x,...y,...z]));}; // 目 w を上にして置いた向き
-const rest=()=>{const m=many(),q=size();return Array.from({length:m},(_,i)=>{const r=stand([0,S.n-2,S.n>>1][i],[S.n===3?-.12:-.38,.28,-.2][i]);return{p:[(i-(m-1)/2)*S.r*q*(S.n<4?2.12:m>2?1.75:1.9),m>1?(i%2?.5:-.3):.1,-Math.min(...S.V.map(v=>S.ap(r,v)[2]))*q],m:r};});};
+const rest=()=>{const m=many(),q=size();return Array.from({length:m},(_,i)=>{const r=stand([0,S.n-2,S.n>>1][i],[S.n===3||S.rod?-.12:-.38,.28,-.2][i]);return{p:[(i-(m-1)/2)*S.r*q*(S.n<4||S.rod?2.12:m>2?1.75:1.9),m>1?(i%2?.5:-.3):.1,-Math.min(...S.V.map(v=>S.ap(r,v)[2]))*q],m:r};});};
 function pose(t){ // 計算した転がり方の、時刻 t の位置と向き
   const F=roll.F,x=cl(t*60,0,F.length-1),i=Math.min(F.length-2,Math.floor(x)),u=x-i,e=io(cl(t/(END*.8)));
   return F[i].map((a,k)=>{const b=F[i+1][k];return{p:a.p.map((v,j)=>mix(v,b.p[j],u)),m:S.mul(spin(turns[k].a*e),S.mul(roll.mat(slerp(a.q,b.q,u)),turns[k].g))};});
@@ -170,9 +178,9 @@ function knock(v,i){const g=cl((v-2)/16,.05,1);
 let fine=1,low=1,lag=0;const sharp=q=>{low=q;view.size(Math.round(1920*fine*q),Math.round(1080*fine*q));dirty=true;}; // 遅い端末では、転がっているあいだだけ細かさを落とす
 // ── 選ぶ画面 ──
 async function dress(){root.dataset.design=set.d;await Promise.race([document.fonts.load(set.d==='real'?MINCHO(60):DELA(60),ITEMS.join('')+'コロクルキーン表裏・0123456789＋＝'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});$('spin').textContent=set.d==='anime'?'なげる':'THROW';if(n)paint();dirty=true;}
-function menu(){const b=(k,t,on,i='')=>`<button type="button" data-k="${k}" aria-pressed="${on}">${i}${t}</button>`;$('p-design').innerHTML=DESIGNS.map(([k,t])=>b(k,t,k===set.d,`<img src="dice/th-${k}.webp" alt="">`)).join('');$('p-face').innerHTML=FACES.map(([k,t])=>b(k,k==='pip'&&coin()?'表・裏':t,k===set.f)).join('');$('h-many').hidden=$('p-many').hidden=!pip();$('p-many').innerHTML=MANY.map(([k,t])=>b(k,t,k===set.k)).join('');}
+function menu(){const b=(k,t,on,i='')=>`<button type="button" data-k="${k}" aria-pressed="${on}">${i}${t}</button>`;$('p-design').innerHTML=DESIGNS.map(([k,t])=>b(k,t,k===set.d,`<img src="dice/th-${k}.webp" alt="">`)).join('');$('p-sides').innerHTML=SIDES.map(k=>b(k,k===2?'コイン':k,k===n)).join('');$('p-face').innerHTML=FACES.map(([k,t])=>b(k,k==='pip'&&coin()?'表・裏':t,k===set.f)).join('');$('h-many').hidden=$('p-many').hidden=!pip();$('p-many').innerHTML=MANY.map(([k,t])=>b(k,t,k===set.k)).join('');}
 $('set').onclick=async e=>{const b=e.target.closest('[data-k]');
-  if(b){const id=b.parentNode.id,k=b.dataset.k;if(id==='p-design'){set.d=k;await dress();}else{if(id==='p-many')set.k=+k;else set.f=k;n=0;Gen.idle();}try{localStorage.setItem(KEY,JSON.stringify(set));}catch{}menu();document.querySelector(`#${id} [data-k="${k}"]`).focus();}
+  if(b){const id=b.parentNode.id,k=b.dataset.k;if(id==='p-design'){set.d=k;await dress();}else if(id==='p-sides')Gen.count(SIDES.indexOf(+k));else{if(id==='p-many')set.k=+k;else set.f=k;n=0;Gen.idle();}try{localStorage.setItem(KEY,JSON.stringify(set));}catch{}menu();document.querySelector(`#${id} [data-k="${k}"]`).focus();}
   else if(e.target===$('set')||e.target.closest('#set-close'))$('set').close();};
 Gen.init({label:'面の数',sounds:{dice:Array(7).fill(.1),coin:[.9,.5,.5]},begin(){if(coin())se('coin0',.34);},go:'THROW',rail:['generic/rail_throw.webp','generic/throw_off.webp'],count:{min:0,max:SIDES.length-1,value:START},num:()=>n,T:3,
   settings(){if(Gen.state==='run')return;menu();$('set').showModal();document.querySelector('#set [aria-pressed=true]').focus();},
