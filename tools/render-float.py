@@ -6,6 +6,7 @@
   plate … 二次元版（float/steel-2.js）で浮かべる鉄板。磁砲の写実の壁と同じ向きから光を当てる
   rig … 二次元版の「塔・輪・鎖」で動かす部品（磁石、受け台、フック、鎖）
   card は W=1920 で描く（pack-float.py の切り分けが、その大きさのため）
+  VAR=void … 電磁石を外した工場（塔・鎖） VAR=arc … 台に立てた電磁石（放電）。amb key bcnL bcnR を描き、名前の頭に付く
   W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR env を描き直す）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
 座標は画面側（three.js）と同じ大きさで、(x,y,z) がこちらの (x,-z,y)。カメラを変えたら float/steel.js の CAM も直す
 """
@@ -104,6 +105,7 @@ ring(3.62,3.78)
 
 # ---------- 電磁石（磁砲の写実と同じ物を、立体にしたもの）
 def at(z):return(0,0,z)
+_pre=set(s.objects)
 H=1.26
 lathe('foot',[(0,0),(2.92,0),(2.96,.03),(2.96,.15),(2.92,.19),(2.62,.20),(2.58,.24),(2.58,.30),(0,.30)],at(0),dark)
 def enamel(name,colr,wear=.5,sc=1.,rough=.34,er=.05,low=.55,ew=.42):
@@ -159,6 +161,23 @@ def cable(pts,r,mat):
 for q in(-.12,.12):
     cable([(bx+.2,by+.1+q,.5),(bx+.75,by+.55+q,.5),(bx+1.2,by+.8+q,.10),(bx+2.3,by+.3+q*2.2,.10),(bx+3.6,by+1.6+q*1.6,.10),(bx+4.3,by+3.6+q*2,.10),(bx+5.4,by+4.6+q,.10),(bx+5.7,by+5.2+q,.3),(bx+5.7,by+5.3+q,1.4)],.098,rub)
 
+VAR=os.environ.get('VAR','') # 電磁石の置き方。なし=床に寝かせる（落ちる・輪） void=外す（塔・鎖） arc=台に立てて正面を向ける（放電）
+if VAR:
+    mag=[o for o in s.objects if o not in _pre];cut=[o for o in mag if VAR=='void' or o.name.startswith(('cb','term','lid'))]
+    for o in cut:mag.remove(o);bpy.data.objects.remove(o,do_unlink=True)
+if VAR=='arc': # 大きさ .75、中心の高さ AZ、面は手前。両側の腕と、床の台で支える
+    K,AZ,AY=.75,3.15,.30;e=bpy.data.objects.new('stand',None);bpy.context.collection.objects.link(e)
+    for o in mag:o.parent=e
+    e.scale=(K,)*3;e.rotation_euler=(math.pi/2,0,0);e.location=(0,AY,AZ)
+    st=enamel('stand',(.34,.175,.012),.85,.8,.42,.05,.4)
+    for q in(-1,1):
+        tri('leg',.34,.62,AZ-.06,(q*2.52,AY-.25,AZ/2+.03),st,.05);tri('gus',.14,1.5,1.1,(q*2.52,AY-.25,.62),st,.03)
+        tri('sole',.62,2.7,.14,(q*2.52,AY-.25,.07),dark,.03)
+        for yy in(-1.15,1.15):hexbolt(q*2.52,AY-.25+yy,.14,.10)
+        for x,rr_,ww,mm in((2.52,.42,.46,dark),(2.52,.20,.60,bolt)):o=cyl('piv',rr_,ww,(q*x-ww/2,AY-.25,AZ),mm,.03,48 if rr_>.3 else 6);o.rotation_euler=(0,math.pi/2,0)
+        o=cyl('pin',.17,.9,(q*2.0-.45,AY-.25,AZ),steel,.01,40);o.rotation_euler=(0,math.pi/2,0)
+    tri('beam',4.8,.40,.36,(0,AY+.35,.36),st,.04);tri('box',.62,.42,.80,(1.55,AY+.36,.92),dark,.04)
+    for q in(-.1,.1):cable([(1.35+q,AY+.36,1.2),(1.35+q,AY+.36,1.75),(1.0+q,AY+.30,2.0),(.9+q,AY+.12,2.1)],.055,rub);cable([(1.75,AY+.4+q,.6),(2.0,AY+.9+q,.3),(3.0,AY+1.3+q,.10),(4.6,AY+1.0+q*1.8,.10),(5.6,AY+2.6+q*2,.10),(7.4,AY+4.4+q*2,.10)],.085,rub)
 # ---------- 回転灯の柱（左右）
 ybk=painted('ybk',(.42,.235,.014),tex('ybk',100,100,[],5,fn=lambda d,sc,im:im.paste(Image.fromarray((255*((((np.mgrid[0:im.height,0:im.width][0]*1.0+np.mgrid[0:im.height,0:im.width][1]*.0)/sc)%33)<16)).astype('uint8')))),(.015,.015,.015),.5,.4)
 dome=M('dome');dome.set(col=(1.,.30,.02),rough=.22,trans=.75,ior=1.35,coat=.6,coatr=.05);dome=dome.m;BCN=[(-6.9,4.4),(6.9,4.4)];BZ=2.62
@@ -250,7 +269,7 @@ def light(n):
     for m in bpy.data.materials:
         if m.name.startswith('pl') and m.name[2:].isdigit():m.node_tree.nodes['Emission'].inputs[1].default_value=9 if n=='amb' else 0
 s.cycles.samples=SPP;s.cycles.adaptive_threshold=.02;s.cycles.max_bounces=6;s.cycles.sample_clamp_indirect=6
-def shoot(n):r.filepath=OUT+n+SUF+'.exr';bpy.ops.render.render(write_still=True);print('DONE',n,flush=True)
+def shoot(n):r.filepath=OUT+(VAR+'_' if VAR else '')+n+SUF+'.exr';bpy.ops.render.render(write_still=True);print('DONE',n,flush=True)
 for n in LG:
     if n in PARTS:
         if n[:3]=='bcn':r.resolution_x,r.resolution_y=W//2,round(W*9/32) # 光が柔らかいので、半分の大きさで足りる

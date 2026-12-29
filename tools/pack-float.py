@@ -13,11 +13,11 @@ def exr(n):
 has=lambda n:os.path.exists(f'{src}/{n}.exr')
 def save(n,a,q=90):Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(f'{dst}/{n}.webp',quality=q,method=6);print(n,a.shape,os.path.getsize(f'{dst}/{n}.webp')//1024,'KB')
 enc=lambda a,M:(np.clip(a,0,M)/M)**(1/3)
-for t in('','_rust','_paint','_furnace'): # 床の種類ごと
+for v,t in [(v,t) for v in('','void_','arc_') for t in('','_rust','_paint','_furnace')]: # 電磁石の置き方と、床の種類ごと
     for n in('amb','key'):
-        if has(n+t):save(n+t,enc(exr(n+t),16),91)
-    if has('bcnL'+t): # だいだい色の光だけなので、明るさを R=左 G=右 に入れ、色は画面側で付ける
-        l,r=(exr(n+t)@np.array([.6,.4,0],'f4') for n in('bcnL','bcnR'));save('bcn'+t,enc(np.stack([l,r,r*0],-1),16),88)
+        if has(v+n+t):save(v+n+t,enc(exr(v+n+t),16),91)
+    if has(v+'bcnL'+t): # だいだい色の光だけなので、明るさを R=左 G=右 に入れ、色は画面側で付ける
+        l,r=(exr(v+n+t)@np.array([.6,.4,0],'f4') for n in('bcnL','bcnR'));save(v+'bcn'+t,enc(np.stack([l,r,r*0],-1),16),88)
 for t in ('','_rust','_paint','_furnace'): # 映り込む景色。向きを three.js の正距円筒に合わせる。投光器の照り返しは少しだけ足す
     if has('env_key'+t):e=exr('env_amb'+t)+exr('env_key'+t)*.8;save('env'+t,enc(np.roll(e,-e.shape[1]//4,1),64),92)
 
@@ -90,3 +90,8 @@ sr=st(fbm(N,N,34,5,.65,105),.46,.62)[...,None];col=col+((lin(.40,.39,.38)*(1-sr)
 ring=np.exp(-np.abs(rr-.17)/.03)[...,None];col*=1-ring*.6
 srgb=lambda v:np.where(v<.0031308,12.92*v,1.055*np.maximum(v,1e-6)**(1/2.4)-.055)
 save('facea',srgb(col),90);nx,ny=bumps(nd.gaussian_filter(-chip*1.6+mid*2+fine*.5-sc*.6,.7),.55);save('faceb',np.stack([nx,ny,np.clip(.26+fine*.14+gr[...,0]*.3+chip*.25,0,1)],-1),90)
+# ---------- 三次元で動かす磁石の素材（steel-ways.js の WEAR）：むらの元と、N・S の文字（R に N、G に S）
+save('noise',np.stack([fbm(512,512,90,6,.62,201),fbm(512,512,9,4,.7,202),fbm(512,512,260,6,.6,203)],-1),90)
+g=[Image.new('L',(256,256)) for _ in 'NS']
+for q,ch in zip(g,'NS'):ImageDraw.Draw(q).text((128,128),ch,font=ImageFont.truetype(FONTS+'DelaGothicOne-Regular.ttf',250),fill=255,anchor='mm')
+save('ns',np.stack([np.asarray(q,'f4')/255 for q in g]+[np.zeros((256,256),'f4')],-1),92)
