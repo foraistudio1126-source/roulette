@@ -97,9 +97,14 @@ let ac=null;const buf={};
 async function wake(){
   if(ac){ac.resume();return;}
   ac=new AudioContext();
-  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks',...(G.flat?['rotation']:[])].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
 export function se(k,v=1,r=1){if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();}
+/* 鳴らし続ける音。返り値の関数で止める（ms かけて遅く・小さくする） */
+export function loop(k,v=1){
+  if(!buf[k])return null;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.loop=true;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();
+  return ms=>{const t=ac.currentTime,e=t+(ms||30)/1000;s.playbackRate.setValueAtTime(1,t);s.playbackRate.linearRampToValueAtTime(ms?.4:1,e);a.gain.setValueAtTime(v,t);a.gain.linearRampToValueAtTime(0,e);s.stop(e+.05);};
+}
 function beep(hz,ms){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=hz;a.gain.setValueAtTime(.22,t);a.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+ms/1000);}
 /* 決まった瞬間の音。いちばん多い種別に合わせる。数が並んだら「優先度」の高いほう */
 export function fanfare(items){
@@ -159,7 +164,7 @@ $('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div><canvas id="gl"
   <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
   <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
-export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
+export const R3=G.flat?null:new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});if(R3){R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;} // 二次元版は、同じ canvas に自分で描く
 export const say=s=>{$('say').textContent=s;};
 /* 磁力反転などを知らせる帯。tone: '' か 'win'（昇格） */
 export function telop(s,tone=''){const e=$('telop');e.hidden=!s;if(!s)return;e.textContent=s;e.className=tone;void e.offsetWidth;e.classList.add('pop');say(s);}
@@ -182,7 +187,8 @@ export function pullSound(end){
 }
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
-/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札, names()＝人の名前, turns()＝何人分か, chars()＝使う文字} */
+/* 二次元版（G.flat）は S と cam の代わりに size(幅) を持ち、hits の札は box（左上と大きさの CSS）で場所を返す
+   g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札, names()＝人の名前, turns()＝何人分か, chars()＝使う文字} */
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   $('pick').hidden=G.id!=='stage';
@@ -203,9 +209,9 @@ export async function run(g){
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
     if(now.state==='run'&&now.t>=g.T){now.state='done';btn.textContent='もう一度';$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1);}
-    g.step({...now,dt});sc.frame(g.cam);R3.render(g.S,g.cam);requestAnimationFrame(loop);
+    g.step({...now,dt});sc.frame(g.cam);R3?.render(g.S,g.cam);requestAnimationFrame(loop);
   }
-  const fit=()=>{const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
+  const fit=()=>{const w=$('stage').clientWidth;if(!R3){g.size(w);return;}R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
   new ResizeObserver(fit).observe($('stage'));
   // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
   let hide=false,peek=0,byTab=false;

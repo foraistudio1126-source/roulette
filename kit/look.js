@@ -21,9 +21,9 @@ export function drop(x,base){
 /* dress(name): 背景を変える */
 export function look(dress){
   const all=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}},one=v=>LIST.some(([k])=>k===v)?v:LIST[0][0];
-  let {v,auto}=all()[D]||{};v=one(v);auto=!!auto;
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...all(),[D]:{v,auto}}));}catch{}};
-  const th=k=>`kit/look/${G.id}-${D}-${k}.webp`,open=$('to-set');
+  const ME=G.flat?'2d':D;let {v,auto}=all()[ME]||{};v=one(v);auto=!!auto;
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...all(),[ME]:{v,auto}}));}catch{}};
+  const th=k=>`kit/look/${G.id}${G.flat?'-2d':''}-${D}-${k}.webp`,open=$('to-set');
   document.body.insertAdjacentHTML('beforeend',`<section id="look" role="dialog" aria-labelledby="look-t" hidden>
     <header><h2 id="look-t">設定</h2><button type="button" id="look-x">閉じる</button></header>
     <div class="in"><fieldset><legend>背景</legend><div class="bgs">

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja" data-game="stage" data-view="2d">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磁台（二次元） — TV MAGNET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap">
+<script src="game.js"></script>
+<script src="plate-types.js"></script>
+<script src="show.js"></script>
+<script src="fx-plan.js"></script>
+<script src="related.js"></script>
+<link rel="stylesheet" href="kit/kit.css">
+<script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="stage">
+  <div id="msg" hidden>磁台はサーバーから開くと動きます。<br>フォルダで「python3 -m http.server 8000」を実行し、http://localhost:8000/ を開いてください。</div>
+</main>
+<script>if(location.protocol==='file:')document.getElementById('msg').hidden=false; // ファイルを直接開くと、下の module が読み込めない</script>
+<script type="module">
+/* 磁台の二次元版。流れは磁砲（roulette.html）と同じで、磁石が人数分ある。
+   U字の磁石の下に、お題の札が条件の数だけ並ぶ → 磁石が回り、札のお題が切り替わる → 上から1枚ずつ決まる → （反発）
+   → 磁石が下を向いて止まり、札が組ごと重なってくっつく → （磁力反転・離脱） → 全体表示なら大きく広がる。
+   画面は 1920×1080 の Canvas 1枚。時刻 t だけで絵が決まるので、演出の時刻はすべて plan() で先に決めておく */
+import {$,run,draw,settings,telop,fanfare,rows,people,forced,shuffle,once,se,loop,say,put,mark,drop,NAME,TYPES,FONT,TAU,cl,mix,io,out,back,rnd} from './kit/kit.js';
+const cv=$('gl'),c=cv.getContext('2d'),FX=window.TVShow.now,full=()=>FX.view!=='part';
+const TOP=112,LOW=944; // 上のボタンと下のボタンの間
+/* 時間（ミリ秒）。磁砲の TIMING と同じ値 */
+const TIME={SHUFFLE_DUR:1200,REVEAL_GAP:420,STOP_AFTER:1350,BRAKE:1200,PULL:270},REPEL=2.3;
+
+// ── 抽選 ──
+/* 1人分の組と、反発・磁力反転・離脱。三次元版（stage.html）の pick と同じ。直すときは両方を直す */
+function pick(force,used){
+  const s=settings(),from=rows.map(p=>p.from),left=rows.map(p=>{const l=p.items.filter(x=>!used.has(x.text));return l.length?l:p.items;});
+  const fix={};if(force)shuffle(rows.map((p,i)=>i).filter(i=>rows[i].items.some(x=>x.type===force))).slice(0,Math.ceil(rows.length/2)).forEach(i=>{fix[i]=force;});
+  const once1=keep=>{let l;for(let k=0;k<20;k++){const u=new Set(used);l=rows.map((p,i)=>{const x=draw(p.items,keep[i],u);u.add(x.text);return x;});if(new Set(l.map(x=>x.text)).size===l.length)break;}return l;};
+  return TVPlan.make({settings:s,force:fix,plates:rows.map((p,i)=>({timer:p.timer,items:left[i]})),draw:keep=>TVRelated.draw(()=>once1(keep),s,from)});
+}
+
+// ── 絵 ──
+/* 種別の色。札は磁砲のレガシーと同じ暗い板で、ふちと文字の色が変わる。card は全体表示のカード */
+const TONE={
+  wait:{line:'#6a88c2',text:'#a9bbdf',glow:'rgba(40,90,220,.5)',rgb:'60,140,255'},
+  atari:{line:'#ffc844',text:'#ffee88',glow:'rgba(255,190,50,.85)',rgb:'255,200,68',band:'#ffc844',ink:'#241900',card:'#f9ca4b'},
+  futsuu:{line:'#50a0ff',text:'#dbe8ff',glow:'rgba(51,136,255,.85)',rgb:'60,140,255',band:'#3f7fd6',ink:'#ffffff',card:'#79adff'},
+  hazure:{line:'#5f719e',text:'#aebada',glow:'rgba(50,70,120,.5)',rgb:'110,130,180',band:'#38435f',ink:'#dbe2f3',card:'#aab4cc'},
+  ng:{line:'#ff3344',text:'#ffffff',glow:'rgba(255,51,68,.9)'},up:{line:'#ffaa44',text:'#ffffff',glow:'rgba(255,150,40,.95)'}
+};
+const PAD=44;let Q=1,cache=new Map(); // Q: 画面の細かさ（1920 に対する倍率）
+function pic(key,w,h,f){let e=cache.get(key);if(!e){e=document.createElement('canvas');e.width=Math.ceil(w*Q);e.height=Math.ceil(h*Q);const g=e.getContext('2d');g.scale(Q,Q);f(g);cache.set(key,e);}return e;}
+const round=(g,x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);};
+/* 札。look: wait=ジャンルだけ / spin=切り替え中 / 種別、mood: ''・ng（反発）・up（昇格）。重なると上の2割が隠れるので、文字は下に寄せる */
+function plate(x,look,mood){
+  const {w,h}=B,t=TONE[TONE[look]?look:'wait'],m=TONE[mood]||t,open=!!t.band,bh=open?h*.25:0;
+  return pic(`p|${look}|${mood}|${x.type}|${x.genre}|${x.text}`,w+PAD*2,h+PAD*2,g=>{
+    g.translate(PAD,PAD);g.shadowColor=m.glow;g.shadowBlur=30*Q;
+    const q=g.createLinearGradient(0,0,0,h);(mood==='ng'?['#4a1620','#220910']:mood==='up'?['#4a2c0c','#1f1406']:['#2a2e3c','#0b0f19']).forEach((s,i)=>q.addColorStop(i,s));
+    round(g,0,0,w,h,7);g.fillStyle=q;g.fill();g.shadowBlur=0;
+    if(open){g.save();round(g,0,0,w,h,7);g.clip();g.fillStyle=t.band;g.fillRect(0,h-bh,w,bh);g.restore();label(g,x,w/2,h-bh/2+.5,bh*.66,w-24,t.ink);}
+    round(g,1.5,1.5,w-3,h-3,6);g.strokeStyle=m.line;g.lineWidth=3;g.stroke();
+    g.fillStyle='rgba(255,255,255,.22)';g.fillRect(12,8,w-24,1.2);
+    const a=h*(open?.2:.14),b=h-bh-h*(open?.03:.12);g.translate(w/2,(a+b)/2);put(g,look==='wait'?x.genre:x.text,w-26,b-a,h*.42,m.text);});
+}
+/* 「◎ あたり・ジャンル」。x は真ん中。left なら左端 */
+function label(g,x,cx,y,f,max,color,left){
+  const s=`${NAME[x.type]}・${x.genre}`;g.font=`700 ${f}px ${FONT}`;let w=g.measureText(s).width+f*1.2;if(w>max){f*=max/w;w=max;g.font=`700 ${f}px ${FONT}`;}
+  const a=left?cx:cx-w/2;mark(g,x.type,a+f*.45,y,f*.42,color);g.fillStyle=color;g.textAlign='left';g.textBaseline='middle';g.fillText(s,a+f*1.2,y+f*.04);
+}
+/* 全体表示のカード。形（星・丸・ひし形）は磁砲の全体表示と同じ */
+function big(x){
+  const {cw:w,ch:h}=B,t=TONE[x.type],f=cl(h*.17,20,34);
+  return pic(`c|${x.type}|${x.genre}|${x.text}`,w,h,g=>{
+    round(g,0,0,w,h,Math.min(24,h*.16));g.clip();g.fillStyle=t.card;g.fillRect(0,0,w,h);
+    const s=Math.min(h*.44,w*.3),X=w-s*.85,Y=h*.54;g.fillStyle='rgba(255,255,255,.3)';g.beginPath();
+    if(x.type==='futsuu')g.arc(X,Y,s,0,TAU);else{const n=x.type==='atari'?16:4;for(let i=0;i<n;i++){const r=n===16&&i%2?s*.78:s,a=i*TAU/n-TAU/4;g.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r);}}g.fill();
+    const ink=x.type==='futsuu'?'#03153c':x.type==='atari'?'#241900':'#121829';label(g,x,16,f*.95,f,w*.6,ink,true); // 右上には「達成」などの印が付く
+    const a=f*1.65,b=h-8;g.translate(w/2,(a+b)/2);put(g,x.text,w-32,b-a,200,ink);});
+}
+/* U字の磁石。左がN（赤）、右がS（青）、先は銀色。flip なら左右が逆。原点は回転の中心。r: 外側の半径 */
+const magnet=(r,flip)=>pic(`m${r}${flip}`,r*3,r*3,g=>{
+  g.translate(r*1.5,r*1.5);const y=-r*.07,i=r*.44,leg=r*.78,tip=r*.36;
+  const half=(s,a,b)=>{const paint=q=>{q.addColorStop(0,b);q.addColorStop(.55,a);q.addColorStop(1,b);g.fillStyle=q;};
+    paint(g.createRadialGradient(0,y,i,0,y,r));g.beginPath();g.arc(0,y,r,-TAU/4,s>0?0:TAU/2,s<0);g.arc(0,y,i,s>0?0:TAU/2,-TAU/4,s>0);g.closePath();g.fill();
+    paint(g.createLinearGradient(s*i,0,s*r,0));g.fillRect(s>0?i:-r,y-.5,r-i,leg+.5);
+    const m=g.createLinearGradient(s*r,0,s*i,0);m.addColorStop(0,'#8d95ab');m.addColorStop(.45,'#ffffff');m.addColorStop(1,'#8d95ab');g.fillStyle=m;g.fillRect(s>0?i:-r,y+leg,r-i,tip);};
+  g.shadowColor='rgba(120,150,255,.55)';g.shadowBlur=18*Q;half(flip?1:-1,'#ff465a','#a01228');half(flip?-1:1,'#3c78ff','#12309a');g.shadowBlur=0;
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=Math.max(1.5,r*.02);g.beginPath();g.arc(0,y,r,TAU/2,0);g.lineTo(r,y+leg+tip);g.lineTo(i,y+leg+tip);g.lineTo(i,y);g.arc(0,y,i,0,TAU/2,true);g.lineTo(-i,y+leg+tip);g.lineTo(-r,y+leg+tip);g.closePath();g.stroke();
+  g.font=`900 ${r*.36}px Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(flip?'S':'N',-r*.72,y+leg*.72);g.fillText(flip?'N':'S',r*.72,y+leg*.72);
+});
+const TIP=1.07; // 回転の中心から磁石の先まで（半径 r に対する長さ）
+/* 名前の札。回らない */
+const nameTag=(name,w,h)=>pic(`n|${name}|${w}|${h}`,w,h,g=>{round(g,1.5,1.5,w-3,h-3,h*.18);g.fillStyle='#0d101b';g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.translate(w/2,h/2);put(g,name,w-24,h*.94,h*.7,'#fff',true);});
+/* 絵を (x,y) を中心に置く。w,h は絵の大きさ */
+function stamp(im,x,y,w,h,{s=1,sx=1,rot=0,a=1}={}){if(a<=0||s<=0)return;c.save();c.globalAlpha=a;c.translate(x,y);if(rot)c.rotate(rot);c.scale(s*sx,s);c.drawImage(im,-w/2,-h/2,w,h);c.restore();}
+
+// ── 配置 ──
+let N=[],M=[],P=[],B={},E=[],R=1,rounds=[],tm={},hum=null;
+function layout(){
+  const n=N.length,col=1840/n,r=Math.round(Math.min(col*.34,[165,140,125,115][R-1])),cy=TOP+r*TIP+4,y0=cy+r*1.5+8,w=Math.round(Math.min(col-26,R<3?560:440)),pitch=(LOW-y0)/R,h=Math.round(Math.min(pitch*.82,w*.42+14,230)),gap=Math.min(pitch,h*1.5);
+  const hy=TOP+62,ct=hy+58*TIP-4,cw=Math.round(col-22),ch=Math.round(Math.min((LOW-ct)/R-10,cw*1.2));
+  B={col,r,cy,w,h,gap,y0,over:h*.76,cw,ch,hy,ct,hr:58,nw:Math.round(Math.min(col-20,r*2.5)),nh:Math.round(r*.62)};
+  M=N.map((name,i)=>({name,x:960+(i-(n-1)/2)*col}));
+}
+/* 決まる前の置き場所と、くっついたあとの場所、全体表示の場所。k: 何枚目か（離脱があると小数になる） */
+const spot=p=>({x:M[p.who].x+p.dx,y:B.y0+(p.k+.5)*B.gap});
+const hung=(i,k)=>({x:M[i].x,y:B.cy+B.r*TIP-10+B.h/2+k*B.over});
+const wide=(i,k)=>({x:M[i].x,y:B.ct+(k+.5)*(B.ch+10)});
+/* 部分表示では、最後に組ごと下げて、画面の真ん中に寄せる */
+const low=t=>full()?0:(LOW-hung(0,R-1).y-B.h/2)*.5*io(cl((t-tm.end)/.5));
+/* 弾き飛ばされる先。組の下で、下のボタンに掛からない所 */
+const away=i=>({x:M[i].x,y:Math.min(hung(i,R-1).y+B.h*1.25,LOW-B.h*.62)});
+
+// ── 火花と輪 ──
+/* 1コマずつ動かさず、生まれた時刻からの秒数で位置を出す */
+const ring=(at,x,y,rgb,n=3,k=1)=>{for(let i=0;i<n;i++)E.push({at,x,y,rgb,r:8+i*22*k,a:.95-i*.17,k});};
+const spray=(at,x,y,rgb,n,v=1)=>{for(let i=0;i<n;i++){const a=Math.random()*TAU,s=rnd(200,850)*v;E.push({at,x,y,rgb,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:rnd(.35,.95),size:rnd(2,5.5)});}};
+function effects(t){
+  c.save();c.globalCompositeOperation='lighter';
+  for(const e of E){const u=t-e.at;if(u<0||u>1.2)continue;
+    if(e.life){const v=1-u/e.life;if(v<=0)continue;const d=(1-Math.exp(-u*1.6))/1.6,x=e.x+e.vx*d,y=e.y+e.vy*d+260*u*u;c.strokeStyle=`rgba(${e.rgb},${v})`;c.lineWidth=e.size*v;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x-e.vx*.03*v,y-(e.vy+520*u)*.03*v);c.stroke();}
+    else{const a=e.a-u*2.1;if(a<=0)continue;c.strokeStyle=`rgba(${e.rgb},${a})`;c.lineWidth=3;c.beginPath();c.arc(e.x,e.y,e.r+u*460*e.k,0,TAU);c.stroke();}}
+  c.restore();
+}
+
+/* 知らせる帯。人が多いときも1行に収める */
+const tell=(s,tone)=>{telop(s,tone);$('telop').style.fontSize=`min(2.1cqw,${(56/Math.max(1,[...s].length)).toFixed(2)}cqw)`;};
+const quiet=ms=>{hum?.(ms);hum=null;};
+const g={dress:k=>drop(k==='plain'?null:`bg/${k}.webp`,{sand:'#101319',studio:'#0a0714',aurora:'#0a1b29'}[k]||'#04050a'),
+  turns:()=>N.length,names:()=>N,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
+  size(w){cv.width=Math.round(w*Math.min(2,devicePixelRatio));cv.height=Math.round(cv.width*9/16);Q=cv.width/1920;cache.clear();},
+  lay(){
+    quiet(0);document.documentElement.toggleAttribute('data-full',full());N=people();R=rows.length;E=[];cache.clear();layout();const used=new Set();
+    const plans=forced(N.length).map(f=>{const r=pick(f,used);[...r.items,...r.shown,...r.snaps.map(s=>s.item)].forEach(x=>x&&used.add(x.text));return r;});
+    P=plans.flatMap((r,i)=>rows.map((row,k)=>({who:i,k,x:r.shown[k],list:row.items,from:Math.floor(Math.random()*row.items.length),ev:[],
+      dx:(k%2?1:-1)*(R>1?Math.min(60,(B.col-B.w)/2-6):0),tilt:rnd(-.022,.022)})));
+    g.plans=plans;g.P=P;g.sets=plans.map((r,i)=>{const l=[...r.items];r.snaps.forEach(s=>{if(s.item)l[s.i]=s.item;});return l.filter((_,k)=>!r.snaps.some(s=>s.drop&&s.i===k));});
+  },
+  plan(){
+    const {SHUFFLE_DUR:a,REVEAL_GAP:b}=TVShow.pace(TIME,R,TIME.STOP_AFTER+TIME.PULL),plans=g.plans,rep=plans.some(r=>r.repel);
+    const show=k=>(a+b*k)/1000,last=show(R-1),clash=last+TIME.REVEAL_GAP/1000,stop=rep?clash+REPEL+.3:last+TIME.STOP_AFTER/1000,hit=stop+TIME.PULL/1000,brake=TIME.BRAKE/1000,even=stop-brake/2;
+    /* 一定の速さで回り、一定のブレーキで、先が真下を向いて止まる */
+    tm={show,last,clash,rep,stop,hit,brake,speed:Math.max(1,Math.round(4.2*even/TAU))*TAU/even};E=[];
+    P.forEach(p=>{p.at=show(p.k);p.ev=[];const s=spot(p);ring(p.at,s.x,s.y,TONE[p.x.type].rgb,2,.8);});
+    const get=(i,k)=>P[i*R+k];
+    plans.forEach((r,i)=>{if(!r.repel)return;const q=get(i,r.repel.target),o=get(i,r.repel.other),A=spot(q),C=spot(o),x=(A.x+C.x)/2,y=(A.y+C.y)/2;
+      q.ev.push({t:'repel',at:clash,o,item:r.repel.item});o.ev.push({t:'repel',at:clash,o:q});
+      spray(clash+.95,x,y,'255,90,90',34);ring(clash+.95,x,y,'255,80,100',3);ring(clash+1.3,A.x,A.y,'255,170,68',2);});
+    M.forEach((m,i)=>{const y=B.cy+B.r*TIP;ring(hit,m.x,y,'200,220,255',5,1.2);spray(hit,m.x,y,'190,215,255',26);});
+    /* 磁力反転・離脱。全員の1つ目を同時に、終わったら2つ目を同時に見せる */
+    let t=hit+.45;rounds=[];
+    for(let j=0;j<Math.max(...plans.map(r=>r.snaps.length));j++){
+      const l=plans.map((r,i)=>({s:r.snaps[j],i})).filter(x=>x.s);let long=0;
+      l.forEach(({s,i},m)=>{const at=t+m*.12,e={t:'flip',at,item:s.item,drop:s.drop,fall:s.drop?(s.item?1.75:.85):0,end:s.drop?(s.item?3.2:2.3):2.15},p=get(i,s.i),h=hung(i,s.i),f=away(i);p.ev.push(e);long=Math.max(long,m*.12+e.end);
+        ring(at+.12,h.x,h.y,'255,138,61',4);spray(at+.12,h.x,h.y,'255,138,61',40);
+        if(s.item){ring(at+.85,f.x,f.y,'255,170,68',3);spray(at+.85,f.x,f.y,'255,200,80',26);}
+        if(s.drop){const b=hung(i,R-1);spray(at+e.fall+.22,b.x,b.y+B.h*.6,'255,90,90',24);}else{ring(at+1.92,h.x,h.y,'255,255,255',4);spray(at+1.92,h.x,h.y,'255,138,61',40);}});
+      rounds.push({t,l});t+=long+.1;
+    }
+    tm.end=rounds.length?t:hit+.65;
+    g.sets.forEach((l,i)=>{const best=TYPES.find(x=>l.some(y=>y.type===x)),y=B.cy+B.r;ring(tm.end,M[i].x,y,TONE[best].rgb,6,1.7);if(best==='atari')spray(tm.end,M[i].x,y,'255,210,90',60,1.35);});
+    tm.wide=tm.end+.4;g.T=full()?tm.wide+.9:tm.end+.8;g.mark=tm;
+  },
+  /* 磁石の回転。先が真下で 0 */
+  angle(t){const {stop,brake,speed}=tm,m=stop-brake,b=cl(t-m,0,brake);return t>=stop?0:speed*(Math.min(t,m)+b-b*b/(2*brake));},
+  step({t,clock,state}){
+    const on=state!=='idle',fin=on&&full()?io(cl((t-tm.wide)/.55)):0;c.setTransform(Q,0,0,Q,0,0);c.clearRect(0,0,1920,1080);
+    if(on)sounds(t,state);
+    const pulse=.5+.5*Math.sin(clock*2);
+    /* 磁石の下の磁力線。N は赤、S は青。くっつくと消える */
+    const line=on?1-cl((t-tm.stop)/.2):1;
+    if(line>0){c.save();c.setLineDash([10,15]);c.lineDashOffset=clock*(on?130:45);c.lineWidth=2.4;const y=B.y0+(R-.5)*B.gap;
+      M.forEach(m=>[[-1,'255,90,110'],[1,'70,130,255']].forEach(([s,rgb])=>[.45,.8].forEach((k,j)=>{c.strokeStyle=`rgba(${rgb},${(.5+.25*pulse)*line*(j?.6:1)})`;c.beginPath();c.moveTo(m.x+s*B.r*.6,B.cy+B.r*1.15);c.quadraticCurveTo(m.x+s*B.w*k*.75,B.cy+B.r*1.9,m.x+s*B.w*k*.62,y);c.stroke();})));c.restore();}
+    if(fin>0){c.fillStyle=`rgba(4,6,14,${.72*fin})`;c.fillRect(-1920,-1080,5760,3240);}
+    /* 札が当たると、磁石ごと少し沈んで戻る */
+    const v=on?t-tm.hit:-1,sink=v>0?Math.sin(v*22)*9*Math.exp(-v*7):0,rot=on?g.angle(t):0,down=on?low(t):0;
+    M.forEach((m,i)=>{
+      /* 磁力反転：左右がくるりと入れ替わる */
+      let turn=0;if(on)P.forEach(p=>p.who===i&&p.ev.forEach(e=>{if(e.t==='flip')turn+=io(cl((t-e.at)/.42));}));
+      const k=mix(1,B.hr/B.r,fin),y=mix(B.cy-sink*.6+down,B.hy,fin),glow=on&&t<tm.stop?.5:.25+.15*pulse,q=c.createRadialGradient(m.x,y,0,m.x,y,B.r*2*k);
+      q.addColorStop(0,`rgba(90,120,255,${glow*.5})`);q.addColorStop(1,'rgba(90,120,255,0)');c.fillStyle=q;c.fillRect(m.x-B.r*2,y-B.r*2,B.r*4,B.r*4);
+      stamp(magnet(B.r,Math.round(turn)%2===1),m.x,y,B.r*3,B.r*3,{s:k,sx:Math.abs(Math.cos(turn*Math.PI)),rot});
+    });
+    /* 組の中は、上の札ほど手前。動いている札はいちばん手前 */
+    const list=P.map(p=>place(p,t,on,fin,sink)).sort((a,b)=>a.z-b.z);
+    list.forEach(({p,x,y,s,rot,a,dim,now,look,mood,flash,wideU})=>{
+      if(a<=0)return;
+      if(wideU<1){c.filter=dim?'brightness(.45)':'none';stamp(plate(now,look,mood),x,y,B.w+PAD*2,B.h+PAD*2,{s,rot,a:a*(1-cl(wideU*3-1))});c.filter='none';if(flash>0){c.save();c.globalAlpha=flash;c.translate(x,y);c.rotate(rot);c.scale(s,s);round(c,-B.w/2,-B.h/2,B.w,B.h,7);c.fillStyle='#fff';c.fill();c.restore();}}
+      if(wideU>0)stamp(big(now),x,y,B.cw,B.ch,{s:mix(B.w/B.cw,1,back(wideU)),a:a*cl(wideU*3)});
+    });
+    M.forEach((m,i)=>stamp(nameTag(m.name,B.nw,B.nh),m.x,mix(B.cy-B.r*.07-sink*.6+down,B.hy-4,fin),B.nw,B.nh));
+    if(on){bolts(t);effects(t);}
+  },
+  hits:()=>P.filter(p=>!p.gone).map(p=>{const [w,h]=full()?[B.cw,B.ch]:[B.w,p.k===p.top?B.h:B.over],y=full()?p.y:p.y+(B.h-h)/2;return {x:p.now,who:p.who,box:`left:${(p.x0-w/2)/19.2}%;top:${(y-h/2)/10.8}%;width:${w/19.2}%;height:${h/10.8}%`};}),
+  done(){say(N.map((x,i)=>`${x}：${g.sets[i].map(y=>`${NAME[y.type]} ${y.text}`).join('、')}`).join('。'));}
+};
+/* 札1枚の、いまの場所と見た目 */
+function place(p,t,on,fin,sink){
+  const S=spot(p),o={p,...S,s:1,rot:p.tilt,a:1,z:-p.k,dim:false,now:p.x,look:'wait',mood:'',flash:0,wideU:0};p.gone=false;
+  if(!on)return o;
+  if(t<p.at){o.look='spin';o.now=p.list[(Math.floor(t/.08)+p.from)%p.list.length];return o;}
+  o.look=p.x.type;o.flash=.75*(1-cl((t-p.at)/.3));o.s=1+.07*Math.sin(cl((t-p.at)/.25)*TAU/2);
+  /* 上の札が離脱すると、下の札が詰める */
+  const mine=P.filter(q=>q.who===p.who),slot=p.k-mine.reduce((n,q)=>n+(q.k<p.k?q.ev.reduce((m,e)=>m+(e.fall?io(cl((t-e.at-e.fall-.9)/.3)):0),0):0),0);
+  const u=cl((t-tm.stop)/(tm.hit-tm.stop))**2.4,h=hung(p.who,slot);
+  o.x=mix(o.x,h.x,u);o.y=mix(o.y,h.y,u)+(t>tm.hit?sink:0);o.rot=p.tilt*(1-u*.45);
+  if(t>tm.hit)o.s=1-.05*Math.sin(cl((t-tm.hit)/.2)*TAU/2);
+  /* 反発の間、ほかの札は暗くする */
+  if(tm.rep&&t>tm.clash&&t<tm.clash+REPEL&&mine.some(q=>q.ev[0]?.t==='repel')){const k=t-tm.clash;if(!p.ev.some(e=>e.t==='repel')||(k>1.3&&!p.ev[0].item))o.dim=true;}
+  p.ev.forEach(e=>{const w=t-e.at;if(w<=0)return;if(e.t==='repel')repel(o,p,e,w);else if(w<e.end+.01||e.drop)flip(o,p,e,w,t);else if(e.item)o.now=e.item,o.look='atari';});
+  if(fin>0&&!p.gone){const d=wide(p.who,slot),f=cl((t-tm.wide-p.k*.06)/.5);o.wideU=f;const q=out(f);o.x=mix(o.x,d.x,q);o.y=mix(o.y,d.y,q);o.rot*=1-q;}
+  o.y+=low(t);p.x0=o.x;p.y=o.y;p.now=o.now;p.top=Math.min(...mine.filter(q=>!q.gone).map(q=>q.k));
+  return o;
+}
+/* 反発：2枚が引いてからぶつかり、片方だけが別のお題に変わる */
+function repel(o,p,e,w){
+  if(w<REPEL){if(w<1.3)o.mood='ng';else if(e.item)o.mood='up';}
+  if(e.item&&w>1.3){o.now=e.item;o.look=e.item.type;o.flash=Math.max(o.flash,.7*(1-cl((w-1.3)/.3)));}
+  if(w>1.3)return;
+  o.z=20;const a=spot(p),b=spot(e.o),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,touch=Math.min(B.w/Math.abs(ux||1e-6),B.h/Math.abs(uy||1e-6)),go=(d-touch)/2;
+  const m=w<.75?-12*io(cl(w/.3)):w<.95?mix(-12,go,((w-.75)/.2)**2):mix(go,0,out(cl((w-.95)/.3)));
+  o.x+=ux*m+(w>.3&&w<.75?Math.sin(w*90)*3:0);o.y+=uy*m;
+}
+/* 磁力反転・離脱：組から1枚だけ弾かれる。昇格なら当たりになって戻り、離脱なら落ちる */
+function flip(o,p,e,w,t){
+  if(w<.12)return;
+  o.z=30;o.mood='up';const a={x:o.x,y:o.y},f=away(p.who);let k=out(cl((w-.12)/.35));
+  if(e.item&&w>.85){o.now=e.item;o.look='atari';o.flash=.8*(1-cl((w-.85)/.3));}
+  if(!e.drop&&w>1.72)k=1-cl((w-1.72)/.2)**2.4;
+  o.x=mix(a.x,f.x,k);o.y=mix(a.y,f.y,k);o.s=1+Math.min(.14,(B.col-6)/B.w-1)*k+(e.item?.14*Math.sin(cl((w-.85)/.25)*TAU/2):0);
+  o.rot+=(.26*Math.sin(cl((w-.12)/.7)*TAU/2)+Math.sin(t*57)*.012)*k;o.x+=Math.sin(t*61)*4*k;
+  if(!e.drop&&w>1.92){o.mood='';o.z=-p.k;o.s=1-.05*Math.sin(cl((w-1.92)/.2)*TAU/2);}
+  const v=w-e.fall;if(!e.drop||v<0)return;
+  /* 戻ろうとして、もう一度弾かれて落ちる */
+  const n=v<.22?cl(v/.22)**2:1-out(cl((v-.22)/.22));o.y=mix(o.y,hung(p.who,R-1).y+B.h*.8,n);if(v>.22)o.mood='ng';
+  const q=cl((v-.55)/.5);o.y+=520*q*q;o.rot+=.4*q*q;o.a=1-q*q;if(q>=1){o.a=0;p.gone=true;}
+}
+/* 反発の稲妻 */
+function bolts(t){
+  if(!tm.rep||t<tm.clash+.3||t>tm.clash+.9)return;
+  P.forEach(p=>p.ev.forEach(e=>{if(e.t!=='repel'||!e.item)return;const a=spot(p),b=spot(e.o),dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy);c.save();c.strokeStyle='rgba(255,120,135,.95)';c.lineWidth=6;c.lineJoin='round';c.shadowColor='#ff3344';c.shadowBlur=18*Q;c.beginPath();c.moveTo(a.x,a.y);for(let i=1;i<10;i++){const o=(i%2?1:-1)*rnd(12,26);c.lineTo(a.x+dx*i/10-dy/l*o,a.y+dy*i/10+dx/l*o);}c.lineTo(b.x,b.y);c.stroke();c.restore();}));
+}
+function sounds(t,state){
+  if(state==='run'&&!hum&&t>.2&&t<tm.stop-tm.brake)hum=loop('rotation',.5);
+  if(hum&&t>=tm.stop-tm.brake)quiet(TIME.BRAKE);
+  for(let k=0;k<R;k++)once('show'+k,tm.show(k),()=>se(k===R-1?'last':'reveal',.8));
+  const who=l=>l.length===N.length?'全員':l.map(x=>N[x.i??x]).join('・');
+  if(tm.rep){const l=g.plans.flatMap((r,i)=>r.repel?[i]:[]);
+    once('r0',tm.clash,()=>{tell(`反発　${who(l)}`);se('sparks',.5);});once('r1',tm.clash+.95,()=>se('snap',.7));once('r2',tm.clash+1.3,()=>{tell(`引き直し　${who(l)}`);se('last',.8);});once('r3',tm.clash+REPEL,()=>tell(''));}
+  once('hit',tm.hit,()=>se('snap',1));
+  rounds.forEach((r,j)=>{
+    const up=who(r.l.filter(x=>x.s.item)),dn=who(r.l.filter(x=>x.s.drop&&!x.s.item)),d2=who(r.l.filter(x=>x.s.drop&&x.s.item)),back=r.l.some(x=>!x.s.drop);
+    once('a'+j,r.t+.1,()=>{tell(`磁力反転　${who(r.l)}`);se('snap',.9,.7);}); // 昇格か離脱かは、まだ見せない
+    if(up)once('b'+j,r.t+.9,()=>{tell(`${up}　昇格`,'win');se('last',.8);});
+    if(dn)once('c'+j,r.t+1.4,()=>{tell([up&&`${up}　昇格`,`${dn}　離脱`].filter(Boolean).join('　／　'),up?'win':'');se('snap',.7,.6);});
+    if(d2)once('d'+j,r.t+2.3,()=>{tell(`${d2}　離脱`);se('snap',.7,.6);});
+    if(back)once('e'+j,r.t+1.92,()=>se('snap',1,.85));
+  });
+  once('win',tm.end,()=>{tell('');fanfare(g.sets.flat());});
+  if(full())once('wide',tm.wide,()=>se('reveal',.7,.9));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet(0);});
+run(g);
+</script>
+</body>
+</html>

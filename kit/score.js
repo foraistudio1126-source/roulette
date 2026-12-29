@@ -54,6 +54,7 @@ export function score({se,beep,say,people,calm}){
   }
   const v=new T.Vector3();
   function rect(c,cam){
+    if(c.box)return c.box;
     let a=9,b=9,p=-9,q=-9;c.el.updateWorldMatrix(true,false);
     for(const x of [-1,1])for(const y of [-1,1]){v.set(x*c.w/2,y*c.h/2,.09).applyMatrix4(c.el.matrixWorld).project(cam);a=Math.min(a,v.x);p=Math.max(p,v.x);b=Math.min(b,-v.y);q=Math.max(q,-v.y);}
     return `left:${(a+1)*50}%;top:${(b+1)*50}%;width:${(p-a)*50}%;height:${(q-b)*50}%`;

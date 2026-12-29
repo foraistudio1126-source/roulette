@@ -132,3 +132,7 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
   #look dl{display:none;}
 }
 @media (max-width:959px) and (orientation:landscape){#look,[data-design] #look{top:0;right:0;bottom:0;width:380px;max-height:none;border-radius:0;font-size:14px;}#look dl{display:none;}}
+/* 磁台の二次元版：札が画面の下まで並ぶので、知らせる帯は上に出す */
+@media not all and (max-width:959px) and (orientation:portrait){[data-view="2d"] #telop#telop{top:2cqw;white-space:nowrap;}}
+[data-view="2d"] #hits :not(.on)>span{top:0;right:0;transform:translate(3%,-22%);}
+[data-view="2d"]:not([data-full]) #hits :not(.on)>span{top:auto;bottom:0;transform:none;}
