@@ -8,7 +8,8 @@ def put(src,dst,q=88,alpha=False,soft=False):
     im=Image.open(W+src).convert('RGBA' if alpha else 'RGB')
     if soft: # 切り抜きのふちで影が切れて見えないよう、外側へ薄くする
         w,h=im.size;m=Image.new('L',(w,h),0);d=max(4,w//9);m.paste(255,(d,d,w-d,h-d));im.putalpha(ImageChops.multiply(im.getchannel('A'),m.filter(ImageFilter.GaussianBlur(d*.42))))
-    os.makedirs(os.path.dirname(ROOT+dst),exist_ok=True);im.save(ROOT+dst,quality=q,method=6);print(dst,im.size,os.path.getsize(ROOT+dst)//1024,'KB')
+    os.makedirs(os.path.dirname(ROOT+dst),exist_ok=True)
+    tmp=ROOT+dst+'.tmp';im.save(tmp,'WEBP',quality=q,method=6);os.replace(tmp,ROOT+dst);print(dst,im.size,os.path.getsize(ROOT+dst)//1024,'KB') # 途中で切れても、壊れた絵を残さない
 put('darts/bg.png','darts/bg.webp',90);put('darts/light.png','darts/light.webp',95)
 for i in range(24):put(f'darts/dart_{i:02d}.png',f'darts/dart_{i:02d}.webp',84,True,True)
 for i in range(18):put(f'darts/fly_{i:02d}.png',f'darts/fly_{i:02d}.webp',76,True)
