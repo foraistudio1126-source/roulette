@@ -13,7 +13,9 @@ window.Gen=(function(){
   const wake=async()=>{
     if(ac){ac.resume();return;}
     ac=new AudioContext();
-    await Promise.all(['start','rotation','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+    // sounds: {名前:[長さ,…]}。se_名前.wav を長さごとに切り分けて、名前0・名前1… にする
+    const cut=Object.entries(G?.sounds||{}).map(async([f,L])=>{try{const b=await ac.decodeAudioData(await(await fetch(`se/se_${f}.wav`)).arrayBuffer()),x=b.getChannelData(0);let at=0;L.forEach((s,i)=>{const n=Math.round(s*b.sampleRate),q=ac.createBuffer(1,n,b.sampleRate);q.copyToChannel(x.slice(at,at+n),0);buf[f+i]=q;at+=n;});}catch{}});
+    await Promise.all([...cut,...['start','rotation','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}})]);
   };
   const se=(k,v=1,r=1,at=0,dur)=>{if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,at);if(dur){a.gain.setValueAtTime(v,ac.currentTime+dur-.6);a.gain.linearRampToValueAtTime(0,ac.currentTime+dur);s.stop(ac.currentTime+dur);}live.push(s);if(live.length>40)live.shift();};
   const tick=(f=1900,v=.12,d=.03)=>{if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.4,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);};
@@ -52,7 +54,7 @@ window.Gen=(function(){
   function idle(){t=0;fired=new Set();$('plate')?.classList.remove('on');$('say').textContent='';G.idle?.(count);setState('idle');}
   function press(){
     if(state==='run'||G.full?.())return;
-    wake().then(()=>{if(t<.5)se('start',.6);});
+    wake().then(()=>{if(t<.5)G.begin?G.begin():se('start',.6);});
     $('plate')?.classList.remove('on');fired=new Set();t=0;G.plan(count,state);setState('run');if(calm)t=G.T;
   }
   function plate(text){const p=$('plate');p.innerHTML='<b></b>';const b=p.firstChild;b.textContent=text;p.style.setProperty('--fs',Math.min(G.plateMax||132,1240/[...text].length)+'px');p.classList.add('on');}
@@ -69,7 +71,7 @@ window.Gen=(function(){
     const tall=innerWidth<960&&innerHeight>innerWidth,k=tall?innerWidth/1920:Math.min(innerWidth/1920,innerHeight/1080);
     $('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${tall?64:(innerHeight-1080*k)/2}px) scale(${k})`;G?.fit?.(k*Math.min(2,devicePixelRatio));
   }
-  /* g: {label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
+  /* g: {label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
