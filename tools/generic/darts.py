@@ -1,7 +1,7 @@
 """ダーツの絵を描く。使い方: python darts.py <作業フォルダ> <bg|light|dart|fly|rail> [draft] [from to]
   bg    キャビネットと盤の台 → bg.png     light 盤の面に当たる光 → light.png（盤の色と文字は darts.html が描く）
-  dart  刺さった矢。盤と一緒に回るので、15度ごとの24コマ → dart_00〜23.png     fly 飛んでくる矢 → fly_00〜09.png
-  rail  操作盤 → rail.png spin_off.png（wide を付けると、−＋ のないビンゴ用 rail_wide.png）
+  dart  刺さった矢。刺さる場所で見え方が変わるので、盤のまわり15度ごとの24枚 → dart_00〜23.png     fly 飛んでくる矢 → fly_00〜17.png
+  rail  操作盤 → rail.png throw_off.png（wide を付けると、−＋ のないビンゴ用 rail_wide.png spin_off.png）
 まとめるのは pack.py"""
 from common import *
 JOB=ARGS[0];SPAN=[int(a) for a in ARGS if a.isdigit()]
@@ -22,9 +22,9 @@ if JOB=='rail':
     iv=(.74,.66,.50);bk=(.03,.018,.012);WIDE='wide' in ARGS
     if WIDE:btn(888,150,50,'',(.02,.018,.016),bk,38,MIN,.06)
     else:btn(834,46,50,'−',iv,bk,32,MP);btn(942,46,50,'＋',iv,bk,32,MP);btn(888,48,50,'',(.02,.018,.016),bk,38,MIN,.06)
-    a=btn(1096,220,60,'SPIN',(.42,.008,.010),(.95,.80,.50),38,PLAY,.18,8)
+    GO=('SPIN',38,8) if WIDE else ('THROW',34,5);a=btn(1096,220,60,GO[0],(.42,.008,.010),(.95,.80,.50),GO[1],PLAY,.18,GO[2])
     area((-4.5,4.8,7.5),(0,-3,0),1.8,950,(1.,.78,.50));area((5,5.5,7),(1,-3,0),1.2,330,(1.,.70,.42));area((0,-9,7),(0,-4.5,0),4,260,(1.,.84,.64))
-    shot('rail_wide' if WIDE else 'rail',[676,936,568,128],True);rm(a);btn(1096,220,60,'SPIN',(.10,.012,.012),(.40,.26,.16),38,PLAY,.10,8,0,False);shot('spin_off',[972,960,248,84],True);sys.exit()
+    shot('rail_wide' if WIDE else 'rail',[676,936,568,128],True);rm(a);btn(1096,220,60,GO[0],(.10,.012,.012),(.40,.26,.16),GO[1],PLAY,.10,GO[2],0,False);shot('spin_off' if WIDE else 'throw_off',[972,960,248,84],True);sys.exit()
 
 world(.10)
 # ══ 壁とキャビネット ══
@@ -92,16 +92,14 @@ if JOB in('dart','fly'):
     if JOB=='dart':
         base=cam.data.shift_y
         s.cycles.samples=min(s.cycles.samples,40);s.cycles.adaptive_threshold=.05;s.render.resolution_percentage=50 if DRAFT else 130
-        T=[math.radians(-20),math.radians(-5)]
-        for i in range(*(SPAN or [0,24])):
-            a=-i*math.pi/12;e.rotation_mode='XYZ' # 尾は外側（上）へ傾ける。a だけ時計回りに回した位置
-            from mathutils import Matrix
-            m=Matrix.Translation(C)@Matrix.Rotation(a,4,'Z')@Matrix.Translation((0,HIT,-.10))@Matrix.Rotation(T[0],4,'X')@Matrix.Rotation(T[1],4,'Y')@Matrix.Rotation(.3,4,'Z')@Matrix.Scale(1.35,4);e.matrix_world=m
-            cx,cy=960+3.18*100*math.sin(-a),CY-3.18*100*math.cos(a);up=300 if cy<500 else 0 # 盤の上のほうの矢は画面からはみ出すので、カメラを 300px ずらして描く
-            cam.data.shift_y=base+up/1920;shot(f'dart_{i:02d}',[round(cx)-270,round(cy)-270+up,540,540],True)
+        e.rotation_mode='XYZ';e.rotation_euler=(math.radians(-20),math.radians(-5),.3) # どこに刺さっても、尾は少し上を向く
+        for i in range(*(SPAN or [0,24])): # 真上から時計回り。画像の真ん中が、矢の先
+            a=i*math.pi/12;e.location=(HIT*math.sin(a),Y+HIT*math.cos(a),-.10);cx,cy=960+HIT*100*math.sin(a),CY-HIT*100*math.cos(a)
+            up=300 if cy<500 else 0;cam.data.shift_y=base+up/1920 # 盤の上のほうの矢は画面からはみ出すので、カメラを 300px ずらして描く
+            shot(f'dart_{i:02d}',[round(cx)-270,round(cy)-270+up,540,540],True)
     else:
         s.render.use_motion_blur=True;s.render.motion_blur_shutter=.5;s.cycles.samples=min(s.cycles.samples,48);s.render.resolution_percentage=50
-        N=10;hit=Vector((0,Y+HIT,-.10));ax=Vector((math.sin(math.radians(-5)),math.sin(math.radians(20)),math.cos(math.radians(20)))).normalized()
+        N=18;hit=Vector((0,Y+HIT,-.10))
         for f in range(N+1): # 手前の下から、少し山なりに飛んでくる
             u=1-f/N;d=20.5*u;e.location=hit+Vector((1.6*u,-4.6*u+1.5*u*(1-u),d));e.rotation_mode='XYZ'
             tilt=math.radians(-20+14*u);e.rotation_euler=(tilt,math.radians(-5),.3+u*2.);e.keyframe_insert('location',frame=f);e.keyframe_insert('rotation_euler',frame=f)

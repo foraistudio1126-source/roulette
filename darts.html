@@ -36,25 +36,40 @@
 <script src="generic/kit.js"></script>
 <script src="generic/disc.js"></script>
 <script>
-/* ダーツ：回る盤に矢を投げ、刺さった所の項目に決まる。
+/* ダーツ：止まっている盤に矢を投げ、刺さった所の項目に決まる。
    絵は tools/generic/darts.py（Blender）。盤の色・文字・針金は、ここで描いて Disc に渡す */
 {
-const {$,TAU,cl,mix,io,out,rnd,img,se,once,wedge}=Gen;
-const CX=960,CY=478,R=395,HIT=294,FRAMES=24,THROW=1.5,FLY=.2;    // 盤の中心・半径、矢の刺さる半径（darts.py と同じ値）
+const {$,TAU,cl,mix,io,rnd,img,se,once,column}=Gen;
+const CX=960,CY=478,R=395,HIT=294,DARTS=24,FLIES=18,FLY=.3,Z=1.5; // 盤の中心・半径、矢の刺さる半径（darts.py と同じ値）、飛ぶ長さ、寄る倍率
 const SISAL='#1c1916',CREAM='#e6d2a4',RED='#b5201a',GREEN='#0f6b3a',WIN='#ffce3a',SERIF="'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif";
+const FONT=s=>`800 ${s}px ${SERIF}`;
 const RING={bull:.055,outer:.115,in:.785,out:.850};
-let disc,D=[],F=[],items=[],win=0,from=0,to0=0,off=0,ang=0,hist=[],n=0;
+let disc,D=[],F=[],items=[],win=0,at=0,hx=CX,hy=CY-HIT,hist=[],n=0,dirty=true;
 const art=document.createElement('canvas');art.width=art.height=2048;
 const tone=i=>n%2&&i===n-1?['#7c1512','#f3e2bd']:i%2?[CREAM,'#1a1512']:[SISAL,'#f0dfb6'];
-function paint(lit=-1){
+/* 盤は回らないので、文字はどこでもまっすぐ読める向きに書く。横書きと縦書きのうち、扇の中で大きく書けるほうを選ぶ */
+function label(g,text,a,half,r1,r0){
+  const L=[...text];g.font=FONT(100);const w=g.measureText(text).width/100,sx=Math.sin(a),sy=-Math.cos(a),M=12;
+  const wall=[[Math.cos(a-half),Math.sin(a-half)],[-Math.cos(a+half),-Math.sin(a+half)]]; // 扇の2辺から内向き
+  const inside=(x,y,p,q)=>[[-1,-1],[1,-1],[1,1],[-1,1]].every(([i,j])=>{const X=x+i*p,Y=y+j*q;return Math.hypot(X,Y)<r0&&wall.every(([u,v])=>X*u+Y*v>M);})&&Math.hypot(Math.max(0,Math.abs(x)-p),Math.max(0,Math.abs(y)-q))>r1;
+  const fit=(kw,kh)=>{let best={s:0,r:0};for(let r=r1;r<r0;r+=8){let lo=best.s,hi=320;if(!inside(sx*r,sy*r,kw*(lo+1)/2,kh*(lo+1)/2))continue;while(hi-lo>1){const m=(lo+hi)/2;inside(sx*r,sy*r,kw*m/2,kh*m/2)?lo=m:hi=m;}best={s:lo,r};}return best;};
+  const mid=(o,s)=>{const kw=o.up?1.02:w,kh=o.up?L.length*1.04:.96,R=[];for(let r=r1;r<r0;r+=6)if(inside(sx*r,sy*r,kw*s/2,kh*s/2))R.push(r);return R.length?(R[0]+R[R.length-1])/2:o.r;}; // s の大きさで置ける範囲の真ん中
+  const h=fit(w,.96),v=fit(1.02,L.length*1.04),up=v.s>h.s*1.5;const o={...(up?v:h),up,L,sx,sy,turn:0};o.mid=s=>mid(o,s);return o;
+}
+function paint(lit=-1){dirty=true;
   const g=art.getContext('2d'),S=1024,arc=TAU/n;g.setTransform(1,0,0,1,0,0);g.fillStyle='#171412';g.fillRect(0,0,2048,2048);g.translate(S,S);
   const pie=(a,b,r0,r1,c)=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r1*S,a-TAU/4,b-TAU/4);g.arc(0,0,r0*S,b-TAU/4,a-TAU/4,true);g.fill();};
+  let T=items.map((x,i)=>label(g,x,i*arc,arc/2,.135*S,.770*S));
+  if(Math.min(...T.map(o=>o.s))<84)T=items.map((x,i)=>{ // 小さくなりすぎるときは、扇に沿って傾ける。逆さにはしない
+    const a=i*arc,sx=Math.sin(a);if(Math.abs(sx)<.05)return T[i];const o=label(g,x,TAU/4,arc/2,.135*S,.770*S);return{...o,sx,sy:-Math.cos(a),turn:a-Math.sign(sx)*TAU/4,mid:o.mid};});
+  const big=Math.min(n<4?300:210,Math.min(...T.map(o=>o.s))*1.6); // 字の大きさの差は、ほどほどに
   items.forEach((x,i)=>{
     const a=(i-.5)*arc,b=a+arc,[bg,fg]=i===lit?[WIN,'#1a0f05']:tone(i);
     pie(a,b,RING.outer,RING.in,bg);pie(a,b,RING.in,RING.out,i%2?GREEN:RED);
-    g.save();g.rotate(i*arc);wedge(g,x,.705*S,.15*S,arc,s=>`800 ${s}px ${SERIF}`,fg,190);
+    const o=T[i],s=Math.min(o.s,big);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font=FONT(s);g.save();{const r=o.mid(s);g.translate(o.sx*r,o.sy*r);}g.rotate(o.turn);if(o.up)column(g,o.L,-s*1.04*(o.L.length-1)/2,s*1.04,s);else g.fillText(x,0,s*.03);g.restore();
+    g.save();
     // 外側の番号（針金で作った数字）
-    g.translate(0,-.925*S);g.font="800 104px 'Casino Latin',serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+    g.translate(.925*S*Math.sin(i*arc),-.925*S*Math.cos(i*arc));g.font="800 104px 'Casino Latin',serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
     g.fillStyle='rgba(0,0,0,.8)';g.fillText(i+1,3,9);g.fillStyle='#d9d3c4';g.fillText(i+1,0,4);g.restore();
   });
   pie(0,TAU,0,RING.outer,GREEN);pie(0,TAU,0,RING.bull,RED);disc.art(art,n);
@@ -71,47 +86,42 @@ function chalk(){
   if(!dust){dust=document.createElement('canvas');dust.width=480;dust.height=270;const d=dust.getContext('2d'),m=d.createImageData(480,270);for(let i=3;i<m.data.length;i+=4)m.data[i]=Math.random()<.5?rnd(20,190):0;d.putImageData(m,0,0);}
   g.globalCompositeOperation='destination-out';g.drawImage(dust,0,0,960,540);g.drawImage(dust,960,0,960,540);g.drawImage(dust,0,540,960,540);g.drawImage(dust,960,540,960,540);g.globalCompositeOperation='source-over';
 }
-// ── 矢 ── 盤の中心から見た角度 a（時計回り、0 = 真上）。明かりの当たり方が変わるので、近い2コマを重ねる
-const dc=$('dart'),dg=dc.getContext('2d');let dk=1;
-function drawDart(a,al=1){
-  dg.setTransform(dk,0,0,dk,0,0);dg.clearRect(0,0,1920,1080);if(al<=0)return;
-  const u=((a/TAU*FRAMES)%FRAMES+FRAMES)%FRAMES,i=Math.floor(u),f=u-i;
-  for(const [k,w] of[[i,1],[(i+1)%FRAMES,f]]){if(w<.01)continue;const b=k*TAU/FRAMES,x=CX+318*Math.sin(b),y=CY-318*Math.cos(b);
-    dg.save();dg.globalAlpha=al*w;dg.translate(CX,CY);dg.rotate((k===i?f:f-1)*TAU/FRAMES);dg.translate(-CX,-CY);dg.drawImage(D[k],Math.round(x)-270,Math.round(y)-270,540,540);dg.restore();}
+// ── 矢 ── 画像の真ん中が矢の先。刺さる場所にいちばん近い角度の絵を使う
+const dc=$('dart'),dg=dc.getContext('2d');let dk=1,seen=-1;
+function drawDart(al){
+  if(al===seen)return;seen=al;dg.setTransform(dk,0,0,dk,0,0);dg.clearRect(0,0,1920,1080);if(al<=0)return;
+  dg.globalAlpha=al;dg.drawImage(D[((Math.round(at/TAU*DARTS)%DARTS)+DARTS)%DARTS],hx-270,hy-270,540,540);
 }
 const fg=$('fly').getContext('2d');let shown=-1;
-function drawFly(i){if(i===shown)return;shown=i;fg.clearRect(0,0,1920,1080);if(i>=0)fg.drawImage(F[i],0,0,1920,1080);}
-let zoom=1,stuck=false,pull=0,vel=0;
-Gen.init({label:'項目数',rail:['generic/rail.webp','generic/spin_off.webp'],count:{min:2,max:12,value:8},T:6.3,plateMax:108,
+function drawFly(i){ // 飛ぶ矢の絵は、盤の真上に刺さるもの。刺さる場所へ、少しずつずらしていく
+  if(i===shown)return;shown=i;fg.clearRect(0,0,1920,1080);if(i<0)return;const u=i/FLIES;fg.drawImage(F[i],(hx-CX)*u,(hy-CY+HIT)*u,1920,1080);
+}
+let next=()=>{},THROW=.1,STUCK=.4,zoom=1,old=0,ox=CX,oy=CY;
+Gen.init({label:'項目数',go:'THROW',rail:['generic/rail.webp','generic/throw_off.webp'],count:{min:2,max:12,value:8},T:2.3,plateMax:108,
   async ready(){
-    const [light,lut]=await Promise.all([img('darts/light.webp'),img('darts/lut.png'),img('darts/bg.webp'),...Array.from({length:FRAMES},(_,i)=>img(`darts/dart_${String(i).padStart(2,'0')}.webp`).then(x=>D[i]=x)),...Array.from({length:10},(_,i)=>img(`darts/fly_${String(i).padStart(2,'0')}.webp`).then(x=>F[i]=x))]);
+    const [light,lut]=await Promise.all([img('darts/light.webp'),img('darts/lut.png'),img('darts/bg.webp'),...Array.from({length:DARTS},(_,i)=>img(`darts/dart_${String(i).padStart(2,'0')}.webp`).then(x=>D[i]=x)),...Array.from({length:FLIES},(_,i)=>img(`darts/fly_${String(i).padStart(2,'0')}.webp`).then(x=>F[i]=x))]);
     disc=Disc($('disc'),{r:R/416,light,lut,gain:[2/.8,0],sisal:true,rings:[RING.bull,RING.outer,RING.in,RING.out,0]});
     await Promise.race([Promise.all([document.fonts.load(`800 100px 'Casino Mincho'`,'焼肉'),document.fonts.load(`800 100px 'Casino Latin'`,'12'),document.fonts.load(`40px 'Yusei Magic'`,'項目これまで'+Gen.ITEMS.join(''))]),new Promise(r=>setTimeout(r,3000))]);
   },
-  fit(k){disc?.size(Math.round(cl(832*k*1.7,600,1800)));dk=cl(k*1.7,.6,1.8);dc.width=1920*dk;dc.height=1080*dk;},
-  idle(c){if(c!==n){n=c;items=Gen.ITEMS.slice(0,n);}stuck=false;paint();chalk();},
-  plan(){
-    win=Math.floor(Math.random()*n);const arc=TAU/n;off=rnd(-.32,.32)*arc; // 矢が刺さるのは、項目の中のどこか
-    pull=stuck?1:0;stuck=false;from=ang%TAU;
-    // 刺さる瞬間に、当たる項目が真上（矢の位置）に来るように回す
-    to0=-(win*arc+off);while(to0<from+TAU*2.6)to0+=TAU;paint();chalk();
+  fit(k){disc?.size(Math.round(cl(832*k*1.7,600,1800)));dk=cl(k*1.7,.6,1.8);dc.width=1920*dk;dc.height=1080*dk;seen=-1;dirty=true;},
+  idle(c){if(c!==n){n=c;items=Gen.ITEMS.slice(0,n);}old=0;paint();chalk();},
+  plan(_,state){
+    old=state==='done'?1:0;THROW=old?.45:.1;STUCK=THROW+FLY;this.T=STUCK+1.9; // 前の矢を抜いて、画面を引いてから投げる
+    next=()=>{win=Math.floor(Math.random()*n);const arc=TAU/n,r=HIT+rnd(-16,12);at=win*arc+rnd(-.34,.34)*Math.min(arc,1.2);hx=CX+r*Math.sin(at);hy=CY-r*Math.cos(at);
+      const aim=(h,s,m)=>cl((s-Z*h)/(1-Z),0,m);ox=aim(hx,CX+(hx-CX)*.3,1920);oy=aim(hy,400,1080);}; // 寄ったときに、刺さった所が画面の真ん中あたりに来るように（画面の外は見せない）
+    if(!old)next();paint();setTimeout(chalk);
   },
   step({t,dt,state}){
-    const before=ang;let dart=null,z=1;
+    let z=1;const run=state==='run';
     if(state!=='idle'){
-      const T1=THROW+FLY,T2=5.5,turns=TAU*3; // 刺さったあと3周して、矢が真上で止まる
-      if(t<T1){const u=t/T1,a=.38;ang=from+(to0-from)*(u<a?u*u/(a*(2-a)):(2*u-a)/(2-a));} // 加速してから、同じ速さで回る
-      else{const v0=(to0-from)*2/(1.62*T1),d=T2-T1,u=cl((t-T1)/d),p=Math.max(1.6,v0*d/turns);ang=to0+turns*(1-(1-u)**p);stuck=true;dart=ang-to0;}
-      if(pull>0)pull=Math.max(0,pull-dt*4);
-      z=1+.50*io(cl((t-3.6)/1.9))*(state==='run'||state==='done'?1:0);
-      once('throw',THROW-.05,()=>se('reveal',.35,1.5));once('hit',T1,()=>se('snap',.9,.8));once('slow',3.5,()=>se('last',.4));
-      once('lit',T2+.1,()=>{paint(win);});
+      once('go',THROW-.04,()=>{if(old){old=0;next();}seen=-1;se('reveal',.35,1.6);});once('hit',STUCK,()=>se('snap',1,.8));once('lit',STUCK+.5,()=>paint(win));
+      z=1+(Z-1)*io(cl((t-STUCK-.35)/1.1));
     }
-    const sh=state!=='idle'&&t>THROW+FLY?Math.exp(-(t-THROW-FLY)*16)*Math.sin((t-THROW-FLY)*90)*5:0;
-    vel=ang-before;disc.draw(ang,state==='run'&&!Gen.calm?vel*.75:0);
-    if(pull>0)drawDart(0,pull);else drawDart(dart||0,dart==null?0:1);
-    drawFly(state==='run'&&t>=THROW&&t<THROW+FLY?Math.min(9,Math.floor((t-THROW)/FLY*10)):-1);
-    zoom+=(z-zoom)*Math.min(1,z<zoom?dt*7:1);Gen.zoom(zoom,CX,CY-330);$('world').style.translate=`0 ${sh+ (zoom-1)*150}px`;$('shade').style.opacity=cl((zoom-1)/.45);
+    const e=t-STUCK,sh=state!=='idle'&&e>0&&!Gen.calm?Math.exp(-e*15)*Math.sin(e*85)*7:0; // 刺さった衝撃
+    if(dirty){dirty=false;disc.draw(0);}
+    if(old&&run)drawDart(cl(1-t/.25));else drawDart(state!=='idle'&&t>=STUCK?1:0);
+    drawFly(run&&t>=THROW&&t<STUCK?Math.min(FLIES-1,Math.floor((t-THROW)/FLY*FLIES)):-1);
+    zoom+=(z-zoom)*Math.min(1,z<zoom?dt*16:1);Gen.zoom(zoom,ox,oy);$('world').style.translate=`0 ${sh}px`;$('shade').style.opacity=cl((zoom-1)/.45);
   },
   done(){hist.push(items[win]);Gen.plate(items[win]);Gen.say(`${win+1}番 ${items[win]}`);se('result_caution',.8);setTimeout(chalk);}
 });

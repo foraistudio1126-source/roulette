@@ -30,6 +30,10 @@ window.Gen=(function(){
     g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
     if(best>=s*1.3||arc>2){g.font=font(best);g.fillText(text,0,-at+best*.03);return;}
     const low=Math.max(r1,s*1.16/wide),h=Math.min((r0-low)/n,s*1.14),slack=r0-low-h*n;let y=-(r0-slack*.4-h/2);g.font=font(s);
+    column(g,L,y,h,s);
+  }
+  /* 縦書き。x=0 の所に、1文字目の中心を y にして、h ずつ下へ並べる */
+  function column(g,L,y,h,s){
     for(const c of L){
       g.save();g.translate(0,y);
       if(/[ーｰ〜]/.test(c)){g.rotate(TAU/4);g.scale(1,-1);}else if(/[（）()「」\-…]/.test(c))g.rotate(TAU/4); // 縦書きでは横に倒す
@@ -65,17 +69,17 @@ window.Gen=(function(){
     const tall=innerWidth<960&&innerHeight>innerWidth,k=tall?innerWidth/1920:Math.min(innerWidth/1920,innerHeight/1080);
     $('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${tall?64:(innerHeight-1080*k)/2}px) scale(${k})`;G?.fit?.(k*Math.min(2,devicePixelRatio));
   }
-  /* g: {label, rail:[絵,回転中の絵], count:{min,max,value}, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
+  /* g: {label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
       <a id="back" class="b c" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon('brush')}デザイン</button>`:''}
       <button type="button" id="btn-hide" class="b c" data-hide>${icon('eye')}<span>非表示</span></button>${g.reset?'<button type="button" id="btn-reset" class="b c" data-reset>はじめから</button>':''}
-      <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb">${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>SPIN</button></div>
+      <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb">${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
       <div id="say" role="status"></div>`);
     document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon('brush')}デザイン</button>`:''}
       ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output>${name}<b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
-      <button type="button" class="b wide" data-spin>SPIN</button>${g.reset?'<button type="button" class="b half" data-reset>はじめから</button>':''}</div>`);
+      <button type="button" class="b wide" data-spin>${g.go||'SPIN'}</button>${g.reset?'<button type="button" class="b half" data-reset>はじめから</button>':''}</div>`);
     const on=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=f);
     on('[data-spin]',press);on('[data-minus]',()=>step(-1));on('[data-plus]',()=>step(1));on('[data-hide]',toggle);on('[data-reset]',()=>{if(state!=='run'){g.reset();idle();}});on('[data-set]',()=>g.settings());
     addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&(e.movementX||e.movementY))wakeUi();});
@@ -93,6 +97,6 @@ window.Gen=(function(){
     api.test={get state(){return state},get t(){return t},seek:x=>{t=x;},press,G};
   }
   const zoom=(k,x,y)=>{const w=$('world');w.style.setProperty('--zx',x+'px');w.style.setProperty('--zy',y+'px');w.style.transform=`scale(${k})`;};
-  const api={$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  const api={$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
   return api;
 })();
