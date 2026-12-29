@@ -25,7 +25,7 @@ for a,b in(('cup_top','cup/cup'),('cup_pin','cup/pin'),('ball','cup/ball'),('boa
 put('pong/bg.png','pong/bg.webp',90);put('pong/ball.png','pong/ball.webp',90,True)
 for r in range(3):
     for c in range(9):put(f'pong/cup_{r}_{c}.png',f'pong/cup_{r}_{c}.webp',86,True,True)
-put('dice/bg.png','dice/bg.webp',90);put('dice/env.png','dice/env.webp',95)
+put('dice/bg.png','dice/bg.webp',78);put('dice/env.png','dice/env.webp',95)
 for a,b in(('pong/cam.json','pong/cam.json'),('dice/cam.json','dice/cam.json'),('dice/lut.png','dice/lut.png')):
     if os.path.exists(W+a):shutil.copy(W+a,ROOT+b)
 for f in('light','spec'):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',95)
