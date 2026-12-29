@@ -1,4 +1,4 @@
-/* 汎用ルーレットで共有するもの。お題は generic.html の「設定」で決め、ダーツ・シンプル・サイコロが使う。
+/* 汎用ルーレットで共有するもの。お題は ホームの2ページ目（home.html#more）の「設定」で決め、ダーツ・シンプル・サイコロが使う。
    人は、磁石のルーレットの名簿（tvmagnet-ranking の users）をそのまま読む。ここでは変えない */
 window.Shared=(function(){
   const KEY='tvmagnet-topics',PEOPLE='tvmagnet-ranking',MIN=2,MAX=20,LEN=24;

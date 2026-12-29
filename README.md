@@ -35,7 +35,7 @@
 | `related.js` | 「関連」にしたお題を同じ回に出やすくする処理。強さは `RATE` で調整 |
 | `back.js` | スマホなど小さい画面で出す「ホームに戻る」ボタン |
 | `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
-| `generic.html` | 汎用ルーレットを選ぶ画面。1段目が磁石の4つ、下の矢印で汎用の5つ（ダーツ・カジノ・シンプル・ビンゴ・サイコロ）に切り替わる |
+| `generic.html` | 前の URL から来た人を `home.html#more` に送るだけのページ |
 | `darts.html` / `pong.html` / `casino.html` / `wheel.html` / `bingo.html` / `dice.html` | 汎用ルーレットの試作：ダーツ / ビアポン / カジノ / シンプル / ビンゴ / サイコロ。画像は `darts/`・`pong/`・`wheel/`・`bingo/`・`dice/`、共通の処理と操作盤は `generic/` |
 
 抽選やタイマーの処理は `roulette.html`・`roulette-design.html`・`roulette-steel.html` の3つにあります。1つを直したら、ほかの2つにも反映してください。試作の `roulette-casino.html` は、抽選を自分で持っています（`fx-plan.js` は使っていません）。`home.html` と `home-original.html` の設定処理も同じです。演出の設定は `show.js`、お題と特殊演出の抽選は `fx-plan.js` の1か所にまとまっていて、各デザインは決まった結果を見せるだけです。
@@ -182,9 +182,9 @@ THEME=rust FONTS=fonts python tools/render-stage.py bg
 
 ## 汎用ルーレット
 
-磁砲とは別に使えるルーレットです。`home.html` の右上の「汎用ルーレット」から開きます。
+磁砲とは別に使えるルーレットです。ホーム（`home.html`）の下の「ほかのルーレット」を押すと、画面が2ページ目（`home.html#more`）に移り、そこから選びます。
 
-- **共有するお題**：`generic.html` の2段目、右下の「設定」で決めます（1行に1つ、2〜20個。ほかで作った一覧を貼って読み込めます）。ダーツ・ビアポン・シンプル・サイコロの「お題」で使います。決めていないときは見本が出ます。保存先は `tvmagnet-topics`、処理は `generic/shared.js`
+- **共有するお題**：ホームの2ページ目、右下の「設定」で決めます（1行に1つ、2〜20個。ほかで作った一覧を貼って読み込めます）。ダーツ・ビアポン・シンプル・サイコロの「お題」で使います。決めていないときは見本が出ます。保存先は `tvmagnet-topics`、処理は `generic/shared.js`
 - **人**：磁石のルーレットの名簿（`tvmagnet-ranking`）を読むだけで、ここでは変えません。使うのはカジノだけです
 
 - **ダーツ**（`darts.html`）：「THROW」を押すと、止まっている盤にダーツを投げ、刺さったところの項目に決まります。左の黒板に項目、右の黒板にこれまでの結果が出ます。項目は2〜12個です
@@ -205,9 +205,8 @@ THEME=rust FONTS=fonts python tools/render-stage.py bg
   - 光：台の絵（`tools/generic/dice.py`）と同じ光を使います。値は `dice/cam.json`（主光源の位置 `key` と強さ `kc`、部屋の光 `sh`）にあり、`dice.py env` で描き直すと更新されます
   - 確認用に、URL の `?d=anime&roll=2d6%2B3`（卓）、`?n=20&f=pip&k=1`（デフォルト）のようにも開けます（保存しません）
 - **カジノ**（`casino.html`）：1人に1つずつ玉を投げ、落ちた目の数字（0〜36。同じ数は出ない）を人ごとに見ます。「設定」で、全員いっしょに・1人ずつと、結果の並べ方（大きい順・小さい順・人の順）を選べます。名前が2人以上登録されていないときは「1番」「2番」…になり、人数は操作盤で選びます。盤と玉の動きは `battle-order.html` と同じものです
-- `generic.html` の1段目は磁石の4つで、それぞれのホーム（`home.html?r=…`）を開きます
 
-画像と動画を読み込むので、HTML を直接開くと動きません。フォルダで `python3 -m http.server 8000` を実行し、`http://localhost:8000/generic.html` を開いてください。スペースキーで SPIN（ダーツ・ビアポン・サイコロは投げる）、H キーで「非表示」です。
+画像と動画を読み込むので、HTML を直接開くと動きません。フォルダで `python3 -m http.server 8000` を実行し、`http://localhost:8000/home.html#more` を開いてください。スペースキーで SPIN（ダーツ・ビアポン・サイコロは投げる）、H キーで「非表示」です。
 
 写実の絵は `tools/generic/` の Blender（Python モジュールの `bpy`）で描き、`pack.py` で WebP と動画にまとめます。選択画面の小さい絵は `thumbs.js`（Playwright）で撮り直します。
 
