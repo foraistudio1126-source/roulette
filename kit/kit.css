@@ -70,6 +70,15 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 #hits .on{box-shadow:0 0 0 .4cqw var(--k);}#hits .k-clear{--k:#1fae5f;}#hits .k-limit{--k:#e02d1f;}
 #hits .on span{top:50%;right:4cqw;transform:translateY(-50%) rotate(-7deg);background:var(--k);font-size:min(36cqh,18cqw);border-radius:.25em;animation:stamp .22s ease-in;}
 @keyframes stamp{from{opacity:0;transform:translateY(-50%) rotate(-7deg) scale(2.2)}}
+/* バトル：磁遊の順位、磁台の人ごとのタイマー */
+#hits .k-place{border-radius:1.4cqw;}#hits .k-place.on{box-shadow:0 0 0 .45cqw #fff;}#hits .k-place.n1{box-shadow:0 0 0 .5cqw #ffd600;}#hits .k-place.out{background:rgba(5,6,10,.62);}
+#hits .k-place span{top:0;right:0;transform:translate(16%,-44%) rotate(5deg);padding:0 .35em;border:max(2px,2cqh) solid #11131c;border-radius:.22em;background:#fff;color:#11131c;font-size:min(44cqh,13cqw);line-height:1.25;animation:place .2s ease-in;}
+#hits .k-place.n1 span{background:#ffd600;}#hits .k-place small{font-size:.55em;}
+#hits .k-place.out span{border-color:#fff;background:#3a3c48;color:#fff;font-size:min(32cqh,9.5cqw);}
+@keyframes place{from{opacity:0;transform:translate(16%,-44%) rotate(5deg) scale(2.2)}}
+#hits .k-mag span{display:block!important;top:auto;bottom:0;right:50%;transform:translate(50%,30%);font-size:clamp(9px,17cqw,1.7vw);background:#2a2c38;border-width:max(1px,.14cqw);}
+#hits .k-mag.now span{background:#ffd600;color:#11131c;border-color:#11131c;}#hits .k-mag.done span{background:#1fae5f;}#hits .k-mag:disabled{cursor:default;box-shadow:none;}
+#board li.out{color:#6b7080;}[data-battle] #board li b{width:2.8em;white-space:nowrap;}#board li b small{font-size:.6em;margin-left:.1em;}
 #clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56cqw;padding:2.4cqw 3cqw 3.4cqw;border-radius:2.4cqw;background:rgba(10,11,18,.94);color:#fff;text-align:center;overflow:hidden;font-variant-numeric:tabular-nums;}
 #clock b{display:block;font-size:2.6cqw;font-weight:700;}#clock strong{display:block;font-size:19cqw;font-weight:900;line-height:1.05;}
 #clock i{position:absolute;left:0;bottom:0;height:1.1cqw;width:calc(var(--u,1)*100%);background:#fff;}
@@ -97,7 +106,7 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
   #clock:not(.part){width:92%;}#clock:not(.part) b{font-size:14px;}
 }
 @media (max-width:959px) and (orientation:landscape){.bx{font-size:13px;padding:8px 24px;}}
-@media (prefers-reduced-motion:reduce){#flash.go,#telop.pop,#hits .on span,#clock.ping{animation:none;}}
+@media (prefers-reduced-motion:reduce){#flash.go,#telop.pop,#hits .on span,#hits .k-place span,#clock.ping{animation:none;}}
 /* ── 「設定」（look.js） ── 磁砲の同じデザインのパネルに合わせる */
 #drop,#veil{position:absolute;left:50%;top:50%;width:max(100vw,177.778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);background:center/100% 100% no-repeat;}#drop canvas{display:block;width:100%;height:100%;}
 #gl{z-index:0;}

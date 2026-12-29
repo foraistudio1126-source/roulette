@@ -190,7 +190,6 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 #people-add{align-self:flex-start;}
 
 /* ─── ルーレットごとに、使わない設定を出さない ─── */
-html:not([data-game=jihou]) #nav-battle{display:none!important;}
 /* 磁浮・磁遊：プレートは 制限型・クリア型・時間型 の3枚に固定なので、名前・共有・型は選ばない */
 :is([data-game=float],[data-game=play]) :is(.genre-row,.share-row,.gtype-row,#noun-mode-row,.prob-table :is(th,td):nth-child(3)){display:none!important;}
 :is([data-game=float],[data-game=play]) #plate-indicators{grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -266,6 +265,7 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
   #set-tabs,[data-design=m3] #set-tabs{width:100%;margin:0 0 6px;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--r-btn);}#set-tabs a{min-height:40px;font-size:15px;}
   .nav-section,.nav-item .ic{display:none;}
   .nav-item{flex:none;min-height:44px;padding:0 6px;font-size:13px!important;}
+  :is([data-game=play],[data-game=stage]) .nav-item{padding:0 4px;font-size:12px!important;letter-spacing:-.02em;}:is([data-game=play],[data-game=stage]) #settings-close{padding:0 6px;font-size:12px;}
   #settings-close{order:9;flex:none;margin:0 0 0 auto;min-height:44px;padding:0 9px;font-size:13px;white-space:nowrap;}
   #design-pick{display:none;}
   #settings-content{padding:20px 16px 32px;}
@@ -754,7 +754,7 @@ document.getElementById('people-list').addEventListener('change',e=>{
   const i=[...document.querySelectorAll('#people-list input')].indexOf(e.target);if(i<0) return;
   const old=S.people[i],name=e.target.value=e.target.value.trim()||`${i+1}番`;
   S.people[i]=name;saveSettings(S);
-  if(name!==old&&!S.people.includes(old)) TVShow.rank.rename(old,name); // ランキングの記録も引き継ぐ
+  if(name!==old&&!S.people.includes(old)){TVShow.rank.rename(old,name);TVBattle.rename(old,name);} // ランキングの記録とバトルの写真も引き継ぐ
 });
 document.getElementById('people-list').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(b){S.people.splice(Number(b.dataset.del),1);saveSettings(S);drawPeople();}
@@ -1157,7 +1157,7 @@ function clearRehearsal(){
 </script>
 <script>
 TVShow.mount(document.getElementById('show-form'));
-if(!TVGame.id||TVGame.id==='jihou') TVBattle.mount(document.getElementById('battle-form'));
+TVBattle.mount(document.getElementById('battle-form'));
 if(location.hash.startsWith('#settings')) openSettings();
 if(location.hash==='#settings-show') document.getElementById('nav-show').click();
 if(location.hash==='#settings-battle') document.getElementById('nav-battle').click();
