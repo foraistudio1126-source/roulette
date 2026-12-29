@@ -25,7 +25,7 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:none
 #rail img{position:absolute;pointer-events:none;}
 #rail .r0{left:0;top:0;width:568px;height:128px;}
 #rail .r1{left:296px;top:24px;width:248px;height:84px;opacity:0;transition:opacity .12s;}
-[data-state=run] #rail .r1{opacity:1;}
+:is([data-state=run] #rail,#rail:has(#spin:disabled)) .r1{opacity:1;}
 #rail :is(button,span,output){position:absolute;display:flex;align-items:center;justify-content:center;background:none;white-space:nowrap;}
 #rail button{border-radius:12px;}
 #rail button:disabled{cursor:not-allowed;}
