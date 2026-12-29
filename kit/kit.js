@@ -1,6 +1,7 @@
 /* 磁浮・磁遊・磁台の共通部品：お題と抽選、文字、音、3D の素材、画面のボタンと進行 */
 import * as T from 'three';
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js';
+import {score} from './score.js';
 export {T,RoundedBoxGeometry};
 const G=window.TVGame,root=document.documentElement;
 export const $=i=>document.getElementById(i),TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -14,22 +15,31 @@ export const FONT="'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE
 export const TYPES=['atari','futsuu','hazure'],NAME={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 export const TONE={atari:['#ffd600','#11131c'],futsuu:['#dfe3ee','#11131c'],hazure:['#4a4c58','#ffffff']}; // 種別の色 [地, 文字]
 const ICON={atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',futsuu:'<circle cx="12" cy="12" r="8"/>',hazure:'<path d="M6 6l12 12M18 6L6 18"/>'};
-const PCT={atari:30,futsuu:40,hazure:30},KEY=G.key('tvmagnet'),GENRE=G.key('tvmagnet-genre');
-export const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}};
+const PCT={atari:30,futsuu:40,hazure:30},KEY=G.key('tvmagnet'),FX=window.TVShow.now;
+export const load=()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch{}return G.single&&s.plates?TVPlateType.three(s):s;};
+let conf={};const pct=t=>Math.max(0,Number(conf.probability?.[t]?.pct??PCT[t])||0); // conf: いまの設定の写し
+/* fx-plan.js に渡す形 */
+export const settings=()=>({...conf,probability:Object.fromEntries(TYPES.map(t=>[t,{pct:pct(t),priority:conf.probability?.[t]?.priority}]))});
 const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}};
 const text=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?m[1]:raw;}; // 以前の「お題 > 難しい版」の行は、お題だけを使う
 /* 設定がまだ無いときだけ使う見本（保存はしない） */
-const SAMPLE=[
-  {genre:'お題',atari:['即興ラップ','全力ダンス','一発ギャグ'],futsuu:['早口言葉','自己紹介','ものまね'],hazure:['ほめ殺し','恥ずかしい話']},
-  {genre:'声',atari:['オペラ歌手風','アニメ声'],futsuu:['ひそひそ声','実況アナ風','ロボット口調'],hazure:['いつもの声']},
-  {genre:'語尾',atari:['ピコ','でござる'],futsuu:['ですぞ','だニャン','なのだ'],hazure:['語尾は自由']}
+const SAMPLE=G.single?[
+  {genre:'制限型',genreType:'limit',atari:['全部ラップで話す','オペラ歌手風に話す'],futsuu:['ひそひそ声で話す','ずっと敬語'],hazure:['笑顔で話す']},
+  {genre:'クリア型',genreType:'clear',atari:['一発ギャグ'],futsuu:['ものまね','早口言葉'],hazure:['自己紹介']},
+  {genre:'時間型',timerMode:true,timerEntries:[{seconds:15,milestone:5,type:'atari'},{seconds:30,milestone:10,type:'futsuu'}]}
+]:[
+  {genre:'お題',genreType:'clear',atari:['即興ラップ','全力ダンス','一発ギャグ'],futsuu:['早口言葉','自己紹介','ものまね'],hazure:['ほめ殺し','恥ずかしい話']},
+  {genre:'声',genreType:'limit',atari:['オペラ歌手風','アニメ声'],futsuu:['ひそひそ声','実況アナ風','ロボット口調'],hazure:['いつもの声']},
+  {genre:'語尾',genreType:'limit',atari:['ピコ','でござる'],futsuu:['ですぞ','だニャン','なのだ'],hazure:['語尾は自由']}
 ];
-/* お題のあるプレート。ほかと内容を共有しているプレートは、磁台だけが使う */
-export function plates(){
-  const P=(load().plates||[]).slice(0,6),name=(p,i)=>p.genre||`プレート${i+1}`;
-  const list=(p,genre)=>TYPES.flatMap(t=>(p[t]||[]).map(x=>({text:text(x),type:t,genre})));
-  const l=P.map((p,i)=>{const src=p.shareWith!=null?(G.id==='stage'?P[p.shareWith]:null):p;return {id:String(i),from:p.shareWith??i,name:name(p,i),items:!src||src.timerMode?[]:list(src,name(p,i))};}).filter(g=>g.items.length);
-  return l.length?l:SAMPLE.slice(0,G.id==='stage'?3:1).map((p,i)=>({id:'sample'+i,from:i,name:p.genre,items:list(p,p.genre)}));
+/* お題のあるプレート。お題は {text, type:種別, genre:プレートの名前, kind:'clear'|'limit'|'time'|null} で、時間には sec と mile（お知らせの間隔）も入る */
+function plates(){
+  const read=P=>P.map((p,i)=>{
+    const src=p.shareWith!=null?P[p.shareWith]:p,genre=p.genre||`プレート${i+1}`,kind=['clear','limit'].includes(p.genreType)?p.genreType:null;
+    const items=p.shareWith==null&&p.timerMode?(p.timerEntries||[]).map(e=>({text:`${e.seconds}秒`,type:e.type||'futsuu',genre,kind:'time',sec:e.seconds,mile:e.milestone}))
+      :!src||src.timerMode?[]:TYPES.flatMap(t=>(src[t]||[]).map(x=>({text:text(x),type:t,genre,kind})));
+    return {n:i,from:p.shareWith??i,timer:kind==null&&!!p.timerMode&&p.shareWith==null,noun:i===1&&!!p.nounMode&&p.shareWith==null,items};}).filter(g=>g.items.length);
+  const l=read((conf.plates||[]).slice(0,6));return l.length?l:read(SAMPLE);
 }
 export const people=()=>{const l=(load().people||G.PEOPLE).map(x=>String(x).trim()).filter(Boolean).slice(0,G.MAX);return l.length<G.MIN?[...l,...G.PEOPLE.slice(l.length,G.MIN)]:l;};
 /* 「固定」で決めた種別。n人分をまとめて返す（1人の番につき1つ使う） */
@@ -37,25 +47,27 @@ export const forced=n=>{const r=load().rehearsal,k=r?.index||0;return Array.from
 const advance=n=>{const s=load(),r=s.rehearsal;if(!r?.enabled||(r.index||0)>=10)return;r.index=Math.min(10,(r.index||0)+n);save(s);};
 /* 確率の設定で種別を選び、その中から1つ選ぶ。used（ほかの人に出たお題）は、残りがあるかぎり避ける */
 export function draw(pool,force,used=new Set()){
-  const s=load(),has=t=>pool.some(x=>x.type===t),pct=t=>Math.max(0,Number(s.probability?.[t]?.pct??PCT[t])||0);
+  const has=t=>pool.some(x=>x.type===t);
   let type=force&&has(force)?force:null;
   if(!type){const all=TYPES.filter(t=>has(t)&&pct(t)>0),left=all.filter(t=>pool.some(x=>x.type===t&&!used.has(x.text))),on=left.length?left:all;let k=Math.random()*on.reduce((a,t)=>a+pct(t),0);type=on.find(t=>(k-=pct(t))<0)||on.at(-1);}
   const l=type?pool.filter(x=>x.type===type):pool,free=l.filter(x=>!used.has(x.text));
   return any(free.length?free:l);
 }
-/* 磁浮・磁遊：画面で選んだジャンルのお題。同じ文字のお題は1つにまとめる */
+/* 磁浮・磁遊：制限型・クリア型・時間型を全部混ぜたお題。同じ文字のお題は1つにまとめる */
 export let pool=[];
-function readGenre(){
-  const l=plates(),s=$('genre');let saved='';try{saved=localStorage.getItem(GENRE)||'';}catch{}
-  s.replaceChildren(...(l.length>1?[new Option('すべて','all')]:[]),...l.map(g=>new Option(g.name,g.id)));
-  s.value=[...s.options].some(o=>o.value===saved)?saved:s.options[0].value;
-  pool=[...new Map(l.filter(g=>s.value==='all'||g.id===s.value).flatMap(g=>g.items).map(x=>[x.text,x])).values()];
+const readPool=()=>{pool=[...new Map(plates().flatMap(g=>g.items).map(x=>[x.text,x])).values()];};
+/* 磁浮・磁遊の1人分。磁力反転が起きるときは、外れの x が、あとで当たりの up に変わる。「固定」で決めた種別は変えない */
+export function pick1(force,used){
+  const can=!force&&FX.flip.on&&pct('hazure')>0&&pool.some(x=>x.type==='hazure'&&!used.has(x.text))&&pool.some(x=>x.type==='atari'&&!used.has(x.text));
+  const flip=can&&Math.random()*100<FX.flip.pct,x=draw(pool,flip?'hazure':force,used);
+  return {x,up:flip?any(pool.filter(y=>y.type==='atari'&&!used.has(y.text))):null};
 }
 /* 磁台：1人あたりの条件の数。保存先は磁砲の「プレート数」と同じ */
 export let rows=[];
 function readRows(){
-  const l=plates(),s=$('genre'),max=Math.min(4,l.length),n=cl(Number(load().plateCount)||3,1,max);
+  const l=plates(),s=$('genre'),max=Math.min(4,l.length),n=cl(Number(conf.plateCount)||3,1,max);
   s.replaceChildren(...Array.from({length:max},(_,i)=>new Option(`${i+1}つ`,i+1)));s.value=n;rows=l.slice(0,n);
+  rows=[...rows.filter(p=>!p.noun),...rows.filter(p=>p.noun)]; // 名詞モードのプレート2は、最後に決まる
 }
 
 // ── 文字 ──
@@ -84,9 +96,16 @@ let ac=null;const buf={};
 async function wake(){
   if(ac){ac.resume();return;}
   ac=new AudioContext();
-  await Promise.all(['start','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
 export function se(k,v=1,r=1){if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();}
+function beep(hz,ms){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=hz;a.gain.setValueAtTime(.22,t);a.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+ms/1000);}
+/* 決まった瞬間の音。いちばん多い種別に合わせる。数が並んだら「優先度」の高いほう */
+export function fanfare(items){
+  const n=t=>items.filter(x=>x.type===t).length,r=t=>({strong:3,mid:2,weak:1})[conf.probability?.[t]?.priority]||0,top=[...TYPES].sort((a,b)=>n(b)-n(a)||r(b)-r(a))[0];
+  const f=$('flash');f.className=top;void f.offsetWidth;f.classList.add('go');
+  if(top==='atari'){se('result_buzzer',.6);se('sparks',.8);}else se('result_caution',top==='futsuu'?.8:.45);
+}
 
 // ── 3D の素材 ──
 export const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
@@ -110,7 +129,10 @@ export const cardFace=(x,open)=>tex(704,326,g=>{
 export function card(x){
   const o=new T.Group(),b=new T.Mesh(PG,std('#ffffff',.4)),f=new T.Mesh(PF,flat('#ffffff',{map:cardFace(x)}));f.position.z=.083;b.castShadow=true;o.add(b,f);
   o.dim=v=>{b.material.color.setScalar(v);f.material.color.setScalar(v);};
-  o.open=()=>{f.material.map.dispose();f.material.map=cardFace(x,true);};
+  let cur=x,opened=false;
+  /* 書いてあるお題と、種別を見せるかを変える。同じなら何もしない */
+  o.show=(y,open)=>{if(y===cur&&open===opened)return;cur=y;opened=open;f.material.map.dispose();f.material.map=cardFace(y,open);};
+  o.open=()=>o.show(cur,true);
   o.free=()=>{f.material.map.dispose();f.material.dispose();b.material.dispose();o.removeFromParent();};
   return o;
 }
@@ -118,14 +140,16 @@ export function card(x){
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
-$('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="kind" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+$('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
   <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><a id="to-set" class="b c up" href="home.html?r=${G.id}#settings">設定</a>
   <button type="button" id="btn-hide" class="b c low">非表示</button>
-  <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'ジャンル'}</span><select id="genre"></select></label>
+  <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
   <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
 export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
 export const say=s=>{$('say').textContent=s;};
+/* 磁力反転などを知らせる帯。tone: '' か 'win'（昇格） */
+export function telop(s,tone=''){const e=$('telop');e.hidden=!s;if(!s)return;e.textContent=s;e.className=tone;void e.offsetWidth;e.classList.add('pop');say(s);}
 export function showKind(x){const k=$('kind');k.dataset.t=x.type;k.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${ICON[x.type]}</svg><span></span><span></span>`;
   const [a,b]=k.querySelectorAll('span');a.textContent=NAME[x.type];b.textContent=x.genre;b.style.fontWeight=500;k.hidden=false;k.classList.add('pop');}
 
@@ -133,25 +157,40 @@ export function showKind(x){const k=$('kind');k.dataset.t=x.type;k.innerHTML=`<s
 let fired=new Set(),now={t:0,clock:0,state:'idle'};
 /* 時刻 at を過ぎたら1回だけ f を呼ぶ */
 export const once=(k,at,f)=>{if(now.t>=at&&!fired.has(k)){fired.add(k);f()}};
-/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, turns()＝何人分か, chars()＝使う文字} */
+/* ── 磁力反転（磁浮） ── v: 最後の1枚に決まってからの秒数。磁石が裏返って札を引き付け、もう一度裏返って、当たりになった札を打ち上げる
+   k: 磁石に付いている度合い（0〜1）、roll: 磁石の回転、spin: 札の回転、up: もう当たりに変わったか */
+export const FLIP=3;
+export function pull(v){
+  const k=v<1.65?cl((v-.7)/.3)**2.2:1-back(cl((v-1.65)/.6))*cl((v-1.65)/.12);
+  return {k:v>=2.25?0:k,roll:Math.PI*(io(cl((v-.3)/.4))+io(cl((v-1.5)/.35))),spin:TAU*out(cl((v-1.65)/.8)),up:v>1.76,shake:v>1&&v<1.65?Math.sin(v*70)*.05:0};
+}
+export function pullSound(end){
+  once('m1',end+.3,()=>{telop('磁力反転');se('reveal',.8,.6);});once('m2',end+1,()=>se('snap',1,.7));once('m3',end+1.65,()=>{se('last',.9);se('sparks',.7);});once('m4',end+1.9,()=>telop('あたりに昇格','win'));
+}
+/* 「回転の長さ」で決めた秒数。0 なら標準 */
+export const spinSec=()=>FX.spin;
+/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札, names()＝人の名前, turns()＝何人分か, chars()＝使う文字} */
 export async function run(g){
-  const btn=$('btn-spin'),read=()=>{(G.id==='stage'?readRows:readGenre)();const r=load().rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
+  const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
+  $('pick').hidden=G.id!=='stage';
+  const sc=score({se,beep,say,calm});
   let last=0;
-  const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;say('');g.lay();btn.textContent='SPIN';btn.disabled=$('genre').disabled=false;};
+  const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;telop('');say('');g.lay();btn.textContent='SPIN';$('genre').disabled=false;sc.reset();};
   function press(){
-    if(now.state==='done'){idle();return;}
+    if(sc.locked())return;
+    if(now.state==='done'){read();idle();return;}
     if(now.state!=='idle')return;
     wake().then(()=>{if(now.t<.5)se('start',.7);});
     advance(g.turns()); // 「固定」は、SPIN したときに進める
-    fired=new Set();now.t=0;now.state='run';g.plan();btn.disabled=$('genre').disabled=true;
+    fired=new Set();now.t=0;now.state='run';g.plan();$('genre').disabled=true;sc.begin();
     if(calm.matches)now.t=g.T;
   }
   btn.onclick=press;
-  $('genre').onchange=()=>{const v=$('genre').value;if(G.id==='stage'){const s=load();s.plateCount=Number(v);save(s);}else try{localStorage.setItem(GENRE,v);}catch{}read();idle();};
+  if(G.id==='stage')$('genre').onchange=()=>{const s=load();s.plateCount=Number($('genre').value);save(s);read();idle();};
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
-    if(now.state==='run'&&now.t>=g.T){now.state='done';btn.disabled=false;btn.textContent='もう一度';g.done();}
-    g.step({...now,dt});R3.render(g.S,g.cam);requestAnimationFrame(loop);
+    if(now.state==='run'&&now.t>=g.T){now.state='done';btn.textContent='もう一度';$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1);}
+    g.step({...now,dt});sc.frame(g.cam);R3.render(g.S,g.cam);requestAnimationFrame(loop);
   }
   const fit=()=>{const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
   new ResizeObserver(fit).observe($('stage'));
@@ -168,12 +207,13 @@ export async function run(g){
     if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('select'))return;
     if(e.key===' '){if(byTab&&e.target.closest?.('a,button'))return;e.preventDefault();if(!e.repeat)press();}
     else if(e.key.toLowerCase()==='h'&&!e.repeat)toggle();
+    else if(!e.repeat&&!(e.key==='Enter'&&e.target.closest?.('a,button'))&&sc.key(e.key.length>1?e.key:e.key.toLowerCase()))e.preventDefault();
   });
   addEventListener('keyup',e=>{if(e.key===' '&&!byTab)e.preventDefault();}); // 前に押したボタンが、もう一度押されないようにする
-  addEventListener('storage',e=>{if(e.key===KEY&&now.state==='idle'){read();idle();}}); // 別のタブで設定を変えたとき
+  addEventListener('storage',e=>{if((e.key===KEY||e.key===window.TVShow.KEY)&&now.state==='idle'){window.TVShow.refresh();read();idle();}}); // 別のタブで設定を変えたとき
   addEventListener('pageshow',e=>{if(e.persisted)location.reload();}); // 設定から「戻る」で来たとき
   read();
   await Promise.race([document.fonts.load(`900 100px 'Noto Sans JP'`,g.chars()+'NSあたり普通外れ・'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
   idle();requestAnimationFrame(loop);
-  window.TVKit={g,now,draw,pool:()=>pool,rows:()=>rows,seek:x=>{now.t=x;}}; // 確認用
+  window.TVKit={g,now,draw,pick1,pool:()=>pool,rows:()=>rows,seek:x=>{now.t=x;}}; // 確認用
 }

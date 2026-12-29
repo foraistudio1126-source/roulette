@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap">
 <script src="game.js"></script>
 <script src="design.js"></script>
+<script src="plate-types.js"></script>
+<script src="show.js"></script>
 <link rel="stylesheet" href="kit/kit.css">
 <script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
 </head>
@@ -19,19 +21,23 @@
 <script type="module">
 /* 磁浮：一人が一つの条件を決める。磁石の反発で浮いたプレートが1枚ずつ落ちて、最後まで浮いていた1枚に決まる。
    見た目と動きは float/ のデザインごとのファイル */
-import {run,draw,pool,forced,shuffle,showKind,say,NAME} from './kit/kit.js';
+import {run,pick1,pool,forced,shuffle,showKind,say,spinSec,FLIP,NAME} from './kit/kit.js';
 const MAX=8; // 一度に浮かべる数
 const {default:make}=await import(`./float/${window.TVDesign.get()}.js`);
 const scene=make(),g={S:scene.S,cam:scene.cam,items:[],win:0,turns:()=>1,chars:()=>pool.map(x=>x.text).join(''),
   /* 浮かべる時点で決めておく（SPIN してから札を入れ替えると、決まる1枚が分かってしまう） */
-  lay(){const x=draw(pool,forced(1)[0]);g.items=shuffle([x,...shuffle(pool.filter(i=>i!==x)).slice(0,MAX-1)]);g.win=g.items.indexOf(x);scene.build(g.items,g.win);},
+  lay(){const {x,up}=pick1(forced(1)[0],new Set());g.up=up;g.items=shuffle([x,...shuffle(pool.filter(i=>i!==x&&i!==up)).slice(0,MAX-1)]);g.win=g.items.indexOf(x);scene.build(g.items,g.win);},
   /* 落ちる時刻：最初は速く、最後の1枚はたっぷり待たせる */
   plan(){const order=shuffle([...g.items.keys()].filter(i=>i!==g.win)),m=order.length,falls=[];
     order.forEach((i,k)=>falls[i]=m===1?4.4:k===m-1?0:2+2.6*(k/(m-1))**1.15);
     if(m>1)falls[order[m-1]]=falls[order[m-2]]+1.9;
-    const end=m?falls[order[m-1]]:1.2;g.order=order;g.falls=falls;g.T=end+scene.tail;scene.plan({order,falls,end});},
+    const base=m?falls[order[m-1]]:1.2,end=spinSec()||base; // 「回転の長さ」に合わせて、全体を伸び縮みさせる
+    falls.forEach((f,i)=>{falls[i]=f*end/base;});
+    /* end: 最後の1枚に決まる時刻 / fin: 前に出し始める時刻（磁力反転があると、その分あと） / rev: 回る量の倍率 */
+    const fin=end+(g.up?FLIP:0);g.T=fin+scene.tail;scene.plan({order,falls,end,fin,up:g.up,rev:Math.max(1,end/6.5)});},
+  names:()=>[''],hits:()=>[{x:g.up||g.items[g.win],who:0,...scene.card()}],
   step:s=>scene.step(s),
-  done(){const x=g.items[g.win];showKind(x);say(`${NAME[x.type]} ${x.genre} ${x.text}`);}};
+  done(){const x=g.up||g.items[g.win];showKind(x);say(`${NAME[x.type]} ${x.genre} ${x.text}`);}};
 run(g);
 </script>
 </body>

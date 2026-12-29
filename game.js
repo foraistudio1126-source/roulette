@@ -7,7 +7,8 @@
   // 設定を直接開く以前のリンク（home.html#settings）は磁砲。どれでもないときは、ルーレットを選ぶ画面
   const id=root.dataset.game||(NAMES[q]?q:location.hash.startsWith('#settings')?'jihou':'');
   root.dataset.game=id||'none';
-  window.TVGame={id,name:NAMES[id]||'',multi:id==='play'||id==='stage',links:id==='jihou'||id==='stage',
+  // single: 1人に1つだけ決めるルーレット。プレートは 制限型・クリア型・時間型 の3枚に固定（plate-types.js）
+  window.TVGame={id,name:NAMES[id]||'',multi:id==='play'||id==='stage',single:id==='float'||id==='play',links:id==='jihou'||id==='stage',
     key:n=>id&&id!=='jihou'?`${n}@${id}`:n,
     PEOPLE:['1番','2番','3番','4番'],MIN:2,MAX:6};
 })();

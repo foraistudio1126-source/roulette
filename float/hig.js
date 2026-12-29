@@ -1,6 +1,6 @@
 /* 磁浮のシンプル。暗い舞台で、磁力線の上に札が浮かぶ。落ちるかわりに、力が抜けた札は静かに沈んで消える。
    決まった1枚だけが白くなって前に出る */
-import {T,TAU,cl,mix,out,io,rnd,RED,BLUE,FONT,put,tex,flat,rr,sheet,facing,se,once} from '../kit/kit.js';
+import {T,TAU,cl,mix,out,io,rnd,RED,BLUE,FONT,put,tex,flat,rr,sheet,facing,se,once,pull,pullSound} from '../kit/kit.js';
 export default function(){
   const S=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.1,80);cam.position.set(0,5.2,15.6);cam.lookAt(0,2.05,0);
   /* 磁石：上がN、下がS */
@@ -21,16 +21,16 @@ export default function(){
   /* 札 */
   const W=2.5,H=1.16,geo=sheet(rr(W,H,.3),W,H),edge=sheet(rr(W+.045,H+.045,.32),W+.045,H+.045);
   const skin=(x,on)=>tex(720,334,g=>{g.fillStyle=on?'#fff':'#1a1d29';g.fillRect(0,0,720,334);g.translate(360,170);put(g,x,620,270,150,on?'#0a0b12':'#fff')});
-  let P=[],win=0,order=[],falls=[],end=0;const off=rnd(0,TAU);
+  let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU);
   const q0=new T.Quaternion(),e=new T.Euler();
-  return{S,cam,tail:1.7,
+  return{S,cam,tail:1.7,card:()=>({el:P[win].o,w:W,h:H}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o);[p.f,p.b].forEach(m=>{m.material.map?.dispose();m.material.dispose()})});
       P=items.map((x,i)=>{const o=new T.Group(),b=new T.Mesh(edge,flat('#6d7387',{transparent:true,side:T.DoubleSide})),f=new T.Mesh(geo,flat('#fff',{map:skin(x.text),transparent:true}));b.position.z=-.012;o.add(b,f);S.add(o);return{o,b,f,x,lit:false,h:rnd(0,9),v:n>5?(i%2?-.62:.62):0}})},
-    plan(p){({order,falls,end}=p);},
+    plan(p){({order,falls,end,fin,up,rev}=p);},
     step({t,clock,state}){
-      const n=P.length,run=state!=='idle',turn=x=>9*out(cl(x/(end+.6))),ang=off+clock*.1+(run?turn(t):0);
-      const left=run?1+order.filter(i=>t<falls[i]).length:n,last=run&&t>end;
-      const calmdown=run?cl((t-end)/.8):0;
+      const n=P.length,run=state!=='idle',turn=x=>9*rev*out(cl(x/(end+.6))),ang=off+clock*.1+(run?turn(t):0);
+      const left=run?1+order.filter(i=>t<falls[i]).length:n,last=run&&t>fin,q=run&&up&&t>end?pull(t-end):null;M.rotation.x=q?q.roll:0;if(q)pullSound(end);
+      const calmdown=run?cl((t-fin)/.8):0;
       lineM.opacity=run?mix(.5+.35*Math.sin(cl(t/1.4)*Math.PI),.24,calmdown):.5;F.rotation.y=clock*.08+(run?turn(t)*.5:0);
       const pos=dots.geometry.attributes.position;D.forEach((d,i)=>{const [L,a,ph]=curves[i],u=(clock*d[1]*(run&&!last?2.2:1)+d[0])%1,v=at(L,a+(Math.PI-2*a)*u,ph);pos.setXYZ(i,v.x,v.y,v.z)});pos.needsUpdate=true;
       P.forEach((p,i)=>{
@@ -40,14 +40,17 @@ export default function(){
         const pre=cl((t-(f-.5))/.5);if(run&&pre>0&&t<=f)op=mix(1,.55,pre);
         if(run&&t>f){const u=cl((t-f)/1);y-=io(u)*2.1;op=.55*(1-u);s=1-.12*u}
         let c=depth;
-        p.o.rotation.set(-.1,0,Math.sin(clock*.9+p.h)*.018);p.o.position.set(x,y,z);
-        if(w&&t>end+.4){const u=io(cl((t-end-.4)/1.05)),to=facing(cam,0,-.05+Math.sin(clock*1.2)*.02,8.4);p.o.position.lerp(to,u);s=mix(1,1.62,u);
+        p.o.rotation.set(-.1,0,Math.sin(clock*.9+p.h)*.018);
+        if(w&&q&&t<fin+.4){x=mix(x,0,q.k);z=mix(z,.2,q.k);y=mix(y,1.7,q.k);p.o.rotation.set(mix(-.1,-Math.PI/2,cl(q.k))+q.spin,0,q.shake);c=mix(depth,1,cl(q.k));}
+        if(w&&q?.up&&p.x!==up){p.x=up;p.f.material.map.dispose();p.f.material.map=skin(up.text)}
+        p.o.position.set(x,y,z);
+        if(w&&t>fin+.4){const u=io(cl((t-fin-.4)/1.05)),to=facing(cam,0,-.05+Math.sin(clock*1.2)*.02,8.4);p.o.position.lerp(to,u);s=mix(1,1.62,u);
           p.o.quaternion.slerp(cam.quaternion,u);p.o.rotateY(u*TAU);c=mix(depth,1,u);
           const lit=u>.5;if(lit!==p.lit){p.lit=lit;p.f.material.map.dispose();p.f.material.map=skin(p.x.text,lit);p.b.material.color.set(lit?'#fff':'#6d7387')}}
         p.b.renderOrder=p.f.renderOrder=w&&t>end?9:3+z*.1; // 札は磁力線より手前に描く
         p.o.scale.setScalar(s);p.f.material.color.setScalar(c);p.f.material.opacity=op;p.b.material.opacity=op*depth;p.o.visible=op>.01;
         if(run&&i!==win)once('f'+i,f-.02,()=>se(left===2?'last':'reveal',.5));
       });
-      if(run)once('win',end+1.3,()=>se('result_caution',.8));
+      if(run)once('win',fin+1.3,()=>se('result_caution',.8));
     }};
 }

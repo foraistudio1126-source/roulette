@@ -3,6 +3,24 @@
    どれか1つだけ選べて、時間固定を選べるのはプレート1だけ */
 const GENRE_TYPES={limit:'制限型',clear:'クリア型',time:'時間固定'};
 const TVPlateType={
+  /* 磁浮・磁遊のプレート。この3枚に固定で、お題は全部混ぜて抽選する */
+  THREE:['制限型','クリア型','時間型'],
+  blank(i){return {genre:this.THREE[i],atari:[],futsuu:[],hazure:[],...(i===2?{timerMode:true,timerEntries:[]}:{genreType:i?'clear':'limit'})};},
+  isThree(s){return s.plates?.length===3&&s.plates.every((p,i)=>p.genre===this.THREE[i]);},
+  /* ふつうのプレートを、型ごとの3枚にまとめる。型を選んでいないものはクリア型に入れる */
+  three(s){
+    if(this.isThree(s)) return s;
+    const out=[0,1,2].map(i=>this.blank(i)),seen=new Set();
+    (s.plates||[]).forEach(p=>{
+      if(p.shareWith!=null) return;
+      (p.timerEntries||[]).forEach(e=>out[2].timerEntries.push(e));
+      if(p.timerMode) return;
+      const to=out[p.genreType==='limit'?0:1];
+      ['atari','futsuu','hazure'].forEach(t=>(p[t]||[]).forEach(x=>{if(!seen.has(x)){seen.add(x);to[t].push(x);}}));
+    });
+    s.plates=out;delete s.conflicts;delete s.relations;delete s.plateCount;
+    return s;
+  },
   of:p=>p.shareWith==null&&p.timerMode?'time':GENRE_TYPES[p.genreType]?p.genreType:null,
   /* 選んでいる型をもう一度選ぶと未選択に戻る。登録した時間は残す */
   toggle(p,t){
@@ -14,6 +32,7 @@ const TVPlateType={
   /* 時間固定がプレート1以外にあるときは、プレート1と場所を入れ替える。
      2枚目以降の時間固定は外す（時間は残す）。返り値: {swapped:入れ替えた相手|null, off:[外した番号]} */
   fix(s){
+    if(window.TVGame?.single) return {swapped:null,off:[]};
     const P=s.plates,off=[];let swapped=null;
     P.forEach(p=>{if(p.timerMode&&p.shareWith!=null) p.timerMode=false;});
     const n=P.findIndex((p,i)=>i>0&&i<(s.plateCount||4)&&p.timerMode&&p.timerEntries?.length);
