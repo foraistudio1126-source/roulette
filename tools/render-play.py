@@ -88,7 +88,7 @@ if 'base' in PARTS or 'lamp' in PARTS:
         fur=THEME=='furnace';world('interior.exr',.15 if not fur else .08,60,(.74,.88,1.2));K=area((-6.5,7,11),(-.6,.4,0),1.8,1650,(1,.88,.72) if not fur else (1,.70,.45));R=area((10,-6,9),(1,0,0),5,260,(.55,.74,1))
         area((-1,13,7),(0,2,0),9,420,(.80,.90,1),1.2)
         if fur:area((13,3,1.5),(3,0,-1),4,2600,(1,.22,.04));area((-13,-2,1.2),(-3,0,-1),3,1500,(1,.24,.05))
-        a=shoot('base'+SUF,W,H)[...,:3];save('base'+SUF,(np.clip(a,0,8)/8)**(1/3),86)
+        a=shoot('base'+SUF,W,H)[...,:3];save('base'+SUF,(np.clip(a,0,8)/8)**(1/3),94)
         for o in[o for o in bpy.data.objects if o.type=='LIGHT']:bpy.data.objects.remove(o)
     if 'lamp' in PARTS:
         w=bpy.data.worlds.new('k');s.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[1].default_value=0;r=[]
