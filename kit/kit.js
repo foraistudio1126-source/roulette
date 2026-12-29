@@ -10,7 +10,7 @@ export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,ou
 export const back=u=>1+2.7*(u-1)**3+1.7*(u-1)**2; // 行き過ぎてから戻る
 export const any=l=>l[Math.floor(Math.random()*l.length)];
 export const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-export const FONT="'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
+export const FONT=(G.flat&&root.dataset.design==='steel'?"'Steel Sign',":'')+"'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
 
 // ── お題（このルーレットの設定から） ──
 export const TYPES=['atari','futsuu','hazure'],NAME={atari:'あたり',futsuu:'普通',hazure:'外れ'};
@@ -76,12 +76,12 @@ const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):nul
 /* 助詞・「っ」「。」などが行の頭に、「（ が行の終わりに来ないようにつなぐ */
 const words=s=>{if(!seg)return [...s];const l=[];for(const {segment:x} of seg.segment(s)){const q=l.at(-1);if(q&&(/[「『（(【]$/.test(q)||/^([ぁ-ん]{1,2}|[ァィゥェォッャュョー、。！？!?」』）)】].*)$/.test(x)))l[l.length-1]+=x;else l.push(x);}return l;};
 /* 文字を枠に収める。改行は言葉の切れ目で（1〜3行） */
-export function put(g,text,w,h,max,color,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
+export function put(g,text,w,h,max,color,cut1,align='center'){ // cut1: 名前など、どの文字の間でも改行してよいもの
   g.font=`900 100px ${FONT}`;const W=cut1?text.match(/.[ぁぃぅぇぉっゃゅょァィゥェォッャュョー]*/gu)||['']:words(text),wid=s=>g.measureText(s).width;let best={s:0};
   const cut=(from,n,L)=>{if(n===1){const l=[...L,W.slice(from).join('')],m=Math.max(...l.map(wid)),s=Math.min(max,w/m*100,h/(l.length*1.18));if(s>best.s*(l.length>(best.L?.length??1)?1.2:1))best={s,L:l};return}
     for(let k=from+1;k<=W.length-n+1;k++)cut(k,n-1,[...L,W.slice(from,k).join('')])};
   for(let n=1;n<=Math.min(3,W.length);n++)cut(0,n,[]);
-  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';
   best.L.forEach((l,i)=>g.fillText(l,0,(i-(best.L.length-1)/2)*best.s*1.18+best.s*.03));
 }
 /* 種別の記号（◎ ○ ×）を描く */
@@ -97,9 +97,14 @@ let ac=null;const buf={};
 async function wake(){
   if(ac){ac.resume();return;}
   ac=new AudioContext();
-  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks',...(G.flat?['rotation']:[])].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
 export function se(k,v=1,r=1){if(!buf[k]||'board' in root.dataset)return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();}
+/* 鳴らし続ける音。返り値の関数で止める（ms かけて遅く・小さくする） */
+export function loop(k,v=1){
+  if(!buf[k]||'board' in root.dataset)return null;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.loop=true;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();
+  return ms=>{const t=ac.currentTime,e=t+(ms||30)/1000;s.playbackRate.setValueAtTime(1,t);s.playbackRate.linearRampToValueAtTime(ms?.4:1,e);a.gain.setValueAtTime(v,t);a.gain.linearRampToValueAtTime(0,e);s.stop(e+.05);};
+}
 function beep(hz,ms){if(!ac||'board' in root.dataset)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=hz;a.gain.setValueAtTime(.22,t);a.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+ms/1000);}
 /* 決まった瞬間の音。いちばん多い種別に合わせる。数が並んだら「優先度」の高いほう */
 export function fanfare(items){
@@ -153,13 +158,13 @@ export function legacy(S,g,w,at=[0,0]){
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
-$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div><canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div>${G.flat?'<div id="veil"></div>':''}<canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
   <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false">設定</button>
   <button type="button" id="btn-hide" class="b c low">非表示</button>
   <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
   <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
-export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
+export const R3=G.flat?null:new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});if(R3){R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;} // 二次元版は、同じ canvas に自分で描く
 export const say=s=>{$('say').textContent=s;};
 /* 磁力反転などを知らせる帯。tone: '' か 'win'（昇格） */
 export function telop(s,tone=''){const e=$('telop');e.hidden=!s;if(!s)return;e.textContent=s;e.className=tone;void e.offsetWidth;e.classList.add('pop');say(s);}
@@ -182,7 +187,8 @@ export function pullSound(end){
 }
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
-/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札, names()＝人の名前, magnets()＝人ごとの磁石（磁台のバトルで押す所）, turns()＝何人分か, chars()＝使う文字} */
+/* 二次元版（G.flat）は S と cam の代わりに size(幅) を持ち、hits の札は box（左上と大きさの CSS）で場所を返す
+   g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札, names()＝人の名前, magnets()＝人ごとの磁石（磁台のバトルで押す所）, turns()＝何人分か, chars()＝使う文字} */
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   $('pick').hidden=G.id!=='stage';
@@ -206,9 +212,9 @@ export async function run(g){
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
     if(now.state==='run'&&now.t>=g.T){now.state='done';btn.textContent='もう一度';$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1,g.magnets?.());}
-    g.step({...now,dt});sc.frame(g.cam);R3.render(g.S,g.cam);requestAnimationFrame(loop);
+    g.step({...now,dt});sc.frame(g.cam);R3?.render(g.S,g.cam);requestAnimationFrame(loop);
   }
-  const fit=()=>{const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
+  const fit=()=>{const w=$('stage').clientWidth;if(!R3){g.size(w);return;}R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
   new ResizeObserver(fit).observe($('stage'));
   // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
   let hide=false,peek=0,byTab=false;

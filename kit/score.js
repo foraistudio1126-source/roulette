@@ -73,6 +73,7 @@ export function score({se,beep,say,people,calm}){
   }
   const v=new T.Vector3();
   function rect(c,cam){
+    if(c.box)return c.box; // 二次元版は、場所をそのまま渡してくる
     let a=9,b=9,p=-9,q=-9;
     /* at: 囲む点。なければ札の四すみ */
     for(const o of PLACE?[c,c.and]:[c]){o.el.updateWorldMatrix(true,false);

@@ -10,5 +10,6 @@
   // single: 1人に1つだけ決めるルーレット。プレートは 制限型・クリア型・時間型 の3枚に固定（plate-types.js）
   window.TVGame={id,name:NAMES[id]||'',multi:id==='play'||id==='stage',single:id==='float'||id==='play',links:id==='jihou'||id==='stage',
     key:n=>id&&id!=='jihou'?`${n}@${id}`:n,
+    flat:root.dataset.view==='2d', // 磁台の二次元版（stage-2d.html）
     PEOPLE:['1番','2番','3番','4番'],MIN:2,MAX:6};
 })();

@@ -1,7 +1,7 @@
 /* 磁浮・磁遊・磁台の画面の「設定」。磁砲と同じく、デザインごとに背景を4種類から選べる。
    「自動」は、1回終わるごとに次の背景へ切り替わる。選んだものは tvmagnet-look@float などに、デザインごとに保存する。
    見本の絵は kit/look/（node tools/look-shots.js で撮り直す） */
-const $=id=>document.getElementById(id),G=window.TVGame,KEY=G.key('tvmagnet-look'),D=G.id==='float'?window.TVDesign.get():'original';
+const $=id=>document.getElementById(id),G=window.TVGame,KEY=G.key('tvmagnet-look'),D=G.id==='float'||G.flat?window.TVDesign.get():'original';
 /* 名前は磁砲とそろえる。最初のものが初期値 */
 export const LIST={
   original:[['plain','元の背景'],['sand','砂鉄'],['studio','スタジオ'],['aurora','オーロラ']],
@@ -22,9 +22,9 @@ export function drop(x,base){
 /* dress(name): 背景を変える */
 export function look(dress){
   const all=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}},one=v=>LIST.some(([k])=>k===v)?v:LIST[0][0];
-  let {v,auto}=all()[D]||{};v=one(v);auto=!!auto;if(B?.on){v=one(B.skin);auto=false;} // バトルでは、その回に決めた背景のまま
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...all(),[D]:{v,auto}}));}catch{}};
-  const th=k=>`kit/look/${G.id}-${D}-${k}.webp`,open=$('to-set');
+  const ME=!G.flat?D:D==='original'?'2d':'2d-'+D;let {v,auto}=all()[ME]||{};v=one(v);auto=!!auto;if(B?.on){v=one(B.skin);auto=false;} // バトルでは、その回に決めた背景のまま
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...all(),[ME]:{v,auto}}));}catch{}};
+  const th=k=>`kit/look/${G.id}${G.flat?'-2d':''}-${D}-${k}.webp`,open=$('to-set');
   document.body.insertAdjacentHTML('beforeend',`<section id="look" role="dialog" aria-labelledby="look-t" hidden>
     <header><h2 id="look-t">設定</h2><button type="button" id="look-x">閉じる</button></header>
     <div class="in"><fieldset><legend>背景</legend><div class="bgs">

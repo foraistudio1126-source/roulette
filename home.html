@@ -73,7 +73,10 @@ a.machine:is(:hover,:focus-visible) img{transform:translateX(-50%) scale(1.05);}
 .design-card.d-steel .art{width:1600px;height:884px;background:linear-gradient(rgba(20,22,24,0) 58%,rgba(20,22,24,.86) 76%,#141618 90%),url(steel/card.webp) center/100% 100%;}
 /* 実際の画面を絵にしたもの（tools/design-art.js） */
 .design-card .art.shot,.design-card.d-steel .art.shot{width:1100px;height:619px;background-size:cover;background-position:center;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent);}
-:is([data-for=play],[data-for=stage]) .design-card .art.shot{left:auto;right:2px;top:20px;width:1500px;height:844px;transform:none;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 30%);mask:linear-gradient(90deg,transparent 4%,#000 30%);}
+[data-for=play] .design-card .art.shot{left:auto;right:2px;top:20px;width:1500px;height:844px;transform:none;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 30%);mask:linear-gradient(90deg,transparent 4%,#000 30%);}
+/* 磁台：三次元か二次元か */
+.card-dim{position:relative;margin-bottom:8px;padding:0 16px;font-size:20px;line-height:36px;font-weight:700;border-radius:18px;box-shadow:inset 0 0 0 2px currentColor;}
+:is(.d-original,.d-steel) .card-dim{border-radius:4px;}
 .d-steel h2{font-weight:900;}.d-steel p{color:#cfccc4;}
 .d-steel .card-start{background:linear-gradient(#d42a20,#a81510);color:#fff;border-radius:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 0 0 3px #0d0e0f;}
 .d-steel .card-last{background:rgba(13,14,15,.78);border-radius:6px;}
@@ -253,8 +256,9 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
   .design-card h2{font-size:32px;}
   .design-card p{font-size:14px;margin:4px 0 14px;}
   .design-card .art.shot,.design-card.d-steel .art.shot{width:440px;height:248px;right:-120px;-webkit-mask:linear-gradient(90deg,transparent 22%,#000 62%);mask:linear-gradient(90deg,transparent 22%,#000 62%);}
-  :is([data-for=play],[data-for=stage]) .design-card{height:400px;}:is([data-for=play],[data-for=stage]) .design-card .art.shot{width:100%;height:230px;right:0;top:0;-webkit-mask:none;mask:none;}
+  [data-for=play] .design-card{height:400px;}[data-for=play] .design-card .art.shot{left:auto;width:100%;height:230px;right:0;top:0;aspect-ratio:auto;-webkit-mask:none;mask:none;}
   .card-start{height:48px;padding:0 24px 0 20px;font-size:17px;}
+  .card-dim{font-size:13px;line-height:26px;padding:0 10px;margin-bottom:4px;}
   .card-last{left:18px;top:18px;height:32px;font-size:13px;padding:0 14px;}
   #settings.open{flex-direction:column;}
   #settings-nav,[data-design=hig] #settings-nav{width:100%;margin:0;border-radius:0;box-shadow:none;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 8px;gap:2px;}
@@ -407,11 +411,44 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
     </a>
   </div>
   <div class="designs" data-for="stage">
-    <a class="design-card d-original" href="stage.html">
+    <a class="design-card d-original" href="stage.html" onclick="localStorage.removeItem('tvmagnet-design@stage')">
       <span class="art shot" style="background-image:url(home-art/stage-original.webp)"></span>
+      <span class="card-dim">三次元</span>
       <h2>レガシー</h2>
-      <p>人数分の磁石が、箱の中からお題を拾い上げる</p>
+      <p>磁石が箱から拾い上げる</p>
       <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+    <a class="design-card d-original" href="stage-2d.html?design=original">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-2d-original.webp)"></span>
+      <span class="card-dim">二次元</span>
+      <h2>レガシー</h2>
+      <p>光る札が、重なって付く</p>
+      <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+    <a class="design-card d-hig" href="stage-2d.html?design=hig">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-2d-hig.webp)"></span>
+      <span class="card-dim">二次元</span>
+      <h2>シンプル</h2>
+      <p>磁力線と、平らな色の札</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-m3" href="stage-2d.html?design=m3">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-2d-m3.webp)"></span>
+      <span class="card-dim">二次元</span>
+      <h2>ポップ</h2>
+      <p>弾む札と、紙吹雪</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-steel" href="stage-2d.html?design=steel">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-2d-steel.webp)"></span>
+      <span class="card-dim">二次元</span>
+      <h2>写実</h2>
+      <p>鉄板を束ねる、鉄工所</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>
 </main>
