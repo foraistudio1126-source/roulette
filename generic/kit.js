@@ -75,11 +75,11 @@ window.Gen=(function(){
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
-      <a id="back" class="b c" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
+      <a id="back" class="b c" href="generic.html#more">${icon('home')}ホーム</a>${g.settings?`<button type="button" id="btn-set" class="b c" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
       <button type="button" id="btn-hide" class="b c" data-hide>${icon('eye')}<span>非表示</span></button>${g.reset?'<button type="button" id="btn-reset" class="b c" data-reset>はじめから</button>':''}
       <div id="rail" class="c"><img class="r0" src="${g.rail[0]}" alt=""><img class="r1" src="${g.rail[1]}" alt=""><span id="lb">${name}</span>${g.count?`<button type="button" id="minus" data-minus aria-label="${name}を減らす"></button><button type="button" id="plus" data-plus aria-label="${name}を増やす"></button>`:''}<output id="num" data-num></output><button type="button" id="spin" data-spin>${g.go||'SPIN'}</button></div>
       <div id="say" role="status"></div>`);
-    document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
+    document.body.insertAdjacentHTML('beforeend',`<div id="pad" class="c"><a class="b top l" href="generic.html#more">${icon('home')}ホーム</a>${g.settings?`<button type="button" class="b top r" data-set>${icon(g.setIcon||'brush')}${g.setLabel||'デザイン'}</button>`:''}
       ${g.count?`<button type="button" class="b" data-minus aria-label="${name}を減らす">−</button><output>${name}<b data-num></b></output><button type="button" class="b" data-plus aria-label="${name}を増やす">＋</button>`:`<output class="half">${name}<b data-num></b></output>`}
       <button type="button" class="b wide" data-spin>${g.go||'SPIN'}</button>${g.reset?'<button type="button" class="b half" data-reset>はじめから</button>':''}</div>`);
     const on=(s,f)=>document.querySelectorAll(s).forEach(b=>b.onclick=f);
