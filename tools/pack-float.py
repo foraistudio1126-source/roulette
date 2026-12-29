@@ -21,12 +21,16 @@ for t in('','_rust','_paint','_furnace'): # 床の種類ごと
 if has('env_amb'): # 向きを three.js の正距円筒に合わせる。投光器の照り返しは少しだけ足す
     e=exr('env_amb')+exr('env_key')*.8;save('env',enc(np.roll(e,-e.shape[1]//4,1),64),92)
 
+def film(a):a=np.clip(a*(2.51*a+.03)/(a*(2.43*a+.59)+.14),0,1);return np.where(a<.0031308,12.92*a,1.055*np.maximum(a,1e-6)**(1/2.4)-.055)
 if has('card_back'): # 結果の全体表示。画面と同じ調子に焼き込み、見出しとお題の板に切り分ける（1cqw = 19.2px）
-    def film(a):a=np.clip(a*(2.51*a+.03)/(a*(2.43*a+.59)+.14),0,1);return np.where(a<.0031308,12.92*a,1.055*np.maximum(a,1e-6)**(1/2.4)-.055)
     cut=lambda a,l,t,w,h:a[round(t*19.2):round((t+h)*19.2),round(l*19.2):round((l+w)*19.2)]
     save('back',cut(film(exr('card_back')),1.25,1.25,97.5,48.3),88)
     for n in('idle','atari','hazure'):a=film(exr('card_'+n));save('card_'+n,cut(a,2.6,8.33,94.8,39.38),88);save('head_'+n,cut(a,12.7,2.08,74.6,5.42),88)
 
+for n in('idle0','idle1','atari0','atari1','hazure0','hazure1'): # 二次元の鉄板（まわりは透明）
+    if has('p2_'+n):
+        import OpenEXR
+        c=next(iter(OpenEXR.File(f'{src}/p2_{n}.exr').channels().values())).pixels.astype('f4');al=c[...,3:];save('p2_'+n,np.concatenate([film(c[...,:3]/np.maximum(al,1e-3)),al],-1),88)
 if os.environ.get('SKIP'):sys.exit() # 絵だけをまとめるとき
 # ---------- 鉄板（2種類。画面側で上下左右に裏返して8通りにする）
 def fbm(w,h,cell,oct=6,gain=.55,seed=0,ax=1,ay=1):

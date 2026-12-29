@@ -10,6 +10,7 @@ export const LIST={
   'original-2':[['sand','砂鉄（塔・鎖はスタジオ）'],['studio','スタジオ'],['aurora','オーロラ'],['plain','元の背景']],
   'hig-2':[['aurora','極光'],['dust','砂鉄'],['poles','二極'],['none','なし']],
   'm3-2':[['cookie','クッキーの波紋'],['poles','二極の色面'],['shapes','シェイプ'],['none','なし']],
+  'steel-2':[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']],
   steel:[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]
 }[D];
 const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['Enter','結果発表'],['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']];

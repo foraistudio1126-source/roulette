@@ -1,6 +1,6 @@
-/* 磁浮の二次元版（レガシー・シンプル・ポップ）。磁石・札・背景の色と形は、同じデザインの磁砲に合わせている（SKIN）。
+/* 磁浮の二次元版（全デザイン共通。写実の色と形は steel-2.js）。磁石・札・背景の色と形は、同じデザインの磁砲に合わせている（SKIN）。
    1920×1080 の平面に描く。決まり方の名前と時刻表は、三次元と共通（ways.js）。すべて「時刻 t の関数」なので、どの瞬間にも飛べる。
-   決まり方は、レガシーが5つ、シンプルとポップは三次元と同じ「落ちる」だけ */
+   決まり方は、レガシーが5つ、ほかは三次元と同じ「落ちる」だけ */
 import {drop,TAU,FONT,$,calm,cl,mix,out,io,rnd,put,se,once,pull,pullSound} from '../kit/kit.js';
 import {hash,picker,table,toss,tossSound} from './ways.js';
 const LOOK=window.TVDesign.get(),{SHAPES,fieldPath}=window.TVDesign,CX=960,sin=Math.sin,cos=Math.cos;
@@ -10,8 +10,9 @@ const PATH={};function figure(g,n,size,f){const [w,h]=SHAPES[n],k=size/Math.max(
 const box=(g,w,h,r)=>{g.beginPath();g.roundRect(-w/2,-h/2,w,h,r)};
 const letters=(g,R,size,a,b,font,dn,ds)=>{g.font=`900 ${size}px ${font}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=a;g.fillText('N',0,-R*dn);g.fillStyle=b;g.fillText('S',0,R*ds)};
 
-/* ── デザインごとの色と形 ── W,H: 札の大きさ  y,R: 磁石の場所と半径  plate: 札を描く（on＝決まったあと）  dress: 背景の動かない部分  back: 背景の動く部分（b＝選んだ背景）  disc: 円い磁石  dot: 飛び散る粒 */
-const SKIN={
+/* ── デザインごとの色と形 ── W,H: 札の大きさ  y,R: 磁石の場所と半径  plate: 札を描く（on＝決まったあと）  dress: 背景の動かない部分  back: 背景の動く部分（b＝選んだ背景）  disc: 円い磁石  dot: 飛び散る粒
+   写実だけの部品（steel-2.js）… show: 札の描き方  sparks: 火花  fall: 落ち方  clang: 落ちた音  solid: 磁石が透けたり伸び縮みしたりしない */
+const SKIN={steel:LOOK==='steel'&&(await import('./steel-2.js')).default,
 original:{W:300,H:140,y:490,R:158,wave:'150,175,235',
   plate(g,x,on,i,ax){const {W,H}=this;
     for(const [s,c] of [[-1,'#ff4860'],[1,'#3f86ff']]){g.fillStyle=c;if(ax==='x')g.fillRect(s*(W/2+7)-9,-32,18,64);if(ax==='y')g.fillRect(-60,s*(H/2+6)-8,120,16)} // 電極
@@ -76,13 +77,14 @@ let bg='',key='',D=null,P=[],win=0,plan=null,start=0,now=0,where=at(CX,K.y); // 
 const pen=(x,y,f,s=1,r=0,a=1)=>{if(a<=.01)return;g.save();g.translate(x,y);if(r)g.rotate(r);if(s!==1)g.scale(s,s);g.globalAlpha=a;f();g.restore()};
 
 /* ── 札。1枚ずつ別の canvas に描いておく ── */
-const PAD=60,sprite=(text,on,i,bare)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=(W+PAD*2)*2;c.height=(H+PAD*2)*2;x.scale(2,2);x.translate(W/2+PAD,H/2+PAD);K.plate(x,text,on,i,bare?'':D.ax);return c};
+const PAD=60,RES=K.res||2,sprite=(text,on,i,bare,type)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=(W+PAD*2)*RES;c.height=(H+PAD*2)*RES;x.scale(RES,RES);x.translate(W/2+PAD,H/2+PAD);K.plate(x,text,on,i,bare?'':D.ax,type);return c};
 function show(i,p,on=0){ // on: 決まったあとの見た目に変わる度合い  p.dim: 暗くする度合い  p.bare: 電極を描かない（輪でつながったあとは、輪が電極になる）
   P[i].at=p;
-  const o=P[i],pic=(k,a)=>pen(p.x,p.y,()=>g.drawImage(o.pic[k+(p.bare?2:0)]??=sprite(o.text,k,i,p.bare),-W/2-PAD,-H/2-PAD,W+PAD*2,H+PAD*2),p.s,p.r,a);
+  const o=P[i],put2=k=>g.drawImage(o.pic[k+(p.bare?2:0)]??=sprite(o.text,k,i,p.bare,o.type),-W/2-PAD,-H/2-PAD,W+PAD*2,H+PAD*2),pic=(k,a)=>pen(p.x,p.y,()=>put2(k),p.s,p.r,a);
+  if(K.show)return K.show(g,p,on,put2);
   pic(0,p.a);if(on>0)pic(1,p.a*on);if(p.dim>0)pen(p.x,p.y,()=>{g.fillStyle='#060912';g.fillRect(-W/2-2,-H/2-2,W+4,H+4)},p.s,p.r,p.dim);
 }
-const write=(i,text)=>{if(P[i].text!==text){P[i].text=text;P[i].pic=[]}};
+const write=(i,x)=>{const o=P[i];if(o.text!==x.text){o.text=x.text;o.type=x.type;o.pic=[]}};
 
 /* ── 電気・火花・波 ── */
 function bolt(a,b,k,sd){
@@ -96,13 +98,14 @@ const lamp=document.createElement('canvas');lamp.width=lamp.height=256;{const x=
 const flare=(p,r,k)=>{if(k<=.01||LOOK==='m3')return;g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,k);g.drawImage(lamp,p.x-r,p.y-r,r*2,r*2);g.restore()};
 /* u: くっついた（弾けた）ときからの秒数。力が抜けて落ちるときは n を減らす */
 function burst(p,u,sd,power=1,n=34){
+  if(K.sparks)return K.sparks(g,p,u,sd,power,n);
   const life=LOOK==='m3'?1.15:.85;if(u<0||u>life)return;if(LOOK==='original')flare(p,(170+u*700)*power,(1-u/life)**3);
   for(let i=0;i<n*power;i++){const a=hash(sd+i*1.7)*TAU,v=(240+760*hash(sd+i*2.9))*power,h=hash(sd+i*5.3),d=(1-Math.exp(-2.6*u))/2.6;pen(p.x+cos(a)*v*d,p.y+sin(a)*v*d+430*u*u,()=>K.dot(g,(4+7*h)*(1-u/life*.6),h),1,u*(h-.5)*9,1-u/life)}
 }
-function ring(x,y,r,k,w){if(k<=.01)return;g.save();g.translate(x,y);g.strokeStyle=`rgba(${K.wave},${k})`;if(LOOK==='m3')figure(g,'cookie',r*2,(p,s)=>{g.lineWidth=w*3/s;g.stroke(p)});else{g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()}g.restore()}
+function ring(x,y,r,k,w){if(k<=.01||!K.wave)return;g.save();g.translate(x,y);g.strokeStyle=`rgba(${K.wave},${k})`;if(LOOK==='m3')figure(g,'cookie',r*2,(p,s)=>{g.lineWidth=w*3/s;g.stroke(p)});else{g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke()}g.restore()}
 
 /* ── 磁石 ── 棒磁石の裏返しは、縮んで開くと色が入れ替わる */
-function disc(x,y,R,rot,glow,a=1){pen(x,y,()=>K.disc(g,R,glow),1,rot,a)}
+function disc(x,y,R,rot,glow,a=1,on=0,v=0){pen(x,y,()=>K.disc(g,R,glow,rot,on,v),1,rot,a)}
 function bar(x,y,w,h,roll,tall){
   const c=cos(roll),q=c<0,k=Math.max(.02,Math.abs(c)),half=(s,red)=>{const G=tall?g.createLinearGradient(-w/2,0,w/2,0):g.createLinearGradient(0,-h/2,0,h/2);(red?[[0,'#f0465c'],[.3,'#c81f38'],[1,'#74091c']]:[[0,'#4f86f2'],[.3,'#1f51d2'],[1,'#0c2a8c']]).forEach(a=>G.addColorStop(...a));g.fillStyle=G;
     g.beginPath();if(tall)g.roundRect(-w/2,s<0?-h/2:0,w,h/2,s<0?[10,10,0,0]:[0,0,10,10]);else g.roundRect(s<0?-w/2:0,-h/2,w/2,h,s<0?[10,0,0,10]:[0,10,10,0]);g.fill();
@@ -114,7 +117,7 @@ function bar(x,y,w,h,roll,tall){
 /* ── 1コマを描く。t は SPIN からの秒数（回す前は -1）、k0 は SPIN したときの時計 ── */
 function draw(t,k0){
   const p=plan,run=t>=0&&!!p,tt=run?t:0,n=P.length,m=n-1,k=k0+tt,mode=D.mode,one=mode==='one',end=p?.end??99,fin=p?.fin??99,c={k};now=k;
-  const v=p?.up?tt-end:-1,q=v>0?(one?toss:pull)(v):null,roll=q?.roll??0;write(win,(q?.up?p.up:P[win].x).text);
+  const v=p?.up?tt-end:-1,q=v>0?(one?toss:pull)(v):null,roll=q?.roll??0;write(win,q?.up?p.up:P[win].x);
   g.setTransform(cv.width/1920,0,0,cv.width/1920,0,0);g.clearRect(0,0,1920,1080);
 
   /* 浮いている札の場所。1枚抜けるたびに、残りの札が間をつめて並び直す */
@@ -127,11 +130,11 @@ function draw(t,k0){
   const bump=h=>{const u=(tt-h.t)/h.d;return u<=0||u>=1?0:u<.62?(u/.62)**1.7*h.k:h.k*(1-out((u-.62)/.38))};
   let near=0,hit=0;const hits=run?[...(one?[end]:mode==='rest'?p.J:[]),...(q?[end+(one?2.22:1)]:[])]:[];hits.forEach(h=>{if(tt>=h)hit=Math.max(hit,Math.exp(-(tt-h)*6))});
   if(run&&one){p.tease.forEach(h=>near=Math.max(near,bump(h)));near=Math.max(near,cl((tt-end+.5)/.5)*(1-cl((tt-end)/.3)))}
-  const rot=sin(k*.8)*.03*(1-cl(tt))+(run?TAU*Math.max(2,Math.round(end*.45))*out(cl(tt/end)):0)+roll,front=run?io(cl((tt-fin-.2)/.9)):0,glow=Math.max(hit,near*.7),pulse=1+hit*.05;
+  const spun=x=>run?TAU*Math.max(2,Math.round(end*.45))*out(cl(x/end)):0,rot=sin(k*.8)*.03*(1-cl(tt))+spun(tt)+roll,front=run?io(cl((tt-fin-.2)/.9)):0,glow=Math.max(hit,near*.7),pulse=1+hit*.05;
   const quake=calm.matches?0:hit*(tt>=end?9:3);if(quake>.3)g.translate(sin(tt*71)*quake,cos(tt*83)*quake);
   D.u=front;D.top=690-near*26-front*165;const home=key==='ring'?D.ringAt()[0]:K.y;
-  pen(CX,K.y,()=>K.back(g,rot,glow,bg));
-  const fade=run&&mode==='fall'?mix(1,.5,front):1;
+  pen(CX,K.y,()=>K.back(g,rot,glow,bg,front,k));
+  const fade=run&&mode==='fall'&&!K.solid?mix(1,.5,front):1;
   /* 磁石から出る、反発の波 */
   if(D.studio!==true)for(let i=0;i<3;i++){const u=(k*(run&&tt<end?.6:.32)+i/3)%1;ring(CX,home,(key==='ring'?92:K.R)*(1.02+u*.75),.42*(1-u)*cl(u*8)*fade,3)}
   /* 札を浮かせている力の線。力が抜けると消える */
@@ -175,15 +178,16 @@ function draw(t,k0){
       if(m&&key==='ring'&&done>0)flare(D.seam(m,m,k),60,.9*done);if(q)burst(D.grab(m),v-1,31)});
   }else{ // 力が抜けた札から、レガシーは落ち、シンプルは沈んで消え、ポップは弾ける
     const left=1+p.order.filter(i=>tt<p.falls[i]).length,duel=left===2?tt-(m>1?p.falls[p.order[m-2]]:3):0;
-    P.forEach((o,i)=>{const w=i===win,f=w?1e9:p.falls[i],pre=cl((Math.min(tt,f)-f+.45)/.45);let a=orbit(i,Math.min(tt,f)),z=2;
+    P.forEach((o,i)=>{const w=i===win,f=w?1e9:p.falls[i],pre=cl((Math.min(tt,f)-f+.45)/.45);if(K.clang&&!w)K.clang(i,f);let a=orbit(i,Math.min(tt,f)),z=2;
       if(pre>0){a.y+=pre*22;a.r+=sin(tt*46)*.035*pre;if(LOOK==='hig')a.a=mix(1,.6,pre);if(LOOK==='m3')a.s*=1+pre*.12}
       if(duel>0&&tt<=f){const u=cl(duel/.3);a.y+=sin(duel*5.2+(w?0:Math.PI))*26*u;a.r+=sin(duel*9+(w?0:2))*.05*u}
       if(tt>f){const u=tt-f;z=1;
-        if(LOOK==='original'){a.y+=1350*u*u;a.r+=(i%2?1:-1)*u*1.1;a.a=mix(1,.6,cl(u*2));if(u>1)return}
+        if(K.fall){a.dark=front*.55;if(!K.fall(a,u,i,over,burst))return}
+        else if(LOOK==='original'){a.y+=1350*u*u;a.r+=(i%2?1:-1)*u*1.1;a.a=mix(1,.6,cl(u*2));if(u>1)return}
         else if(LOOK==='hig'){if(u>1)return;a.y+=io(u)*150;a.s=1-.12*u;a.a=.6*(1-u)}
         else{over.push(()=>burst(a,u,i*50,1,24));if(u<.09){a.s*=1.12+u*3;a.a=1-u/.09}else a.a=0;once('pop'+i,f,()=>se('snap',.6,rnd(1.05,1.4)))}}
       else force(i,a,w?1-lit:1-pre*.8);
-      if(w)mine=a=hero(grab(a),.35);put1(i,a,w?9:z,w?lit:0)});
+      if(w){mine=a=hero(grab(a),.35);if(K.show&&o.type!=='futsuu')a.flip=io(cl((tt-fin-.55)/.55))}put1(i,a,w?9:z,w?lit:0)});
     if(q)over.push(()=>burst(D.grab(),v-1,31,1.2));if(LOOK==='m3')over.push(()=>burst(at(CX,K.y),tt-fin-.95,71,1.7));
   }
 
@@ -194,7 +198,7 @@ function draw(t,k0){
     /* 札の両側の電極が、輪にそって伸びて、となりの札とつながる */
     p?.order.forEach((_,r)=>{const u=out(cl((tt-p.J[r]+.12)/.25));if(!run||u<=0)return;const a=D.th(r,m,k),d=Math.PI/m*u;for(const [x,c0] of [[-1,'#ff4860'],[1,'#3f86ff']]){g.beginPath();g.ellipse(CX,home,335*s,192*s,0,a,a+x*d,x<0);g.lineWidth=26*s;g.strokeStyle='#0a1022';g.stroke();g.lineWidth=16*s;g.strokeStyle=c0;g.stroke()}});
     const on=run&&m?cl((tt-end-.1)/.4):0;if(on>0){g.save();g.globalCompositeOperation='lighter';g.setLineDash([70,90]);g.lineDashOffset=-k*620;g.lineCap='round';g.beginPath();g.ellipse(CX,home,335*s,192*s,0,0,TAU);for(const [w,c0,o] of [[30,'60,130,255',.45],[8,'240,248,255',1]]){g.lineWidth=w*s;g.strokeStyle=`rgba(${c0},${o*on})`;g.stroke()}g.restore()}}
-  else disc(CX,K.y,K.R*pulse*mix(1,key==='arc'?1.45:1,front),rot,glow,fade);
+  else disc(CX,K.y,K.solid?K.R:K.R*pulse*mix(1,key==='arc'?1.45:1,front),rot,glow,fade,front,rot-roll-spun(tt-.016));
   hits.forEach(h=>{const u=tt-h;if(u>=0&&u<.7)ring(CX,D.studio?(key==='tower'?D.top:BAR):home,K.R+u*1000,.6*(1-u/.7),5)});
   arcs.forEach(f=>f());S.sort((a,b)=>a.z-b.z).forEach(s=>show(s.i,s.a,s.on));
   if(key==='chain'&&run&&m){const on=cl((tt-end-.1)/.4);if(on>0){const low={};p.order.forEach((_,r)=>{const [x,y]=D.cell(r,m);low[x]=Math.max(low[x]??0,y+1)});g.save();g.globalCompositeOperation='lighter';g.setLineDash([46,60]);g.lineDashOffset=-k*420;g.lineCap='round';for(const x in low)for(const s of [-1,1])for(const [w,c0,o] of [[20,'60,130,255',.45],[6,'240,248,255',1]]){g.beginPath();g.moveTo(CX+x*400+s*W*.46,BAR+36);g.lineTo(CX+x*400+s*W*.46,BAR+30+low[x]*ROW);g.lineWidth=w;g.strokeStyle=`rgba(${c0},${o*on})`;g.stroke()}g.restore()}}
@@ -204,8 +208,8 @@ function draw(t,k0){
 
 const rect=p=>({x:(p.x-W/2*p.s)/1920,y:(p.y-H/2*p.s)/1080,w:W*p.s/1920,h:H*p.s/1080});
 const me={redo(){}, // redo: 並べ直す（float.html が入れる）
-  dress(b){bg=b;K.dress(b,D?.studio)},
-  build(items,w){key=way?way.next(key):'drop';D=WAY[key];if(way)K.dress(bg,D.studio);P=items.map(x=>({x,text:x.text,pic:[],h:rnd(0,9)}));win=w;plan=null},
+  dress(b){bg=b;K.dress(b,D?.studio,()=>P.forEach(o=>o.pic=[]))},
+  build(items,w){key=way?way.next(key):'drop';D=WAY[key];if(way)K.dress(bg,D.studio);P=items.map(x=>({x,text:x.text,type:x.type,pic:[],h:rnd(0,9)}));win=w;plan=null},
   plan(p){plan=table({mode:D.mode,hop:D.hop,n:P.length,win,start},p);return plan.show},
   step({t,clock,state}){way?.lock(state==='run');if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
   spot:()=>rect(where),look:()=>({key,plan,win,spots:P.map(o=>o.at&&{...rect(o.at),r:o.at.r,a:o.at.a})})}; // look: 確認用

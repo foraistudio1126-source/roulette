@@ -1,8 +1,10 @@
 """磁浮の写実（float/steel.js）で使う、工場・電磁石・床の絵を Blender Cycles で描き出す。
-使い方: OUT=<出力先> FONTS=<フォントの置き場所> python tools/render-float.py [amb key bcnL bcnR] [env] [card]
+使い方: OUT=<出力先> FONTS=<フォントの置き場所> python tools/render-float.py [amb key bcnL bcnR] [env] [card] [plate]
   amb / key / bcnL / bcnR … 明かりの種類ごとの絵（リニア EXR）。画面側で足し合わせるので、別々に暗くしたり回したりできる
   env … 鉄板に映り込む、まわりの景色（正距円筒の EXR）
   card … 結果の全体表示の、台板と鉄板
+  plate … 二次元版（float/steel-2.js）で浮かべる鉄板。磁砲の写実の壁と同じ向きから光を当てる
+  card は W=1920 で描く（pack-float.py の切り分けが、その大きさのため）
   W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR だけを描く）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
 座標は画面側（three.js）と同じ大きさで、(x,y,z) がこちらの (x,-z,y)。カメラを変えたら float/steel.js の CAM も直す
 """
@@ -10,7 +12,7 @@ import os
 # 材質と形の部品は render-steel.py と共通（床の材質 THEME より前の、部品の所だけを読む）
 _src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'render-steel.py')).read();_a,_b=_src.split('# ================= シーン')
 exec(_a+'def rusty'+_b.split('def rusty',1)[1].split("THEME=os.environ")[0])
-s=reset();rng=random.Random(7);PARTS=sys.argv[1:] or ['amb','key','bcnL','bcnR','env','card']
+s=reset();rng=random.Random(7);PARTS=sys.argv[1:] or ['amb','key','bcnL','bcnR','env','card','plate']
 W=int(os.environ.get('W','2560'));SPP=int(os.environ.get('SPP','160'));os.makedirs(OUT,exist_ok=True)
 EYE,AIM,FOV,OVER=(0,-14.2,5.5),(0,0,2.42),33,1.04 # OVER: 画面が揺れてもふちが見えないよう、少し広く描く
 r=s.render;r.resolution_x=W;r.resolution_y=round(W*9/16);s.view_settings.view_transform='Standard'
@@ -103,17 +105,34 @@ ring(3.62,3.78)
 def at(z):return(0,0,z)
 H=1.26
 lathe('foot',[(0,0),(2.92,0),(2.96,.03),(2.96,.15),(2.92,.19),(2.62,.20),(2.58,.24),(2.58,.30),(0,.30)],at(0),dark)
-def enamel(name,colr,wear=.5,sc=1.,rough=.34,er=.05):
+def enamel(name,colr,wear=.5,sc=1.,rough=.34,er=.05,low=.55,ew=.42):
     """使い込んだ機械の塗装。角と打ち傷で下地の鉄と赤さびが出て、下のほうほど汚れる"""
     m=M(name);n1,n2=m.noise(1.1*sc,9,.72),m.noise(8*sc,8,.78);e=m.edge(er,7)
-    ch=m.ramp(m.math('ADD',m.math('ADD',m.math('MULTIPLY',e,.42),m.math('MULTIPLY',n1,.55)),m.math('MULTIPLY',n2,.38)),.69-wear*.16,.71-wear*.16)
-    halo=m.ramp(m.math('ADD',m.math('ADD',m.math('MULTIPLY',e,.42),m.math('MULTIPLY',n1,.55)),m.math('MULTIPLY',n2,.38)),.60-wear*.16,.70-wear*.16)
+    ch=m.ramp(m.math('ADD',m.math('ADD',m.math('MULTIPLY',e,ew),m.math('MULTIPLY',n1,.55)),m.math('MULTIPLY',n2,.38)),.69-wear*.16,.71-wear*.16)
+    halo=m.ramp(m.math('ADD',m.math('ADD',m.math('MULTIPLY',e,ew),m.math('MULTIPLY',n1,.55)),m.math('MULTIPLY',n2,.38)),.60-wear*.16,.70-wear*.16)
     c=m.mix(m.ramp(n1,.3,.7),tuple(x*.62 for x in colr),tuple(min(1,x*1.25) for x in colr))
     c=m.mix(m.math('MULTIPLY',halo,.5),c,(.10,.045,.022));run=m.ramp(m.noise(2.4*sc,6,.7,(3.4,3.4,.28)),.5,.72);c=m.mix(m.math('MULTIPLY',run,.42),c,(.05,.028,.016))
-    z=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],z.inputs[0]);c=m.mix(m.math('MULTIPLY',m.ramp(z.outputs[2],.75,.05),.55),c,(.035,.03,.026))
+    z=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],z.inputs[0]);c=m.mix(m.math('MULTIPLY',m.ramp(z.outputs[2],.75,.05),low),c,(.035,.03,.026))
     c=m.mix(ch,c,m.mix(m.ramp(m.noise(6*sc,6,.7),.42,.6),(.36,.35,.34),(.15,.052,.02)))
     m.set(col=c,metal=m.math('MULTIPLY',ch,.6),rough=m.math('ADD',m.math('ADD',m.math('MULTIPLY',n2,.3),rough-.14),m.math('MULTIPLY',ch,.2)),coat=.1,coatr=.3)
     m.bump(ch,.6,.014,True);m.bump(n2,.08,.02);return m.m
+def sheet(name,colr,hx,hy,k=1.,bx=None,wear=0.):
+    """塗った鉄板。ふち・角・打ち傷の塗装がはげ、鉄の地と赤さびが出る。hx,hy: 半分の幅と高さ k: 模様の大きさ（1＝幅2.88の板） bx: ボルトの位置"""
+    m=M(name);mt=lambda o,a,b=0.:m.math(o,a,b,False);X=lambda a,b:mt('MULTIPLY',a,b);A=lambda a,b:mt('ADD',a,b);ex=lambda d,w:mt('POWER',math.e,X(d,-1/w/k))
+    z=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],z.inputs[0]);x,y=(mt('ABSOLUTE',z.outputs[i],0) for i in(0,1));dx,dy=mt('SUBTRACT',hx,x),mt('SUBTRACT',hy,y)
+    n=lambda sc,d=8,r=.72,st=(1,1,1),o=0:X(mt('SUBTRACT',m.noise(sc/k,d,r,st,off=(OFF[0]+o,OFF[1],OFF[2])),.5),1.75)
+    big,mid,fine=n(.9),n(4.2,8,.72,o=3),n(24,6,.75,o=5);ed=mt('MINIMUM',dx,dy);co=ex(mt('SQRT',A(X(dx,dx),X(dy,dy)),0),.11)
+    w=A(A(A(X(ex(ed,.026),.52),X(co,.32)),X(mid,.60)),A(X(fine,.38),A(X(big,.30),wear)))
+    ch=m.ramp(w,.35,.375);halo=m.ramp(w,.14,.375);sc_=m.ramp(m.noise(1.6/k,3,.5,(1,30,1),.3,off=(OFF[0]+7,OFF[1],1)),.69,.71);ch=mt('MAXIMUM',ch,X(X(sc_,m.ramp(mid,-.0,.25)),.8))
+    c=m.mix(m.ramp(big,-.35,.35),tuple(v*.80 for v in colr),tuple(min(1,v*1.10) for v in colr));dk=lambda f,c,t:m.mix(f,c,t)
+    c=dk(X(m.ramp(A(X(mid,.6),X(fine,.5)),.10,.42),.50),c,tuple(v*.34 for v in colr))           # しみついたよごれ
+    c=dk(X(ex(ed,.10),.40),c,(.05,.04,.03));c=dk(X(m.ramp(n(3.2,6,.65,(3.2,.22,1),9),.10,.42),.30),c,(.07,.048,.03)) # ふちの黒ずみ、水だれ
+    c=dk(X(halo,.62),c,(.17,.066,.026))
+    if bx: # ボルトからのさびだれ
+        b=mt('ABSOLUTE',mt('SUBTRACT',x,bx),0);dn=mt('MAXIMUM',X(z.outputs[1],-1),0);c=dk(X(X(ex(X(b,b),.0014*k),ex(dn,.30)),X(m.ramp(X(z.outputs[1],-1),.02*k,.10*k),m.ramp(n(9,6,.7,(3,.3,1),4),-.3,.3))),c,(.15,.055,.020))
+    ru=m.ramp(n(7,7,.72,o=11),-.10,.14);c=m.mix(ch,c,m.mix(ru,(.34,.335,.32),(.13,.046,.019)))
+    m.set(col=c,metal=X(ch,mt('SUBTRACT',.85,X(ru,.85))),rough=A(A(X(fine,.12),.44),A(X(ch,X(ru,.25)),X(halo,.12))))
+    m.bump(ch,.8,.016*k,True);m.bump(mid,.10,.03*k);m.bump(fine,.10,.006*k);return m.m
 yel=enamel('body',(.052,.066,.078),.5);finm=enamel('fin',(.052,.066,.078),.42,er=.02)
 lathe('body',[(2.40,.28),(2.40,H-.20),(2.44,H-.17)],at(0),yel)
 for i in range(28): # 放熱のひれ
@@ -243,18 +262,30 @@ if 'env' in PARTS: # 鉄板が浮く高さから見た景色。投光器は画�
 if 'card' in PARTS: # 結果の全体表示：黒い台板と、見出し・お題の鉄板。真正面から、画面と同じ割りつけで描く（1cqw = .2）
     for o in list(s.objects):
         if o.type!='CAMERA':o.hide_render=True
-    c2=bpy.data.cameras.new('o');c2.type='ORTHO';c2.ortho_scale=20;o=bpy.data.objects.new('o',c2);o.location=(0,0,30);bpy.context.collection.objects.link(o);s.camera=o;r.resolution_x,r.resolution_y=1920,1080
+    c2=bpy.data.cameras.new('o');c2.type='ORTHO';c2.ortho_scale=20;o=bpy.data.objects.new('o',c2);o.location=(0,0,30);bpy.context.collection.objects.link(o);s.camera=o;r.resolution_x,r.resolution_y=W,W*9//16
     area((-7,13,9),(0,-.5,0),5,2300,(1.,.95,.88),2.5);area((5,3,20),(0,0,0),12,1500,(.90,.95,1.))
     for q in(-1,1):area((q*12,6.5,1.7),(q*4,2,.3),1.6,260,(1.,.40,.06))
-    OFF=(3.1,8.2,0);bk=enamel('bk',(.030,.033,.037),.42,.7,.40);bk2=box('back2',19.5,9.66,.3,(0,.545,-.3),bk,.05,3,.10);OFF=(0,0,0)
+    OFF=(3.1,8.2,0);bk=enamel('bk',(.030,.033,.037),.42,.7,.40,.05,.1);bk2=box('back2',19.5,9.66,.3,(0,.545,-.3),bk,.05,3,.10);OFF=(0,0,0)
     for x in(-9.62,9.62):
         for y in(5.2,-4.1):hexbolt(x*.985,y,0,.05)
     shoot('card_back')
     for n,c_,w_ in(('idle',(.60,.595,.56),.30),('atari',(.80,.42,.016),.32),('hazure',(.080,.085,.092),.34)):
-        before=set(s.objects);OFF=(len(n)*2.3,len(n)*1.1,0);mm=enamel('cd'+n,c_,w_,.42,.36,.05);OFF=(0,0,0)
-        box('card',18.96,7.876,.24,(0,.021,.02),mm,.03,4,.09);box('head',14.92,1.084,.16,(0,4.667,.02),mm,.024,4,.06)
+        before=set(s.objects);OFF=(len(n)*2.3,len(n)*1.1,0);mm=sheet('cd'+n,c_,9.48,3.938,3.4,9.12);mh=sheet('hd'+n,c_,7.46,.542,2.2,7.22);OFF=(0,0,0)
+        box('card',18.96,7.876,.24,(0,.021,.02),mm,.03,4,.09);box('head',14.92,1.084,.16,(0,4.667,.02),mh,.024,4,.06)
         for x in(-9.12,9.12):
             for y in(3.58,-3.54):hexbolt(x,y,.26,.12)
         for x in(-7.22,7.22):hexbolt(x,4.667,.18,.085)
         shoot('card_'+n)
         for o in set(s.objects)-before:o.hide_render=True
+if 'plate' in PARTS: # 二次元の鉄板：1単位=100px、320×180 の範囲を4倍の細かさで
+    for o in list(s.objects):
+        if o.type!='CAMERA':o.hide_render=True
+    c2=bpy.data.cameras.new('o');c2.type='ORTHO';c2.ortho_scale=3.2;o=bpy.data.objects.new('o',c2);o.location=(0,0,20);bpy.context.collection.objects.link(o);s.camera=o
+    r.resolution_x,r.resolution_y=W//2,W*9//32;r.film_transparent=True;r.image_settings.color_mode='RGBA'
+    area((-8.5,6.5,6.2),(0,0,0),1.4,1150,(1.,.84,.64));area((9,-3,8),(0,-1,0),5,300,(.60,.75,1.));area((-1,-4,12),(0,0,0),6,260,(1.,.96,.9))
+    for n,c_,w_ in(('idle',(.58,.575,.54),.33),('atari',(.80,.42,.016),.35),('hazure',(.085,.09,.097),.36)):
+        for v in map(int,os.environ.get('V','01')):
+            before=set(s.objects);OFF=(v*7.3+.4+len(n),v*3.1,0);mm=sheet('p%s%d'%(n,v),c_,1.44,.69,1.,1.27);OFF=(0,0,0);box('plate',2.88,1.38,.13,(0,0,0),mm,.022,4,.05)
+            for sx in(-1,1):hexbolt(1.27*sx,0,.13,.047)
+            shoot('p2_%s%d'%(n,v))
+            for o in set(s.objects)-before:o.hide_render=True
