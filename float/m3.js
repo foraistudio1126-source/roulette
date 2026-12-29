@@ -2,7 +2,7 @@
 import {T,drop,TAU,cl,mix,out,io,back,rnd,any,FONT,put,tex,flat,rr,sheet,slab,facing,se,once,pull,pullSound} from '../kit/kit.js';
 const DARK='#3b0906',SET=[['#fff8f7','#e3b9b3'],['#ffd968','#d3a52b'],['#c3d3ff','#8ba3e0'],['#ffa79b','#d9766a'],['#b9ecc4','#7cbf8c'],['#fff8f7','#e3b9b3'],['#ffd968','#d3a52b'],['#c3d3ff','#8ba3e0']];
 /* design.js の形（M C L Z の絶対座標）を three の形にする。中心が原点、大きいほうの辺が 1 */
-function shape(name){const [w,h,d]=window.TVDesign.SHAPES[name],k=1/Math.max(w,h),s=new T.Shape();
+export function shape(name){const [w,h,d]=window.TVDesign.SHAPES[name],k=1/Math.max(w,h),s=new T.Shape();
   for(const m of d.matchAll(/([MCLZ])([^MCLZ]*)/g)){const v=(m[2].match(/-?[\d.]+/g)||[]).map((n,i)=>i%2?-(n-h/2)*k:(n-w/2)*k);
     if(m[1]==='M')s.moveTo(v[0],v[1]);else if(m[1]==='L')for(let i=0;i<v.length;i+=2)s.lineTo(v[i],v[i+1]);else if(m[1]==='C')for(let i=0;i<v.length;i+=6)s.bezierCurveTo(...v.slice(i,i+6));}
   return s;}
@@ -33,11 +33,11 @@ export default function(){
   const bits=[];const bitG=[new T.CircleGeometry(.13,16),new T.ShapeGeometry(shape('sunny')).scale(.32,.32,1),new T.PlaneGeometry(.2,.2)];
   let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU);
   const burst=(p,c,n,v,z=.5)=>{for(let i=0;i<n;i++){const a=rnd(0,TAU),o=new T.Mesh(any(bitG),flat(any([c,'#fff8f7','#ffd968','#8f4a42','#485c92']),{side:T.DoubleSide}));o.position.copy(p);S.add(o);bits.push({o,v:new T.Vector3(Math.cos(a)*rnd(.3,1)*v,rnd(.2,1.2)*v,Math.sin(a)*v*z),r:rnd(-9,9),l:rnd(.7,1.3)})}};
-  return{S,cam,dress,tail:1.6,card:()=>({el:P[win].o,w:W,h:H}),
+  return{S,cam,dress,card:()=>({el:P[win].o,w:W,h:H}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o,p.s);p.f.material.map.dispose();[p.f.material,...p.b.material,p.s.material].forEach(m=>m.dispose())});bits.splice(0).forEach(b=>S.remove(b.o));star.visible=false;
       P=items.map((x,i)=>{const [c,side]=SET[i%SET.length],[g1,g2]=forms[i%3],o=new T.Group(),b=new T.Mesh(g1,[flat(c),flat(side)]),f=new T.Mesh(g2,flat('#fff',{map:skin(c,x.text)}));f.position.z=.155;o.add(b,f);
         const s=new T.Mesh(sh,flat('#8f4a42',{transparent:true,opacity:.16,depthWrite:false}));s.rotation.x=-Math.PI/2;S.add(o,s);return{o,b,f,s,c,h:i*1.7,v:n>5?(i%2?-.45:.45):0}})},
-    plan(p){({order,falls,end,fin,up,rev}=p);},
+    plan(p){({order,falls,end,fin,up,rev}=p);return fin+1.6},
     step({t,clock,state,dt}){
       const n=P.length,run=state!=='idle',turn=x=>10.5*rev*out(cl(x/(end+.5))),ang=off+clock*.16+(run?turn(t):0),left=run?1+order.filter(i=>t<falls[i]).length:n;
       bg.forEach(({o,v},i)=>{o.quaternion.copy(cam.quaternion);o.rotateZ(clock*v+(run?turn(t)*.05*(i%2?1:-1):0))});
@@ -51,7 +51,7 @@ export default function(){
         const pre=cl((t-(f-.4))/.4);if(run&&pre>0&&t<=f){const k=1+pre*.2+Math.sin(t*52)*.05*pre;sx*=k;sy*=k}
         if(run&&t>f){vis=false;once('pop'+i,f,()=>{burst(new T.Vector3(x,y,z),p.c,16,5.2);se('snap',.6,rnd(1.05,1.4))})}
         let tilt=-.12;
-        if(w&&q&&t<fin+.35){x=mix(x,0,q.k);z=mix(z,.2,q.k);y=mix(y,1.35,q.k);tilt=mix(tilt,-Math.PI/2,cl(q.k))+q.spin;rz=mix(rz,q.shake,cl(q.k));}
+        if(w&&q&&t<fin+.35){x=mix(x,0,q.k)*q.near;z=mix(z,.2,q.k);y=mix(y,1.35,q.k)+q.lift;tilt=mix(tilt,-Math.PI/2,cl(q.k))+q.spin;rz=mix(rz,q.shake,cl(q.k));}
         if(w&&q?.up&&p.up!==up){p.up=up;p.f.material.map.dispose();p.f.material.map=skin(p.c,up.text)}
         p.o.position.set(x,y,z);p.o.rotation.set(tilt,0,rz);
         if(w&&t>fin+.35){const u=cl((t-fin-.35)/.75),k=back(u);p.o.position.lerp(facing(cam,0,-.05,8.6),io(u));p.o.quaternion.slerp(cam.quaternion,io(u));p.o.rotateZ(Math.sin(clock*2)*.025*u);sx=sy=mix(1,1.75,k)+Math.sin(clock*4)*.012*u;
@@ -61,6 +61,5 @@ export default function(){
         if(run&&i!==win)once('f'+i,f-.02,()=>se(left===2?'last':'reveal',.5));
       });
       for(let i=bits.length;i--;){const b=bits[i];b.v.y-=13*dt;b.v.multiplyScalar(1-1.2*dt);b.o.position.addScaledVector(b.v,dt);b.o.rotation.x+=b.r*dt;b.o.rotation.z+=b.r*.7*dt;if((b.l-=dt)<0){S.remove(b.o);b.o.material.dispose();bits.splice(i,1)}}
-      if(run)once('win',fin+1.1,()=>se('result_caution',.8));
     }};
 }

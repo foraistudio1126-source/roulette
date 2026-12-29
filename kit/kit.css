@@ -16,19 +16,59 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 .low{top:49.9cqw;height:4.375cqw;}
 #back{left:2.08cqw;}#to-set{right:2.08cqw;}
 #btn-hide{left:2.08cqw;width:12.5cqw;}
-#pick{left:21.6cqw;width:27.4cqw;padding:0 1.6cqw;gap:1cqw;justify-content:flex-start;}
-#pick select{flex:1;min-width:0;height:100%;border:0;background:transparent;font-weight:700;text-overflow:ellipsis;outline:none;}
-#pick select option{background:#2a2c38;color:#fff;}[data-design=m3] #pick select option{background:#fff8f7;color:#3b0906;}
-#pick:focus-within{outline:4px solid var(--ring);outline-offset:3px;}
-#pick span{font-weight:500;}
+#pick{left:21.6cqw;width:27.4cqw;}
+.pick{padding:0 1.6cqw;gap:1cqw;justify-content:flex-start;}
+.pick select{flex:1;min-width:0;height:100%;border:0;background:transparent;font-weight:700;text-overflow:ellipsis;outline:none;}
+.pick select option{background:#2a2c38;color:#fff;}[data-design=m3] .pick select option{background:#fff8f7;color:#3b0906;}
+.pick:focus-within{outline:4px solid var(--ring);outline-offset:3px;}
+.pick span{font-weight:500;}
 #btn-spin{left:50.2cqw;width:12.66cqw;background:var(--main);color:var(--main-fg);font-size:1.6cqw;}
 #rehearsal{position:absolute;right:12.6cqw;top:2.1cqw;height:2.9cqw;display:flex;align-items:center;padding:0 1.5cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:700;font-size:1.25cqw;}
-/* 磁浮：決まったお題の種別とジャンル。色と記号は磁砲のシンプルと同じ */
-#kind{position:absolute;left:50%;top:var(--kind-top,8.2cqw);transform:translate(-50%,0);display:flex;align-items:center;gap:1cqw;padding:.7cqw 2.2cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:900;font-size:2.3cqw;line-height:1.3;white-space:nowrap;}
-#kind[data-t=atari]{background:#ffd600;}#kind[data-t=hazure]{background:#4a4c58;color:#fff;}
-#kind svg{width:1em;height:1em;}
-#kind.pop{animation:pop .4s cubic-bezier(.3,1.5,.5,1);}
 @keyframes pop{from{opacity:0;transform:translate(-50%,1cqw) scale(.8)}}
+/* ── 全体表示（磁浮） ── 色と置き方は、デザインごとに磁砲の全体表示と同じ。--top --low --side はカードの外側の余白、--rad は角の丸み */
+#stage{--top:6.04cqw;--low:6.35cqw;--side:2.5cqw;--rad:1.46cqw;}
+#full{position:absolute;inset:0;isolation:isolate;pointer-events:none;--dark:rgba(4,6,14,.78);--head:#dfe8ff;--card:#79adff;--ink:#03153c;--halo:rgba(80,150,255,.32);}
+#full[data-t=atari]{--dark:linear-gradient(rgba(112,8,24,.88),rgba(40,2,10,.88));--head:#ff8d98;--card:#f9ca4b;--ink:#241900;--halo:rgba(255,200,68,.35);}
+#full[data-t=hazure]{--card:#aab4cc;--ink:#121829;--halo:transparent;}
+#full::before{content:'';position:absolute;z-index:-2;inset:-100vh -100vw;background:var(--dark);opacity:var(--u);}
+#full-head{position:absolute;left:12.92cqw;top:.94cqw;height:4.17cqw;display:flex;align-items:center;gap:1.15cqw;font-size:3.23cqw;font-weight:900;letter-spacing:.06em;white-space:nowrap;color:var(--head);opacity:var(--u);}
+#full-head svg{width:4.17cqw;height:4.17cqw;fill:var(--head);}#full[data-t=atari] #full-head svg{fill:#f9ca4b;}
+#full-head path:not([fill]){fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;}
+#full-card{position:absolute;left:var(--side);right:var(--side);top:var(--top);bottom:var(--low);transform-origin:0 0;overflow:hidden;border-radius:var(--rad);padding:1.25cqw 2cqw;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);color:var(--ink);box-shadow:0 0 2cqw var(--halo);opacity:calc(var(--u)*3);}
+#full-card .deco{position:absolute;right:-3.65cqw;top:50%;width:29.2cqw;transform:translateY(-44%);fill:rgba(255,255,255,.3);}#full-card .deco svg{display:block;width:100%;height:auto;}
+#full-card .h{position:relative;display:flex;align-items:center;gap:.9cqw;font-size:max(2.1cqw,12px);line-height:1.4;font-weight:500;white-space:nowrap;}
+#full-card .h b{font-weight:900;}#full-card .h svg{flex:none;width:1.1em;height:1.1em;}
+#full-card .t{position:relative;font-weight:900;line-height:1.18;white-space:nowrap;}
+/* シンプル：赤と青に分かれた背景 */
+[data-design=hig] #stage{--top:9.375cqw;--low:8.96cqw;--side:4.17cqw;--rad:2.29cqw;}
+[data-design=hig] #full{--head:#fff;--dark:linear-gradient(#6e1a20 50%,#0b3a6b 50%);--card:#fff;--ink:#0a0b12;--halo:transparent;}
+[data-design=hig] #full[data-t=atari]{--dark:linear-gradient(#e2262e 50%,#006cd6 50%);--card:#ffd600;}
+[data-design=hig] #full[data-t=hazure]{--dark:#16161b;--card:#3a3a42;--ink:#fff;}
+[data-design=hig] #full-head{left:13.54cqw;top:1.875cqw;height:6.67cqw;font-size:3.96cqw;font-weight:800;letter-spacing:0;}
+[data-design=hig] #full-card{padding:1.56cqw 2.29cqw;}
+[data-design=hig] #full-card .deco{right:-2.6cqw;top:auto;bottom:-4.17cqw;width:19.8cqw;transform:none;opacity:.09;}
+/* ポップ：淡い色と大きな図形 */
+[data-design=m3] #stage{--top:9.58cqw;--low:9.58cqw;--side:2.5cqw;--rad:2.5cqw;}
+[data-design=m3] #full{--head:#3b0906;--dark:#ffd3cd;--card:#adc3fe;--ink:#001946;--deco:#d9e2ff;--halo:transparent;}
+[data-design=m3] #full[data-t=atari]{--dark:#fda499;--card:#fadca3;--ink:#261a00;--deco:#fff0cf;}
+[data-design=m3] #full[data-t=hazure]{--dark:#fceae7;--card:#f1dedc;--ink:#231918;--deco:#fff8f7;}
+[data-design=m3] #full-head{left:13.54cqw;top:2.08cqw;height:5.83cqw;gap:1.46cqw;font-size:3.75cqw;letter-spacing:0;}
+[data-design=m3] #full-head svg{width:5.83cqw;height:5.83cqw;color:#fadca3;}[data-design=m3] #full-head svg+svg{position:absolute;left:0;}[data-design=m3] #full-head path:not([fill]){stroke:#261a00;stroke-width:6;}
+[data-design=m3] #full-card{padding:1.46cqw 2.08cqw;}
+[data-design=m3] #full-card .deco{right:-3.65cqw;top:auto;bottom:-4.69cqw;width:21.9cqw;transform:none;color:var(--deco);opacity:.6;}
+/* 写実：黒い鉄の台板に、見出しとお題の鉄板を留める。回転灯の光（.deco）が上の角に当たる */
+[data-design=steel] #stage{--top:8.33cqw;--low:8.54cqw;--side:2.6cqw;--rad:.3cqw;}
+[data-design=steel] #full{--dark:rgba(5,6,8,.84);--ink:#100e0d;--cut:#d3d2ca;--iron:url(../steel/board_idle.webp);--lamp:rgba(255,140,40,.7);}
+[data-design=steel] #full[data-t=atari]{--dark:rgba(5,6,8,.84);--ink:#100e0d;--cut:#e39a14;--iron:url(../steel/board_atari.webp);--lamp:rgba(255,48,16,.9);}
+[data-design=steel] #full[data-t=hazure]{--ink:#e9e4d8;--cut:#17191b;--iron:url(../steel/board_hazure.webp);--lamp:transparent;}
+[data-design=steel] #full::after{content:'';position:absolute;z-index:-1;left:1.25cqw;right:1.25cqw;top:.73cqw;bottom:7.19cqw;border:2.6cqw solid transparent;border-image:url(../steel/board_hazure.webp) 48 fill/2.6cqw;filter:brightness(.42) drop-shadow(0 .8cqw 1cqw #000);opacity:var(--u);}
+[data-design=steel] #full-head{left:12.7cqw;right:12.7cqw;top:2.08cqw;height:5.42cqw;gap:2.3cqw;padding:0 3cqw;font-size:3.85cqw;letter-spacing:.18em;color:var(--ink);background:none;border-image:var(--iron) 48 fill/1.9cqw;justify-content:center;filter:drop-shadow(0 .4cqw .5cqw rgba(0,0,0,.6));}
+[data-design=steel] #full-head::before,[data-design=steel] #full-head::after{content:'';flex:1;height:1.2cqw;border:solid var(--ink);border-width:.31cqw 0;}
+[data-design=steel] #full[data-t=atari] #full-head::before,[data-design=steel] #full[data-t=atari] #full-head::after{height:3.1cqw;border:0;background:repeating-linear-gradient(-45deg,var(--ink) 0 1.03cqw,transparent 1.03cqw 2.06cqw);}
+[data-design=steel] #full[data-t=hazure] #full-head::before,[data-design=steel] #full[data-t=hazure] #full-head::after{display:none;}
+[data-design=steel] #full-card{padding:2.2cqw 3.2cqw 1.3cqw;background:none;border-image:var(--iron) 48 fill/2.6cqw;box-shadow:.4cqw .8cqw 1cqw rgba(0,0,0,.7);}
+[data-design=steel] #full-card .deco{inset:0;width:auto;transform:none;background:radial-gradient(60cqw 36cqw at 0 0,var(--lamp),transparent 70%),radial-gradient(60cqw 36cqw at 100% 0,var(--lamp),transparent 70%),linear-gradient(transparent 30%,rgba(6,7,12,.75));mix-blend-mode:overlay;}
+[data-design=steel] #full-card .h svg{display:none;}[data-design=steel] #full-card .h b{padding:0 .5em;background:var(--ink);color:var(--cut);}[data-design=steel] #full-card .h span{font-weight:900;}
 #credit{position:absolute;right:2.08cqw;top:51.3cqw;font-size:max(.83cqw,10px);color:var(--fg);text-decoration:none;background:var(--credit);padding:.3em .8em;border-radius:99px;}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:1.7cqw;line-height:1.8;padding:8cqw;}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
@@ -43,13 +83,12 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
   .up{top:-64px;width:auto;padding:0 20px;}#back{left:12px;}#to-set{right:12px;}
   .low{top:auto;}
   #pick{left:12px;right:12px;width:auto;top:calc(100% + 16px);padding:0 18px;gap:12px;}
-  #btn-spin{left:12px;right:12px;width:auto;height:64px;top:calc(100% + 80px);font-size:20px;}
-  #btn-hide{left:12px;width:auto;padding:0 20px;top:calc(100% + 160px);}
-  #credit{top:calc(100% + 172px);right:12px;font-size:12px;}
+  #btn-spin{left:12px;right:12px;width:auto;height:64px;top:calc(100% + 80px + var(--way,0px));font-size:20px;}
+  #btn-hide{left:12px;width:auto;padding:0 20px;}
+  #credit{right:12px;font-size:12px;}
   #rehearsal{top:-56px;right:50%;transform:translateX(50%);height:36px;padding:0 14px;font-size:13px;}
 }
-@media (max-width:959px) and (orientation:landscape){.b{font-size:max(1.25cqw,13px);}.up,.low{height:max(4.4cqw,40px);}.low{top:auto;bottom:1.4cqw;}#credit{display:none;}}
-@media (prefers-reduced-motion:reduce){#kind.pop{animation:none;}}
+@media (max-width:959px) and (orientation:landscape){.b{font-size:max(1.25cqw,13px);}.up,.low{height:max(4.4cqw,40px);}.low{top:auto;bottom:1.4cqw;}#credit{display:none;}#stage{--top:max(6.04cqw,60px);--low:max(6.35cqw,56px);}}
 /* ── 判定・タイマー・結果発表（score.js） ── */
 #pick{left:16.2cqw;width:20.4cqw;}
 [data-game=stage] #pick{width:20.4cqw;}
@@ -60,8 +99,8 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 #flash.futsuu{background:radial-gradient(60% 70% at 50% 50%,transparent 50%,rgba(200,210,240,.35));}#flash.hazure{background:none;}
 #flash.go{animation:flash 1s ease-out;}@keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 #telop{position:absolute;left:50%;top:2cqw;max-width:62cqw;transform:translateX(-50%);padding:.5cqw 2.2cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:900;font-size:2.1cqw;line-height:1.35;text-align:center;width:max-content;}
-:is([data-game=play],[data-game=stage]) #telop{top:43.6cqw;}
-#telop.win{background:#ffd600;}
+[data-game=play] #telop{top:43.6cqw;}
+#telop.win{background:#ffd600;}#telop.rob{background:#ff4245;color:#fff;}[data-game=play] #telop{max-width:88cqw;}
 #telop.pop{animation:pop .3s cubic-bezier(.3,1.5,.5,1);}
 #hits button{position:absolute;border:0;background:none;border-radius:1cqw;container-type:size;font-weight:900;}
 #hits button:hover{box-shadow:0 0 0 .2cqw rgba(255,255,255,.7);}
@@ -98,8 +137,8 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 .bx{border:0;border-radius:99px;background:#11131c;color:#fff;font-weight:700;font-size:1.4cqw;padding:.8cqw 3cqw;}
 @media (max-width:959px) and (orientation:portrait){
   #pick,[data-game=stage] #pick{left:12px;right:12px;width:auto;}
-  #btn-act,#btn-time{width:calc(50% - 18px);top:calc(100% + 156px);}#btn-act{left:12px;}#btn-time{left:auto;right:12px;}
-  #btn-hide{top:calc(100% + 224px);}#credit{top:calc(100% + 236px);}
+  #btn-act,#btn-time{width:calc(50% - 18px);top:calc(100% + 156px + var(--way,0px));}#btn-act{left:12px;}#btn-time{left:auto;right:12px;}
+  #btn-hide{top:calc(100% + 224px + var(--way,0px));}#credit{top:calc(100% + 236px + var(--way,0px));}
   #telop,:is([data-game=play],[data-game=stage]) #telop{top:auto;bottom:calc(100% - 2px);max-width:96vw;font-size:14px;padding:3px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #board{inset:-76px 0 auto;height:100vh;}#board>div{width:calc(100% - 24px);padding:18px;border-radius:20px;}
   #board h2{font-size:20px;}#board p{font-size:40px;}#board li,#board[data-n=many] li{font-size:16px;padding:9px 4px;gap:10px;}.bx{font-size:16px;padding:12px 32px;}
@@ -108,7 +147,7 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 @media (max-width:959px) and (orientation:landscape){.bx{font-size:13px;padding:8px 24px;}}
 @media (prefers-reduced-motion:reduce){#flash.go,#telop.pop,#hits .on span,#hits .k-place span,#clock.ping{animation:none;}}
 /* ── 「設定」（look.js） ── 磁砲の同じデザインのパネルに合わせる */
-#drop{position:absolute;left:50%;top:50%;width:max(100vw,177.778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);background:center/100% 100% no-repeat;}#drop canvas{display:block;width:100%;height:100%;}
+#drop,#veil{position:absolute;left:50%;top:50%;width:max(100vw,177.778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);background:center/100% 100% no-repeat;}#drop canvas{display:block;width:100%;height:100%;}
 #gl{z-index:0;}
 #look{--box:#10142a;--line:0 0 0 1px #4a4a6a;--on:0 0 0 3px #66aaff;--mute:#a6a6bc;--r1:4px;position:fixed;z-index:60;top:0;right:0;bottom:0;width:34em;max-width:100vw;font-size:max(14px,1.04vw);line-height:1.5;display:flex;flex-direction:column;background:#090b16;color:#e8e8f2;box-shadow:-1px 0 0 #4a4a6a;}
 #look header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:1.4em 1.6em .8em;}
@@ -131,13 +170,85 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 [data-design=m3] #look{--box:#f7e4e2;--line:none;--on:none;--mute:#534341;--r1:1.4em;top:1.2em;right:1.2em;bottom:1.2em;border-radius:2.4em;background:#fff0ee;color:#231918;box-shadow:0 4px 16px rgba(59,9,6,.24);}
 [data-design=m3] #look button{background:#fda499;color:#3b0906;}[data-design=m3] #look a{border-radius:99px;background:#ffd3cd;}
 [data-design=m3] #look label:has(:checked){background:#914b43;color:#fff;border-radius:2.2em;}[data-design=m3] #look i{margin:.5em .5em 0;border-radius:1em;overflow:hidden;}[data-design=m3] #look label:has(:checked) i{border-radius:1.8em;}
+/* 磁台の二次元版・写実：描き出した釦（tools/render-stage-2d.py）を、四隅を残して引き伸ばす */
+[data-view='2d'][data-design=steel] .b{background:none!important;border:0 solid transparent;border-image:url(../steel/stage/btn_dark0.webp) 44 fill/2.3cqw/1.04cqw;box-shadow:none;}
+[data-view='2d'][data-design=steel] .b:active{border-image-source:url(../steel/stage/btn_dark1.webp);}
+[data-view='2d'][data-design=steel] #btn-spin{border-image-source:url(../steel/stage/btn_red0.webp);}[data-view='2d'][data-design=steel] #btn-spin:active{border-image-source:url(../steel/stage/btn_red1.webp);}
+[data-view='2d'][data-design=steel] :is(#btn-act[data-do=final],#btn-time){border-image-source:url(../steel/stage/btn_amber0.webp);color:#120d04;}[data-view='2d'][data-design=steel] :is(#btn-act[data-do=final],#btn-time):active{border-image-source:url(../steel/stage/btn_amber1.webp);}
+[data-view='2d'][data-design=steel] .b:disabled{opacity:1;filter:brightness(.5);}
+[data-view='2d'][data-design=steel] #flash{display:none;} /* 代わりに回転灯が光る */
 [data-design=steel] #look{--box:#14171a;--line:0 0 0 1px #4d5359;--on:0 0 0 3px #ffc42e;--mute:#c6c3ba;--r1:.45em;background:#202326 linear-gradient(100deg,#34383c,#1d2023 22%,#25292c 60%,#1b1e20);color:#f0ede6;box-shadow:inset 2px 0 0 #565c62,-18px 0 50px rgba(0,0,0,.65);}
 [data-design=steel] #look header{padding-bottom:1.1em;border-bottom:.35em solid;border-image:repeating-linear-gradient(-45deg,#e0a81c 0 .7em,#17191b .7em 1.4em) 6;margin-bottom:1em;}
 [data-design=steel] #look :is(button,a){background:#44494e;}[data-design=steel] #look label:has(:checked) span{background:#ffc42e;color:#1a1508;}
 /* スマホ：背景が変わるのを見ながら選べるように、下から出す */
 @media (max-width:959px) and (orientation:portrait){
-  #drop{inset:0;width:100%;transform:none;}
+  #drop,#veil{inset:0;width:100%;transform:none;}
   #look,[data-design] #look{top:auto;left:0;right:0;bottom:0;width:auto;max-height:calc(100dvh - 90px - 56.25vw);border-radius:20px 20px 0 0;font-size:15px;}
   #look dl{display:none;}
 }
 @media (max-width:959px) and (orientation:landscape){#look,[data-design] #look{top:0;right:0;bottom:0;width:380px;max-height:none;border-radius:0;font-size:14px;}#look dl{display:none;}}
+#flat{position:absolute;inset:0;width:100%;height:100%;display:block;}
+/* ── 磁浮のボタン（data-ui） ── 同じデザインの磁砲にそろえる。写実は対象外 */
+[data-ui] .b{gap:.75cqw;}[data-ui] .b .ic{flex:none;width:1.25em;height:1.25em;}[data-ui] #credit{display:none;} /* 効果音の作者の名前は「設定」に出す */
+[data-ui] .b span{overflow:hidden;text-overflow:ellipsis;}
+[data-ui][data-design=original] .b{background:rgba(10,15,30,.85);box-shadow:inset 0 0 0 max(1px,.052cqw) #4a4a6a;border-radius:max(3px,.21cqw);color:#c8c8da;font-weight:500;font-size:1.04cqw;letter-spacing:.1em;}
+[data-ui][data-design=original] .b:hover{color:#fff;box-shadow:inset 0 0 0 max(1px,.052cqw) #8a8aae;}
+[data-ui][data-design=original] #btn-spin{background:linear-gradient(#141420,#0e0e1a);box-shadow:inset 0 0 0 max(1px,.08cqw) #ff3344;color:#ff6677;font-size:1.25cqw;font-weight:700;letter-spacing:.2em;}
+[data-ui][data-design=original] #btn-time:not(:disabled){box-shadow:inset 0 0 0 max(1px,.08cqw) #ffaa44;color:#ffcc66;}
+[data-ui][data-design=original] #btn-act{background:rgba(10,15,30,.85);box-shadow:inset 0 0 0 max(1px,.08cqw) #ffcc66;color:#ffdc94;}[data-ui][data-design=original] #btn-act[data-do=final]{box-shadow:inset 0 0 0 max(1px,.08cqw) #42e08f;color:#7df0b4;}
+[data-ui][data-design=hig] .b{background:rgba(120,120,128,.28);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.12),0 .6cqw 2cqw rgba(0,0,0,.35);font-size:1.46cqw;font-weight:600;}
+[data-ui][data-design=hig] #btn-spin{background:#fff;color:#0a0b12;font-size:1.77cqw;font-weight:800;-webkit-backdrop-filter:none;backdrop-filter:none;}
+[data-ui][data-design=hig] #btn-time:disabled{opacity:1;color:rgba(255,255,255,.6);}
+[data-ui][data-design=hig] :is(#btn-time:not(:disabled),#btn-act[data-do=final]){background:#fff;color:#0a0b12;}
+[data-ui][data-design=hig] #stage:has(#btn-time:not(:disabled)) #btn-spin{background:rgba(120,120,128,.4);color:#fff;}
+[data-ui][data-design=m3] .b{background:#ffd3cd;color:#231918;font-size:1.56cqw;}[data-ui][data-design=m3] #btn-hide{background:#fda499;color:#3b0906;}
+[data-ui][data-design=m3] :is(#back,#to-set){border-radius:1.46cqw;font-size:1.5cqw;}[data-ui][data-design=m3] :is(#back,#to-set) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+[data-ui][data-design=m3] #btn-spin{border-radius:1.875cqw;background:#3b0906;color:#fff8f7;font-size:2.4cqw;font-weight:900;}[data-ui][data-design=m3] #btn-spin:has(.ic){font-size:1.67cqw;}
+[data-ui][data-design=m3] #btn-time:disabled{opacity:1;background:#f7e4e2;color:#6b5a57;}[data-ui][data-design=m3] #pick{background:#fff8f7;}
+[data-ui][data-design=m3] :is(#btn-time:not(:disabled),#btn-act[data-do=final]){background:#3b0906;color:#fff8f7;}
+[data-ui][data-design=m3] #stage:has(#btn-time:not(:disabled)) #btn-spin{background:#fff8f7;color:#5d3f3b;}
+[data-ui][data-design=m3] #stage:has(#full:not([hidden])) :is(#back,#to-set,#btn-hide,#battle-next),[data-ui][data-design=m3][data-back=poles] :is(#back,#to-set,#btn-hide,#battle-next){background:#fff8f7;}
+/* 話す人：見出しは、シンプルでは名前の上に小さく、ほかは読み上げだけ */
+[data-ui] #pick span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+[data-ui][data-design=hig] #pick span{position:static;width:auto;height:auto;clip-path:none;font-size:.62em;font-weight:600;line-height:1.3;}[data-ui][data-design=hig] #pick{flex-direction:column;align-items:stretch;justify-content:center;gap:0;}[data-ui][data-design=hig] #pick select{flex:none;height:auto;line-height:1.3;font-size:.9em;}
+@media (min-width:960px),(orientation:landscape){
+  [data-ui] :is(#btn-time,#btn-act,#pick){font-size:1.15cqw;padding:0 .7cqw;gap:.4cqw;}
+  [data-ui] #btn-time{left:63.4cqw;width:13.05cqw;}[data-ui] #pick{left:76.95cqw;width:10.94cqw;}[data-ui] #btn-act{left:88.4cqw;width:9.5cqw;}
+}
+@media (min-width:960px){[data-ui][data-design=original] .up{top:1.95cqw;height:3.125cqw;}[data-ui][data-design=original] .low{top:50.7cqw;height:2.82cqw;}}
+@media (max-width:959px) and (orientation:landscape){[data-ui] .b,[data-ui][data-design] :is(#back,#to-set,#btn-hide){font-size:clamp(11px,1.55vw,13px);gap:.3em;padding:0 .3em;letter-spacing:0;}[data-ui] .b .ic{width:1.1em;height:1.1em;}[data-ui][data-design] #btn-spin{font-size:15px;}[data-ui][data-design] #btn-spin:has(.ic){font-size:clamp(11px,1.5vw,13px);}[data-ui] :is(#btn-time,#btn-act,#pick){font-size:11px;padding:0 4px;letter-spacing:0;}[data-ui] :is(#btn-time,#btn-act) .ic{display:none;}[data-ui][data-design=m3] :is(#back,#to-set) .ic{width:20px;height:20px;}}
+@media (max-width:959px) and (orientation:portrait){[data-ui][data-design] .b{font-size:16px;gap:8px;}[data-ui][data-design] #btn-spin,[data-ui][data-design=m3] #btn-spin:has(.ic){font-size:20px;}[data-ui][data-design=m3] :is(.b,#btn-spin,#back,#to-set){border-radius:26px;}[data-ui][data-design=original] .b{border-radius:4px;}[data-ui][data-design=m3] :is(#back,#to-set) .ic{width:24px;height:24px;}
+  [data-ui][data-design=hig] #pick{flex-direction:row;align-items:center;}[data-ui][data-design=hig] #pick select{flex:1;height:100%;}}
+/* ── 「設定」に足した項目（look.js の opts）と、磁砲と同じ背景の並べ方 ── */
+#look .op{margin-bottom:1.3em;}#look .op p{margin:.7em 0 0;}#look .op:disabled{opacity:.5;}#look .op:disabled *{cursor:not-allowed;}
+#look .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;}#look .chips[data-n='2']{grid-template-columns:1fr 1fr;}
+#look .chips label{display:flex;align-items:center;justify-content:center;gap:.5em;min-height:max(44px,3em);padding:0 .5em;}#look .chips svg{flex:none;width:1.5em;height:1.5em;}#look .chips span{padding:0;white-space:nowrap;}
+[data-ui][data-design=hig] #look .chips label{border-radius:99px;}[data-ui][data-design=hig] #look .chips label:has(:checked){background:#fff;color:#0a0b12;box-shadow:none;}
+[data-ui][data-design=m3] #look .chips label{border-radius:1em;}[data-ui][data-design=m3] #look .chips label:has(:checked){border-radius:99px;}
+#look .cr{min-height:0!important;margin-top:1.2em;padding:0!important;justify-content:flex-start!important;background:none!important;box-shadow:none!important;font-size:.84em;font-weight:400!important;color:var(--mute)!important;}
+[data-ui][data-design=original] #look .bgs label{height:6.7em;}[data-ui][data-design=original] #look .bgs i{height:100%;aspect-ratio:auto;}[data-ui][data-design=original] #look .bgs span{position:absolute;left:0;right:0;bottom:0;background:rgba(5,7,16,.82);font-weight:500;}
+[data-ui][data-design=hig] #look .bgs{grid-template-columns:repeat(5,minmax(0,1fr));gap:.6em;}[data-ui][data-design=hig] #look .bgs label{overflow:visible;background:none;box-shadow:none;text-align:center;border-radius:.75em;}[data-ui][data-design=hig] #look .bgs .auto{grid-column:auto;}
+[data-ui][data-design=hig] #look .bgs i,[data-ui][data-design=hig] #look .bgs .auto i{aspect-ratio:16/9;border-radius:.75em;overflow:hidden;}[data-ui][data-design=hig] #look .bgs :checked+i{box-shadow:var(--on);}[data-ui][data-design=hig] #look .bgs span{padding:.35em 0 0;font-size:.92em;white-space:nowrap;}
+[data-ui][data-design=m3] #look .bgs{grid-template-columns:1fr;gap:.4em;}[data-ui][data-design=m3] #look .bgs label{display:flex;align-items:center;gap:1em;min-height:3.9em;padding:.3em .4em;}[data-ui][data-design=m3] #look .bgs i,[data-ui][data-design=m3] #look .bgs .auto i{flex:none;width:6em;margin:0!important;aspect-ratio:16/9;border-radius:1em!important;}[data-ui][data-design=m3] #look .bgs span{padding:0;}
+[data-ui] #look .x{width:2.9em;min-height:2.9em;padding:0;border-radius:50%;}[data-ui] #look .x .ic{width:1.35em;height:1.35em;}[data-ui][data-design=m3] #look .x{border-radius:1em;}
+[data-ui] #look .bgs .ck{display:none;}[data-ui][data-design=m3] #look .bgs label:has(:checked){border-radius:99px;}[data-ui][data-design=m3] #look .bgs :checked~.ck{display:block;margin-left:auto;margin-right:.8em;width:1.4em;height:1.4em;}
+/* ── 磁浮：全体表示のカードを押したとき ── 達成は緑、違反は赤。写実は鉄板のままで、判を押す */
+[data-game=float] #hits button{border-radius:var(--rad);}
+[data-game=float] #hits span,[data-game=float] #hits .on span{top:1.1cqw;right:1.2cqw;transform:none;font-size:max(1.9cqw,11px);border-width:.16cqw;animation:none;}
+[data-game=float] #hits .on span{font-size:3.4cqw;}
+#stage:has(#hits .k-clear.on) #full-card{--card:#42e08f;--ink:#00210f;}
+#stage:has(#hits .k-limit.on) #full-card{--card:#8c0c20;--ink:#fff;}#stage:has(#hits .k-limit.on) #full-card .deco{fill:rgba(255,255,255,.1);}
+[data-design=hig] #stage:has(#hits .k-clear.on) #full-card{--card:#30d158;--ink:#0a0b12;}[data-design=hig] #stage:has(#hits .k-limit.on) #full-card{--card:#0a0b12;--ink:#fff;}
+[data-design=hig] #stage:has(#hits .k-limit.on) #full-card .t{text-decoration:line-through #ff4245 .09em;}
+[data-design=hig][data-game=float] #hits .on{--k:#30d158;}[data-design=hig][data-game=float] #hits .k-limit.on{--k:#ff4245;}[data-design=hig][data-game=float] #hits .on span{border-color:transparent;border-radius:99px;background:#0a0b12;}[data-design=hig][data-game=float] #hits .k-limit.on span{background:#d70015;}
+[data-design=m3] #stage:has(#hits .k-clear.on) #full-card{--card:#b4f1b8;--ink:#00210a;--deco:#d3f8d2;}[data-design=m3] #stage:has(#hits .k-limit.on) #full-card{--card:#ba1a1a;--ink:#fff;--deco:#93000a;}
+[data-design=m3][data-game=float] #hits span{border-color:transparent;background:#3b0906;color:#fff8f7;}[data-design=m3][data-game=float] #hits .on{--k:#fff8f7;}[data-design=m3][data-game=float] #hits .on span{border-radius:99px;background:#1d5a2a;}[data-design=m3][data-game=float] #hits .k-limit.on span{background:#fff;color:#ba1a1a;}
+[data-design=steel] #stage:has(#hits .k-clear.on) #full-card,[data-design=steel] #stage:has(#hits .k-limit.on) #full-card{--ink:inherit;}
+[data-design=steel][data-game=float] #hits span{top:2.2cqw;right:3.2cqw;border-radius:.3cqw;border-color:#6b6f72;background:#17181a;color:#e9e4d8;}
+[data-design=steel][data-game=float] #hits .on{box-shadow:none;}[data-design=steel][data-game=float] #hits .on span{top:1.2cqw;right:2.6cqw;transform:rotate(-5deg);border:0;outline:.2cqw solid rgba(255,255,255,.75);outline-offset:-.45cqw;background:var(--k);color:#fff;font-size:3.6cqw;line-height:1.35;}
+/* 磁台の二次元版：札が画面の下まで並ぶので、知らせる帯は上に出す */
+@media not all and (max-width:959px) and (orientation:portrait){[data-view="2d"] #telop#telop{top:2cqw;white-space:nowrap;}}
+[data-view="2d"] #hits :not(.on)>span{top:0;right:0;transform:translate(3%,-22%);}
+[data-view="2d"]:not([data-full]) #hits :not(.on)>span{top:auto;bottom:0;transform:none;}
+/* 全体表示で、札が広がるときに後ろを覆う面 */
+#veil{opacity:0;pointer-events:none;}
