@@ -1,17 +1,18 @@
 /* 磁浮・磁遊・磁台の「設定」に出す、背景の見本を撮って kit/look/ に保存する。
-   使い方: node tools/look-shots.js [名前...]（例: float-hig。playwright と、python3 + Pillow が必要） */
+   使い方: node tools/look-shots.js [名前...]（例: float-hig、二次元は float-hig-2。playwright と、python3 + Pillow が必要） */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{execFileSync}=require('child_process');
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'kit/look'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'look-')),TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp'};
-const ALL=[['float','original'],['float','hig'],['float','m3'],['float','steel'],['play','original'],['stage','original']];
+const ALL=[['float','original'],['float','hig'],['float','m3'],['float','steel'],['float','original','2'],['float','hig','2'],['float','m3','2'],['float','steel','2'],['play','original'],['stage','original']];
 const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path.join(ROOT,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':TYPE[path.extname(u)]||''});r.end(d);});});
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),want=process.argv.slice(2),names=[];
-  const one=async([pg,d])=>{
+  const one=async([pg,d,dim])=>{
     const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.error(pg,d,e.message));
-    await p.goto(`http://localhost:${srv.address().port}/${pg}.html?design=${d}`);await p.waitForFunction(()=>window.TVKit,null,{timeout:40000});
+    await p.goto(`http://localhost:${srv.address().port}/${pg}.html?design=${d}&way=drop&dim=${dim||3}`);await p.waitForFunction(()=>window.TVKit,null,{timeout:40000});
     await p.addStyleTag({content:'.c,#rehearsal,#look{display:none!important}'});
-    for(const k of await p.evaluate(()=>[...document.querySelectorAll('#look input')].map(e=>e.value).filter(v=>v!=='auto'))){
-      await p.evaluate(k=>TVKit.g.dress(k),k);await p.waitForTimeout(700);const n=`${pg}-${d}-${k}`;await p.screenshot({path:path.join(TMP,n+'.png')});names.push(n);
+    for(const k of await p.evaluate(()=>[...document.querySelectorAll('#look [name=look]')].map(e=>e.value).filter(v=>v!=='auto'))){
+      await p.evaluate(k=>TVKit.g.dress(k),k);await p.waitForFunction(()=>TVKit.g.look?.()?.ready!==false);await p.waitForTimeout(700); // ready: 写実の三次元は、絵がそろってから入れ替わる
+      const n=`${[pg,d,dim].filter(Boolean).join('-')}-${k}`;await p.screenshot({path:path.join(TMP,n+'.png')});names.push(n);
     }
     await p.close();
   };

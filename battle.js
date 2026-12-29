@@ -50,7 +50,10 @@ window.TVBattle=(function(){
   const raw=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
   /* デザイン d の、いま使っている背景 */
   function skinOf(d){
-    if(ID!=='jihou'){const s=d+':'+read(named('tvmagnet-look'))?.[d]?.v;return SKINS.includes(s)?s:{original:'original:plain',hig:'hig:none',m3:'m3:shapes',steel:'steel:iron'}[d];} // 初期値は kit/look.js と同じ
+    if(ID!=='jihou'){ // 磁浮の二次元は、背景を別に覚えている（-2）。初期値は kit/look.js と同じ
+      const flat=ID==='float'&&raw(named('tvmagnet-dim'))!=='3',s=d+':'+read(named('tvmagnet-look'))?.[d+(flat?'-2':'')]?.v;
+      return SKINS.includes(s)?s:d+':'+{original:flat?'sand':'plain',hig:flat?'aurora':'none',m3:flat?'cookie':'shapes',steel:'iron'}[d];
+    }
     const v={original:raw('tvmagnet_bg'),hig:raw('tvmagnet-bg')||'aurora',m3:raw('tvmagnet-bg-m3')||'cookie',steel:read('tvmagnet-steel')?.wall}[d],s=d+':'+v;
     return SKINS.includes(s)?s:SKINS.find(x=>kind(x)===d);
   }

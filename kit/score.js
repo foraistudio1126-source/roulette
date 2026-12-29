@@ -6,7 +6,8 @@ import * as T from 'three';
 const G=window.TVGame,B=window.TVBattle,TEAM=B?.group,PLACE=!!TEAM&&G.id==='play',TURNS=!!TEAM&&G.id==='stage',FX=window.TVShow.now,RK=window.TVShow.rank,$=i=>document.getElementById(i);
 const KIND={clear:{tag:'達成',word:'達成'},limit:{tag:'条件',word:'違反'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-export function score({se,beep,say,people,calm}){
+export function score({se,beep,say,people,calm,label}){
+  const {ui,design}=document.documentElement.dataset,keep=ui!==undefined,old=keep&&design==='original'; // 磁砲と同じく、タイマーのボタンはいつも出しておき、時間のお題が出たら押せる
   $('stage').insertAdjacentHTML('beforeend',`<div id="hits"></div>
     <button type="button" id="btn-time" class="b c low" hidden></button><button type="button" id="btn-act" class="b c low" hidden></button>
     <div id="clock" hidden><b></b><strong></strong><i></i></div>
@@ -73,6 +74,7 @@ export function score({se,beep,say,people,calm}){
   }
   const v=new T.Vector3();
   function rect(c,cam){
+    if(c.box)return c.box;
     let a=9,b=9,p=-9,q=-9;
     /* at: 囲む点。なければ札の四すみ */
     for(const o of PLACE?[c,c.and]:[c]){o.el.updateWorldMatrix(true,false);
@@ -138,8 +140,8 @@ export function score({se,beep,say,people,calm}){
 
   function sync(){
     const d=RK.data(),users=d.users.filter(u=>u.show!==false).length>0,on=FX.clear.mode!=='none',can=live&&(PLACE||(on&&judged().length>0)),rank=!B?.on&&on&&users&&(G.multi?d.log.length>0:true);
-    act.hidden=!!run||!(can||(rank&&!busy));act.dataset.do=can?'final':'rank';act.textContent=can?'結果発表':'ランキング';
-    const tm=live?timers():[];time.hidden=!run&&!next();time.textContent=run?'タイマー停止':next()&&names.length>1?`${names[next().who]}のタイマー`:'タイマー開始';
+    act.hidden=!!run||!(can||(rank&&!busy));act.dataset.do=can?'final':'rank';label(act,can?'check':'list',can?'結果発表':'ランキング');
+    const timed=!!run||!!next();time.hidden=!keep&&!timed;time.disabled=!timed;label(time,'timer',run?old?'STOP / CANCEL':'タイマー停止':next()&&names.length>1?`${names[next().who]}のタイマー`:old?'TIMER START':'タイマー開始');
     if(G.id==='float'){ // 磁浮：話す人（「演出」のランキングで登録した人）
       pick.hidden=!on||!d.users.length;sel.innerHTML=`<option value="">選ばない</option>`+d.users.map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');sel.value=d.now||'';
     }
@@ -154,7 +156,7 @@ export function score({se,beep,say,people,calm}){
     begin(){clearTimeout(hold);clock.hidden=true;live=false;busy=true;cards=[];place=[];mags=[];round=Date.now();recorded=false;hits.replaceChildren();sync();},
     /* 並べ直した */
     reset(){this.begin();busy=false;sync();},
-    /* 結果が出た。c: [{x:お題, who:何人目, el:札, w, h}] */
+    /* 結果が出た。c: [{x:お題, who:何人目, el:札, w, h, box:押せる場所の CSS（あれば、札の場所のかわり）}] */
     done(c,n,k,m){cards=c.map(x=>({...x,marked:false}));names=n;count=k;
       if(TURNS)mags=m.map((x,i)=>{const t=cards.find(c=>c.who===i&&c.x.kind==='time');return {...x,who:i,card:t,x:t?.x||{sec:TEAM.sec,mile:0}};}); // 時間のお題がない人は「バトル」の設定の秒数
       live=true;busy=false;draw();sync();},
