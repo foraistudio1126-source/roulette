@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js';
 import {score} from './score.js';
-export {T,RoundedBoxGeometry};
+import {look,drop} from './look.js';
+export {T,RoundedBoxGeometry,drop};
 const G=window.TVGame,root=document.documentElement;
 export const $=i=>document.getElementById(i),TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)');
 export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,out=u=>1-(1-u)**3,io=u=>u*u*(3-2*u),rnd=(a,b)=>a+Math.random()*(b-a);
@@ -136,12 +137,24 @@ export function card(x,opened=false){
   o.free=()=>{f.material.map.dispose();f.material.dispose();b.material.dispose();o.removeFromParent();};
   return o;
 }
+/* レガシーの背景。砂鉄は床に敷き、スタジオとオーロラは奥に立てる。g: 元の背景の、床の明かり / w: 砂鉄の幅 / at: 磁石の中心 */
+export function legacy(S,g,w,at=[0,0]){
+  let sand=null;
+  return k=>{
+    g.visible=k==='plain';
+    if(k==='sand'&&!sand){/* 床の端が線に見えないように、まわりを透明にしていく */
+      const t=tex(1920,1080,()=>{}),im=new Image();im.onload=()=>{const g=t.image.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='destination-in';g.setTransform(960,0,0,540,960,540);const q=g.createRadialGradient(0,0,.45,0,0,1);q.addColorStop(0,'#000');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);t.needsUpdate=true;};im.src='bg/sand.webp';
+      sand=new T.Mesh(new T.PlaneGeometry(w,w*9/16),flat('#ffffff',{map:t,transparent:true,depthWrite:false}));sand.rotation.x=-TAU/4;sand.position.set(at[0],-.02,at[1]+w*.012);sand.renderOrder=-1;S.add(sand);}
+    if(sand)sand.visible=k==='sand';
+    drop(k==='studio'||k==='aurora'?`bg/${k}.webp`:null,{sand:'#101319',studio:'#0a0714',aurora:'#0a1b29'}[k]);
+  };
+}
 /* カメラの正面 d の距離に、画面と平行に置いたときの位置 */
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
-$('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
-  <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><a id="to-set" class="b c up" href="home.html?r=${G.id}#settings">設定</a>
+$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div><canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+  <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false">設定</button>
   <button type="button" id="btn-hide" class="b c low">非表示</button>
   <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
@@ -173,12 +186,12 @@ export const spinSec=()=>FX.spin;
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   $('pick').hidden=G.id!=='stage';
-  const sc=score({se,beep,say,calm});
+  const sc=score({se,beep,say,calm}),lk=look(g.dress);
   let last=0;
   const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;telop('');say('');g.lay();btn.textContent='SPIN';$('genre').disabled=false;sc.reset();};
   function press(){
     if(sc.locked())return;
-    if(now.state==='done'){read();idle();return;}
+    if(now.state==='done'){lk.next();read();idle();return;}
     if(now.state!=='idle')return;
     wake().then(()=>{if(now.t<.5)se('start',.7);});
     advance(g.turns()); // 「固定」は、SPIN したときに進める
@@ -197,7 +210,7 @@ export async function run(g){
   // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
   let hide=false,peek=0,byTab=false;
   const air=()=>root.classList.toggle('onair',hide&&performance.now()>=peek);
-  const toggle=()=>{hide=!hide;peek=0;$('btn-hide').textContent=hide?'表示':'非表示';air();};
+  const toggle=()=>{lk.close();hide=!hide;peek=0;$('btn-hide').textContent=hide?'表示':'非表示';air();};
   $('btn-hide').onclick=toggle;
   const wakeUi=()=>{if(!hide)return;peek=performance.now()+2500;air();setTimeout(air,2520);};
   addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&(e.movementX||e.movementY))wakeUi();});
@@ -205,6 +218,7 @@ export async function run(g){
   addEventListener('keydown',e=>{
     if(e.key==='Tab'){byTab=true;return;}
     if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('select'))return;
+    if(e.key==='Escape'&&lk.close(true)||lk.inside(e))return; // 設定パネルを使っているとき
     if(e.key===' '){if(byTab&&e.target.closest?.('a,button'))return;e.preventDefault();if(!e.repeat)press();}
     else if(e.key.toLowerCase()==='h'&&!e.repeat)toggle();
     else if(!e.repeat&&!(e.key==='Enter'&&e.target.closest?.('a,button'))&&sc.key(e.key.length>1?e.key:e.key.toLowerCase()))e.preventDefault();

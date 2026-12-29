@@ -24,9 +24,9 @@
      磁力反転     : 盤のNとSが入れ替わり、ほかの札がその場でめくれて当たりを見せ、飛んでいって外れの札を弾き、入れ替わる
      磁石乗っ取り : 決まっている札に別の磁石がぶつかり、付いていた磁石を押し出す。押し出された磁石は、また飛ぶ
    だれがどの札になるかは並べた時点、何がいつ起きるかは SPIN した時点で決めておく */
-import {T,run,pick1,spinSec,telop,pool,people,forced,shuffle,once,se,say,NAME,TAU,cl,mix,io,out,rnd,any,put,tex,std,flat,mesh,world,glow,card,facing,rr,slab} from './kit/kit.js';
+import {T,run,pick1,spinSec,telop,pool,people,forced,shuffle,once,se,say,NAME,TAU,cl,mix,io,out,rnd,any,put,tex,std,flat,mesh,world,glow,legacy,card,facing,rr,slab} from './kit/kit.js';
 const FX=window.TVShow.now,S=world(.55),cam=new T.PerspectiveCamera(36,16/9,.1,80),EYE=new T.Vector3(0,16.4,6.6);cam.position.copy(EYE);cam.lookAt(0,0,.75);
-S.add(glow(30));
+const light=glow(30);S.add(light);
 /* 盤 */
 const BW=16.4,BH=9.2,plank=(w,h,r,d,m,y)=>{const o=mesh(slab(rr(w,h,r),d),m,[0,y,-.35],[-TAU/4,0,0]);S.add(o);return o;};
 const boardM=std('#232a44',.6),rimM=std('#e8ebf4',.35);plank(BW+.5,BH+.5,.75,.3,rimM,-.02);plank(BW,BH,.6,.3,boardM,.03);
@@ -103,7 +103,7 @@ function script(f){
   });
   return t;
 }
-const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text+x.genre).join(''),
+const g={S,cam,dress:legacy(S,light,34,[0,-.4]),turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text+x.genre).join(''),
   lay(){
     P.forEach(p=>p.o.free());K.forEach(k=>{k.o.free();k.trail.free()});[...rings.l,...flares.l,...B].forEach(p=>{p.t=9});quake=0;
     N=people();const n=N.length,used=new Set(),fix=forced(n),got=[];let ups=0;
