@@ -31,6 +31,16 @@ for n in('idle0','idle1','atari0','atari1','hazure0','hazure1'): # 二次元の�
     if has('p2_'+n):
         import OpenEXR
         c=next(iter(OpenEXR.File(f'{src}/p2_{n}.exr').channels().values())).pixels.astype('f4');al=c[...,3:];save('p2_'+n,np.concatenate([film(c[...,:3]/np.maximum(al,1e-3)),al],-1),88)
+if has('tw_00'): # 二次元の「塔・輪・鎖」の部品。裏返りの途中は1枚に並べる
+    import OpenEXR
+    def rig(n):c=next(iter(OpenEXR.File(f'{src}/{n}.exr').channels().values())).pixels.astype('f4');al=np.clip(c[...,3:],0,1);return np.concatenate([film(c[...,:3]/np.maximum(al,1e-3)),al],-1)
+    for n in('yoke','rod','hook','link0','link1','tx0','tx1','ty0','ty1'):save('rig_'+n,rig(n),88)
+    for n,cols in(('tw',6),('bm',2)):
+        for j in(0,1):save(f'rig_{n}{j}',rig('%s_%02d'%(n,12*j)),88)
+        fr=[rig('%s_%02d'%(n,k)) for k in range(24)];h,w=fr[1].shape[:2];a=np.zeros((h*24//cols,w*cols,4),'f4')
+        for k in range(24):
+            f=fr[k] if k%12 else np.asarray(Image.fromarray((fr[k]*255+.5).astype('uint8')).resize((w,h),Image.LANCZOS))/255.;a[k//cols*h:(k//cols+1)*h,k%cols*w:(k%cols+1)*w]=f
+        save('rig_'+n,a,80)
 if os.environ.get('SKIP'):sys.exit() # 絵だけをまとめるとき
 # ---------- 鉄板（2種類。画面側で上下左右に裏返して8通りにする）
 def fbm(w,h,cell,oct=6,gain=.55,seed=0,ax=1,ay=1):

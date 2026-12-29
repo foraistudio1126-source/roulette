@@ -1,6 +1,6 @@
 /* 磁浮の二次元版（全デザイン共通。写実の色と形は steel-2.js）。磁石・札・背景の色と形は、同じデザインの磁砲に合わせている（SKIN）。
    1920×1080 の平面に描く。決まり方の名前と時刻表は、三次元と共通（ways.js）。すべて「時刻 t の関数」なので、どの瞬間にも飛べる。
-   5つの決まり方の動きと配置は、デザインで共通（WAY）。写実は、磁石が壁の絵に描いてあって動かせないので「落ちる」だけ */
+   5つの決まり方の動きと配置は、デザインで共通（WAY） */
 import {drop,TAU,FONT,$,calm,cl,mix,out,io,rnd,put,se,once,pull,pullSound} from '../kit/kit.js';
 import {hash,picker,table,toss,tossSound} from './ways.js';
 const LOOK=window.TVDesign.get(),{SHAPES,fieldPath}=window.TVDesign,CX=960,sin=Math.sin,cos=Math.cos;
@@ -18,7 +18,8 @@ const letters=(g,R,size,a,b,font,dn,ds)=>{g.font=`900 ${size}px ${font}`;g.textA
 
 /* ── デザインごとの色と形 ── W,H: 札の大きさ  y,R: 磁石の場所と半径  pole: 赤と青  tab: 電極  link: 輪のつなぎ目 [太さ, ふちの太さ, ふちの色]  veil: つながった札を沈める色
    post・floor: 柱と影  mag: 棒磁石 [赤, 青（上から下への色）, 角の丸み]  zap・flow: 電気と、つながったあとの流れ [[太さ, 色]]  plate: 札を描く（on＝決まったあと）  dress: 背景の動かない部分  back: 背景の動く部分（b＝選んだ背景）  disc: 円い磁石  dot: 飛び散る粒
-   写実だけの部品（steel-2.js）… show: 札の描き方  sparks: 火花  fall: 落ち方  clang: 落ちた音  solid: 磁石が透けたり伸び縮みしたりしない */
+   写実だけの部品（steel-2.js）… show: 札の描き方  sparks: 火花  fall: 落ち方  clang: 落ちた音  solid: 磁石が透けたり伸び縮みしたりしない
+   rig: 塔・輪・鎖の磁石と支え */
 const SKIN={steel:LOOK==='steel'&&(await import('./steel-2.js')).default,
 original:{W:300,H:140,y:490,R:158,wave:'150,175,235',pole:['#ff4860','#3f86ff'],tab:[17,64,120,6.5,0],link:[16,26,'#0a1022'],veil:'#060912',post:'#8f97ab',floor:'rgba(0,0,0,.45)',
   mag:[[[0,'#f0465c'],[.3,'#c81f38'],[1,'#74091c']],[[0,'#4f86f2'],[.3,'#1f51d2'],[1,'#0c2a8c']],10],zap:[[34,'rgba(50,110,255,.2)'],[15,'rgba(80,165,255,.55)'],[5,'#ebf7ff']],flow:[[30,'rgba(60,130,255,.45)'],[8,'#f0f8ff']],
@@ -87,22 +88,22 @@ export default function(){
 $('gl').hidden=true;$('gl').insertAdjacentHTML('afterend','<canvas id="flat"></canvas>');
 const cv=$('flat'),g=cv.getContext('2d');
 new ResizeObserver(()=>{const w=Math.round($('stage').clientWidth*Math.min(2,devicePixelRatio));cv.width=w;cv.height=w*9/16}).observe($('stage'));
-const way=K.fall?{next:()=>'drop'}:picker(()=>me.redo());
+const way=picker(()=>me.redo());
 let bg='',key='',D=null,P=[],win=0,plan=null,start=0,now=0,where=at(CX,K.y); // where: 決まる札の、いまの場所
 const pen=(x,y,f,s=1,r=0,a=1)=>{if(a<=.01)return;g.save();g.translate(x,y);if(r)g.rotate(r);if(s!==1)g.scale(s,s);g.globalAlpha=a;f();g.restore()};
 
 /* ── 札。1枚ずつ別の canvas に描いておく ── */
 const PAD=60,RES=K.res||2,sprite=(text,on,i,bare,type)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=(W+PAD*2)*RES;c.height=(H+PAD*2)*RES;x.scale(RES,RES);x.translate(W/2+PAD,H/2+PAD);K.plate(x,text,on,i,bare?'':D.ax,type);return c};
-function show(i,p,on=0){ // on: 決まったあとの見た目に変わる度合い  p.dim: 暗くする度合い  p.bare: 電極を描かない（輪でつながったあとは、輪が電極になる）
+function show(i,p,on=0,lit=0){ // on: 決まったあとの見た目に変わる度合い  lit: 決まった札が前に出た度合い（写実だけが使う）  p.dim: 暗くする度合い  p.bare: 電極を描かない（輪でつながったあとは、輪が電極になる）
   P[i].at=p;if(LOOK==='hig')on=cl((on-.4)/.2); // 黒地に白字と白地に黒字が半々に重なると読めないので、すぐに入れ替える
   const o=P[i],face=k=>g.drawImage(o.pic[k+(p.bare?2:0)]??=sprite(o.text,k,i,p.bare,o.type),-W/2-PAD,-H/2-PAD,W+PAD*2,H+PAD*2),pic=(k,a)=>pen(p.x,p.y,()=>face(k),p.s,p.r,a);
-  if(K.show)return K.show(g,p,on,face);
+  if(K.show)return K.show(g,p,on,face,lit);
   pic(0,p.a);if(on>0)pic(1,p.a*on);if(p.dim>0)pen(p.x,p.y,()=>{g.fillStyle=K.veil;box(g,W+4,H+4,LOOK==='m3'?[48,71,24][i%3]:LOOK==='hig'?33:6);g.fill()},p.s,p.r,p.dim);
 }
 const write=(i,x)=>{const o=P[i];if(o.text!==x.text){o.text=x.text;o.type=x.type;o.pic=[]}};
 
 /* ── 電気・火花・波 ── */
-const light=()=>{if(LOOK==='original')g.globalCompositeOperation='lighter'}; // レガシーだけ、光を足し合わせる
+const light=()=>{if(LOOK==='original'||K.solid)g.globalCompositeOperation='lighter'}; // レガシーと写実は、光を足し合わせる
 function bolt(a,b,k,sd){
   if(k<=.02)return;const pop=LOOK==='m3',n=pop?6:11,L=Math.hypot(b.x-a.x,b.y-a.y)||1,am=Math.min(44,L*(pop?.2:.14)),fr=Math.floor(now*(pop?11:20))*7.3+sd*31.7,l=[];
   for(let i=0;i<=n;i++){const u=i/n,o=(hash(fr+i*3.1)-.5)*2*am*(i&&i<n?sin(u*Math.PI)**.6:0);l.push([mix(a.x,b.x,u)-(b.y-a.y)/L*o,mix(a.y,b.y,u)+(b.x-a.x)/L*o])}
@@ -149,7 +150,7 @@ function draw(t,k0){
   const quake=calm.matches?0:hit*(tt>=end?9:3);if(quake>.3)g.translate(sin(tt*71)*quake,cos(tt*83)*quake);
   D.u=front;D.top=690-near*26-front*165;const home=key==='ring'?D.ringAt()[0]:K.y;
   /* 背景の動く部分は、磁石を中心に置く。棒磁石は回らないので、裏返るときだけ向きが変わる */
-  const mag=key==='tower'?D.top+110:key==='chain'?BAR:home;pen(CX,mag,()=>K.back(g,D.studio&&(LOOK==='hig'||bg==='dust')?roll:rot,glow,bg,key,front,k),LOOK==='hig'&&key==='ring'?92/K.R*D.ringAt()[1]:1);
+  const mag=key==='tower'?D.top+110:key==='chain'?BAR:home;pen(CX,mag,()=>K.back(g,D.studio&&(LOOK==='hig'||bg==='dust')?roll:rot,glow,bg,key,front,k,mag),LOOK==='hig'&&key==='ring'?92/K.R*D.ringAt()[1]:1);
   const fade=run&&mode==='fall'&&!K.solid?mix(1,.5,front):1;
   /* 磁石から出る、反発の波 */
   if(!D.studio||LOOK!=='original'&&key==='tower')for(let i=0;i<3;i++){const u=(k*(run&&tt<end?.6:.32)+i/3)%1;ring(CX,mag,(key==='ring'?92:K.R)*(1.02+u*.75),.42*(1-u)*cl(u*8)*fade,3)}
@@ -161,6 +162,7 @@ function draw(t,k0){
   const zap=(from,to,pw,sd)=>arcs.push(()=>bolt(from,to,pw*(.72+.28*hash(Math.floor(now*20)+sd)),sd));
   const grab=a=>{if(q&&tt<fin){const s=q.k;a=blend(a,D.grab(m),s);a.y-=q.lift*110;a.r+=q.spin+q.shake;a.x=CX+(a.x-CX)*q.near}return a};
   const hero=(a,from)=>{const u=cl((tt-fin-from)/.8);return u>0?blend(a,D.hero(c),io(u)):a},lit=run?cl((tt-fin-.2)/.35):0;
+  const turn=(a,o)=>{if(K.show&&o.type!=='futsuu')a.flip=io(cl((tt-fin-.55)/.55))}; // 写実：決まった札が裏返り、種別の色の面を見せる
   let mine; // 決まる札の場所
   if(!run)P.forEach((_,i)=>{const a=orbit(i,0);force(i,a,1);put1(i,a);if(i===win)mine=a});
   else if(one){
@@ -170,7 +172,7 @@ function draw(t,k0){
         if(hop?.i===i&&tt<end)a=blend(a,st,.1*(1-pullIn));a=tt>=end?st:blend(a,st,pullIn**2.4);z=9;f=1-pullIn;
         if(q&&tt<fin){a=blend(st,D.lift(),q.k);a.y+=sin(v*9)*6*q.k;a.r=q.spin;if(v>1.7&&v<2.24)zap(src(a),rim(a),1,i)}
         if(tt>end-.62&&tt<end+.05)zap(src(a),rim(a),1,i);
-        mine=a;put1(i,a,z,Math.max(lit,hop?.i===i&&tt<end?.75:0,cl((tt-end)/.1)*(q&&tt<fin?.6:1)));if(tt<end)force(i,a,f);return}
+        mine=a;put1(i,a,z,Math.max(lit,hop?.i===i&&tt<end?.75:0,cl((tt-end)/.1)*(q&&tt<fin?.6:1)));if(K.show){turn(a,o);if(key==='arc')a.h=1-.6*pullIn+(q?.6*q.k:0)}if(tt<end)force(i,a,f);return}
       const h=p.tease.find(h=>h.i===i&&tt>h.t&&tt<h.t+h.d);let on=0;
       if(h){const b=bump(h),u=(tt-h.t)/h.d;a=blend(a,st,b);z=5;if(u<.66)zap(src(a),rim(a),cl(u*4)*(.55+.45*b),i)}
       if(hop?.i===i&&tt<p.hops.at(-1).t){const u=cl((tt-hop.t)/.12);a=blend(a,st,.09*u);zap(src(a),rim(a),1,i);on=.75*u;z=5}
@@ -181,17 +183,17 @@ function draw(t,k0){
     const J=p.J,du=io(cl((tt-p.duel)/.6)),flip=Math.floor((tt-p.duel)/.36)%2,duel=m>0&&tt>p.duel+.25&&tt<end-.5,done=cl((tt-end)/.5),pinch=.12+.05*sin(tt*40),last=p.order[m-1],side=m?(p.side??=Math.sign(Math.round(D.slot(m-1,m,k0+end).x-CX))||Math.sign(orbit(last,p.duel).x-CX)||1):1,
       faceOff=(a,s,i)=>{const d=D.duel(s);d.y+=sin(k*1.7+s)*9;const swap=(orbit(i,p.duel).x-CX)*s<0;a=blend(a,d,du);if(swap)a.y+=sin(du*Math.PI)*s*side*(key==='ring'?-320:-85);a.y=cl(a.y,(H/2+14)*a.s,948-(H/2+10)*a.s);return a};
     p.order.forEach((i,r)=>{const j=J[r],sl=D.slot(r,m,k),seam=D.seam(r,m,k);
-      if(tt>=j){const e=Math.exp(-(tt-j)*9);sl.y+=sin((tt-j)*60)*7*e;sl.dim=.42*done;sl.bare=key==='ring';put1(i,sl,1,.8*e);return}
+      if(tt>=j){const e=Math.exp(-(tt-j)*9);sl.y+=sin((tt-j)*60)*7*e;sl.dim=.42*done;sl.bare=key==='ring'&&!K.rig;put1(i,sl,1,.8*e);return}
       let a=orbit(i,Math.min(tt,j-.4));if(r===m-1){a=faceOff(a,side,i);if(duel&&!flip)a=blend(a,sl,pinch)}
       const u=cl((tt-j+.4)/.4);if(u>0)a=blend(a,sl,u**2.2);force(i,a,1-u);put1(i,a,3+u,u*.7);
       const w=r===m-1&&duel&&!flip;if(tt>j-.72||w)zap(seam,key==='chain'?at(a.x,a.y-H/2*a.s):at(a.x,a.y),tt<j-.72?.9:cl((tt-j+.72)/.15),r+3)});
     let a=orbit(win,tt);if(m){a=faceOff(a,-side,win);if(duel&&flip){a=blend(a,D.slot(m-1,m,k),pinch);zap(D.seam(m-1,m,k),key==='chain'?at(a.x,a.y-H/2*a.s):a,.9,77)}}
     if(tt>end)a.y-=60*sin(cl((tt-end)/.4)*Math.PI)*(1-front);
-    a=hero(grab(a),.3);force(win,a,1-lit);mine=a;put1(win,a,9,lit);
+    a=hero(grab(a),.3);turn(a,P[win]);force(win,a,1-lit);mine=a;put1(win,a,9,lit);
     if(q&&v>.45&&v<1.7)zap(key==='chain'?at(CX,D.grab(m).y-H/2-8):at(CX,home),key==='chain'?at(a.x,a.y-H/2*a.s):a,cl((v-.45)/.15),60);
     /* つながった所：火花のあと光り続け、全部つながると電気が流れる */
-    over.push(()=>{J.forEach((j,r)=>{if(tt<j)return;const s=D.seam(r,m,k);burst(s,tt-j,r*40,r===m-1?1.3:.7);if(r||key==='chain')flare(s,52+7*sin(k*11+r*2),.85)});
-      if(m&&key==='ring'&&done>0)flare(D.seam(m,m,k),60,.9*done);if(q)burst(D.grab(m),v-1,31)});
+    over.push(()=>{J.forEach((j,r)=>{if(tt<j)return;const s=D.seam(r,m,k);burst(s,tt-j,r*40,r===m-1?1.3:.7);if(r||key==='chain')flare(s,(52+7*sin(k*11+r*2))*(K.solid?.62:1),.85)});
+      if(m&&key==='ring'&&done>0)flare(D.seam(m,m,k),K.solid?36:60,.9*done);if(q)burst(D.grab(m),v-1,31)});
   }else{ // 力が抜けた札から、レガシーは落ち、シンプルは沈んで消え、ポップは弾ける
     const left=1+p.order.filter(i=>tt<p.falls[i]).length,duel=left===2?tt-(m>1?p.falls[p.order[m-2]]:3):0;
     P.forEach((o,i)=>{const w=i===win,f=w?1e9:p.falls[i],pre=cl((Math.min(tt,f)-f+.45)/.45);if(K.clang&&!w)K.clang(i,f);let a=orbit(i,Math.min(tt,f)),z=2;
@@ -203,28 +205,32 @@ function draw(t,k0){
         else if(LOOK==='hig'){if(u>1)return;a.y+=io(u)*150;a.s=1-.12*u;a.a=.6*(1-u)}
         else{over.push(()=>burst(a,u,i*50,1,24));if(u<.09){a.s*=1.12+u*3;a.a=1-u/.09}else a.a=0;once('pop'+i,f,()=>se('snap',.6,rnd(1.05,1.4)))}}
       else force(i,a,w?1-lit:1-pre*.8);
-      if(w){mine=a=hero(grab(a),.35);if(K.show&&o.type!=='futsuu')a.flip=io(cl((tt-fin-.55)/.55))}put1(i,a,w?9:z,w?lit:0)});
+      if(w){mine=a=hero(grab(a),.35);turn(a,o)}put1(i,a,w?9:z,w?lit:0)});
     if(q)over.push(()=>burst(D.grab(),v-1,31,1.2));if(LOOK==='m3')over.push(()=>burst(at(CX,K.y),tt-fin-.95,71,1.7));
   }
 
   /* 磁石 → 電気 → 札 → 火花 の順に重ねる */
-  if(key==='tower'){const y=D.top+110;g.fillStyle=K.post;if(y+110<905)g.fillRect(CX-105,y+100,210,905-y-100);g.fillStyle=K.floor;g.beginPath();g.ellipse(CX,908,215,24,0,0,TAU);g.fill();bar(CX,y,300,220*pulse,roll,true)}
+  const flow=run&&m&&mode==='rest'?cl((tt-end-.1)/.4):0; // 全部つながったあと、電気が流れる度合い
+  if(K.rig&&(D.studio||key==='ring')){
+    K.rig(g,key,{y:mag,s:key==='ring'?D.ringAt()[1]:1,rot,roll,glow,hit,front,k,v:rot-roll-spun(tt-.016),pulse,links:run&&key==='ring'?p.order.map((_,r)=>[D.th(r,m,k),Math.PI/m*out(cl((tt-p.J[r]+.12)/.25))]):[],RX});
+    if(flow>0)for(let r=0;r<m;r++){const f=Math.floor(k*9)+r*7.7;if(hash(f)<.5)continue;if(key==='ring')arcs.push(()=>bolt(D.seam(r||m,m,k),D.seam(r+1,m,k),.8*flow*hash(f+3),r+200));else{const s=D.seam(r,m,k),x=s.x+(hash(f+5)<.5?-1:1)*W*.44;arcs.push(()=>bolt(at(x,s.y),at(x,s.y+ROW),.8*flow*hash(f+3),r+200))}}
+  }else if(key==='tower'){const y=D.top+110;g.fillStyle=K.post;if(y+110<905)g.fillRect(CX-105,y+100,210,905-y-100);g.fillStyle=K.floor;g.beginPath();g.ellipse(CX,908,215,24,0,0,TAU);g.fill();bar(CX,y,300,220*pulse,roll,true)}
   else if(key==='chain'){g.fillStyle=K.post;for(const x of [-430,430])g.fillRect(CX+x-5,0,10,BAR-30);bar(CX,BAR-hit*5,1120,72,roll,false)}
   else if(key==='ring'){const s=D.ringAt()[1];disc(CX,home,92*s*pulse,rot,glow);
     /* 札の両側の電極が、輪にそって伸びて、となりの札とつながる */
     p?.order.forEach((_,r)=>{const u=out(cl((tt-p.J[r]+.12)/.25));if(!run||u<=0)return;const a=D.th(r,m,k),d=Math.PI/m*u;for(const [x,c0] of [[-1,K.pole[0]],[1,K.pole[1]]]){g.beginPath();g.ellipse(CX,home,RX*s,192*s,0,a,a+x*d,x<0);trace(g,[[K.link[1],K.link[2]],[K.link[0],c0]].filter(l=>l[0]),s)}});
-    const on=run&&m?cl((tt-end-.1)/.4):0;if(on>0){g.save();light();g.globalAlpha=on;g.setLineDash(LOOK==='m3'?[.1,46]:[70,90]);g.lineDashOffset=-k*620;g.lineCap='round';g.beginPath();g.ellipse(CX,home,RX*s,192*s,0,0,TAU);trace(g,K.flow,s);g.restore()}}
+    if(flow>0){g.save();light();g.globalAlpha=flow;g.setLineDash(LOOK==='m3'?[.1,46]:[70,90]);g.lineDashOffset=-k*620;g.lineCap='round';g.beginPath();g.ellipse(CX,home,RX*s,192*s,0,0,TAU);trace(g,K.flow,s);g.restore()}}
   else disc(CX,K.y,K.solid?K.R:K.R*pulse*mix(1,key==='arc'?1.45:1,front),rot,glow,fade,front,rot-roll-spun(tt-.016));
   hits.forEach(h=>{const u=tt-h;if(u>=0&&u<.7)ring(CX,D.studio?(key==='tower'?D.top:BAR):home,K.R+u*1000,.6*(1-u/.7),5)});
-  arcs.forEach(f=>f());S.sort((a,b)=>a.z-b.z).forEach(s=>show(s.i,s.a,s.on));
-  if(key==='chain'&&run&&m){const on=cl((tt-end-.1)/.4);if(on>0){const low={};p.order.forEach((_,r)=>{const [x,y]=D.cell(r,m);low[x]=Math.max(low[x]??0,y+1)});g.save();light();g.globalAlpha=on;g.setLineDash(LOOK==='m3'?[.1,38]:[46,60]);g.lineDashOffset=-k*420;g.lineCap='round';for(const x in low)for(const s of [-1,1]){g.beginPath();g.moveTo(CX+x*400+s*W*.46,BAR+36);g.lineTo(CX+x*400+s*W*.46,BAR+30+low[x]*ROW);trace(g,K.flow,.7)}g.restore()}}
+  arcs.forEach(f=>f());S.sort((a,b)=>a.z-b.z).forEach(s=>show(s.i,s.a,s.on,s.i===win?lit:0));
+  if(key==='chain'&&flow>0&&!K.rig){const low={};p.order.forEach((_,r)=>{const [x,y]=D.cell(r,m);low[x]=Math.max(low[x]??0,y+1)});g.save();light();g.globalAlpha=flow;g.setLineDash(LOOK==='m3'?[.1,38]:[46,60]);g.lineDashOffset=-k*420;g.lineCap='round';for(const x in low)for(const s of [-1,1]){g.beginPath();g.moveTo(CX+x*400+s*W*.46,BAR+36);g.lineTo(CX+x*400+s*W*.46,BAR+30+low[x]*ROW);trace(g,K.flow,.7)}g.restore()}
   over.forEach(f=>f());where=mine;
   if(run){p.ev.forEach(([t,...a],i)=>once('ev'+i,t,()=>se(...a)));if(p.up)(one?tossSound:pullSound)(end)}
 }
 
 const rect=p=>({x:(p.x-W/2*p.s)/1920,y:(p.y-H/2*p.s)/1080,w:W*p.s/1920,h:H*p.s/1080});
 const me={redo(){}, // redo: 並べ直す（float.html が入れる）
-  opts:way.opt?[way.opt]:[],dress(b=bg){bg=b;K.dress(b,key,()=>P.forEach(o=>o.pic=[]))},
+  opts:[way.opt],dress(b=bg){bg=b;K.dress(b,key,()=>P.forEach(o=>o.pic=[]))},
   build(items,w){const old=key;key=way.next(key);D=WAY[key];if(old!==key)me.dress();P=items.map(x=>({x,text:x.text,type:x.type,pic:[],h:rnd(0,9)}));win=w;plan=null},
   plan(p){plan=table({mode:D.mode,hop:D.hop,n:P.length,win,start},p);return plan.show},
   step({t,clock,state}){if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},

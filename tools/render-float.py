@@ -1,9 +1,10 @@
 """磁浮の写実（float/steel.js）で使う、工場・電磁石・床の絵を Blender Cycles で描き出す。
-使い方: OUT=<出力先> FONTS=<フォントの置き場所> python tools/render-float.py [amb key bcnL bcnR] [env] [card] [plate]
+使い方: OUT=<出力先> FONTS=<フォントの置き場所> python tools/render-float.py [amb key bcnL bcnR] [env] [card] [plate] [rig]
   amb / key / bcnL / bcnR … 明かりの種類ごとの絵（リニア EXR）。画面側で足し合わせるので、別々に暗くしたり回したりできる
   env … 鉄板に映り込む、まわりの景色（正距円筒の EXR）
   card … 結果の全体表示の、台板と鉄板
   plate … 二次元版（float/steel-2.js）で浮かべる鉄板。磁砲の写実の壁と同じ向きから光を当てる
+  rig … 二次元版の「塔・輪・鎖」で動かす部品（磁石、受け台、フック、鎖）
   card は W=1920 で描く（pack-float.py の切り分けが、その大きさのため）
   W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR env を描き直す）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
 座標は画面側（three.js）と同じ大きさで、(x,y,z) がこちらの (x,-z,y)。カメラを変えたら float/steel.js の CAM も直す
@@ -289,3 +290,82 @@ if 'plate' in PARTS: # 二次元の鉄板：1単位=100px、320×180 の範囲�
             for sx in(-1,1):hexbolt(1.27*sx,0,.13,.047)
             shoot('p2_%s%d'%(n,v))
             for o in set(s.objects)-before:o.hide_render=True
+if 'rig' in PARTS: # 二次元の「塔・輪・鎖」で動かす部品。1単位=100px。少しだけ遠近を付け、裏返りを15°ごとに描く
+    for o in list(s.objects):
+        if o.type!='CAMERA':o.hide_render=True
+    c2=bpy.data.cameras.new('o');c2.sensor_fit='HORIZONTAL';o=bpy.data.objects.new('o',c2);o.location=(0,0,20);bpy.context.collection.objects.link(o);s.camera=o
+    r.film_transparent=True;r.image_settings.color_mode='RGBA';RIG=os.environ.get('RIG','').split(',') if os.environ.get('RIG') else None
+    area((-8.5,6.5,6.2),(0,0,0),1.6,1150,(1.,.84,.64));area((9,-3,8),(0,-1,0),5,340,(.60,.75,1.));area((-1,-4,12),(0,0,0),6,240,(1.,.96,.9));area((-11,0,1.5),(0,0,.5),4,240,(1.,.9,.8),9);area((11,0,1.5),(0,0,.5),4,200,(.6,.75,1.),9)
+    wd.use_nodes=True;wd.node_tree.nodes['Background'].inputs[0].default_value=(.030,.034,.042,1)
+    red=lambda k:enamel('rd%d'%k,(.32,.013,.011),1.15,1.,.40,.05,0,.34);blu=lambda k:enamel('bl%d'%k,(.009,.042,.19),1.15,1.,.40,.05,0,.34)
+    ink=enamel('ink',(.74,.70,.62),.30,1.6,.45,.02,0,.15);bodyM=enamel('yk',(.050,.064,.076),.5,1.,.36,.05,0);yelM=enamel('yl2',(.40,.21,.015),.55,1.,.40,.04,0);hzM=painted('hz',(.44,.24,.014),tex('hz',150,24,[],6,fn=lambda d,sc,im:im.paste(Image.fromarray((255*((((np.mgrid[0:im.height,0:im.width][0]+np.mgrid[0:im.height,0:im.width][1])/sc)%24)<12)).astype('uint8')))),(.015,.015,.015),.6,.42);DEL=bpy.data.fonts.load(FONTS+'DelaGothicOne-Regular.ttf')
+    def shoot2(n,w,h,px): # w,h: 写す範囲（中心が原点）
+        if RIG and not any(n.startswith(q) for q in RIG):return
+        c2.angle=2*math.atan(w/2/19.3);r.resolution_x,r.resolution_y=round(w*px),round(h*px);shoot(n)
+    def letter(t,size,loc,back=''): # back: 裏の面。裏返ったときに正しく読める向きに付ける
+        d=bpy.data.curves.new('t','FONT');d.body=t;d.font=DEL;d.size=size;d.align_x='CENTER';d.align_y='CENTER';d.extrude=.012;d.bevel_depth=.004;d.materials.append(ink);q=bpy.data.objects.new('t',d);bpy.context.collection.objects.link(q)
+        M4=__import__('mathutils').Matrix;q.matrix_world=(M4.Rotation(math.pi,4,back) if back else M4())@M4.Translation(loc);return q
+    def turn(objs,n,ax,w,h,px,px2): # 回る物：0° と 180° は細かく、途中は粗く
+        e=bpy.data.objects.new('ax',None);bpy.context.collection.objects.link(e)
+        for q in objs:q.parent=e
+        for k in range(24):e.rotation_euler['XYZ'.index(ax)]=math.radians(15*k);bpy.context.view_layer.update();shoot2('%s_%02d'%(n,k),w,h,px if k%12==0 else px2)
+        for q in objs:q.hide_render=True
+    def new(f):b=set(s.objects);f();return [q for q in s.objects if q not in b]
+    # 塔の磁石：赤と青の胴、上下は札がくっつく鉄の面、まん中に鉄の帯
+    def block():
+        D_=.72
+        tri('bN',2.92,.90,D_*2,(0,.53,0),red(1),.05);tri('bS',2.92,.90,D_*2,(0,-.53,0),blu(1),.05);tri('band',3.0,.16,D_*2+.08,(0,0,0),steel,.03)
+        for q in(-1,1):
+            tri('pole',3.0,.14,D_*2+.08,(0,q*1.03,0),steel,.035);o=cyl('axle',.30,.30,(q*1.48,0,0),steel,.03,48);o.rotation_euler=(0,q*math.pi/2,0)
+            for x in(-1.2,-.4,.4,1.2):hexbolt(x,0,D_+.045,.05)
+            for y in(.53,-.53):
+                hexbolt(q*1.30,y+.30,D_,.045);hexbolt(q*1.30,y-.30,D_,.045)
+        letter('N',.88,(0,.53,D_+.004));letter('S',.88,(0,-.53,D_+.004));letter('S',.88,(0,.53,D_+.004),'X');letter('N',.88,(0,-.53,D_+.004),'X')
+    turn(new(block),'tw','X',3.5,2.9,150,80)
+    # 磁石をはさんで支える受け台と、せり上がる軸
+    def yoke():
+        for q in(-1,1):
+            tri('arm',.30,2.05,.86,(q*1.76,-.72,0),bodyM,.05);cyl('cap',.40,.10,(q*1.76,0,.40),steel,.03,64);cyl('nut',.17,.12,(q*1.76,0,.50),bolt,.02,6)
+            for y in(-.62,-1.05):hexbolt(q*1.76,y,.43,.055)
+        tri('bar',3.86,.44,.98,(0,-1.66,0),bodyM,.05);tri('plq',1.5,.24,.03,(0,-1.66,.50),hzM,.01)
+        for x in(-1.55,-1.05,1.05,1.55):hexbolt(x,-1.66,.49,.055)
+        o=cyl('col',.74,.26,(0,-2.12,0),steel,.03,96);o.rotation_euler=(math.pi/2,0,0);o.location=(0,-1.86,0)
+    y_=new(yoke);[setattr(q,'location',(q.location[0],q.location[1]+.75,q.location[2])) for q in y_];shoot2('yoke',4.3,3.2,150) # 磁石の中心は、絵の中心より .75 上
+    for q in y_:q.hide_render=True
+    chr2=M('chr2');chr2.set(col=(.62,.62,.62),metal=1.,rough=chr2.math('ADD',chr2.math('MULTIPLY',chr2.noise(3,5,.7,(1,30,1)),.18),.13));o=cyl('rod',.55,4.2,(0,2.1,0),chr2.m,.01,128);o.rotation_euler=(math.pi/2,0,0);shoot2('rod',1.3,3.2,120);o.hide_render=True
+    # 鎖の棒磁石：クレーンのフックに、まん中でつる
+    def beam():
+        D_=.42
+        tri('mN',5.46,.60,D_*2,(-2.78,.02,0),red(2),.045);tri('mS',5.46,.60,D_*2,(2.78,.02,0),blu(2),.045);tri('sole',11.2,.12,D_*2+.06,(0,-.32,0),steel,.03)
+        for q in(-1,1):tri('end',.16,.72,D_*2+.08,(q*5.54,0,0),steel,.03)
+        tri('clamp',.62,.80,D_*2+.14,(0,0,0),bodyM,.04)
+        for x in(-.18,.18):
+            for y in(-.24,.24):hexbolt(x,y,D_+.07,.042)
+        o=torus('lug',.15,.055,(0,.52,0),steel,64,14)
+        for x in(-5.2,-4.0,-1.5,1.5,4.0,5.2):hexbolt(x,.02,D_,.045)
+        letter('N',.52,(-2.78,.02,D_+.004));letter('S',.52,(2.78,.02,D_+.004));letter('S',.52,(-2.78,.02,D_+.004),'Y');letter('N',.52,(2.78,.02,D_+.004),'Y')
+    turn(new(beam),'bm','Y',11.6,1.5,150,75)
+    def hook(): # 滑車とフック。絵の下のふちが、つり輪の中心
+        tri('sh',.86,.62,.60,(0,.62,0),yelM,.10);tri('shs',.90,.10,.62,(0,.50,0),blk,.02);tri('shs',.90,.10,.62,(0,.74,0),blk,.02)
+        o=cyl('pin',.13,.08,(0,.62,.30),steel,.02,6);o=cyl('stem',.10,.36,(0,.36,0),steel,.02,40);o.rotation_euler=(math.pi/2,0,0)
+        for q in(-.24,.24):o=cyl('rp',.034,1.2,(q,2.1,.1),steel,0,16);o.rotation_euler=(math.pi/2,0,0)
+        pts=[(0,.10)]+[(.21*math.cos(a),-.16+.21*math.sin(a)) for a in np.linspace(math.pi/2,-math.pi*.80,22)];c=bpy.data.curves.new('hk','CURVE');c.dimensions='3D';c.bevel_depth=.075;c.bevel_resolution=8;sp=c.splines.new('POLY');sp.points.add(len(pts)-1)
+        for i,(p,q) in enumerate(zip(sp.points,pts)):p.co=(*q,0,1);p.radius=1.1-.6*max(0,i-10)/12
+        c.materials.append(steel);bpy.context.collection.objects.link(bpy.data.objects.new('hk',c))
+    h_=new(hook);shoot2('hook',1.3,3.0,150)
+    for q in h_:q.hide_render=True
+    # 鎖の輪（正面と真横）：縦向き。内のりの長さ .28 ずつ重なる
+    def link(rot):
+        a_,b_,w_=.10,.14,.042;n=64;v=[];pth=[]
+        for i in range(n):
+            t=2*math.pi*i/n;pth.append((a_*math.cos(t),a_*math.sin(t)+(b_-.02 if math.sin(t)>=0 else -b_+.02)))
+        c=bpy.data.curves.new('lk','CURVE');c.dimensions='3D';c.bevel_depth=w_;c.bevel_resolution=8;sp=c.splines.new('POLY');sp.points.add(n-1)
+        for p,q in zip(sp.points,pth):p.co=(*q,0,1)
+        sp.use_cyclic_u=True;o=bpy.data.objects.new('lk',c);c.materials.append(rusty('lkm%d'%rot,(.30,.30,.31),.16,.30,2.,False).m);bpy.context.collection.objects.link(o);o.rotation_euler=(0,rot*math.pi/2,0)
+    for q in(0,1):
+        l_=new(lambda:link(q));shoot2('link%d'%q,.44,.60,300)
+        for o in l_:o.hide_render=True
+    # 札に付ける、赤と青の磁極
+    for n,w,h in(('tx',.16,.66),('ty',1.24,.10)):
+        for q,m in enumerate((red(3+(n=='ty')),blu(3+(n=='ty')))):
+            o=tri('tab',w,h,.16,(0,0,0),m,.018);shoot2('%s%d'%(n,q),w+.12,h+.12,300);o.hide_render=True
