@@ -13,8 +13,8 @@ export const LIST={
   'steel-2':[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']],
   steel:[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]
 }[D];
-const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['Enter','結果発表'],['R','ランキング'],['Esc','閉じる'],['H','ボタンの非表示・表示']],B=window.TVBattle;
-if(B?.on){KEYS.splice(3,1,...(B.group?[['1〜6',G.id==='play'?'順位を付ける・取り消す':'タイマーを始める']]:[]),['N',B.group?'次の回戦':'次の人']);}
+const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['Enter','結果発表'],['R','ランキング'],['N','次の人'],['Esc','閉じる'],['H','ボタンの非表示・表示']],B=window.TVBattle;
+if(B?.on){KEYS.splice(3,2,...(B.group?[['1〜6',G.id==='play'?'順位を付ける・取り消す':'タイマーを始める']]:[]),['N',B.group?'次の回戦':'次の人']);}
 
 /* いちばん奥の絵。x は画像の URL か、1920×1080 に描く関数。null なら消す。base はページの地の色 */
 export function drop(x,base){
@@ -27,7 +27,7 @@ export function drop(x,base){
    opts: 背景の上に足す項目。{title, name, items:[[値,名前,印（24×24 の SVG の中身）]], get()＝いまの値, set(値), note＝説明}。items が無ければ説明だけ。回している間は選べない */
 export function look(paint,opts=[]){
   const dress=v=>{document.documentElement.dataset.back=v;paint(v);}; // data-back: 背景に合わせてボタンの色を変える（kit.css）
-  const {ui,design}=document.documentElement.dataset,mark=ui!==undefined&&design!=='original',ic=(n,c)=>window.TVDesign.icon(n,c),ck=ui!==undefined&&design==='m3'?ic('check','ck'):''; // 磁砲と同じく、シンプルとポップの「閉じる」は×の印、ポップの選択中は✓にする
+  const {design}=document.documentElement.dataset,mark=design==='hig'||design==='m3',ic=(n,c)=>window.TVDesign.icon(n,c),ck=design==='m3'?ic('check','ck'):''; // 磁砲と同じく、シンプルとポップの「閉じる」は×の印、ポップの選択中は✓にする
   const all=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}},one=v=>LIST.some(([k])=>k===v)?v:LIST[0][0];
   const ME=!G.flat?D:D==='original'?'2d':'2d-'+D;let {v,auto}=all()[ME]||{};v=one(v);auto=!!auto;if(B?.on){v=one(B.skin);auto=false;} // バトルでは、その回に決めた背景のまま
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...all(),[ME]:{v,auto}}));}catch{}};
@@ -40,7 +40,7 @@ export function look(paint,opts=[]){
       ${LIST.map(([k,t])=>`<label><input type="radio" name="look" value="${k}"><i><b data-bg="${th(k)}"></b></i><span>${t}</span>${ck}</label>`).join('')}
     </div></fieldset><p>「自動」は、1回終わるごとに次の背景へ切り替わります。</p>
     <a href="${window.TVShow.HOME}">演出・ランキングの設定（ホーム）</a>
-    <dl>${KEYS.map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl>${ui!==undefined?'<a class="cr" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a>':''}</div></section>`);
+    <dl>${KEYS.map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl><a class="cr" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a></div></section>`);
   const box=$('look');let byKey=false; // キーボードで開いたときだけ、閉じたあとに「設定」へ戻す（マウスのときに戻すと、次の Enter でまた開いてしまう）
   const show=()=>{
     box.querySelectorAll('[data-bg]').forEach(b=>{b.style.backgroundImage=`url(${b.dataset.bg})`;if(b.dataset.x){b.style.backgroundSize='400% 100%';b.style.backgroundPosition=`${b.dataset.x}% 0`;}}); // 絵は開いたときに読む

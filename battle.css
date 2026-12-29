@@ -104,13 +104,11 @@
 @keyframes battle-flip{0%{opacity:0;transform:rotate(180deg);filter:invert(1);}14%{opacity:1;}49%{opacity:1;transform:rotate(180deg);filter:invert(1);animation-timing-function:cubic-bezier(.65,0,.35,1);}100%{opacity:1;transform:none;filter:invert(0);}}
 
 /* 磁浮・磁遊・磁台の画面（kit.css） */
-[data-game][data-battle] #battle-next{left:16.2cqw;width:12cqw;}
+[data-game][data-battle] #battle-next{left:76.95cqw;width:10.94cqw;padding:0;font-size:1.15cqw;} /* 磁砲と同じく「話す人」の場所 */
 [data-game=float][data-battle] #pick{display:none!important;}
-[data-game=stage][data-battle] #pick{width:12.9cqw;padding:0 .7cqw 0 1cqw;gap:.5cqw;}[data-game=stage][data-battle] #battle-next{left:29.6cqw;width:7.9cqw;}
 [data-battle] #btn-act[data-do=rank]{display:none!important;}
 @media (max-width:959px) and (orientation:portrait){
-  [data-game][data-battle] #battle-next{left:12px;right:12px;width:auto;top:calc(100% + 16px);}[data-game=stage][data-battle] #battle-next{left:auto;width:calc(50% - 18px);}
-  [data-game=stage][data-battle] #pick{right:auto;width:calc(50% - 18px);padding:0 14px;}
+  [data-game][data-battle] #battle-next{left:12px;right:12px;width:auto;top:calc(100% + 16px);}[data-game=stage][data-battle] #battle-next{left:auto;width:calc(44% - 18px);}
 }
 
 @media (orientation:portrait){

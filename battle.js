@@ -180,7 +180,7 @@ window.TVBattle=(function(){
     else if(at){b.className='btn';at.after(b);}
     else box.querySelector('select').before(b); // シンプルとポップは、最後の子を「話す人」の一覧として書き直す
     leave=()=>{
-      const c=document.body.classList;try{if(root.hasAttribute('data-hidden')||root.classList.contains('onair')||c.contains('chrome-off')||c.contains('bare'))sessionStorage.setItem(AIR,'1');}catch(e){}
+      const c=document.body.classList;try{if(root.hasAttribute('data-hidden')||root.classList.contains('onair')||root.classList.contains('offair')||c.contains('chrome-off')||c.contains('bare'))sessionStorage.setItem(AIR,'1');}catch(e){}
       go(i+1);
     };
     b.onclick=()=>{if(!boardEl)record();if(!standings(i,k<0))leave();}; // 回転中でもタイマー中でも、いつでも移れる
