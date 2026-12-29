@@ -216,6 +216,5 @@ return{S,cam,
   },
   plan(p){plan=table(p);return plan.T},
   step({t,clock,state}){if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.T):t,start)},
-  look:()=>({key,plan,win,spots:plates.map((_,i)=>spot(i))}), // 確認用
-  way:k=>{sel.value=k;sel.onchange()}};
+  look:()=>({key,plan,win,spots:plates.map((_,i)=>spot(i))})}; // 確認用
 }
