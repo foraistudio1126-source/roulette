@@ -25,6 +25,8 @@
 | `related.js` | 「関連」にしたお題を同じ回に出やすくする処理。強さは `RATE` で調整 |
 | `back.js` | スマホなど小さい画面で出す「ホームに戻る」ボタン |
 | `design.js` / `design.css` | デザインの切り替え、アイコンと図形 / 色・書体・角丸 |
+| `generic.html` | 汎用ルーレットの試作の入口（ダーツ・カジノ・シンプル・ビンゴ） |
+| `darts.html` / `wheel.html` / `bingo.html` | 汎用ルーレットの試作：ダーツ / シンプル / ビンゴ。画像は `darts/`・`wheel/`・`bingo/`、共通の処理と操作盤は `generic/` |
 
 抽選やタイマーの処理は `roulette.html`・`roulette-design.html`・`roulette-steel.html` の3つにあります。1つを直したら、ほかの2つにも反映してください。`home.html` と `home-original.html` の設定処理も同じです。演出の設定は `show.js`、お題と特殊演出の抽選は `fx-plan.js` の1か所にまとまっていて、各デザインは決まった結果を見せるだけです。
 
@@ -33,6 +35,19 @@
 単純な静的サイトなので、ブラウザで `index.html` を直接開けば確認できます。
 
 `roulette-steel.html` は「鉄工所の電磁石」デザイン版です。抽選処理・設定・効果音は `roulette.html` と同じものを使い（処理は両方のファイルにあるので、直すときは両方に反映してください）、画像は `steel/` にあります。「あたり」の音だけは専用の `se/se_result_buzzer.mp3`（Electromagnetic_Buzzer02-01(Hall)、作者 [OtoLogic](https://otologic.jp)、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)、無加工）です。表記が必要な素材なので、画面右下のクレジットは消さないでください。右上の「設定」で背景（4種）を選べ、`tvmagnet-steel` に保存します。結果のお題を押すと「達成」「違反」の印が付き、「結果発表」で判定とポイントを出して、人ごとのランキングに記録します（型は設定の `plates[i].genreType`、記録は `localStorage` の `tvmagnet-ranking`）。左下の「非表示」で HOME・設定・非表示のボタンが消え、左下に薄く残る「表示」で戻ります（この状態は保存しません）。設定を保存していないブラウザでは見本の項目で動きます。画像の描き直しは `tools/render-steel.py`（Blender の Python モジュールが必要）で PNG を出し、`tools/pack-steel.py` で `steel/` にまとめます。
+
+## 汎用ルーレット（デザインの試作）
+
+磁砲とは別に使える、項目を1つ決めるだけのルーレットです。いまはデザインだけで、項目は見本（`generic/kit.js` の `ITEMS`）です。`home.html` からのリンクや設定とのつながりはまだありません。入口は `generic.html` です。
+
+- **ダーツ**（`darts.html`）：回っている盤にダーツが刺さり、刺さったところの項目に決まります。左の黒板に項目、右の黒板にこれまでの結果が出ます。項目は2〜12個です
+- **シンプル**（`wheel.html`）：右上の「デザイン」で、レガシー・シンプル・ポップ・写実の4つから見た目を選び、それぞれの背景も選べます。`tvmagnet-wheel` に保存します。URL の `?d=original` / `hig` / `m3` / `steel` でも開けます。見た目の違いは `wheel/skins.js` にまとまっています
+- **ビンゴ**（`bingo.html`）：カゴから出た玉の数字（1〜75）に決まります。一度出た数字は、「はじめから」を押すまで出ません。`tvmagnet-bingo` に保存します
+- **カジノ**：別の PR で作成済みです。`generic.html` のカードは、差し込むまで押せません
+
+画像と動画を読み込むので、HTML を直接開くと動きません。フォルダで `python3 -m http.server 8000` を実行し、`http://localhost:8000/generic.html` を開いてください。スペースキーで SPIN、H キーで「非表示」です。
+
+写実の絵は `tools/generic/` の Blender（Python モジュールの `bpy`）で描き、`pack.py` で WebP と動画にまとめます。選択画面の小さい絵は `thumbs.js`（Playwright）で撮り直します。
 
 ## 特殊演出
 

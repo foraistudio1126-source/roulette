@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汎用ルーレット — TV MAGNET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap">
+<style>
+/* ダーツ・カジノ・シンプル・ビンゴを選ぶ画面。ホームの「ルーレットを選ぶ」と同じ並べ方 */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{color-scheme:dark;}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#0a0b12;color:#fff;font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;}
+h1{font-size:clamp(24px,2.9vw,56px);font-weight:900;padding:clamp(18px,2vw,38px) clamp(16px,3.1vw,60px);}
+main{flex:1;display:flex;gap:clamp(10px,1.04vw,20px);padding:0 clamp(16px,3.1vw,60px) clamp(16px,3.1vw,60px);min-height:0;}
+.m{position:relative;flex:1 1 0;min-width:0;min-height:300px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(18px,1.9vw,36px);border-radius:clamp(20px,1.7vw,32px);color:#fff;text-decoration:none;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1);background:var(--c);}
+a.m:is(:hover,:focus-visible){flex-grow:1.2;}
+.m:focus-visible{outline:4px solid #5cb8ff;outline-offset:4px;}
+.m img{position:absolute;inset:0;width:100%;height:78%;object-fit:cover;object-position:var(--x) 0;-webkit-mask:linear-gradient(#000 66%,transparent);mask:linear-gradient(#000 66%,transparent);transition:transform .4s cubic-bezier(.2,.8,.2,1);}
+a.m:is(:hover,:focus-visible) img{transform:scale(1.04);}
+.m h2{position:relative;font-size:clamp(30px,3.7vw,72px);line-height:1.15;font-weight:900;}
+.m p{position:relative;font-size:clamp(14px,1.35vw,26px);line-height:1.45;font-weight:600;margin:.4em 0 1em;}
+.go{position:relative;display:flex;align-items:center;gap:.5em;height:clamp(46px,4.2vw,80px);padding:0 1.4em 0 1.1em;border-radius:99px;background:#fff;color:var(--c);font-size:clamp(16px,1.5vw,29px);font-weight:700;white-space:nowrap;}
+.go svg{width:1em;height:1em;}
+.go.done{background:rgba(255,255,255,.16);color:#fff;padding:0 1.3em;}
+@media (max-width:959px) and (orientation:portrait){main{flex-direction:column;}.m{flex:none;min-height:240px;}.m img{height:100%;-webkit-mask:linear-gradient(90deg,transparent 8%,#000 70%);mask:linear-gradient(90deg,transparent 8%,#000 70%);left:30%;width:70%;}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<h1>汎用ルーレット</h1>
+<main>
+  <a class="m" href="darts.html" style="--c:#0b3b24;--x:50%"><img src="generic/art-darts.webp" alt=""><h2>ダーツ</h2><p>回る盤に矢を投げる</p><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>はじめる</span></a>
+  <div class="m" style="--c:#0d4a2a;--x:50%"><img src="generic/art-casino.webp" alt=""><h2>カジノ</h2><p>盤に玉を投げ入れる</p><span class="go done">作成済み（差し込み待ち）</span></div>
+  <a class="m" href="wheel.html" style="--c:#b3141d;--x:50%"><img src="generic/art-wheel.webp" alt=""><h2>シンプル</h2><p>4つのデザインから選べる円盤</p><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>はじめる</span></a>
+  <a class="m" href="bingo.html" style="--c:#5c0d12;--x:50%"><img src="generic/art-bingo.webp" alt=""><h2>ビンゴ</h2><p>カゴを回して数字を引く</p><span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg>はじめる</span></a>
+</main>
+</body>
+</html>

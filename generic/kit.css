@@ -1,0 +1,62 @@
+/* 汎用ルーレット（ダーツ・シンプル・ビンゴ）の共通の画面。座標は 1920×1080 で、画面に合わせて全体を縮める。
+   ボタンの位置は磁砲（buttons.css）と同じ */
+@font-face{font-family:'Casino Mincho';src:url('../casino/mincho.woff2') format('woff2');font-weight:800;font-display:block;}
+@font-face{font-family:'Casino Latin';src:url('../casino/playfair.woff2') format('woff2');font-weight:800;font-display:block;}
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{color-scheme:dark;--bg:#0a0605;--fg:#f3e6cc;--btn:linear-gradient(#3a2016,#1f0f09);--btn-fg:#f3dca4;--edge:inset 0 1px 0 rgba(255,220,160,.28),0 0 0 2px #0b0504,0 0 0 3px rgba(214,164,84,.55),0 6px 16px rgba(0,0,0,.5);--r:12px;--ring:#ffd98a;--font:'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);font-weight:800;}
+body{position:fixed;inset:0;} /* スマホで、縮める前の 1920px に画面が広がるのを防ぐ */
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+:focus-visible{outline:4px solid var(--ring);outline-offset:3px;}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;}
+#world{position:absolute;inset:0;transform-origin:var(--zx,960px) var(--zy,300px);will-change:transform;}
+#world>*{position:absolute;}
+#world img,#world canvas,#world video{display:block;pointer-events:none;user-select:none;}
+.fill{left:0;top:0;width:1920px;height:1080px;}
+.b{position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:var(--r);background:var(--btn);color:var(--btn-fg);box-shadow:var(--edge);font-size:26px;white-space:nowrap;transition:opacity .25s;}
+.b svg{width:1.15em;height:1.15em;}
+#back{left:40px;top:32px;width:180px;height:72px;}
+#btn-set{right:40px;top:32px;width:180px;height:72px;}
+#btn-hide{left:40px;top:958px;width:240px;height:84px;}
+#btn-reset{right:40px;top:958px;width:240px;height:84px;}
+#btn-reset:disabled{opacity:.4;cursor:not-allowed;}
+/* ── 操作盤 ── */
+#rail{position:absolute;left:676px;top:936px;width:568px;height:128px;transition:opacity .25s;}
+#rail img{position:absolute;pointer-events:none;}
+#rail .r0{left:0;top:0;width:568px;height:128px;}
+#rail .r1{left:296px;top:24px;width:248px;height:84px;opacity:0;transition:opacity .12s;}
+[data-state=run] #rail .r1{opacity:1;}
+#rail :is(button,span,output){position:absolute;display:flex;align-items:center;justify-content:center;background:none;white-space:nowrap;}
+#rail button{border-radius:12px;}
+#rail button:disabled{cursor:not-allowed;}
+#rail button:not(:disabled):active{transform:translateY(2px);}
+#lb{left:27px;top:43px;width:98px;height:42px;font-size:21px;color:#1f1310;}
+#minus{left:131px;top:34px;width:54px;height:60px;}
+#num{left:187px;top:36px;width:50px;height:56px;font:800 32px/1 'Casino Latin',serif;font-variant-numeric:lining-nums;color:#ffd98a;}
+#plus{left:239px;top:34px;width:54px;height:60px;}
+#spin{left:306px;top:28px;width:228px;height:72px;font-size:0;}
+/* ── 結果の札 ── */
+#plate{position:absolute;left:50%;top:640px;transform:translateX(-50%);min-width:640px;max-width:1500px;padding:34px 80px 40px;text-align:center;visibility:hidden;opacity:0;}
+#plate.on{visibility:visible;opacity:1;animation:plate .55s cubic-bezier(.2,1.25,.4,1);}
+#plate b{display:block;font-size:var(--fs,128px);line-height:1.15;white-space:nowrap;}
+@keyframes plate{from{opacity:0;transform:translateX(-50%) translateY(50px) scale(.86)}}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font-size:30px;transition:opacity .5s;z-index:9;text-align:center;line-height:1.8;}
+#load.off{opacity:0;pointer-events:none;}
+[hidden]{display:none!important;}
+/* 「非表示」。マウスを動かした間だけ戻る */
+.onair .c{opacity:0!important;pointer-events:none;}
+.onair,.onair *{cursor:none!important;}
+/* スマホ縦：上に画面、下に大きいボタン */
+#pad{display:none;}
+@media (max-width:959px) and (orientation:portrait){
+  #stage :is(#back,#btn-set,#btn-hide,#btn-reset,#rail){display:none;}
+  #pad{position:fixed;left:12px;right:12px;top:calc(76px + 56.25vw);display:grid;grid-template-columns:64px 1fr 64px;gap:12px;}
+  #pad .b{position:static;height:60px;font-size:18px;}
+  #pad .wide{grid-column:1/-1;height:72px;font-size:26px;background:linear-gradient(#c3201c,#8f0d0c);color:#ffe7bd;}
+  #pad .wide:disabled,#pad .b:disabled{opacity:.45;}
+  #pad output{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;}
+  #pad .half{grid-column:span 3;}
+  #pad .top{position:fixed;top:14px;height:48px;padding:0 18px;font-size:16px;}#pad .top.l{left:12px;}#pad .top.r{right:12px;}
+}
+@media (prefers-reduced-motion:reduce){#plate.on{animation:none;}}

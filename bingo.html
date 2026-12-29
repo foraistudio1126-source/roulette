@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ビンゴ — TV MAGNET</title>
+<link rel="stylesheet" href="generic/kit.css">
+<style>
+@font-face{font-family:'M PLUS Black';src:url('steel/MPLUS1p-Black.woff2') format('woff2');font-weight:900;font-display:block;}
+:root{--bg:#120304;}
+/* カゴの動画。まわりの絵とのつなぎ目をぼかす */
+#cage{left:148px;top:116px;width:784px;height:624px;-webkit-mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 96%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent) intersect,linear-gradient(transparent,#000 3%,#000 96%,transparent);}
+#shade{position:absolute;pointer-events:none;background:radial-gradient(46% 62% at 50% 42%,rgba(20,3,3,.30),rgba(8,1,1,.86));opacity:0;}
+#top{position:absolute;pointer-events:none;}
+#num{left:187px;font-size:34px;width:auto;}
+#rail #num{left:131px;width:162px;}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="world">
+    <img class="fill" src="bingo/bg.webp" alt="">
+    <video id="cage" muted playsinline preload="auto"><source src="bingo/spin.webm" type="video/webm"><source src="bingo/spin.mp4" type="video/mp4"></video>
+    <canvas id="board" class="fill" width="1920" height="1080"></canvas>
+  </div>
+  <div id="shade" class="fill"></div>
+  <canvas id="top" class="fill"></canvas>
+  <div id="load">読み込み中…</div>
+</main>
+<script src="generic/kit.js"></script>
+<script>
+/* ビンゴ：カゴを回し、出てきた玉の数字に決まる。一度出た数字は、「はじめから」を押すまで出ない。
+   カゴの動き（動画）、空の番号盤、玉の入った番号盤は tools/generic/bingo.py（Blender）。ここでは出てくる玉と、その文字を描く */
+{
+const {$,TAU,cl,mix,io,out,rnd,img,se,tick,once}=Gen,N=75,L='BINGO',KEY='tvmagnet-bingo',EMIT=4.1,CUP=5.15,UP=5.75,SHOW=6.35,HOME=8.5,FIT=9.15;
+const BX=1070,BY=100,video=$('cage'),bg=$('board').getContext('2d'),tc=$('top'),tg=tc.getContext('2d');
+let R=null,full=null,ball={},done=[],cur=0,k=1,hot=0;
+try{done=(JSON.parse(localStorage.getItem(KEY))||[]).filter(n=>n>=1&&n<=N);}catch(e){}
+const letter=n=>L[Math.floor((n-1)/15)],save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}};
+/* 出た数字の穴だけ、玉の入った盤の絵に替える */
+function board(){
+  bg.clearRect(0,0,1920,1080);for(const n of done){if(n===cur&&Gen.state==='run')continue;const [x,y,r]=R.cells[n];bg.save();bg.beginPath();bg.arc(x,y,r*1.16,0,TAU);bg.clip();bg.drawImage(full,BX,BY);bg.restore();}
+}
+/* 玉：Blender の無地の玉に、文字だけを書く。a は転がりの角度 */
+function draw(n,x,y,r,a){
+  const c=letter(n);tg.drawImage(ball[c],x-r*1.024,y-r*1.024,r*2.048,r*2.048);tg.save();tg.translate(x,y);tg.rotate(a);tg.globalCompositeOperation='multiply';tg.fillStyle='#17110f';tg.textAlign='center';tg.textBaseline='middle';
+  tg.font=`900 ${r*.30}px 'M PLUS Black',sans-serif`;tg.fillText(c,0,-r*.335);tg.font=`900 ${r*.60}px 'M PLUS Black',sans-serif`;tg.fillText(n,0,r*.115);tg.restore();
+}
+const pos=u=>[mix(R.mouth[0]-R.r*.9,R.cup[0]-R.r*.05,u),mix(R.mouth[1],R.cup[1],u)];
+Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp'],T:FIT+.1,num:()=>N-done.length,full:()=>done.length>=N,
+  reset(){done=[];cur=0;save();},
+  async ready(){
+    const [r,f,...b]=await Promise.all([fetch('bingo/rects.json').then(r=>r.json()),img('bingo/full.webp'),...[...L].map(c=>img(`bingo/ball_${c}.webp`)),img('bingo/bg.webp')]);R=r;full=f;[...L].forEach((c,i)=>ball[c]=b[i]);
+    await Promise.race([Promise.all([document.fonts.load(`900 100px 'M PLUS Black'`,'BINGO0123456789'),document.fonts.load(`800 40px 'Casino Mincho'`,'残り'),document.fonts.load(`800 40px 'Casino Latin'`,'0'),new Promise(ok=>{if(video.readyState>1)ok();else{video.oncanplay=ok;video.load();}})]),new Promise(ok=>setTimeout(ok,6000))]);
+  },
+  fit(s){k=cl(s,.5,2);tc.width=1920*k;tc.height=1080*k;},
+  sync(s){document.querySelectorAll('[data-reset]').forEach(b=>b.disabled=s==='run'||!done.length);},
+  idle(){cur=0;board();},
+  plan(){const rest=Array.from({length:N},(_,i)=>i+1).filter(n=>!done.includes(n));cur=rest[Math.floor(Math.random()*rest.length)];done.push(cur);save();
+    video.currentTime=0;if(!Gen.calm)video.play().catch(()=>{});setTimeout(board);},
+  step({t,state,clock}){
+    tg.setTransform(k,0,0,k,0,0);tg.clearRect(0,0,1920,1080);const run=state==='run';let dim=0;
+    if(run&&cur){
+      once('roll',.35,()=>se('rotation',.5,1.15,0,3.6));for(let i=0;i<9;i++)once('c'+i,EMIT-.5+i*.05,()=>tick(rnd(500,900),.05,.03));
+      once('cup',CUP,()=>se('snap',.5,1.2));once('up',UP,()=>se('reveal',.6));once('show',SHOW,()=>{se('result_caution',.8);Gen.say(`${letter(cur)} ${cur}`);});once('back',HOME,()=>{video.pause();video.currentTime=0;});once('fit',FIT-.04,()=>se('snap',.6,1));
+      if(t>EMIT&&t<FIT){
+        const [cx,cy,cr]=R.cells[cur],u=cl((t-EMIT)/(CUP-EMIT)),v=u*u*.75+u*.25;let [x,y]=pos(v),r=R.r,a=(x-R.mouth[0])/R.r;
+        if(t>CUP){const b=t-CUP;x-=Math.abs(Math.sin(b*9))*Math.exp(-b*6)*26;a=(x-R.mouth[0])/R.r;} // 受け皿で小さく跳ね返る
+        const end=(pos(1)[0]-R.mouth[0])/R.r;
+        if(t>UP){const g=io(cl((t-UP)/(SHOW-UP)));x=mix(x,960,g);y=mix(y,430,g)-Math.sin(g*Math.PI)*60;r=mix(R.r,300,g);a=mix(end,TAU*Math.round(end/TAU),g);dim=g;}
+        if(t>HOME){const g=io(cl((t-HOME)/(FIT-HOME)));x=mix(960,cx,g);y=mix(430,cy,g)-Math.sin(g*Math.PI)*90;r=mix(300,cr*.88,g);dim=1-g;}
+        else if(t>SHOW)r+=Math.sin(cl((t-SHOW)/.3)*Math.PI)*16;
+        if(t<UP+.1){const s=tg.createRadialGradient(x+4,y+r*.98,0,x+4,y+r*.98,r*.8);s.addColorStop(0,'rgba(0,0,0,.5)');s.addColorStop(1,'rgba(0,0,0,0)');tg.save();tg.beginPath();tg.rect(R.mouth[0]+2,0,1920,1080);tg.clip();tg.fillStyle=s;tg.scale(1,1);tg.fillRect(x-r,y+r*.6,r*2,r*.8);tg.restore();}
+        tg.save();if(t<CUP){tg.beginPath();tg.rect(R.mouth[0]+R.r*.10,0,1920,1080);tg.clip();} // 筒の中にある間は見せない
+        if(dim>.02){tg.shadowColor=`rgba(0,0,0,${.6*dim})`;tg.shadowBlur=60*k*dim;tg.shadowOffsetY=26*k*dim;}
+        draw(cur,x,y,r,a);tg.restore();
+      }
+    }
+    if(state==='done'&&cur){const [x,y,r]=R.cells[cur],p=.5+.5*Math.sin(clock*4);tg.strokeStyle=`rgba(255,214,120,${.55+.45*p})`;tg.lineWidth=5;tg.shadowColor='#ffb63a';tg.shadowBlur=(14+14*p)*k;tg.beginPath();tg.arc(x,y,r*1.10,0,TAU);tg.stroke();tg.shadowBlur=0;} // いま出た数字
+    $('shade').style.opacity=dim;
+  },
+  done(){setTimeout(board);}
+});
+}
+</script>
+</body>
+</html>

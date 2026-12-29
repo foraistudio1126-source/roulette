@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ダーツ — TV MAGNET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yusei+Magic&display=swap">
+<link rel="stylesheet" href="generic/kit.css">
+<style>
+:root{--bg:#070a08;}
+#board{left:544px;top:62px;width:832px;height:832px;}
+#board canvas{width:832px;height:832px;}
+#dart,#fly{left:0;top:0;width:1920px;height:1080px;}
+#shade{background:radial-gradient(58% 60% at 50% 30%,transparent 55%,rgba(0,0,0,.72));opacity:0;}
+/* 結果：黒板と同じ木の枠の、真ちゅうの札 */
+#plate{top:712px;padding:20px 84px 24px;border-radius:14px;color:#2a1507;text-shadow:0 1px 0 rgba(255,240,200,.65);
+  background:linear-gradient(103deg,rgba(255,255,255,0) 30%,rgba(255,250,225,.55) 42%,rgba(255,255,255,0) 54%),linear-gradient(#e9c980,#c8984a 55%,#a87632);
+  box-shadow:inset 0 0 0 3px rgba(80,44,10,.55),inset 0 0 0 7px rgba(255,232,170,.5),0 0 0 14px #3a130a,0 0 0 16px #14060299,0 26px 60px 10px rgba(0,0,0,.65);}
+#plate::before,#plate::after{content:'';position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3cf,#b98a3e 55%,#5c3a12);box-shadow:0 1px 2px rgba(0,0,0,.6);}
+#plate::before{left:28px;}#plate::after{right:28px;}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="world">
+    <img class="fill" src="darts/bg.webp" alt="">
+    <canvas id="chalk" class="fill" width="1920" height="1080"></canvas>
+    <div id="board"><canvas id="disc"></canvas></div>
+    <canvas id="dart"></canvas>
+  </div>
+  <div id="shade" class="fill" style="position:absolute;pointer-events:none"></div>
+  <canvas id="fly" class="fill" width="1920" height="1080" style="position:absolute;pointer-events:none"></canvas>
+  <div id="load">読み込み中…</div>
+</main>
+<script src="generic/kit.js"></script>
+<script src="generic/disc.js"></script>
+<script>
+/* ダーツ：回る盤に矢を投げ、刺さった所の項目に決まる。
+   絵は tools/generic/darts.py（Blender）。盤の色・文字・針金は、ここで描いて Disc に渡す */
+{
+const {$,TAU,cl,mix,io,out,rnd,img,se,once,wedge}=Gen;
+const CX=960,CY=478,R=395,HIT=294,FRAMES=24,THROW=1.5,FLY=.2;    // 盤の中心・半径、矢の刺さる半径（darts.py と同じ値）
+const SISAL='#1c1916',CREAM='#e6d2a4',RED='#b5201a',GREEN='#0f6b3a',WIN='#ffce3a',SERIF="'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif";
+const RING={bull:.055,outer:.115,in:.785,out:.850};
+let disc,D=[],F=[],items=[],win=0,from=0,to0=0,off=0,ang=0,hist=[],n=0;
+const art=document.createElement('canvas');art.width=art.height=2048;
+const tone=i=>n%2&&i===n-1?['#7c1512','#f3e2bd']:i%2?[CREAM,'#1a1512']:[SISAL,'#f0dfb6'];
+function paint(lit=-1){
+  const g=art.getContext('2d'),S=1024,arc=TAU/n;g.setTransform(1,0,0,1,0,0);g.fillStyle='#171412';g.fillRect(0,0,2048,2048);g.translate(S,S);
+  const pie=(a,b,r0,r1,c)=>{g.fillStyle=c;g.beginPath();g.arc(0,0,r1*S,a-TAU/4,b-TAU/4);g.arc(0,0,r0*S,b-TAU/4,a-TAU/4,true);g.fill();};
+  items.forEach((x,i)=>{
+    const a=(i-.5)*arc,b=a+arc,[bg,fg]=i===lit?[WIN,'#1a0f05']:tone(i);
+    pie(a,b,RING.outer,RING.in,bg);pie(a,b,RING.in,RING.out,i%2?GREEN:RED);
+    g.save();g.rotate(i*arc);wedge(g,x,.705*S,.15*S,arc,s=>`800 ${s}px ${SERIF}`,fg,190);
+    // 外側の番号（針金で作った数字）
+    g.translate(0,-.925*S);g.font="800 104px 'Casino Latin',serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+    g.fillStyle='rgba(0,0,0,.8)';g.fillText(i+1,3,9);g.fillStyle='#d9d3c4';g.fillText(i+1,0,4);g.restore();
+  });
+  pie(0,TAU,0,RING.outer,GREEN);pie(0,TAU,0,RING.bull,RED);disc.art(art,n);
+}
+// ── 黒板 ──
+const CHALK="'Yusei Magic','Klee One',cursive";let dust=null;
+function chalk(){
+  const c=$('chalk'),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,1920,1080);g.textBaseline='middle';
+  const line=(x,y,w)=>{g.lineWidth=3;g.strokeStyle='rgba(240,236,220,.75)';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y+4,x+w,y-2);g.stroke();};
+  const head=(x,t)=>{g.font=`46px ${CHALK}`;g.fillStyle='#f3efdf';g.textAlign='center';g.fillText(t,x,160);line(x-140,194,280);};
+  const row=(x,y,s,no,t,col)=>{g.font=`${s}px ${CHALK}`;g.fillStyle=col;g.textAlign='right';g.fillText(no,x+44,y);g.textAlign='left';let k=s;while(g.measureText(t).width>262)g.font=`${--k}px ${CHALK}`;g.fillText(t,x+64,y);};
+  head(258,'項目');const h=Math.min(48,392/n);items.forEach((t,i)=>row(90,226+h*(i+.5),Math.min(36,h*.86),i+1,t,i===win&&Gen.state==='done'?'#ffd95e':'rgba(243,239,223,.92)'));
+  head(1662,'これまで');hist.slice(-8).forEach((t,i,a)=>row(1494,226+48*(i+.5),36,hist.length-a.length+i+1,t,i===a.length-1?'#ffd95e':'rgba(243,239,223,.92)'));
+  if(!dust){dust=document.createElement('canvas');dust.width=480;dust.height=270;const d=dust.getContext('2d'),m=d.createImageData(480,270);for(let i=3;i<m.data.length;i+=4)m.data[i]=Math.random()<.5?rnd(20,190):0;d.putImageData(m,0,0);}
+  g.globalCompositeOperation='destination-out';g.drawImage(dust,0,0,960,540);g.drawImage(dust,960,0,960,540);g.drawImage(dust,0,540,960,540);g.drawImage(dust,960,540,960,540);g.globalCompositeOperation='source-over';
+}
+// ── 矢 ── 盤の中心から見た角度 a（時計回り、0 = 真上）。明かりの当たり方が変わるので、近い2コマを重ねる
+const dc=$('dart'),dg=dc.getContext('2d');let dk=1;
+function drawDart(a,al=1){
+  dg.setTransform(dk,0,0,dk,0,0);dg.clearRect(0,0,1920,1080);if(al<=0)return;
+  const u=((a/TAU*FRAMES)%FRAMES+FRAMES)%FRAMES,i=Math.floor(u),f=u-i;
+  for(const [k,w] of[[i,1],[(i+1)%FRAMES,f]]){if(w<.01)continue;const b=k*TAU/FRAMES,x=CX+318*Math.sin(b),y=CY-318*Math.cos(b);
+    dg.save();dg.globalAlpha=al*w;dg.translate(CX,CY);dg.rotate((k===i?f:f-1)*TAU/FRAMES);dg.translate(-CX,-CY);dg.drawImage(D[k],Math.round(x)-270,Math.round(y)-270,540,540);dg.restore();}
+}
+const fg=$('fly').getContext('2d');let shown=-1;
+function drawFly(i){if(i===shown)return;shown=i;fg.clearRect(0,0,1920,1080);if(i>=0)fg.drawImage(F[i],0,0,1920,1080);}
+let zoom=1,stuck=false,pull=0,vel=0;
+Gen.init({label:'項目数',rail:['generic/rail.webp','generic/spin_off.webp'],count:{min:2,max:12,value:8},T:6.3,plateMax:108,
+  async ready(){
+    const [light,lut]=await Promise.all([img('darts/light.webp'),img('darts/lut.png'),img('darts/bg.webp'),...Array.from({length:FRAMES},(_,i)=>img(`darts/dart_${String(i).padStart(2,'0')}.webp`).then(x=>D[i]=x)),...Array.from({length:10},(_,i)=>img(`darts/fly_${String(i).padStart(2,'0')}.webp`).then(x=>F[i]=x))]);
+    disc=Disc($('disc'),{r:R/416,light,lut,gain:[2/.8,0],sisal:true,rings:[RING.bull,RING.outer,RING.in,RING.out,0]});
+    await Promise.race([Promise.all([document.fonts.load(`800 100px 'Casino Mincho'`,'焼肉'),document.fonts.load(`800 100px 'Casino Latin'`,'12'),document.fonts.load(`40px 'Yusei Magic'`,'項目これまで'+Gen.ITEMS.join(''))]),new Promise(r=>setTimeout(r,3000))]);
+  },
+  fit(k){disc?.size(Math.round(cl(832*k*1.7,600,1800)));dk=cl(k*1.7,.6,1.8);dc.width=1920*dk;dc.height=1080*dk;},
+  idle(c){if(c!==n){n=c;items=Gen.ITEMS.slice(0,n);}stuck=false;paint();chalk();},
+  plan(){
+    win=Math.floor(Math.random()*n);const arc=TAU/n;off=rnd(-.32,.32)*arc; // 矢が刺さるのは、項目の中のどこか
+    pull=stuck?1:0;stuck=false;from=ang%TAU;
+    // 刺さる瞬間に、当たる項目が真上（矢の位置）に来るように回す
+    to0=-(win*arc+off);while(to0<from+TAU*2.6)to0+=TAU;paint();chalk();
+  },
+  step({t,dt,state}){
+    const before=ang;let dart=null,z=1;
+    if(state!=='idle'){
+      const T1=THROW+FLY,T2=5.5,turns=TAU*3; // 刺さったあと3周して、矢が真上で止まる
+      if(t<T1){const u=t/T1,a=.38;ang=from+(to0-from)*(u<a?u*u/(a*(2-a)):(2*u-a)/(2-a));} // 加速してから、同じ速さで回る
+      else{const v0=(to0-from)*2/(1.62*T1),d=T2-T1,u=cl((t-T1)/d),p=Math.max(1.6,v0*d/turns);ang=to0+turns*(1-(1-u)**p);stuck=true;dart=ang-to0;}
+      if(pull>0)pull=Math.max(0,pull-dt*4);
+      z=1+.50*io(cl((t-3.6)/1.9))*(state==='run'||state==='done'?1:0);
+      once('throw',THROW-.05,()=>se('reveal',.35,1.5));once('hit',T1,()=>se('snap',.9,.8));once('slow',3.5,()=>se('last',.4));
+      once('lit',T2+.1,()=>{paint(win);});
+    }
+    const sh=state!=='idle'&&t>THROW+FLY?Math.exp(-(t-THROW-FLY)*16)*Math.sin((t-THROW-FLY)*90)*5:0;
+    vel=ang-before;disc.draw(ang,state==='run'&&!Gen.calm?vel*.75:0);
+    if(pull>0)drawDart(0,pull);else drawDart(dart||0,dart==null?0:1);
+    drawFly(state==='run'&&t>=THROW&&t<THROW+FLY?Math.min(9,Math.floor((t-THROW)/FLY*10)):-1);
+    zoom+=(z-zoom)*Math.min(1,z<zoom?dt*7:1);Gen.zoom(zoom,CX,CY-330);$('world').style.translate=`0 ${sh+ (zoom-1)*150}px`;$('shade').style.opacity=cl((zoom-1)/.45);
+  },
+  done(){hist.push(items[win]);Gen.plate(items[win]);Gen.say(`${win+1}番 ${items[win]}`);se('result_caution',.8);setTimeout(chalk);}
+});
+}
+</script>
+</body>
+</html>
