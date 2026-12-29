@@ -21,7 +21,7 @@ export default {W,H,y:CY,R:122,res:3,solid:true,
   plate(g,x,on,i,ax,type){
     const k=on&&type!=='futsuu'?type:'idle',im=pic(`p2_${k}${i%2}`)||pic(`plate_${k}${i%2}`);if(im)g.drawImage(im,-160,-90,320,180);
     if(k==='hazure'&&im){g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(14,14,17,.45)';g.fillRect(-160,-90,320,180);g.restore()}
-    const t=canvas(1200,540,c=>{c.setTransform(1200/320,0,0,1200/320,600,270);put(c,x,W-58,H-34,62,k==='hazure'?'#e6e1d5':'#100e0d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-out';c.drawImage(WEAR,0,0)});
+    const t=canvas(1200,540,c=>{c.setTransform(1200/320,0,0,1200/320,600,270);put(c,x,W-78,H-34,60,k==='hazure'?'#e6e1d5':'#100e0d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-out';c.drawImage(WEAR,0,0)});
     g.save();g.globalAlpha*=.93;g.drawImage(t,-160,-72,320,144);g.restore()},
   /* 壁の絵は「明るいとき」と「照明を落としたとき」の2枚。操作盤のない壁（bare）を重ねて、磁砲の操作盤を消す */
   async dress(b,_,redo){
