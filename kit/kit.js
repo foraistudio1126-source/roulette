@@ -4,7 +4,7 @@ import {RoundedBoxGeometry} from './RoundedBoxGeometry.js';
 import {score} from './score.js';
 import {look,drop} from './look.js';
 export {T,RoundedBoxGeometry,drop};
-const G=window.TVGame,root=document.documentElement;
+const G=window.TVGame,root=document.documentElement,B=window.TVBattle; // B: バトル（battle.js）。?battle=番号 で開いたときだけ B.on
 export const $=i=>document.getElementById(i),TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)');
 export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,out=u=>1-(1-u)**3,io=u=>u*u*(3-2*u),rnd=(a,b)=>a+Math.random()*(b-a);
 export const back=u=>1+2.7*(u-1)**3+1.7*(u-1)**2; // 行き過ぎてから戻る
@@ -42,7 +42,7 @@ function plates(){
     return {n:i,from:p.shareWith??i,timer:kind==null&&!!p.timerMode&&p.shareWith==null,noun:i===1&&!!p.nounMode&&p.shareWith==null,items};}).filter(g=>g.items.length);
   const l=read((conf.plates||[]).slice(0,6));return l.length?l:read(SAMPLE);
 }
-export const people=()=>{const l=(load().people||G.PEOPLE).map(x=>String(x).trim()).filter(Boolean).slice(0,G.MAX);return l.length<G.MIN?[...l,...G.PEOPLE.slice(l.length,G.MIN)]:l;};
+export const people=()=>{if(B?.group)return B.group.names;const l=(load().people||G.PEOPLE).map(x=>String(x).trim()).filter(Boolean).slice(0,G.MAX);return l.length<G.MIN?[...l,...G.PEOPLE.slice(l.length,G.MIN)]:l;};
 /* 「固定」で決めた種別。n人分をまとめて返す（1人の番につき1つ使う） */
 export const forced=n=>{const r=load().rehearsal,k=r?.index||0;return Array.from({length:n},(_,i)=>r?.enabled&&k+i<10?r.sequence?.[k+i]||null:null);};
 const advance=n=>{const s=load(),r=s.rehearsal;if(!r?.enabled||(r.index||0)>=10)return;r.index=Math.min(10,(r.index||0)+n);save(s);};
@@ -103,8 +103,8 @@ async function wake(){
   ac=new AudioContext();
   await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
-export function se(k,v=1,r=1,sec){if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,0,sec??buf[k].duration);}
-function beep(hz,ms){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=hz;a.gain.setValueAtTime(.22,t);a.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+ms/1000);}
+export function se(k,v=1,r=1,sec){if(!buf[k]||'board' in root.dataset)return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,0,sec??buf[k].duration);}
+function beep(hz,ms){if(!ac||'board' in root.dataset)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=hz;a.gain.setValueAtTime(.22,t);a.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+ms/1000);}
 /* 決まった瞬間の音。いちばん多い種別に合わせる。数が並んだら「優先度」の高いほう */
 export function fanfare(items){
   const n=t=>items.filter(x=>x.type===t).length,r=t=>({strong:3,mid:2,weak:1})[conf.probability?.[t]?.priority]||0,top=[...TYPES].sort((a,b)=>n(b)-n(a)||r(b)-r(a))[0];
@@ -226,15 +226,18 @@ export function pullSound(end){
 }
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
-/* g: {S,cam（二次元では無し）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, turns()＝何人分か, chars()＝使う文字, dress(名前)＝背景, opts＝「設定」に足す項目（look.js）} */
+/* g: {S,cam（二次元では無し）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, magnets()＝人ごとの磁石（磁台のバトルで押す所）, turns()＝何人分か, chars()＝使う文字, dress(名前)＝背景, opts＝「設定」に足す項目（look.js）} */
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   $('pick').hidden=G.id!=='stage';
   const sc=score({se,beep,say,calm,label}),lk=look(g.dress,g.opts);
+  /* バトルの進み方（battle.js）は、磁砲と同じ名前でここを見る */
+  Object.defineProperties(window,{showingResult:{get:()=>now.state==='done'},timerActive:{get:sc.timing},busy:{get:()=>now.state==='run'}});window.TVRecord=sc.save;
   let last=0;
   const idle=()=>{now.state='idle';now.t=0;fired=new Set();telop('');say('');g.lay();label(btn,'','SPIN');lk.lock(false);$('genre').disabled=false;sc.reset();};
   function press(){
     if(sc.locked())return;
+    if(B?.on){B.check();if('over' in root.dataset)return;if(now.state==='done')sc.save();} // 決めた回数を終えた
     if(now.state==='done'){lk.next();read();idle();return;}
     if(now.state!=='idle')return;
     wake().then(()=>{if(now.t<.5)se('start',.7);});
@@ -247,7 +250,7 @@ export async function run(g){
   if(G.id==='stage')$('genre').onchange=()=>{const s=load();s.plateCount=Number($('genre').value);save(s);read();idle();};
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
-    if(now.state==='run'&&now.t>=g.T){now.state='done';label(btn,'spin','もう一度');lk.lock(false);$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1);}
+    if(now.state==='run'&&now.t>=g.T){now.state='done';label(btn,'spin','もう一度');lk.lock(false);$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1,g.magnets?.());}
     g.step({...now,dt});sc.frame(g.cam);if(g.S)R3.render(g.S,g.cam);requestAnimationFrame(loop);
   }
   const fit=()=>{if(!g.S)return;const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
@@ -266,7 +269,7 @@ export async function run(g){
     if(e.key==='Escape'&&lk.close(true)||lk.inside(e))return; // 設定パネルを使っているとき
     if(e.key===' '){if(byTab&&e.target.closest?.('a,button'))return;e.preventDefault();if(!e.repeat)press();}
     else if(e.key.toLowerCase()==='h'&&!e.repeat)toggle();
-    else if(!e.repeat&&!(e.key==='Enter'&&e.target.closest?.('a,button'))&&sc.key(e.key.length>1?e.key:e.key.toLowerCase()))e.preventDefault();
+    else if(!e.repeat&&!(e.key==='Enter'&&byTab&&e.target.closest?.('a,button'))&&sc.key(e.key.length>1?e.key:e.key.toLowerCase()))e.preventDefault();
   });
   addEventListener('keyup',e=>{if(e.key===' '&&!byTab)e.preventDefault();}); // 前に押したボタンが、もう一度押されないようにする
   addEventListener('storage',e=>{if((e.key===KEY||e.key===window.TVShow.KEY)&&now.state==='idle'){window.TVShow.refresh();read();idle();}}); // 別のタブで設定を変えたとき
@@ -275,4 +278,5 @@ export async function run(g){
   await Promise.race([document.fonts.load(`900 100px 'Noto Sans JP'`,g.chars()+'NSあたり普通外れ・'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
   idle();requestAnimationFrame(loop);
   window.TVKit={g,now,draw,pick1,pool:()=>pool,rows:()=>rows,seek:x=>{now.t=x;}}; // 確認用
+  dispatchEvent(new Event('kitready'));
 }
