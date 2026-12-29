@@ -35,10 +35,11 @@
 <script src="generic/disc.js"></script>
 <script src="wheel/skins.js"></script>
 <script src="wheel/looks.js"></script>
+<script src="wheel/park.js"></script>
 <script>
-/* シンプル：円盤が回り、上の針の所の項目に決まる。見た目は、画面の「デザイン」で選ぶ（描き方は wheel/skins.js と wheel/looks.js） */
+/* シンプル：円盤が回り、上の針の所の項目に決まる。見た目は、画面の「デザイン」で選ぶ（描き方は wheel/skins.js・wheel/looks.js・wheel/park.js） */
 {
-const {$,TAU,cl,io,rnd,img,se,tick,once}=Gen,KEY='tvmagnet-wheel',DESIGNS=[['original','レガシー'],['hig','シンプル'],['m3','ポップ'],['steel','写実'],['dart','ダーツの的'],['cup','ビアポン'],['ferris','観覧車'],['casino','カジノ'],['board','ボードゲーム']];
+const {$,TAU,cl,io,rnd,img,se,tick,once}=Gen,KEY='tvmagnet-wheel',DESIGNS=[['original','レガシー'],['hig','シンプル'],['m3','ポップ'],['steel','写実'],['dart','ダーツの的'],['cup','ビアポン'],['ferris','観覧車'],['park','観覧車（写実）'],['casino','カジノ'],['board','ボードゲーム']];
 const P=3.2,A=.07,K=P/(1-A)/(1+P*A/2/(1-A)); // 止まりかた、加速の長さ、いちばん速いときの速さ
 const root=document.documentElement,pins=document.querySelectorAll('.pin'),wheel=$('wheel');
 let set={d:'original',bg:{},mag:true},n=0,items=[],win=0,ang=0,from=0,to=0,off=0,zoom=1,flap=0,peg=0,skin=null,bits=[],born=0;
@@ -49,7 +50,7 @@ const bgOf=d=>{const l=Skins[d].bg;return l.find(b=>b[0]===set.bg[d])?set.bg[d]:
 const paint=(lit=-1)=>skin.paint(items,lit);
 const big=()=>{const c=$('big'),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);};
 async function dress(){
-  skin=Skins[set.d];Skins.mag=set.mag;await skin.load?.();Object.assign(root.dataset,{design:set.d,kind:skin.kind||'flat',rail:skin.rail?'img':'css'});
+  skin=Skins[set.d];Skins.mag=set.mag;await skin.load?.(bgOf(set.d));Object.assign(root.dataset,{design:set.d,kind:skin.kind||'flat',rail:skin.rail?'img':'css'});
   if(skin.rail)document.querySelectorAll('#rail img').forEach((i,k)=>i.src=skin.rail[k]);big();
   if(skin.fonts)await Promise.race([Promise.all(skin.fonts.map(f=>document.fonts.load(f,Gen.ITEMS.join('')+'NS0123456789SPIN項目数'))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
   skin.back(bgOf(set.d));skin.fit?.();if(skin.pin)document.querySelector('.pin.fl').innerHTML=skin.pin;
@@ -80,7 +81,7 @@ Gen.init({label:'項目数',rail:['wheel/rail.webp','wheel/spin_off.webp'],count
   fit(k){Skins.k=k;const c=$('big'),r=Math.min(1.8,Math.max(.6,k*1.42));c.width=1920*r;c.height=1080*r;skin?.fit?.();},
   sync(s){document.querySelectorAll('[data-set]').forEach(b=>b.disabled=s==='run');},
   idle(c){if(c!==n){n=c;items=Gen.ITEMS.slice(0,n);}bits=[];cg.clearRect(0,0,1920,1080);paint();},
-  plan(){win=Math.floor(Math.random()*n);off=rnd(-1,1)*(skin.snug||.36)*TAU/n;from=ang;to=-(win*TAU/n+off);while(to<from+TAU*(skin.turns||6.5))to+=TAU;this.T=skin.T||7;big();skin.plan?.({win,n,angle:t=>place(t/(skin.stop||6.2))});bits=[];cg.clearRect(0,0,1920,1080);paint();},
+  plan(){win=Math.floor(Math.random()*n);const m=skin.slots?.(n)||n,s=win+n*Math.floor(Math.random()*m/n);off=rnd(-1,1)*(skin.snug||.36)*TAU/m;from=ang;to=-(s*TAU/m+off);while(to<from+TAU*(skin.turns||6.5))to+=TAU;this.T=skin.T||7;big();skin.plan?.({win,n,angle:t=>place(t/(skin.stop||6.2))});bits=[];cg.clearRect(0,0,1920,1080);paint();},
   step({t,dt,state,clock}){
     const before=ang,T=skin.stop||6.2;
     if(state==='run'||state==='done'){ang=place(cl(t/T));} // 少し加速して、あとはゆっくり止まる

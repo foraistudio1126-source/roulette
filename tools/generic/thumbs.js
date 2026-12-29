@@ -2,7 +2,7 @@
 // 使い方: python3 -m http.server 8000 を動かしてから node tools/generic/thumbs.js [http://localhost:8000/] [カジノの画面の画像]。Playwright と Pillow が必要
 const {chromium}=require('playwright'),{execFileSync}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');
 const ROOT=path.join(__dirname,'../..'),URL_=process.argv[2]||'http://localhost:8000/',casino=process.argv[3],T=fs.mkdtempSync(path.join(os.tmpdir(),'th-'));
-const BG={original:['studio','aurora','sand','plain'],hig:['aurora','none','poles'],m3:['cookie','poles','shapes','none'],steel:['iron','rust','paint'],dart:['wood','brick'],cup:['deck','table'],ferris:['night','dusk','day'],casino:['green','blue'],board:['town','desk']};
+const BG={original:['studio','aurora','sand','plain'],hig:['aurora','none','poles'],m3:['cookie','poles','shapes','none'],steel:['iron','rust','paint'],dart:['wood','brick'],cup:['deck','table'],ferris:['night','dusk','day'],park:['day','dusk','night'],casino:['green','blue'],board:['town','desk']};
 const jobs=[];
 (async()=>{
   const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});

@@ -40,3 +40,12 @@ if len(glob.glob(W+'bingo/spin_*.png'))>=130 and os.path.getmtime(ROOT+'bingo/sp
     subprocess.run(F+['-c:v','libx264','-crf','17','-preset','slow','-g','25','-movflags','+faststart',ROOT+'bingo/spin.mp4'],check=True)
     subprocess.run(F+['-c:v','libvpx-vp9','-crf','26','-b:v','0','-g','25','-row-mt','1',ROOT+'bingo/spin.webm'],check=True)
     for f in('mp4','webm'):print('spin.'+f,os.path.getsize(ROOT+'bingo/spin.'+f)//1024,'KB')
+for t in('day','dusk','night'): # 観覧車（写実）。ゴンドラは、横に場所16・縦に色6で1枚に並べる
+    put(f'park/bg_{t}.png',f'wheel/park/bg-{t}.webp',88);put(f'park/pin_{t}.png',f'wheel/park/pin_{t}.webp',90,True)
+    for k in range(6):put(f'park/frame_{t}_{k}.png',f'wheel/park/frame_{t}_{k}.webp',84,True)
+    F=[[W+f'park/car_{t}_{c}_{q:02d}.png' for q in range(16)] for c in range(6)]
+    if all(os.path.exists(f) for r in F for f in r):
+        im=Image.new('RGBA',(5120,1920))
+        for c,r in enumerate(F):
+            for q,f in enumerate(r):im.paste(Image.open(f).resize((320,320),Image.LANCZOS),(q*320,c*320))
+        im.save(W+f'park/sheet_{t}.png');put(f'park/sheet_{t}.png',f'wheel/park/car_{t}.webp',80,True)
