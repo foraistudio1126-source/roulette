@@ -106,10 +106,10 @@ http://localhost:8000/ を開いてください。磁浮・磁遊・磁台は、
 - 絵は明かりの種類ごと（工場 `amb`・投光器 `key`・回転灯 `bcn`）に分けてあります。画面側で足し合わせるので、描き直さずに暗くしたり、回転灯を回したりできます。
 - 影、床への映り込み、板どうしのさえぎりは、板が長方形であることを使って式で出します（`cover`）。影は、板が床に近づくほどくっきりします。
 - カメラの位置と、絵の明るさの上限 `M` は、`tools/render-float.py`・`tools/pack-float.py`・`float/steel.js` で同じ値にしてください。
-- 描き直すときは `tools/render-float.py`（`bpy` が必要。4コアで、全部あわせて1時間ほど）で EXR を出し、`tools/pack-float.py` で WebP にまとめます。床の種類は `THEME=rust`・`paint`・`furnace` を付けて `amb key bcnL bcnR env` を描き直します（1種類7分ほど）。鉄板の塗装・はげ・さびの素材は、`pack-float.py` だけで作れます。
+- 描き直すときは `tools/render-float.py`（`bpy` が必要。4コアで、全部あわせて1時間ほど）で EXR を出し、`tools/pack-float.py` で WebP にまとめます。鉄板の塗装・はげ・さびの素材は、`pack-float.py` だけで作れます。
 - 描く速さが足りない機械では、細かさを自動で下げます。
 - 結果の全体表示の板は、二次元・三次元とも `float/steel.css` で差し替えています。
-- 「設定」の背景は床の種類です。鉄板のほかは、環境変数 `THEME`（`rust` / `paint` / `furnace`）を付けて `amb key bcnL bcnR env` を描き直します。
+- 「設定」の背景は床の種類です。鉄板のほかは、環境変数 `THEME`（`rust` / `paint` / `furnace`）を付けて `amb key bcnL bcnR env` を描き直します（1種類7分ほど）。
 
 二次元版（`float/steel-2.js`）は、磁砲の写実と同じ壁・電磁石・回転灯の絵（`steel/`）を使い、浮かべる鉄板だけを新しく描いてあります（`render-float.py` の `plate`）。背景の4種類も磁砲と同じです。
 

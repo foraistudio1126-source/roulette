@@ -5,7 +5,7 @@
   card … 結果の全体表示の、台板と鉄板
   plate … 二次元版（float/steel-2.js）で浮かべる鉄板。磁砲の写実の壁と同じ向きから光を当てる
   card は W=1920 で描く（pack-float.py の切り分けが、その大きさのため）
-  W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR だけを描く）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
+  W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR env を描き直す）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
 座標は画面側（three.js）と同じ大きさで、(x,y,z) がこちらの (x,-z,y)。カメラを変えたら float/steel.js の CAM も直す
 """
 import os
