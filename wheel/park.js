@@ -13,7 +13,8 @@
   const HUE=Array.from({length:24},(_,i)=>dot(`hsl(${i*15} 95% 62%`)),GOLD=dot('hsl(40 100% 66%');
   /* 名札の文字。ペンキのかすれを、細かい傷で抜く */
   const label=x=>{const c=document.createElement('canvas');c.width=520;c.height=172;const g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle';const f=s=>g.font=`900 ${s}px 'M PLUS Black','Noto Sans JP',sans-serif`;
-    f(100);f(Math.min(142,48000/g.measureText(x).width));g.fillStyle='#211d1a';g.fillText(x,260,92);g.globalCompositeOperation='destination-out';
+    f(100);const Q=[...x],h=Math.ceil(Q.length/2),two=[Q.slice(0,h).join(''),Q.slice(h).join('')],fit=(T,m)=>Math.min(m,48000/Math.max(...T.map(t=>g.measureText(t).width))),s1=fit([x],142),s2=Q.length>1?fit(two,80):0; // 長い名前は2行
+    f(Math.max(s1,s2));g.fillStyle='#211d1a';if(s2>s1){g.fillText(two[0],260,48);g.fillText(two[1],260,132);}else g.fillText(x,260,92);g.globalCompositeOperation='destination-out';
     let s=[...x].reduce((a,q)=>a*31+q.codePointAt(0)|0,7)>>>0||1;const r=()=>(s=s*48271%2147483647)/2147483647;
     for(let i=0;i<420;i++){g.globalAlpha=.25+.5*r();g.beginPath();g.ellipse(r()*520,r()*172,.6+r()**4*5,.6+r()**4*4,r()*3,0,TAU);g.fill();}
     for(let i=0;i<26;i++){g.globalAlpha=.12+.2*r();g.fillRect(r()*520,r()*120,1+r()*3,20+r()*70);}return c;};

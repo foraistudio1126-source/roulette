@@ -52,41 +52,45 @@ window.DiceShape=(function(){
   })());
 })();
 /* 転がり方の計算。頂点が台や壁に当たるたびに、はね返りと摩擦を足していく。1/60秒ごとの位置と向きを返す。
-   S:形、z:大きさの倍率、W・D:台の半分の幅と奥行き、area:止まってよい、だ円の範囲 */
-window.rollDice=function(S,z,n,W,D,area){
-  const R=(a,b)=>a+Math.random()*(b-a),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=S.dot,dt=1/240,G=36;
-  const mat=q=>{const [w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y)];};
-  const coin=S.coin,rho=(coin?.05:.10)*z,dm=S.F[0].d*z,sh=z*(1-rho/dm),C=S.V.map(v=>coin?v.map((x,i)=>i<2?x*(z-rho/coin[0]):x*sh):v.map(x=>x*sh)),rc=S.r*z,I=(coin?.27:.2)*rc*rc*(S.n===3?.7:S.rod?.8:1),h=rc*.58,floor=S.F.slice(0,S.labels);
+   sides:サイコロごとの面の数、z:大きさの倍率、W・D:台の半分の幅と奥行き、area:止まってよい、だ円の範囲 */
+/* 向き q（w,x,y,z）→ 列優先の3×3 */
+window.diceMat=q=>{const [w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y)];};
+window.rollDice=function(sides,z,W,D,area,tries=60){
+  const list=sides.map(n=>DiceShape(n)),n=list.length;
+  const R=(a,b)=>a+Math.random()*(b-a),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=list[0].dot,dt=1/240,G=36;
+  const mat=diceMat;
+  // 形ごとの、重さのかたより・当たる点・止まってよい面
+  const own=list.map(S=>{const coin=S.coin,rho=(coin?.05:.10)*z,dm=S.F[0].d*z,sh=z*(1-rho/dm),C=S.V.map(v=>coin?v.map((x,i)=>i<2?x*(z-rho/coin[0]):x*sh):v.map(x=>x*sh)),rc=S.r*z,I=(coin?.27:.2)*rc*rc*(S.n===3?.7:S.rod?.8:1),h=rc*.58,floor=S.F.slice(0,S.labels);return{S,coin,rho,C,rc,I,h,floor,slow:coin?3.2:S.rod?1.2+S.n*.12:S.n>8?2.6:1.2};}),big=Math.max(...own.map(o=>o.rc)),per=n<4?n:n<7?3:4;
   let best=null;
-  for(let tries=0;tries<60;tries++){
-    const B=Array.from({length:n},(_,i)=>{const q=[R(-1,1),R(-1,1),R(-1,1),R(-1,1)],l=Math.hypot(...q);return{p:[(i-(n-1)/2)*rc*1.5+R(-.5,.5),-D-4.5-i*1.3,4.2+R(0,1)],v:[R(-3,3),R(15,19),R(-2,3)],q:q.map(x=>x/l),w:[-R(7,14),R(-6,6),R(-6,6)],in:false};});
+  for(let k=0;k<tries||!best&&k<60;k++){
+    const B=Array.from({length:n},(_,i)=>{const q=[R(-1,1),R(-1,1),R(-1,1),R(-1,1)],l=Math.hypot(...q);return{...own[i],p:[(i%per-(Math.min(per,n-(i-i%per))-1)/2)*big*(n<4?1.5:2.05)+R(-.5,.5)*(n<4?1:.3),-D-4.5-(n<4?i*1.3:(i-i%per)/per*big*2.3+i%per*.3),4.2+R(0,1)],v:[R(-3,3),R(15,19),R(-2,3)],q:q.map(x=>x/l),w:[-R(7,14),R(-6,6),R(-6,6)],in:false};});
     // コイン：手前から真上に近い向きへ弾き、横の軸のまわりに速く回す
-    if(coin)B.forEach((b,i)=>{const a=R(-.12,.12),s=Math.random()<.5?1:-1;b.p=[(i-(n-1)/2)*rc*2.15+R(-.2,.2),-D-2.6-i*.5,.6];b.v=[R(-.5,.5),R(5.0,6.4)+i*.4,R(17.5,20)];b.q=[Math.cos(.3),Math.sin(.3),a,0].map((x,_,q)=>x/Math.hypot(...q));b.w=[s*R(21,30),R(-1.2,1.2),R(-1.5,1.5)];});
+    B.forEach((b,i)=>{if(!b.coin)return;const {rc}=b,a=R(-.12,.12),s=Math.random()<.5?1:-1;if(n<4)b.p=[(i-(n-1)/2)*rc*2.15+R(-.2,.2),-D-2.6-i*.5,.6];else b.p[2]=.6;b.v=[R(-.5,.5),R(5.0,6.4)+i*.4,R(17.5,20)];b.q=[Math.cos(.3),Math.sin(.3),a,0].map((x,_,q)=>x/Math.hypot(...q));b.w=[s*R(21,30),R(-1.2,1.2),R(-1.5,1.5)];});
     const F=[],hits=[];let calm=0,ok=false;
     for(let s=0;s<240*4;s++){
       if(s%4===0)F.push(B.map(b=>({p:[...b.p],q:[...b.q]})));
       let quiet=true;
-      for(const b of B){
+      for(const b of B){const {S,coin,rho,C,rc,I,h}=b;
         b.v[2]-=G*dt;for(let k=0;k<3;k++)b.p[k]+=b.v[k]*dt;
         const [w,x,y,zz]=b.q,[a,c,d]=b.w,e=dt/2,q=[w-e*(a*x+c*y+d*zz),x+e*(a*w+c*zz-d*y),y+e*(c*w+d*x-a*zz),zz+e*(d*w+a*y-c*x)],l=Math.hypot(...q);b.q=q.map(v=>v/l);
         if(b.p[1]>-D+rc*.7)b.in=true;const m=mat(b.q),walls=[[0,0,1,0]];if(b.p[1]>-D)walls.push([1,0,0,-W],[-1,0,0,-W],[0,-1,0,-D]);if(b.in)walls.push([0,1,0,-D]);
         for(const [nx,ny,nz,off] of walls){const N=[nx,ny,nz],away=dot(N,b.p)-off;if(away>rc||(nz===1&&b.p[1]<-D-h))continue;let deep=0;
           for(const c of C){const r=S.ap(m,c),g=away+dot(N,r);if(g>=rho)continue;const pen=rho-g;deep=Math.max(deep,pen); // 角の丸みの分だけ手前で当たる
             const v=cross(b.w,r).map((x,i)=>x+b.v[i]),vn=dot(v,N);if(vn>=0)continue;const rn=cross(r,N),el=vn<-2?(nz?.36:.45):0,j=-(1+el)*vn/(1+dot(rn,rn)/I);
-            if(-vn>3)hits.push([s*dt,-vn]);
+            if(-vn>3)hits.push([s*dt,-vn,B.indexOf(b)]);
             const t=v.map((x,i)=>x-vn*N[i]),tl=Math.hypot(...t);let J=N.map(x=>x*j);if(tl>1e-4){const u=t.map(x=>x/tl),ru=cross(r,u),f=Math.min((nz?.42:.2)*j,tl/(1+dot(ru,ru)/I));J=J.map((x,i)=>x-u[i]*f);}
             const wj=cross(r,J);for(let k=0;k<3;k++){b.v[k]+=J[k];b.w[k]+=wj[k]/I;}}
           for(let k=0;k<3;k++)b.p[k]+=N[k]*deep*.4;}
-        const V=Math.hypot(...b.v),O=Math.hypot(...b.w);if(b.p[2]<rc*.95){const slow=coin?3.2:S.rod?1.2+S.n*.12:S.n>8?2.6:1.2,e=O<4?slow+1.4:slow;for(let k=0;k<3;k++){b.w[k]*=1-dt*e;if(k<2)b.v[k]*=1-dt*e*.8;}}if(V>.24||O>.32||!b.in)quiet=false;
+        const V=Math.hypot(...b.v),O=Math.hypot(...b.w);if(b.p[2]<rc*.95){const slow=b.slow,e=O<4?slow+1.4:slow;for(let k=0;k<3;k++){b.w[k]*=1-dt*e;if(k<2)b.v[k]*=1-dt*e*.8;}}if(V>.24||O>.32||!b.in)quiet=false;
       }
-      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=B[i],b=B[j],d=b.p.map((x,k)=>x-a.p[k]),l=Math.hypot(...d),q=rc*(coin?2.03:1.56)-l;if(q<=0)continue;const u=d.map(x=>x/l),vr=dot(b.v,u)-dot(a.v,u);for(let k=0;k<3;k++){a.p[k]-=u[k]*q*.25;b.p[k]+=u[k]*q*.25;if(vr<0){a.v[k]+=u[k]*vr*.75;b.v[k]-=u[k]*vr*.75;}}if(vr<-3)hits.push([s*dt,-vr]);}
+      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=B[i],b=B[j],d=b.p.map((x,k)=>x-a.p[k]),l=Math.hypot(...d),q=(a.rc+b.rc)/2*(a.coin||b.coin?2.03:1.56)-l;if(q<=0)continue;const u=d.map(x=>x/l),vr=dot(b.v,u)-dot(a.v,u);for(let k=0;k<3;k++){a.p[k]-=u[k]*q*.25;b.p[k]+=u[k]*q*.25;if(vr<0){a.v[k]+=u[k]*vr*.75;b.v[k]-=u[k]*vr*.75;}}if(vr<-3)hits.push([s*dt,-vr]);}
       calm=quiet?calm+1:0;if(calm>24){ok=true;break;}
     }
     if(!ok)continue;
     // 文字のある面を下にして、平らに止まったものだけを使う。area の中で、手前の札に隠れず、短すぎないものを選ぶ
-    const last=F[F.length-1];if(!last.every(b=>{const m=mat(b.q);return floor.some(f=>S.ap(m,f.n)[2]<-.9965);}))continue;
-    const out={F,hits,mat,ok:1};if(F.length>=100&&(!coin||F.length<=186)&&last.every(({p:[x,y]})=>y>-1.1&&Math.hypot(x/area[0],y/area[1])<1))return out;
-    best=best||out;
+    const last=F[F.length-1];if(!last.every((b,i)=>{const {S,floor}=own[i],m=mat(b.q);return floor.some(f=>S.ap(m,f.n)[2]<-.9965);}))continue;
+    const out={F,hits,key:sides.join()+'/'+z+'/'+W};if(F.length>=100&&(!own.every(o=>o.coin)||F.length<=186)&&!(out.off=last.filter(({p:[x,y]})=>y<area[2]||Math.hypot(x/area[0],y/area[1])>1).length))return out;
+    if(!best||(out.off??n)<(best.off??n))best=out; // 全部は入らないときは、はみ出しがいちばん少ないもの
   }
   return best;
 };
