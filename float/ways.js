@@ -1,7 +1,11 @@
-/* 磁浮レガシーの5つの決まり方のうち、三次元（original.js）と二次元（flat.js）で同じもの：名前と選ぶ欄、時刻表、磁力反転。
+/* 磁浮の5つの決まり方のうち、三次元（original.js）と二次元（flat.js）で同じもの：名前と「設定」の項目、時刻表、磁力反転。
    進み方は one＝一つだけくっつく / rest＝一つだけ残る / fall＝落ちる の3通り */
-import {TAU,$,any,cl,mix,out,io,se,once,telop,FLIP,spinSec} from '../kit/kit.js';
-const NAMES=[['一つだけくっつく',{tower:'塔',arc:'放電'}],['一つだけ残る',{ring:'輪',chain:'鎖',drop:'落ちる'}]],KEYS=NAMES.flatMap(g=>Object.keys(g[1])),SAVE=window.TVGame.key('tvmagnet-way');
+import {TAU,any,cl,mix,out,io,se,once,telop,FLIP,spinSec} from '../kit/kit.js';
+/* 名前と、設定に出す印 */
+const NAMES={tower:['塔','<rect x="4.500" y="3" width="15" height="7.500" rx="1.500"/><path d="M8 13.500h8V21H8zM8 17.200h8"/>'],arc:['放電','<path d="M13.500 2.500L5.500 13.500H11L10 21.500l8.500-11.500H13z"/>'],
+  ring:['輪','<circle cx="12" cy="12" r="8.300" stroke-width="3.400" stroke-dasharray="5.900 2.790" stroke-linecap="butt"/>'],chain:['鎖','<path d="M4 3.500h16M12 3.500V7M12 12.500V15"/><rect x="6" y="7" width="12" height="5.500" rx="1.200"/><rect x="6" y="15" width="12" height="5.500" rx="1.200"/>'],
+  drop:['落ちる','<rect x="4.500" y="3" width="15" height="7.500" rx="1.500"/><path d="M12 13.500V21M8.500 17.500L12 21l3.500-3.500"/>']};
+const KEYS=Object.keys(NAMES),SAVE=window.TVGame.key('tvmagnet-way');
 export const hash=x=>{const s=Math.sin(x*127.1+11.7)*43758.5453;return s-Math.floor(s)}; // 同じ x には、いつも同じ 0〜1 の値
 
 /* 時刻表：SPIN のときに、いつ・どれが・どう動くかを全部決める。win は決まる札、start は SPIN したときの時計 */
@@ -32,12 +36,12 @@ export function table({mode,hop,n,win,start},{order,falls,end,up}){
 export const toss=v=>({k:v<.45?0:v<.95?out((v-.45)/.5):v<1.95?1:1-cl((v-1.95)/.27)**2.4,roll:Math.PI*(io(cl((v-.5)/.4))+io(cl((v-1.4)/.4))),spin:TAU*out(cl((v-.95)/.9)),up:v>1.28});
 export function tossSound(end){once('m1',end+.3,()=>{telop('磁力反転');se('reveal',.8,.6)});once('m2',end+.45,()=>{se('last',.9);se('sparks',.7,1,.7)});once('m3',end+1.35,()=>telop('あたりに昇格','win'));once('m4',end+2.22,()=>se('snap',1,.8))}
 
-/* 「決まり方」を選ぶ欄。redo: 回す前に選び直したときに並べ直す（回したあとに選んだときは、次の「もう一度」から変わる） */
+/* 「設定」の「決まり方」。redo: 回す前に選び直したときに並べ直す（回したあとに選んだときは、次の「もう一度」から変わる） */
 export function picker(redo){
-  $('stage').classList.add('ways');
-  $('pick').insertAdjacentHTML('afterend',`<label id="pick-way" class="b c low pick"><span>決まり方</span><select id="way" aria-label="決まり方"><option value="any">おまかせ</option>${NAMES.map(([l,o])=>`<optgroup label="${l}">${Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</optgroup>`).join('')}</select></label>`);
-  const sel=$('way'),ask=new URLSearchParams(location.search).get('way');let saved='';try{saved=localStorage.getItem(SAVE)}catch{} // ?way=ring のように、URL でも選べる
-  sel.value=[ask,saved].find(v=>KEYS.includes(v))??'any';
-  sel.onchange=()=>{try{localStorage.setItem(SAVE,sel.value)}catch{}redo()};
-  return{next:now=>sel.value==='any'?any(KEYS.filter(k=>k!==now)):sel.value,lock:v=>{sel.disabled=v}}; // おまかせは、同じ決まり方が続かない
+  const ask=new URLSearchParams(location.search).get('way');let v='';try{v=localStorage.getItem(SAVE)}catch{} // ?way=ring のように、URL でも選べる
+  v=[ask,v].find(k=>KEYS.includes(k))??'any';
+  return{next:now=>v==='any'?any(KEYS.filter(k=>k!==now)):v, // おまかせは、同じ決まり方が続かない
+    opt:{title:'決まり方',name:'way',get:()=>v,set(k){v=k;try{localStorage.setItem(SAVE,k)}catch{}redo()},
+      items:[['any','おまかせ','<path d="M4 7h3l9 10h4M4 17h3l3-3.4M13 10.400L16 7h4M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/>'],...KEYS.map(k=>[k,...NAMES[k]])],
+      note:'塔と放電は一つだけくっつき、輪・鎖・落ちるは一つだけ残ります。「おまかせ」は毎回変わります。'}};
 }

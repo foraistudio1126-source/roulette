@@ -9,9 +9,9 @@
 <script src="game.js"></script>
 <script src="design.js"></script>
 <script>
-/* 二次元（平面）か三次元（立体）か。?dim=2 のように URL でも選べて、次からも同じになる。写実は三次元だけ */
+/* 二次元（平面）か三次元（立体）か。「設定」の「見た目」か ?dim=2 で選び、次からも同じになる。写実は三次元だけ */
 {const K=TVGame.key('tvmagnet-dim'),q=new URLSearchParams(location.search).get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(ok(q))localStorage.setItem(K,q);else v=localStorage.getItem(K);}catch{}
-document.documentElement.dataset.dim=TVDesign.get()!=='steel'&&v==='2'?2:3;}
+const d=document.documentElement.dataset,steel=TVDesign.get()==='steel';d.dim=!steel&&v==='2'?2:3;if(!steel)d.ui='';} // data-ui: ボタンと「設定」を、同じデザインの磁砲にそろえる（kit.css）
 </script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
@@ -31,8 +31,10 @@ document.documentElement.dataset.dim=TVDesign.get()!=='steel'&&v==='2'?2:3;}
 import {run,once,pick1,pool,forced,shuffle,full,spot,fanfare,CARD,say,spinSec,FLIP,NAME} from './kit/kit.js';
 const MAX=8; // 一度に浮かべる数
 const LOOK=window.TVDesign.get(),DIM=document.documentElement.dataset.dim,{default:make}=await import(`./float/${DIM==='2'?'flat':LOOK}.js`);
-if(LOOK!=='steel')document.getElementById('to-set').insertAdjacentHTML('beforebegin',`<nav id="dim" class="b c up" aria-label="見た目">${[[2,'二次元'],[3,'三次元']].map(([k,t])=>`<a href="?design=${LOOK}&dim=${k}"${DIM==k?' aria-current="true"':''}>${t}</a>`).join('')}</nav>`);
-const scene=make(),won=()=>g.up||g.items[g.win],g={S:scene.S,cam:scene.cam,items:[],win:0,turns:()=>1,chars:()=>pool.map(x=>x.text).join(''),
+/* 「設定」の項目。写実は背景だけ */
+const scene=make(),opts=LOOK==='steel'?[]:[...(scene.opts??[{title:'決まり方',note:'三次元では「落ちる」だけです。下の「見た目」を二次元にすると、塔・放電・輪・鎖も選べます。'}]),
+  {title:'見た目',name:'dim',items:[[2,'二次元','<rect x="3.500" y="6" width="17" height="12" rx="2"/>'],[3,'三次元','<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>']],get:()=>DIM,set:v=>location.replace(`?design=${LOOK}&dim=${v}#look`)}];
+const won=()=>g.up||g.items[g.win],g={S:scene.S,cam:scene.cam,opts,items:[],win:0,turns:()=>1,chars:()=>pool.map(x=>x.text).join(''),
   /* 浮かべる時点で決めておく（SPIN してから札を入れ替えると、決まる1枚が分かってしまう） */
   lay(){const {x,up}=pick1(forced(1)[0],new Set());g.up=up;g.items=shuffle([x,...shuffle(pool.filter(i=>i!==x&&i!==up)).slice(0,MAX-1)]);g.win=g.items.indexOf(x);scene.build(g.items,g.win);},
   /* 落ちる時刻：最初は速く、最後の1枚はたっぷり待たせる */

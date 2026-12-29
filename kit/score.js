@@ -5,7 +5,8 @@ import * as T from 'three';
 const G=window.TVGame,FX=window.TVShow.now,RK=window.TVShow.rank,$=i=>document.getElementById(i);
 const KIND={clear:{tag:'達成',word:'達成'},limit:{tag:'条件',word:'違反'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-export function score({se,beep,say,people,calm}){
+export function score({se,beep,say,people,calm,label}){
+  const {ui,design}=document.documentElement.dataset,keep=ui!==undefined,old=keep&&design==='original'; // 磁砲と同じく、タイマーのボタンはいつも出しておき、時間のお題が出たら押せる
   $('stage').insertAdjacentHTML('beforeend',`<div id="hits"></div>
     <button type="button" id="btn-time" class="b c low" hidden></button><button type="button" id="btn-act" class="b c low" hidden></button>
     <div id="clock" hidden><b></b><strong></strong><i></i></div>
@@ -107,8 +108,8 @@ export function score({se,beep,say,people,calm}){
 
   function sync(){
     const d=RK.data(),users=d.users.filter(u=>u.show!==false).length>0,on=FX.clear.mode!=='none',can=live&&on&&judged().length>0,rank=on&&users&&(G.multi?d.log.length>0:true);
-    act.hidden=!!run||!(can||(rank&&!busy));act.dataset.do=can?'final':'rank';act.textContent=can?'結果発表':'ランキング';
-    const tm=live?timers():[];time.hidden=!tm.length;time.textContent=run?'タイマー停止':tm.length&&names.length>1?`${names[next().who]}のタイマー`:'タイマー開始';
+    act.hidden=!!run||!(can||(rank&&!busy));act.dataset.do=can?'final':'rank';label(act,can?'check':'list',can?'結果発表':'ランキング');
+    const tm=live?timers():[];time.hidden=!keep&&!tm.length;time.disabled=!tm.length;label(time,'timer',run?old?'STOP / CANCEL':'タイマー停止':tm.length&&names.length>1?`${names[next().who]}のタイマー`:old?'TIMER START':'タイマー開始');
     if(G.id==='float'){ // 磁浮：話す人（「演出」のランキングで登録した人）
       pick.hidden=!on||!d.users.length;sel.innerHTML=`<option value="">選ばない</option>`+d.users.map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');sel.value=d.now||'';
     }

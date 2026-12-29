@@ -157,12 +157,18 @@ export function legacy(S,g,w,at=[0,0]){
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
+/* data-ui（float.html が付ける）があるときは、ボタンの置き場所と見た目を、同じデザインの磁砲にそろえる。写実・磁遊・磁台は今までどおり */
+const UI='ui' in root.dataset,SLIDE='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>';
+const sign=n=>!UI?'':root.dataset.design==='original'?(n==='gear'?SLIDE:''):window.TVDesign.icon(root.dataset.design==='m3'&&n==='back'?'home':n);
+/* ボタンの印と文字 */
+export const label=(e,n,t)=>{const k=n+t;if(e.dataset.k===k)return;e.dataset.k=k;e.innerHTML=(n?sign(n):'')+'<span></span>';e.lastChild.textContent=t;};
 $('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div><canvas id="gl"></canvas><div id="full" hidden><div id="full-head"></div><div id="full-card"></div></div><div id="flash"></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
-  <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false">設定</button>
-  <button type="button" id="btn-hide" class="b c low">非表示</button>
+  <a id="back" class="b c up" href="home.html?r=${G.id}"></a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false"></button>
+  <button type="button" id="btn-hide" class="b c low"></button>
   <label id="pick" class="b c low pick"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
   <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
+label($('back'),'back',!UI?'← ホーム':root.dataset.design==='original'?'← HOME':'ホーム');label($('to-set'),'gear','設定');label($('btn-hide'),'eyeoff','非表示');
 export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
 export const say=s=>{$('say').textContent=s;};
 /* 磁力反転などを知らせる帯。tone: '' か 'win'（昇格） */
@@ -220,20 +226,20 @@ export function pullSound(end){
 }
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
-/* g: {S,cam（二次元では無し）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, turns()＝何人分か, chars()＝使う文字} */
+/* g: {S,cam（二次元では無し）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, turns()＝何人分か, chars()＝使う文字, dress(名前)＝背景, opts＝「設定」に足す項目（look.js）} */
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   $('pick').hidden=G.id!=='stage';
-  const sc=score({se,beep,say,calm}),lk=look(g.dress);
+  const sc=score({se,beep,say,calm,label}),lk=look(g.dress,g.opts);
   let last=0;
-  const idle=()=>{now.state='idle';now.t=0;fired=new Set();telop('');say('');g.lay();btn.textContent='SPIN';$('genre').disabled=false;sc.reset();};
+  const idle=()=>{now.state='idle';now.t=0;fired=new Set();telop('');say('');g.lay();label(btn,'','SPIN');lk.lock(false);$('genre').disabled=false;sc.reset();};
   function press(){
     if(sc.locked())return;
     if(now.state==='done'){lk.next();read();idle();return;}
     if(now.state!=='idle')return;
     wake().then(()=>{if(now.t<.5)se('start',.7);});
     advance(g.turns()); // 「固定」は、SPIN したときに進める
-    fired=new Set();now.t=0;now.state='run';g.plan();$('genre').disabled=true;sc.begin();
+    fired=new Set();now.t=0;now.state='run';g.plan();$('genre').disabled=true;lk.lock(true);sc.begin();
     if(calm.matches)now.t=g.T;
   }
   btn.onclick=press;
@@ -241,7 +247,7 @@ export async function run(g){
   if(G.id==='stage')$('genre').onchange=()=>{const s=load();s.plateCount=Number($('genre').value);save(s);read();idle();};
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
-    if(now.state==='run'&&now.t>=g.T){now.state='done';btn.textContent='もう一度';$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1);}
+    if(now.state==='run'&&now.t>=g.T){now.state='done';label(btn,'spin','もう一度');lk.lock(false);$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1);}
     g.step({...now,dt});sc.frame(g.cam);if(g.S)R3.render(g.S,g.cam);requestAnimationFrame(loop);
   }
   const fit=()=>{if(!g.S)return;const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
@@ -249,7 +255,7 @@ export async function run(g){
   // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
   let hide=false,peek=0,byTab=false;
   const air=()=>root.classList.toggle('onair',hide&&performance.now()>=peek);
-  const toggle=()=>{lk.close();hide=!hide;peek=0;$('btn-hide').textContent=hide?'表示':'非表示';air();};
+  const toggle=()=>{lk.close();hide=!hide;peek=0;label($('btn-hide'),hide?'eye':'eyeoff',hide?'表示':'非表示');air();};
   $('btn-hide').onclick=toggle;
   const wakeUi=()=>{if(!hide)return;peek=performance.now()+2500;air();setTimeout(air,2520);};
   addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&(e.movementX||e.movementY))wakeUi();});
