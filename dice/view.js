@@ -6,7 +6,7 @@ window.DiceView=function(canvas,o){
   in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
   const F=`#version 300 es
   precision highp float;out vec4 o;
-  uniform sampler2D art,dent,env,lut;uniform vec2 res,tray;uniform vec3 cam;uniform float el,foc,H,mode,KK,CLIP,FS;uniform int N,FN,LB;uniform vec4 PL[20];uniform vec3 UP[20];uniform vec2 GRID,CO;uniform vec4 WIN[3],CN;uniform float CUT,WRAP;uniform vec3 WD[3];uniform mat3 M[3];uniform vec3 P[3],PLAIN,KEY,KC,SH[9];
+  uniform sampler2D art,dent,env,lut;uniform vec2 res,tray;uniform vec3 cam;uniform float el,foc,H,mode,KK,CLIP,FS;uniform int N,FN,LB;uniform vec4 PL[20];uniform vec3 UP[20];uniform vec2 GRID,CO;uniform vec4 WIN[3],CN;uniform float CUT,WRAP,ID,ONLY;uniform vec4 OV;uniform vec3 WD[3];uniform mat3 M[3];uniform vec3 P[3],PLAIN,KEY,KC,SH[9];
   vec3 lin(vec3 v){return pow(v,vec3(2.2));}
   // 面までの距離の大きいほうから2つ。差が小さい所は、辺の近く
   vec2 top2(vec3 p,out int id){float a=-1e9,b=-1e9;id=0;for(int i=0;i<FN;i++){float d=dot(p,PL[i].xyz)-PL[i].w;if(d>a){b=a;a=d;id=i;}else b=max(b,d);}if(CN.w>0.){float d=abs(p.x)*CN.x+length(p.yz)*CN.y-CN.z;if(d>a){b=a;a=d;id=FN;}else b=max(b,d);}return vec2(a,b);} // CN：細長い形の、とがった両端（円すい）
@@ -52,9 +52,9 @@ window.DiceView=function(canvas,o){
     vec3 rd=normalize(vec3(s.x,foc*C+s.y*S,-foc*S+s.y*C));
     // いちばん手前のサイコロ
     float best=1e9,cov=0.,line=0.;int id=-1;vec3 hp;float near=1e9;
-    for(int i=0;i<N;i++){
+    if(ONLY!=1.)for(int i=0;i<N;i++){
       vec3 ro=transpose(M[i])*(cam-P[i]),d=transpose(M[i])*rd;float b=dot(ro,d),c=dot(ro,ro)-CLIP*CLIP*1.04;if(b*b-c<0.)continue;
-      SD=float(i)*2.1+1.;float t=-b-sqrt(b*b-c),m=1e9,tm=t;bool ok=false;
+      SD=(float(i)+ID)*2.1+1.;float t=-b-sqrt(b*b-c),m=1e9,tm=t;bool ok=false;
       for(int k=0;k<44;k++){float e=sd(ro+d*t);if(e<m){m=e;tm=t;}if(e<.0006*H){ok=true;break;}t+=e;if(t>-b+CLIP)break;}
       if(ok){if(t<best){best=t;id=i;hp=ro+d*t;cov=1.;}}else{float w=px*tm;near=min(near,m/w);if(best>1e8&&m<w){if(cov<1.-m/w){cov=1.-m/w;id=i;hp=ro+d*tm;}}}
     }
@@ -63,18 +63,18 @@ window.DiceView=function(canvas,o){
     // 台に落ちる影
     vec3 g=cam-rd*(cam.z/rd.z);bool in_=abs(g.x)<tray.x&&abs(g.y)<tray.y;float nd=1e9;for(int i=0;i<N;i++)nd=min(nd,length(g.xy-P[i].xy)-P[i].z*(mode>.5?.9:1.2));
     bool off_=false; // アニメ調の台は丸いので、外には影を落とさない
-    if(cov<1.&&in_&&nd<H*4.2){
-      if(mode>.5){if(length(vec2(s.x/830.,(s.y+26.)/424.))>1.)off_=true;float v=off_?1.:hit(g+vec3(0,0,.01),normalize(vec3(-.42,.36,1.)),-1);dst=vec4(vec3(.17,.05,.38)*.42,.42)*(1.-v);}
+    if(ONLY<2.&&cov<1.&&in_&&nd<H*4.2){
+      if(mode>.5){if(length((s-OV.xy)/OV.zw)>1.)off_=true;float v=off_?1.:hit(g+vec3(0,0,.01),normalize(vec3(-.42,.36,1.)),-1);dst=vec4(vec3(.17,.05,.38)*.42,.42)*(1.-v);}
       else{
         // 主光源の影（離れるほどぼける）＋ 部屋の光が届きにくい所（広く淡い）＋ 接している所（細く濃い）
         float n=ign(gl_FragCoord.xy),a=0.,q=1.,near_=1.;vec3 l=normalize(KEY-g),x=side(l),y=cross(l,x);
         for(int i=0;i<24;i++){float r=sqrt((float(i)+n)/24.),t=float(i)*2.399963+n*6.283;a+=hit(g,normalize(KEY-g+(x*cos(t)+y*sin(t))*r*.95),-1);}a/=24.;
-        for(int i=0;i<N;i++){vec3 v=P[i]-g;float e=dot(v,v),z=max(v.z,0.)/sqrt(e);SD=float(i)*2.1+1.;q*=1.-min(.85,z*H*H*1.5/e);float d=max(0.,length(v)>CLIP*1.6?9.:sd((g-P[i])*M[i]));near_*=(1.-.72*exp(-d/.045))*(1.-.42*exp(-d/.20));}
+        for(int i=0;i<N;i++){vec3 v=P[i]-g;float e=dot(v,v),z=max(v.z,0.)/sqrt(e);SD=(float(i)+ID)*2.1+1.;q*=1.-min(.85,z*H*H*1.5/e);float d=max(0.,length(v)>CLIP*1.6?9.:sd((g-P[i])*M[i]));near_*=(1.-.72*exp(-d/.045))*(1.-.42*exp(-d/.20));}
         float key=dot(KC,vec3(.6,.3,.1))*l.z/dot(KEY-g,KEY-g),en=dot(irr(vec3(0,0,1)),vec3(.6,.3,.1));float f=(key*a+en*q)/(key+en)*near_;dst=vec4(0,0,0,(1.-pow(f,.60))*(1.-smoothstep(H*3.4,H*4.2,nd)));}
     }
     if(ink>0.)dst=mix(dst,vec4(.085,.05,.20,1.),ink);
     if(cov>0.){
-      SD=float(id)*2.1+1.;vec3 n=nor(hp),U,R;float gap;bool ok;int fi;vec2 uv=face(hp,fi,U,R,gap,ok);float w=px*min(best,40.)*.65/FS/GRID.x/max(.25,abs(dot(M[id]*n,rd)));
+      SD=(float(id)+ID)*2.1+1.;vec3 n=nor(hp),U,R;float gap;bool ok;int fi;vec2 uv=face(hp,fi,U,R,gap,ok);float w=px*min(best,40.)*.65/FS/GRID.x/max(.25,abs(dot(M[id]*n,rd)));
       vec3 al=ok?textureGrad(art,uv,vec2(w,0),vec2(0,w*GRID.x/GRID.y)).rgb:PLAIN,q=M[id]*hp+P[id],col;float flat_=smoothstep(rk(hp)*.2,rk(hp)*.85,gap)*(ok?1.:.999);
       if(mode<.5){
         // 彫り込み：面の下へ視線を進め、溝の底や壁に当たる所を探す。深さは文字で約0.25ミリ、目のくぼみで約0.5ミリ
@@ -123,13 +123,29 @@ window.DiceView=function(canvas,o){
   const Q=gl.createProgram();for(const [t,s] of[[gl.VERTEX_SHADER,V],[gl.FRAGMENT_SHADER,F]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(Q,h);}
   gl.bindAttribLocation(Q,0,'p');gl.linkProgram(Q);if(!gl.getProgramParameter(Q,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(Q));gl.useProgram(Q);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   const U=n=>gl.getUniformLocation(Q,n),an=gl.getExtension('EXT_texture_filter_anisotropic'),T={};
-  const put=(k,n,src,mip,wrap)=>{const t=T[n]||(T[n]=gl.createTexture());gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip){gl.generateMipmap(gl.TEXTURE_2D);if(an&&!wrap)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);}gl.uniform1i(U(n),k);};
-  put(2,'env',o.env,true,true);put(3,'lut',o.lut);gl.uniform3f(U('cam'),...o.cam.pos);gl.uniform1f(U('el'),o.cam.el);gl.uniform1f(U('foc'),o.cam.f);gl.uniform3f(U('KEY'),...o.cam.key);gl.uniform3f(U('KC'),...o.cam.kc);gl.uniform3fv(U('SH'),new Float32Array(o.cam.sh.flat()));
-  const L={};for(const n of['res','H','mode','N','M','P','tray','KK','CLIP','FS','FN','LB','PL','UP','GRID','PLAIN','CO','WIN','WD','CN','CUT','WRAP'])L[n]=U(n);
-  return{size(w,h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);},faces(a,d){put(0,'art',a,true);put(1,'dent',d,true);},
-    /* S:形（DiceShape）、z:大きさの倍率、grid:面の絵の升の数、plain:文字のない面の色 */
-    shape(S,z,grid,plain){gl.uniform1i(L.FN,S.F.length);gl.uniform1i(L.LB,S.labels);gl.uniform4fv(L.PL,new Float32Array(S.F.flatMap(f=>[...f.n,f.d*z])));gl.uniform3fv(L.UP,new Float32Array(S.F.flatMap(f=>f.up)));gl.uniform1f(L.KK,S.k*z);gl.uniform1f(L.CLIP,S.clip*z);gl.uniform1f(L.FS,S.s*z);gl.uniform1f(L.H,S.r*z*.577);gl.uniform2f(L.GRID,...grid);gl.uniform3f(L.PLAIN,...plain);{const b=S.rod,c=b&&[b.a,b.c-b.b],l=b&&Math.hypot(...c);gl.uniform4fv(L.CN,b?[c[0]/l,c[1]/l,b.c*c[0]/l*z,(b.b+(b.c-b.b)*.55)*z]:[0,0,0,0]);gl.uniform1f(L.CUT,b?(b.c-.12)*z:0);gl.uniform1f(L.WRAP,S.wrap?1:0);}gl.uniform2f(L.CO,...(S.coin?S.coin.map(x=>x*z):[0,0]));},
-    /* list:[{p:[x,y,z], m:[列優先の回転行列9個]}] */
-    draw(list,mode,tray,win){const w=win||[];gl.uniform4fv(L.WIN,new Float32Array([0,1,2].flatMap(i=>w[i]?.v||[0,0,0,0])));gl.uniform3fv(L.WD,new Float32Array([0,1,2].flatMap(i=>w[i]?.d||[0,0,1])));gl.uniform2f(L.res,canvas.width,canvas.height);gl.uniform2f(L.tray,...tray);gl.uniform1f(L.mode,mode);gl.uniform1i(L.N,list.length);if(list.length){gl.uniformMatrix3fv(L.M,false,new Float32Array(list.flatMap(d=>d.m)));gl.uniform3fv(L.P,new Float32Array(list.flatMap(({p:[x,y,z]})=>[x,y,mode?z:z-.02])));}gl.drawArrays(gl.TRIANGLES,0,3);}};
+  const put=(k,n,src,mip,wrap,own)=>{const t=own||T[n]||(T[n]=gl.createTexture());gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip){gl.generateMipmap(gl.TEXTURE_2D);if(an&&!wrap)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);}gl.uniform1i(U(n),k);return t;};
+  put(2,'env',o.env,true,true);put(3,'lut',o.lut);gl.uniform3f(U('cam'),...o.cam.pos);gl.uniform1f(U('el'),o.cam.el);gl.uniform1f(U('foc'),o.cam.f);gl.uniform4f(U('OV'),o.oval[0]-960,540-o.oval[1],o.oval[2],o.oval[3]);gl.uniform3f(U('KEY'),...o.cam.key);gl.uniform3f(U('KC'),...o.cam.kc);gl.uniform3fv(U('SH'),new Float32Array(o.cam.sh.flat()));
+  const L={};for(const n of['res','H','mode','N','M','P','tray','KK','CLIP','FS','FN','LB','PL','UP','GRID','PLAIN','CO','WIN','WD','CN','CUT','WRAP','ID','ONLY'])L[n]=U(n);
+  const kinds=new Map(),[cx,cy,cz]=o.cam.pos,sn=Math.sin(o.cam.el),cs=Math.cos(o.cam.el);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const see=(x,y,z)=>{const Y=y-cy,H=z-cz,d=Y*cs-H*sn;return[960+o.cam.f*(x-cx)/d,540-o.cam.f*(Y*sn+H*cs)/d];}; // 1920×1080 の画面の位置
+  /* S:形（DiceShape）、z:大きさの倍率、grid:面の絵の升の数、plain:文字のない面の色 */
+  function shape({S,grid,plain,art,dent},z){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,art);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dent);gl.uniform1i(L.FN,S.F.length);gl.uniform1i(L.LB,S.labels);gl.uniform4fv(L.PL,new Float32Array(S.F.flatMap(f=>[...f.n,f.d*z])));gl.uniform3fv(L.UP,new Float32Array(S.F.flatMap(f=>f.up)));gl.uniform1f(L.KK,S.k*z);gl.uniform1f(L.CLIP,S.clip*z);gl.uniform1f(L.FS,S.s*z);gl.uniform1f(L.H,S.r*z*.577);gl.uniform2f(L.GRID,...grid);gl.uniform3f(L.PLAIN,...plain);{const b=S.rod,c=b&&[b.a,b.c-b.b],l=b&&Math.hypot(...c);gl.uniform4fv(L.CN,b?[c[0]/l,c[1]/l,b.c*c[0]/l*z,(b.b+(b.c-b.b)*.55)*z]:[0,0,0,0]);gl.uniform1f(L.CUT,b?(b.c-.12)*z:0);gl.uniform1f(L.WRAP,S.wrap?1:0);}gl.uniform2f(L.CO,...(S.coin?S.coin.map(x=>x*z):[0,0]));}
+  function pass(list,mode){gl.uniform4fv(L.WIN,new Float32Array([0,1,2].flatMap(i=>list[i]?.win?.v||[0,0,0,0])));gl.uniform3fv(L.WD,new Float32Array([0,1,2].flatMap(i=>list[i]?.win?.d||[0,0,1])));gl.uniform1f(L.ID,list[0]?.id||0);gl.uniform1i(L.N,list.length);if(list.length){gl.uniformMatrix3fv(L.M,false,new Float32Array(list.flatMap(d=>d.m)));gl.uniform3fv(L.P,new Float32Array(list.flatMap(({p:[x,y,z]})=>[x,y,mode?z:z-.02])));}gl.drawArrays(gl.TRIANGLES,0,3);}
+  return{size(w,h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);},
+    /* 1種類のサイコロの、形と面の絵を用意する。key で覚えておき、draw で使う */
+    make(key,S,grid,plain,a,d){kinds.set(key,{S,grid,plain,art:put(0,'art',a,true,false,gl.createTexture()),dent:put(1,'dent',d,true,false,gl.createTexture())});},
+    drop(key){const k=kinds.get(key);if(k){gl.deleteTexture(k.art);gl.deleteTexture(k.dent);kinds.delete(key);}},
+    /* list:[{key, p:[x,y,z], m:[列優先の回転行列9個], win:{v,d} 出た目を染める所}]、z:大きさ。
+       同じ種類が3個までなら1回で描く（影や映り込みも重なる）。ほかは、奥から1個ずつ、まわりだけを描いて重ねる */
+    draw(list,z,mode,tray){
+      const W=canvas.width,H=canvas.height;gl.uniform2f(L.res,W,H);gl.uniform2f(L.tray,...tray);gl.uniform1f(L.mode,mode);list=list.map((d,id)=>({...d,id}));
+      if(list.length<4&&list.every(d=>d.key===list[0].key)){gl.uniform1f(L.ONLY,0);gl.disable(gl.BLEND);if(list.length)shape(kinds.get(list[0].key),z);pass(list,mode);return;}
+      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.enable(gl.SCISSOR_TEST);
+      list.sort((a,b)=>b.p[1]-a.p[1]);for(const only of[1,2]){gl.uniform1f(L.ONLY,only);for(const d of list){ // 先に影を全部、そのあとサイコロ
+        const k=kinds.get(d.key),r=k.S.r*z*1.1,g=k.S.r*z*2.45+d.p[2]*1.2,[x,y,h]=d.p,Q=[];for(const i of[-1,1])for(const j of[-1,1])Q.push(...only<2?[see(x+i*g,y+j*g,0)]:[see(x+i*r,y+j*r,h+r),see(x+i*r,y+j*r,Math.max(0,h-r))]);
+        const X=Q.map(q=>q[0]*W/1920),Y=Q.map(q=>H-q[1]*H/1080),x0=Math.max(0,Math.floor(Math.min(...X))),y0=Math.max(0,Math.floor(Math.min(...Y))),w=Math.min(W,Math.ceil(Math.max(...X)))-x0,v=Math.min(H,Math.ceil(Math.max(...Y)))-y0;if(w<=0||v<=0)continue;
+        gl.scissor(x0,y0,w,v);shape(k,z);pass([d],mode);
+      }}
+      gl.disable(gl.SCISSOR_TEST);}};
 };

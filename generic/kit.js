@@ -1,10 +1,10 @@
 /* 汎用ルーレット（ダーツ・ビアポン・シンプル・ビンゴ・サイコロ）の共通部品：画面の合わせ方、操作盤、進行、音、キー、文字。
-   いまはデザインの試作なので、項目は見本を使う。差し込むときは Gen.ITEMS を設定から渡す */
+   項目は、共有するお題（generic/shared.js）を使う。先に shared.js を読み込むこと */
 window.Gen=(function(){
   const $=i=>document.getElementById(i),TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,io=u=>u*u*(3-2*u),out=(u,p=3)=>1-(1-u)**p,rnd=(a,b)=>a+Math.random()*(b-a);
-  const ITEMS=['焼肉','寿司','ラーメン','カレー','餃子','パスタ','天ぷら','ハンバーグ','うどん','オムライス','とんかつ','お好み焼き'];
-  const ICON={home:'<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500H15v-6H9v6H5.500A1.500 1.500 0 0 1 4 19z"/>',eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',brush:'<circle cx="7" cy="12" r="3.500"/><circle cx="17" cy="7" r="2.500"/><circle cx="16.500" cy="17" r="2.500"/>'};
+  const ITEMS=Shared.topics(); // 共有するお題（generic/shared.js）
+  const ICON={gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',home:'<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500H15v-6H9v6H5.500A1.500 1.500 0 0 1 4 19z"/>',eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',brush:'<circle cx="7" cy="12" r="3.500"/><circle cx="17" cy="7" r="2.500"/><circle cx="16.500" cy="17" r="2.500"/>'};
   const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
   const img=src=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error(src));i.src=src;});
 
@@ -55,9 +55,14 @@ window.Gen=(function(){
   function press(){
     if(state==='run'||G.full?.())return;
     wake().then(()=>{if(t<.5)G.begin?G.begin():se('start',.6);});
-    $('plate')?.classList.remove('on');fired=new Set();t=0;G.plan(count,state);setState('run');if(calm)t=G.T;
+    $('plate')?.classList.remove('on');fired=new Set();t=0;G.plan(count,state);setState('run');if(calm&&!G.live)t=G.T;
   }
-  function plate(text){const p=$('plate');p.innerHTML='<b></b>';const b=p.firstChild;b.textContent=text;p.style.setProperty('--fs',Math.min(G.plateMax||132,1240/[...text].length)+'px');p.classList.add('on');}
+  /* 結果の札。text は文字か、いくつも決まったときの一覧（3つずつ並べる）。sub は下に小さく出す内訳 */
+  function plate(text,sub){
+    const p=$('plate'),L=Array.isArray(text)&&text.length>1?text:[String(text)],per=L.length===4?2:3,rows=[];for(let i=0;i<L.length;i+=per)rows.push(L.slice(i,i+per).join('　'));
+    const add=(tag,s)=>{const e=document.createElement(tag);e.textContent=s;p.append(e);};p.innerHTML='';rows.forEach(r=>add('b',r));if(sub)add('small',sub);
+    p.classList.toggle('many',L.length>1);p.style.setProperty('--fs',Math.min((G.plateMax||132)*(L.length>1?.62:1),1240/Math.max(...rows.map(r=>[...r].length)))+'px');if(sub)p.style.setProperty('--ss',Math.min(44,1100/[...sub].length)+'px');p.classList.add('on');
+  }
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(state!=='idle')t+=dt;
     G.step({t,dt,state,clock:ms/1000});
@@ -71,7 +76,7 @@ window.Gen=(function(){
     const tall=innerWidth<960&&innerHeight>innerWidth,k=tall?innerWidth/1920:Math.min(innerWidth/1920,innerHeight/1080);
     $('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${tall?64:(innerHeight-1080*k)/2}px) scale(${k})`;G?.fit?.(k*Math.min(2,devicePixelRatio));
   }
-  /* g: {label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
+  /* g: {live:「動きを減らす」でも、自分で進める, label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
@@ -93,19 +98,20 @@ window.Gen=(function(){
       else if(e.key.toLowerCase()==='h'&&!e.repeat)toggle();
     });
     addEventListener('keyup',e=>{if(e.key===' '&&!byTab)e.preventDefault();});
-    addEventListener('resize',fit);fit();
+    addEventListener('resize',fit);fit();addEventListener('pageshow',e=>{if(e.persisted)location.reload();}); // 戻ってきたときに、変えたお題を読み直す
     try{await g.ready();}catch(e){console.error(e);$('load').innerHTML=location.protocol==='file:'?'サーバーから開くと動きます。<br>フォルダで「python3 -m http.server 8000」を実行し、http://localhost:8000/ を開いてください。':'読み込めませんでした。通信を確かめて、もう一度開いてください。';return;}
     fit();idle();requestAnimationFrame(loop);$('load').classList.add('off');
     api.test={get state(){return state},get t(){return t},seek:x=>{t=x;},press,G};
   }
-  /* 遊びかたを選ぶ小さな画面。list:[[ページ,名前,絵]]、now=いまのページ。選ぶと key に覚えて、そのページへ移る */
-  function chooser(title,list,now,key){
+  /* ダーツとビアポンの設定。種類（list:[[ページ,名前,絵]]、now=いまのページ。選ぶと key に覚えて、そのページへ移る）と、1回に投げる数 */
+  const PINS='tvmagnet-pins',pins=()=>{try{return cl(Math.round(+localStorage.getItem(PINS))||1,1,6);}catch{return 1;}};
+  function chooser(list,now,key,many){
     try{localStorage.setItem(key,now);}catch{}
-    document.body.insertAdjacentHTML('beforeend',`<dialog id="choose" aria-label="${title}"><h2>${title}</h2><div>${list.map(([u,n,i])=>`<a href="${u}" ${u===now?'aria-current="page"':''}><img loading="lazy" src="${i}" alt=""><b>${n}</b></a>`).join('')}</div><button type="button" class="b">閉じる</button></dialog>`);
-    const d=$('choose');d.onclick=e=>{const a=e.target.closest('a');if(a?.hasAttribute('aria-current')){e.preventDefault();d.close();}else if(e.target===d||e.target.closest('button'))d.close();};
+    document.body.insertAdjacentHTML('beforeend',`<dialog id="choose" aria-label="設定"><h2>種類</h2><div>${list.map(([u,n,i])=>`<a href="${u}" ${u===now?'aria-current="page"':''}><img loading="lazy" src="${i}" alt=""><b>${n}</b></a>`).join('')}</div><h2>${many}</h2><p>1回に投げる数。その数だけ項目が決まります</p><div class="seg">${[1,2,3,4,5,6].map(i=>`<button type="button" data-pin="${i}" aria-pressed="${i===pins()}">${i}</button>`).join('')}</div><button type="button" class="b">閉じる</button></dialog>`);
+    const d=$('choose');d.onclick=e=>{const a=e.target.closest('a'),q=e.target.closest('[data-pin]');if(q){try{localStorage.setItem(PINS,q.dataset.pin);}catch{}d.querySelectorAll('[data-pin]').forEach(b=>b.setAttribute('aria-pressed',b===q));idle();return;}if(a?.hasAttribute('aria-current')){e.preventDefault();d.close();}else if(e.target===d||e.target.closest('button'))d.close();};
     return()=>{if(state==='run')return;d.showModal();d.querySelector('[aria-current]').focus();};
   }
   const zoom=(k,x,y)=>{const w=$('world');w.style.setProperty('--zx',x+'px');w.style.setProperty('--zy',y+'px');w.style.transform=`scale(${k})`;};
-  const api={count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  const api={count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
   return api;
 })();

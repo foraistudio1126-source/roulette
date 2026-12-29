@@ -31,6 +31,7 @@
   <button type="button" id="set-close" class="b">閉じる</button>
 </dialog>
 <script src="design.js"></script><!-- 図形と磁力線だけを使う -->
+<script src="generic/shared.js"></script>
 <script src="generic/kit.js"></script>
 <script src="generic/disc.js"></script>
 <script src="wheel/skins.js"></script>
@@ -74,7 +75,7 @@ function confetti(clock,dt){
   for(const b of bits){b.vy+=900*dt;b.vx*=1-dt*.9;b.vy*=1-dt*.9;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.w*dt;TVShape(cg,b.k,b.x,b.y,b.s,b.c,b.a);}
 }
 const place=u=>from+(to-from)*(u<A?u*u*K/(2*A):1-(1-K*A/2)*((1-u)/(1-A))**P); // 進み具合 u のときの盤の角度
-Gen.init({label:'項目数',rail:['wheel/rail.webp','wheel/spin_off.webp'],count:{min:2,max:12,value:8},T:7,
+Gen.init({label:'項目数',rail:['wheel/rail.webp','wheel/spin_off.webp'],count:Shared.count(2,12,8),T:7,
   settings(){if(Gen.state==='run')return;menu();$('set').showModal();document.querySelector('#set [aria-pressed=true]').focus();},
   async ready(){await dress();await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));},
   fit(k){Skins.k=k;const c=$('big'),r=Math.min(1.8,Math.max(.6,k*1.42));c.width=1920*r;c.height=1080*r;skin?.fit?.();},
