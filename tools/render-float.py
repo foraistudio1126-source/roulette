@@ -3,7 +3,7 @@
   amb / key / bcnL / bcnR … 明かりの種類ごとの絵（リニア EXR）。画面側で足し合わせるので、別々に暗くしたり回したりできる
   env … 鉄板に映り込む、まわりの景色（正距円筒の EXR）
   card … 結果の全体表示の、台板と鉄板
-  W=幅 SPP=サンプル数。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
+  W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR だけを描く）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
 座標は画面側（three.js）と同じ大きさで、(x,y,z) がこちらの (x,-z,y)。カメラを変えたら float/steel.js の CAM も直す
 """
 import os
@@ -39,7 +39,27 @@ def steelplate(name,seed=0,base=(.105,.115,.125)):
     ro=m.math('ADD',m.math('MULTIPLY',fine,.26),.26);ro=m.math('SUBTRACT',ro,m.math('MULTIPLY',worn,.08))
     ro=m.math('ADD',ro,m.math('MULTIPLY',rust,.42));ro=m.math('SUBTRACT',ro,m.math('MULTIPLY',oil,.24));m.set(rough=ro)
     m.bump(big,.35,.10);m.bump(mid,.16,.025);m.bump(fine,.13,.008);m.bump(rust,.4,.01);m.bump(sc,.25,.006,True);OFF=(0,0,0);return m.m
-floorM=[steelplate('fl%d'%i,i) for i in range(5)]
+def rustplate(name,seed=0):
+    """赤さびが一面に回った鋼板。古い黒さびの上に新しい赤さび、所々に鉄の地と水のしみ"""
+    global OFF;OFF=(seed*7.31,seed*3.17,seed*1.7);m=M(name)
+    big,mid,fine=m.noise(.32,8,.70),m.noise(2.2,9,.76),m.noise(15,8,.76)
+    old=m.mix(m.ramp(mid,.34,.68),(.026,.011,.008),(.135,.045,.018));new=m.mix(m.ramp(fine,.32,.7),(.15,.048,.016),(.34,.125,.042))
+    c=m.mix(m.ramp(m.math('ADD',m.math('MULTIPLY',big,.55),m.math('MULTIPLY',mid,.45)),.45,.60),old,new)
+    wet=m.ramp(m.noise(.5,6,.6,off=(1,2,5+seed),dist=.8),.56,.66);c=m.mix(m.math('MULTIPLY',wet,.72),c,(.022,.012,.009))
+    bare=m.ramp(m.math('ADD',m.math('MULTIPLY',m.noise(.7,9,.72,off=(9+seed,4,0)),.6),m.math('MULTIPLY',mid,.4)),.585,.63)
+    m.set(col=m.mix(bare,c,(.21,.205,.20)),metal=m.math('MULTIPLY',bare,.9),rough=m.math('SUBTRACT',m.math('SUBTRACT',m.math('ADD',.70,m.math('MULTIPLY',fine,.24)),m.math('MULTIPLY',bare,.42)),m.math('MULTIPLY',wet,.30)))
+    m.bump(big,.35,.10);m.bump(mid,.4,.03);m.bump(fine,.35,.012);OFF=(0,0,0);return m.m
+def paintplate(name,seed=0):
+    """緑の床用塗料。通り道はすり切れて鉄が出て、はげた所からさびている"""
+    global OFF;OFF=(seed*7.31,seed*3.17,seed*1.7);m=M(name)
+    big,mid,fine=m.noise(.36,8,.68),m.noise(2.2,9,.74),m.noise(16,8,.76)
+    w=m.math('ADD',m.math('ADD',m.math('MULTIPLY',big,.45),m.math('MULTIPLY',mid,.35)),m.math('MULTIPLY',fine,.2));ch=m.ramp(w,.545,.565);halo=m.ramp(w,.49,.56)
+    c=m.mix(m.ramp(m.noise(1.1,8,.7,off=(4,seed,1)),.35,.72),(.040,.150,.108),(.018,.075,.056));c=m.mix(m.math('MULTIPLY',m.ramp(m.noise(.5,6,.6,off=(1,2,5+seed),dist=.8),.54,.68),.6),c,(.014,.020,.016))
+    c=m.mix(m.math('MULTIPLY',halo,.45),c,(.10,.05,.024));r=m.ramp(m.noise(5,8,.74),.44,.58);c=m.mix(ch,c,m.mix(r,(.26,.255,.25),(.17,.056,.020)))
+    m.set(col=c,metal=m.math('MULTIPLY',ch,m.math('SUBTRACT',.9,m.math('MULTIPLY',r,.85))),rough=m.math('ADD',m.math('ADD',m.math('MULTIPLY',fine,.22),.20),m.math('MULTIPLY',ch,.18)),coat=.12,coatr=.25)
+    m.bump(big,.3,.10);m.bump(ch,.6,.016,True);m.bump(fine,.10,.008);OFF=(0,0,0);return m.m
+THEME=os.environ.get('THEME','');SUF='_'+THEME if THEME else '' # 床の種類。rust=赤錆 paint=緑の塗装 furnace=溶鉱炉
+floorM=[{'rust':rustplate,'paint':paintplate}.get(THEME,steelplate)('fl%d'%i,i,*([(.075,.068,.066)] if THEME=='furnace' else [])) for i in range(5)]
 steel=rusty('steel',(.40,.40,.41),.10,.30).m;dark=rusty('dark',(.045,.048,.052),.22,.42,brushed=False).m
 bolt=rusty('bolt',(.36,.35,.34),.22,.32,3,False).m;gird=rusty('gird',(.09,.10,.11),.30,.55,.6,False).m
 blk=simple('blk',col=(.02,.02,.021),rough=.45);rub=M('rub');rub.set(col=rub.mix(rub.noise(3,6,.7),(.010,.010,.011),(.035,.033,.031)),rough=.5);rub=rub.m
@@ -186,6 +206,12 @@ tri('kiln',6.5,3,6.4,(FX,35.6,3.2),brick,.1)
 for w,h,e,c_,yy in((3.0,3.3,5,(1.,.20,.02),34.06),(2.4,2.9,12,(1.,.27,.035),34.0),(1.6,1.6,24,(1.,.45,.10),33.94)):
     m_,x_=glow('furn%d'%e,c_,e);arch('fire',w,h,yy,m_);EM.append(('amb',x_,e))
 lamp('amb',area((-6.2,33.6,2.8),(-3,18,0),2.6,3600,(1.,.27,.04)))
+if THEME=='furnace': # 溶鉱炉のそば：窓の青い光を落とし、炉の火で左右から照らす
+    for g,x,e in EM:
+        if g=='amb' and x.inputs[0].default_value[2]>x.inputs[0].default_value[0]:x.inputs[0].default_value=(1.,.30,.07,1)
+    for o in LG['amb']:
+        if o.data.color[2]>.9:o.data.energy*=.30
+    lamp('amb',area((-13,5,2.6),(0,0,.4),4,3600,(1.,.26,.035),1.6));lamp('amb',area((13.5,2,2.4),(1,0,.4),4,2300,(1.,.22,.03),1.4));lamp('amb',area((2,13,7),(0,0,1),5,1500,(1.,.34,.06)))
 # 工場のもや（奥だけ）。明かりのまわりがにじみ、奥ほど白っぽくなる
 hz=bpy.data.materials.new('haze');hz.use_nodes=True;n_=hz.node_tree.nodes;n_.remove(n_['Principled BSDF']);v_=n_.new('ShaderNodeVolumeScatter');v_.inputs['Color'].default_value=(.86,.90,1,1);v_.inputs['Density'].default_value=.012;v_.inputs['Anisotropy'].default_value=.45
 hz.node_tree.links.new(v_.outputs[0],n_['Material Output'].inputs['Volume']);box('haze',33.5,30,15.8,(0,23.5,.01),hz,0);s.cycles.volume_bounces=0
@@ -204,7 +230,7 @@ def light(n):
     for m in bpy.data.materials:
         if m.name.startswith('pl') and m.name[2:].isdigit():m.node_tree.nodes['Emission'].inputs[1].default_value=9 if n=='amb' else 0
 s.cycles.samples=SPP;s.cycles.adaptive_threshold=.02;s.cycles.max_bounces=6;s.cycles.sample_clamp_indirect=6
-def shoot(n):r.filepath=OUT+n+'.exr';bpy.ops.render.render(write_still=True);print('DONE',n,flush=True)
+def shoot(n):r.filepath=OUT+n+SUF+'.exr';bpy.ops.render.render(write_still=True);print('DONE',n,flush=True)
 for n in LG:
     if n in PARTS:
         if n[:3]=='bcn':r.resolution_x,r.resolution_y=W//2,round(W*9/32) # 光が柔らかいので、半分の大きさで足りる

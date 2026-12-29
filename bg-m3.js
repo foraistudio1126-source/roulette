@@ -66,6 +66,6 @@ if(TVDesign.get()==='m3')window.TVBack=(function(){
     x.save();x.beginPath();x.rect(0,Y,W,H);x.clip();shape(x,'cookie',X,Y,380,'#485e92');x.restore();
     plates(4).forEach(([a,b],i)=>{x.fillStyle=['#fda499','#fadca3','#adc3fe','#f1dedc'][i];x.beginPath();x.roundRect(a-250,b-80,500,160,48);x.fill();x.fillStyle=BASE;x.beginPath();x.arc(a-184,b,42,0,7);x.fill();});
   }
-  const api={KEY,LIST,get,set,draw,paint,preview,names,now:get()};
+  const api={KEY,LIST,get,set,draw,paint,preview,names,still,now:get()};
   return api;
 })();

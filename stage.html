@@ -22,9 +22,9 @@
 <script type="module">
 /* 磁台：複数人が複数の条件を決める。人数分の磁石が、箱に入ったたくさんの札から、条件の数だけ吸い付けて拾う。
    1枚目はプレート1、2枚目はプレート2のお題。だれが何を拾うかは、並べた時点で決めておく */
-import {T,RoundedBoxGeometry,run,draw,settings,spinSec,telop,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TAU,cl,mix,io,out,rnd,put,tex,std,flat,mesh,world,glow,card,facing,RED} from './kit/kit.js';
+import {T,RoundedBoxGeometry,run,draw,settings,spinSec,telop,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TAU,cl,mix,io,out,rnd,put,tex,std,flat,mesh,world,glow,legacy,card,facing,RED} from './kit/kit.js';
 const S=world(.6),cam=new T.PerspectiveCamera(34,16/9,.1,80);cam.position.set(0,8.6,14.6);cam.lookAt(0,2.35,0);
-S.add(glow());
+const light=glow();S.add(light);
 /* 箱 */
 const W=14,DZ=5.4,wood=std('#c3c8d6',.5),box=new T.Group();S.add(box);
 box.add(mesh(new RoundedBoxGeometry(W,.2,DZ,4,.08),std('#8f96a9',.6),[0,.1,0]));for(const z of [-DZ/2,DZ/2])box.add(mesh(new RoundedBoxGeometry(W+.2,.75,.2,4,.07),wood,[0,.37,z]));for(const x of [-W/2,W/2])box.add(mesh(new RoundedBoxGeometry(.2,.75,DZ,4,.07),wood,[x,.37,0]));
@@ -51,7 +51,7 @@ function pick(force,used){
 }
 /* 演出1つの長さ（秒） */
 const LONG=e=>e.t==='flip'&&e.drop?3:2;
-const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
+const g={S,cam,dress:legacy(S,light,40),turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
   lay(){
     P.forEach(p=>p.o.free());M.forEach(m=>m.o.free());waves.forEach(w=>{w.visible=false});
     N=people();R=rows.length;const n=N.length,used=new Set();

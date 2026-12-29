@@ -1,7 +1,7 @@
 /* 磁浮の写実。夜の鉄工所の電磁石が鉄板を浮かせ、力の抜けた板から重く落ちる。最後の1枚に回転灯が当たる。
    工場・床・電磁石は、Blender で描いた絵（float/steel/。tools/render-float.py）。明かりの種類ごとに分けてあるので、ここで足し合わせて、暗くしたり回したりする。
    鉄板と磁石の面だけをその場で描き、同じ明かりを当てる。影・床の映り込み・板どうしのさえぎりは、板が長方形なのを使って式で出す（cover） */
-import {T,TAU,cl,mix,out,io,rnd,put,tex,std,flat,mesh,rr,slab,facing,R3,se,once,pull,pullSound} from '../kit/kit.js';
+import {T,drop,TAU,cl,mix,out,io,rnd,put,tex,std,flat,mesh,rr,slab,facing,R3,se,once,pull,pullSound} from '../kit/kit.js';
 const M=16,ME=64,OVER=1.04; // 絵の明るさの上限（pack-float.py と同じ）と、揺れてもふちが見えないように広く描いた割合（render-float.py と同じ）
 const W=2.4,H=1.14,D=.11,TOP=1.26,KEY=new T.Vector3(-3.4,12.4,4.2),BCN=[-1,1].map(s=>new T.Vector3(s*6.9,2.84,-4.4)),MAX=8,G=34;
 const PAINT={idle:[.56,.555,.52],atari:[.80,.40,.014],hazure:[.085,.09,.096]};
@@ -62,9 +62,8 @@ export default function(){
   const cam=new T.PerspectiveCamera(33,16/9,.1,80);cam.position.set(0,5.5,14.2);cam.lookAt(0,2.42,0);cam.updateMatrixWorld();
   const wide=cam.clone();wide.fov=2*Math.atan(Math.tan(33*Math.PI/360)*OVER)*180/Math.PI;wide.updateProjectionMatrix();wide.updateMatrixWorld();
   const S=new T.Scene(),A=new T.Scene(),B=new T.Scene(); // S: 仕上げの1枚（kit が描く） A: 中身 B: ぼかし用
-  const ready={value:0};let left=3;const got=()=>{left--};
-  const pic={...U,amb:{value:img('amb',got)},key:{value:img('key',got)},bcn:{value:img('bcn')},px:{value:new T.Vector2()},eye:{value:cam.position},ready};
-  for(const k of['amb','key','bcn']){pic[k].value.generateMipmaps=false;pic[k].value.minFilter=T.LinearFilter}
+  const ready={value:0};
+  const pic={...U,amb:{value:null},key:{value:null},bcn:{value:null},px:{value:new T.Vector2()},eye:{value:cam.position},ready};
   /* 奥と床。床は、視線が床に当たる所を求めて影を付ける */
   const t=Math.tan(33*Math.PI/360)*OVER,ax=k=>new T.Vector3().setFromMatrixColumn(cam.matrixWorld,k),back=quad(`varying vec2 uv0;uniform vec3 X,Y,Z;${PIC}
     void main(){vec2 c=uv0*2.-1.;vec3 d=normalize(X*c.x+Y*c.y-Z);float f=-eye.y/d.y,w=min((-36.-eye.z)/d.z,17./max(abs(d.x),.001));bool on=d.y<0.&&f<w;vec3 p=eye+d*(on?f:w);
@@ -79,9 +78,14 @@ export default function(){
   /* 明かり。強さは Blender の絵に合わせてある */
   const spot=(p,c,i,ang,pen)=>{const l=new T.SpotLight(c,i,0,ang,pen,2);l.position.copy(p);A.add(l,l.target);return l},KEYI=1700,key=spot(KEY,new T.Color(1,.86,.66),KEYI,.62,.7),turn=BCN.map(p=>spot(p,new T.Color(1,.36,.035),0,.80,.9));key.target.position.set(0,.6,.2);
   /* 映り込む景色 */
-  const env=new Image();env.onload=()=>{const c=document.createElement('canvas'),w=c.width=env.width,h=c.height=env.height,g=c.getContext('2d',{willReadFrequently:true});g.drawImage(env,0,0);const s=g.getImageData(0,0,w,h).data,d=new Float32Array(w*h*4);
+  const reflect=im=>{const c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const s=g.getImageData(0,0,w,h).data,d=new Float32Array(w*h*4);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let k=0;k<4;k++)d[((h-1-y)*w+x)*4+k]=k<3?(s[(y*w+x)*4+k]/255)**3*ME:1;
-    const q=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);q.mapping=T.EquirectangularReflectionMapping;q.minFilter=q.magFilter=T.LinearFilter;q.needsUpdate=true;const pm=new T.PMREMGenerator(R3);A.environment=pm.fromEquirectangular(q).texture;pm.dispose();q.dispose();got()};env.onerror=got;env.src='float/steel/env.webp';
+    const q=new T.DataTexture(d,w,h,T.RGBAFormat,T.FloatType);q.mapping=T.EquirectangularReflectionMapping;q.minFilter=q.magFilter=T.LinearFilter;q.needsUpdate=true;const pm=new T.PMREMGenerator(R3);sky?.dispose();sky=pm.fromEquirectangular(q);A.environment=sky.texture;pm.dispose();q.dispose()};
+  /* 床の種類（kit/look.js の iron rust paint furnace）を選ぶ。絵がそろってから入れ替える */
+  let sky=null,floor='';const dress=async k=>{
+    floor=k;drop(null,'#0b0c0d');const f=k==='iron'?'':'_'+k,load=n=>new Promise(res=>{const t=img(n+f,()=>res(t));t.generateMipmaps=false;t.minFilter=T.LinearFilter}),env=new Image();env.src=`float/steel/env${f}.webp`;
+    const [amb,key,bcn]=await Promise.all([...['amb','key','bcn'].map(load),env.decode().catch(()=>{})]);if(floor!==k){[amb,key,bcn].forEach(t=>t.dispose());return}
+    for(const [n,t] of Object.entries({amb,key,bcn})){pic[n].value?.dispose();pic[n].value=t}if(env.width)reflect(env);loaded=true};let loaded=false;
 
   /* 磁石の面。鉄板をいっしょに引き回して回る */
   const faceT={A:{value:img('facea')},B:{value:img('faceb')}},disc=new T.Group(),iron=real(std('#8f8c87',.36,.9)),darkI=real(std('#5a5753',.45,.85));disc.position.y=TOP;A.add(disc);for(const k in faceT)faceT[k].value.anisotropy=8;
@@ -120,7 +124,7 @@ export default function(){
     if(dt>0){slow=mix(slow,dt>.024?1:0,.03);if(slow>.6&&scale>.5){scale*=.82;slow=0}}
     R3.getDrawingBufferSize(ds);const k=Math.min(1,1440/ds.y)*scale*OVER,w=Math.max(8,Math.round(ds.x*k)),h=Math.max(8,Math.round(ds.y*k));
     if(size!==w+'x'+h){size=w+'x'+h;main.setSize(w,h);q1.forEach(r=>r.setSize(w>>2,h>>2));q2.forEach(r=>r.setSize(w>>4,h>>4));pic.px.value.set(1/w,1/h)}
-    ready.value=left<=0?Math.min(1,ready.value+Math.max(dt,.02)*2.5):0;disc.visible=ready.value>0;P.forEach(p=>p.o.visible=ready.value>0);
+    ready.value=loaded?Math.min(1,ready.value+Math.max(dt,.02)*2.5):0;disc.visible=ready.value>0;P.forEach(p=>p.o.visible=ready.value>0);
     R3.setRenderTarget(main);R3.render(A,wide);pass(main,q1[1],1,0,1);pass(q1[1],q1[0],0,1);pass(q1[0],q2[1],1.4,0);pass(q2[1],q2[0],0,1.4);R3.setRenderTarget(null);
   }
 
@@ -131,7 +135,7 @@ export default function(){
   const turnAt=x=>8.4*rev*out(cl(x/(end+.6)))*cl(x/.5),angle=(t,c)=>off+c*.07+(t>0?turnAt(t):0);
   const orbit=(i,a,c,n)=>{const p=P[i];return{x:Math.cos(a)*5.05,z:Math.sin(a)*3.5,y:3.1-Math.sin(a)*1.15+Math.sin(c*1.1+p.h)*.06+Math.sin(c*2.3+p.h*3)*.018,
     rx:-.13+Math.sin(c*.9+p.h)*.03,ry:-Math.cos(a)*.20+Math.sin(c*.5+p.h)*.07,rz:Math.sin(c*.8+p.h*2)*.028}};
-  return{S,cam,look:()=>({ready:ready.value}),card:()=>({el:P[win].o,w:W,h:H}),
+  return{S,cam,dress,look:()=>({ready:ready.value,floor}),card:()=>({el:P[win].o,w:W,h:H}),
     build(items,w){win=w;P.forEach(p=>p.free());P=items.map(plate)},
     plan(p){({order,falls,end,fin,up,rev}=p);k0=null;return fin+1.9},
     step({t,clock,state,dt}){

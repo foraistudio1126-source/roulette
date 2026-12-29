@@ -13,10 +13,11 @@ def exr(n):
 has=lambda n:os.path.exists(f'{src}/{n}.exr')
 def save(n,a,q=90):Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).save(f'{dst}/{n}.webp',quality=q,method=6);print(n,a.shape,os.path.getsize(f'{dst}/{n}.webp')//1024,'KB')
 enc=lambda a,M:(np.clip(a,0,M)/M)**(1/3)
-if has('amb'):save('amb',enc(exr('amb'),16),91)
-if has('key'):save('key',enc(exr('key'),16),91)
-if has('bcnL'): # だいだい色の光だけなので、明るさを R=左 G=右 に入れ、色は画面側で付ける
-    l,r=(exr(n)@np.array([.6,.4,0],'f4') for n in('bcnL','bcnR'));save('bcn',enc(np.stack([l,r,r*0],-1),16),88)
+for t in('','_rust','_paint','_furnace'): # 床の種類ごと
+    for n in('amb','key'):
+        if has(n+t):save(n+t,enc(exr(n+t),16),91)
+    if has('bcnL'+t): # だいだい色の光だけなので、明るさを R=左 G=右 に入れ、色は画面側で付ける
+        l,r=(exr(n+t)@np.array([.6,.4,0],'f4') for n in('bcnL','bcnR'));save('bcn'+t,enc(np.stack([l,r,r*0],-1),16),88)
 if has('env_amb'): # 向きを three.js の正距円筒に合わせる。投光器の照り返しは少しだけ足す
     e=exr('env_amb')+exr('env_key')*.8;save('env',enc(np.roll(e,-e.shape[1]//4,1),64),92)
 
@@ -26,6 +27,7 @@ if has('card_back'): # 結果の全体表示。画面と同じ調子に焼き込
     save('back',cut(film(exr('card_back')),1.25,1.25,97.5,48.3),88)
     for n in('idle','atari','hazure'):a=film(exr('card_'+n));save('card_'+n,cut(a,2.6,8.33,94.8,39.38),88);save('head_'+n,cut(a,12.7,2.08,74.6,5.42),88)
 
+if os.environ.get('SKIP'):sys.exit() # 絵だけをまとめるとき
 # ---------- 鉄板（2種類。画面側で上下左右に裏返して8通りにする）
 def fbm(w,h,cell,oct=6,gain=.55,seed=0,ax=1,ay=1):
     """なだらかな乱れ。0〜1、平均はだいたい .5"""
