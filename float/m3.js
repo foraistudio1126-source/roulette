@@ -2,7 +2,7 @@
 import {T,drop,TAU,cl,mix,out,io,back,rnd,any,FONT,put,tex,flat,rr,sheet,slab,facing,se,once,pull,pullSound} from '../kit/kit.js';
 const DARK='#3b0906',SET=[['#fff8f7','#e3b9b3'],['#ffd968','#d3a52b'],['#c3d3ff','#8ba3e0'],['#ffa79b','#d9766a'],['#b9ecc4','#7cbf8c'],['#fff8f7','#e3b9b3'],['#ffd968','#d3a52b'],['#c3d3ff','#8ba3e0']];
 /* design.js の形（M C L Z の絶対座標）を three の形にする。中心が原点、大きいほうの辺が 1 */
-function shape(name){const [w,h,d]=window.TVDesign.SHAPES[name],k=1/Math.max(w,h),s=new T.Shape();
+export function shape(name){const [w,h,d]=window.TVDesign.SHAPES[name],k=1/Math.max(w,h),s=new T.Shape();
   for(const m of d.matchAll(/([MCLZ])([^MCLZ]*)/g)){const v=(m[2].match(/-?[\d.]+/g)||[]).map((n,i)=>i%2?-(n-h/2)*k:(n-w/2)*k);
     if(m[1]==='M')s.moveTo(v[0],v[1]);else if(m[1]==='L')for(let i=0;i<v.length;i+=2)s.lineTo(v[i],v[i+1]);else if(m[1]==='C')for(let i=0;i<v.length;i+=6)s.bezierCurveTo(...v.slice(i,i+6));}
   return s;}

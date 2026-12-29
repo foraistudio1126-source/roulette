@@ -1,7 +1,7 @@
 /* 磁浮・磁遊・磁台の画面の「設定」。磁砲と同じく、デザインごとに背景を4種類から選べる。
    「自動」は、1回終わるごとに次の背景へ切り替わる。選んだものは tvmagnet-look@float などに、デザインごとに保存する。
    見本の絵は kit/look/（node tools/look-shots.js で撮り直す） */
-const $=id=>document.getElementById(id),G=window.TVGame,KEY=G.key('tvmagnet-look'),D=G.id==='float'?window.TVDesign.get():'original';
+const $=id=>document.getElementById(id),G=window.TVGame,KEY=G.key('tvmagnet-look'),D=window.TVDesign?.get()||'original'; // design.js を読み込まない画面はレガシーだけ
 /* 名前は磁砲とそろえる。最初のものが初期値 */
 export const LIST={
   original:[['plain','元の背景'],['sand','砂鉄'],['studio','スタジオ'],['aurora','オーロラ']],

@@ -73,7 +73,7 @@ a.machine:is(:hover,:focus-visible) img{transform:translateX(-50%) scale(1.05);}
 .design-card.d-steel .art{width:1600px;height:884px;background:linear-gradient(rgba(20,22,24,0) 58%,rgba(20,22,24,.86) 76%,#141618 90%),url(steel/card.webp) center/100% 100%;}
 /* 実際の画面を絵にしたもの（tools/design-art.js） */
 .design-card .art.shot,.design-card.d-steel .art.shot{width:1100px;height:619px;background-size:cover;background-position:center;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent);}
-:is([data-for=play],[data-for=stage]) .design-card .art.shot{left:auto;right:2px;top:20px;width:1500px;height:844px;transform:none;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 30%);mask:linear-gradient(90deg,transparent 4%,#000 30%);}
+[data-for=play] .design-card .art.shot{left:auto;right:2px;top:20px;width:1500px;height:844px;transform:none;-webkit-mask:linear-gradient(90deg,transparent 4%,#000 30%);mask:linear-gradient(90deg,transparent 4%,#000 30%);}
 .d-steel h2{font-weight:900;}.d-steel p{color:#cfccc4;}
 .d-steel .card-start{background:linear-gradient(#d42a20,#a81510);color:#fff;border-radius:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 0 0 3px #0d0e0f;}
 .d-steel .card-last{background:rgba(13,14,15,.78);border-radius:6px;}
@@ -191,8 +191,8 @@ html:not([data-game=jihou]) #nav-battle{display:none!important;}
 /* 磁浮・磁遊：プレートは 制限型・クリア型・時間型 の3枚に固定なので、名前・共有・型は選ばない */
 :is([data-game=float],[data-game=play]) :is(.genre-row,.share-row,.gtype-row,#noun-mode-row,.prob-table :is(th,td):nth-child(3)){display:none!important;}
 :is([data-game=float],[data-game=play]) #plate-indicators{grid-template-columns:repeat(3,minmax(0,1fr));}
-html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[data-game=stage]) #design-pick{display:none!important;}
-:is([data-game=play],[data-game=stage]) #settings-close{margin-top:auto;}
+html:not([data-game=play],[data-game=stage]) #nav-people,[data-game=play] #design-pick,[data-game=stage] #design-pick label:has([value=steel]){display:none!important;}
+[data-game=play] #settings-close{margin-top:auto;}
 :is([data-game=float],[data-game=play]) :is(#tvc-dialog .tvc-seg,#tvc-linked,#tvc-find,#tvc-pick){display:none!important;}
 
 /* ═══ 原案 ═══ */
@@ -254,7 +254,7 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
   .design-card h2{font-size:32px;}
   .design-card p{font-size:14px;margin:4px 0 14px;}
   .design-card .art.shot,.design-card.d-steel .art.shot{width:440px;height:248px;right:-120px;-webkit-mask:linear-gradient(90deg,transparent 22%,#000 62%);mask:linear-gradient(90deg,transparent 22%,#000 62%);}
-  :is([data-for=play],[data-for=stage]) .design-card{height:400px;}:is([data-for=play],[data-for=stage]) .design-card .art.shot{width:100%;height:230px;right:0;top:0;-webkit-mask:none;mask:none;}
+  [data-for=play] .design-card{height:400px;}[data-for=play] .design-card .art.shot{width:100%;height:230px;right:0;top:0;-webkit-mask:none;mask:none;}
   .card-start{height:48px;padding:0 24px 0 20px;font-size:17px;}
   .card-last{left:18px;top:18px;height:32px;font-size:13px;padding:0 14px;}
   #settings.open{flex-direction:column;}
@@ -407,11 +407,26 @@ html:not([data-game=play],[data-game=stage]) #nav-people,:is([data-game=play],[d
     </a>
   </div>
   <div class="designs" data-for="stage">
-    <a class="design-card d-original" href="stage.html">
+    <a class="design-card d-original" href="stage.html?design=original">
+      <span class="card-last">前回の選択</span>
       <span class="art shot" style="background-image:url(home-art/stage-original.webp)"></span>
       <h2>レガシー</h2>
-      <p>人数分の磁石が、箱の中からお題を拾い上げる</p>
+      <p>磁石が、箱の中からお題を拾う</p>
       <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+    <a class="design-card d-hig" href="stage.html?design=hig">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-hig.webp)"></span>
+      <h2>シンプル</h2>
+      <p>赤と青の磁石と、細い光</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-m3" href="stage.html?design=m3">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/stage-m3.webp)"></span>
+      <h2>ポップ</h2>
+      <p>色とりどりの札と、紙吹雪</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>
 </main>
