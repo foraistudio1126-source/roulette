@@ -6,13 +6,18 @@ window.DiceView=function(canvas,o){
   in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
   const F=`#version 300 es
   precision highp float;out vec4 o;
-  uniform sampler2D art,dent,env,lut;uniform vec2 res,tray;uniform vec3 cam;uniform float el,foc,H,mode,KK,CLIP,FS;uniform int N,FN,LB;uniform vec4 PL[20];uniform vec3 UP[20];uniform vec2 GRID,CO;uniform mat3 M[3];uniform vec3 P[3],PLAIN,KEY,KC,SH[9];
+  uniform sampler2D art,dent,env,lut;uniform vec2 res,tray;uniform vec3 cam;uniform float el,foc,H,mode,KK,CLIP,FS;uniform int N,FN,LB;uniform vec4 PL[20];uniform vec3 UP[20];uniform vec2 GRID,CO;uniform vec4 WIN[3];uniform vec3 WD[3];uniform mat3 M[3];uniform vec3 P[3],PLAIN,KEY,KC,SH[9];
   vec3 lin(vec3 v){return pow(v,vec3(2.2));}
   // 面までの距離の大きいほうから2つ。差が小さい所は、辺の近く
   vec2 top2(vec3 p,out int id){float a=-1e9,b=-1e9;id=0;for(int i=0;i<FN;i++){float d=dot(p,PL[i].xyz)-PL[i].w;if(d>a){b=a;a=d;id=i;}else b=max(b,d);}return vec2(a,b);}
   float SD=1.; // サイコロごとの違い
   // コイン：CO=(半径,厚みの半分)。角の丸みは KK
   float cd(vec3 p){vec2 d=vec2(length(p.xy)-CO.x,abs(p.z)-CO.y)+KK;return min(max(d.x,d.y),0.)+length(max(d,0.))-KK;}
+  /* 出た目を、上から朱色に染める。x=染まった割合、y=境目の光。WIN=(面の番号。3面・4面は -2,文字の上端,下端,進み) */
+  vec2 dye(vec3 p,int id,int fi,vec3 U,vec3 nf){vec4 w=WIN[id];if(w.w<=0.||w.x>-1.&&int(w.x+.5)!=fi)return vec2(0);
+    if(w.x<-1.){float a=dot(p,WD[id]);for(int k=0;k<LB;k++)if(-dot(p,PL[k].xyz)>a+.001)return vec2(0);U=normalize(WD[id]-nf*dot(WD[id],nf));}
+    float d=dot(p,U)-mix(w.y+.05,w.z-.05,w.w);return vec2(smoothstep(-.014,.014,d),exp(-d*d/.0016)*smoothstep(0.,.06,w.w)*smoothstep(1.,.90,w.w));}
+  const vec3 SHU=vec3(.50,.006,.010); // 濃い朱色。明るい木の上でも読める濃さ
   // 手で磨いた角：丸みの大きさが、場所によって少し違う
   float rk(vec3 p){return mode>.5?KK:KK*(1.+.17*sin(p.x*2.3+SD)*sin(p.y*2.9+SD*1.7)+.12*sin(p.z*3.7+p.x*1.9+SD*2.3)+.09*sin(p.y*8.1-p.z*6.7+SD));}
   float sd(vec3 p){if(CO.x>0.)return cd(p);int i;vec2 m=top2(p,i);float k=rk(p),h=max(k-(m.x-m.y),0.)/k,b=m.x+h*h*k*.25,s=length(p)-CLIP,q=KK*.7;h=max(q-abs(b-s),0.)/q;return max(b,s)+h*h*q*.25;}
@@ -87,23 +92,25 @@ window.DiceView=function(canvas,o){
           vec3 F0=mix(vec3(1.,.70,.30),vec3(.86,.52,.19),bl*.6)*mix(1.12,.50,fd)*mix(vec3(1.),vec3(.20,.14,.09),grime);float ro=.30+.10*bl+.35*grime,a2=ro*ro*ro*ro,nl=max(0.,dot(W,l)),nv=max(.05,dot(W,-rd));vec3 h=normalize(l-rd);float nh=max(0.,dot(W,h)),dd=nh*nh*(a2-1.)+1.,gg=.5/mix(2.*nl*nv,nl+nv,ro);
           vec3 kl=KC*sh/dot(KEY-q,KEY-q),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-grime);float ao=1.;for(int i=0;i<N;i++)if(i!=id){vec3 v=P[i]-q;ao*=1.-.4*smoothstep(H*2.8,H*1.2,length(v))*max(0.,dot(Wf,normalize(v)));}
           float low=mix(1.,.30,smoothstep(.05,-.25,r.z)*exp(-max(q.z,0.)/(H*.8)))*(1.-.7*exp(-max(q.z,0.)/.06)*step(Wf.z,.5));
-          vec3 E=sky(r,4.2+ro*2.)*.75+irr(r)*.55;col=tone((E*F*ao*low+kl*nl*(a2/dd/dd*gg*F+F0*.30))*1.08);
+          vec3 E=sky(r,4.2+ro*2.)*.75+irr(r)*.55,C=(E*F*ao*low+kl*nl*(a2/dd/dd*gg*F+F0*.30))*1.08;
+          if(ok){float en=smoothstep(.45,.85,1.-textureGrad(art,uv,gx,gy).g);vec2 dy=dye(hp,id,fi,U,Nf);vec3 e=mix(vec3(.012,.010,.009),SHU,dy.x);C=mix(C,e*(kl*nl+irr(W)*ao*low)+(kl*nl*a2/dd/dd*gg*.05+E*.04*low)+SHU*.07*dy.x+vec3(1.,.62,.22)*.55*dy.y,en);} // 字は、つやのある黒の塗り
+          col=tone(C);
           dst=vec4(col*cov,cov)+dst*(1.-cov);o=dst;return;}
         vec3 hq=hp+v/dn*deep; // 溝の中でも、木は続いている
         vec3 lp=LOG*hq;float cut=mix(1.,.40,smoothstep(.15,.65,abs((LOG*Nf).x)));vec4 wd=wood(hq,cut);float bl=vn(vec3(lp.x*7.,lp.yz*46.)+SD)-.5,bm=vn(hq*13.+SD)-.5; // インクは、繊維にそって少しにじむ
-        vec2 jit=(vec2(bl*.018+bm*.010,bm*.016-bl*.008))*G;al=ok?textureGrad(art,clamp(uv+jit,lb,ub),gx,gy).rgb:PLAIN;float ink_=smoothstep(.12,.75,1.-min(al.g,al.b)),wear=smoothstep(.30,.46,bl+.35*bm)*.55;
+        vec2 jit=(vec2(bl*.018+bm*.010,bm*.016-bl*.008))*G;al=ok?textureGrad(art,clamp(uv+jit,lb,ub),gx,gy).rgb:PLAIN;float ink_=smoothstep(.12,.75,1.-min(al.g,al.b)),wear=smoothstep(.30,.46,bl+.35*bm)*.55;vec2 dy=dye(hp,id,fi,U,Nf);wear*=1.-.85*dy.x;
         vec2 e=vec2(.0062)/GRID;float a0=textureGrad(dent,uv-vec2(e.x,0),gx,gy).r,a1=textureGrad(dent,uv+vec2(e.x,0),gx,gy).r,b0=textureGrad(dent,uv-vec2(0,e.y),gx,gy).r,b1=textureGrad(dent,uv+vec2(0,e.y),gx,gy).r;
         float sl=DEEP/(2.*.0062*2.*FS);n=normalize(n+flat_*sl*1.25*(R*(a1-a0)-U*(b1-b0)));
         float eps=.009;vec3 bg=vec3(wood(hq+vec3(eps,0,0),cut).a,wood(hq+vec3(0,eps,0),cut).a,wood(hq+vec3(0,0,eps),cut).a)-wd.a;bg-=n*dot(bg,n);n=normalize(n-bg*mix(.34,.50,ink_)); // 導管のくぼみと繊維。溝の中は少し粗い
         vec3 W=M[id]*n,Wf=M[id]*nor(hp),r=reflect(rd,W),l=normalize(KEY-q);float edge=(1.-flat_)*(.25+.75*vn(hp*4.+SD));wd.rgb*=1.+.22*edge; // 角は、すれて少し明るい
-        vec3 base=wd.rgb*vec3(.80,.74,.66)*(.96+.10*sin(SD*5.)),inkc=lin(al)*(.5+.4*wd.rgb/.45)*.8+vec3(.004,.002,.001);al=mix(base,mix(inkc,base*.42,wear),ink_);al*=1.-.35*smoothstep(0.,.025,deep); // 溝の中は暗い
+        vec3 base=wd.rgb*vec3(.80,.74,.66)*(.96+.10*sin(SD*5.)),inkc=lin(al)*(.5+.4*wd.rgb/.45)*.8+vec3(.004,.002,.001);inkc=mix(inkc,SHU*(.90+.20*wd.rgb.r),dy.x);al=mix(base,mix(inkc,base*.42,wear),ink_);al*=1.-.35*smoothstep(0.,.025,deep)*(1.-.75*dy.x*ink_); // 溝の中は暗い
         float s1=0.,n0=ign(gl_FragCoord.xy);vec3 x=side(l),y=cross(l,x);for(int i=0;i<6;i++){float t=(float(i)+n0)*1.0472*2.4,k=sqrt((float(i)+n0)/6.);s1+=hit(q+Wf*.03,normalize(KEY-q+(x*cos(t)+y*sin(t))*k*.95),id)/6.;}s1*=cs*smoothstep(-.02,.12,dot(Wf,l));
         float low=1.-.62*exp(-max(q.z,0.)/(H*.55))*(1.-.75*max(Wf.z,0.)),ao=low*(1.-.80*exp(-max(q.z,0.)/.07)*step(Wf.z,.5));for(int i=0;i<N;i++)if(i!=id){vec3 v=P[i]-q;ao*=1.-.40*smoothstep(H*2.8,H*1.0,length(v))*max(0.,dot(Wf,normalize(v)));}
         float nl=max(0.,dot(W,l));vec3 kl=KC*s1/dot(KEY-q,KEY-q);
         // つや：油で仕上げた木。溝の中は、つやがない
         float ro=mix(.44,.80,ink_)+.12*(.5-wd.a*.5)*(1.-ink_),a2=ro*ro*ro*ro,nv=max(.05,dot(W,-rd));vec3 h=normalize(l-rd);float nh=max(0.,dot(W,h)),dd=nh*nh*(a2-1.)+1.,gg=.5/mix(2.*nl*nv,nl+nv,ro),fk=(.04+.96*pow(1.-max(0.,dot(h,-rd)),5.))*mix(1.,.30,ink_),fe=(.04+.45*pow(1.-nv,5.))*mix(1.,.35,ink_);
         vec3 E=sky(r,6.)*fe*mix(.55,1.,flat_)*ao*mix(1.,.35,smoothstep(.1,-.3,r.z)*step(q.z,H*1.6));
-        col=al*(kl*nl+irr(W)*ao)+kl*nl*a2/dd/dd*gg*fk+E;col=tone(col);
+        col=al*(kl*nl+irr(W)*ao)+kl*nl*a2/dd/dd*gg*fk+E+(SHU*.07*dy.x+vec3(1.,.62,.22)*.55*dy.y)*ink_;col=tone(col);
       }else{
         vec3 W=M[id]*n;float d=dot(W,normalize(FN==4||LB==3?vec3(-.25,-.95,1.):vec3(-.36,.30,1.))),h=hit(q+W*.03,normalize(vec3(-.42,.36,1.)),id);
         vec3 sh=d>.62&&h>.5?vec3(1.):d>.16?vec3(.80,.80,1.):vec3(.60,.56,.90);col=al*sh; // 明るい面・横の面・影の面の3段
@@ -119,10 +126,10 @@ window.DiceView=function(canvas,o){
   const put=(k,n,src,mip,wrap)=>{const t=T[n]||(T[n]=gl.createTexture());gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip){gl.generateMipmap(gl.TEXTURE_2D);if(an&&!wrap)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,8);}gl.uniform1i(U(n),k);};
   put(2,'env',o.env,true,true);put(3,'lut',o.lut);gl.uniform3f(U('cam'),...o.cam.pos);gl.uniform1f(U('el'),o.cam.el);gl.uniform1f(U('foc'),o.cam.f);gl.uniform3f(U('KEY'),...o.cam.key);gl.uniform3f(U('KC'),...o.cam.kc);gl.uniform3fv(U('SH'),new Float32Array(o.cam.sh.flat()));
-  const L={};for(const n of['res','H','mode','N','M','P','tray','KK','CLIP','FS','FN','LB','PL','UP','GRID','PLAIN','CO'])L[n]=U(n);
+  const L={};for(const n of['res','H','mode','N','M','P','tray','KK','CLIP','FS','FN','LB','PL','UP','GRID','PLAIN','CO','WIN','WD'])L[n]=U(n);
   return{size(w,h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);},faces(a,d){put(0,'art',a,true);put(1,'dent',d,true);},
     /* S:形（DiceShape）、z:大きさの倍率、grid:面の絵の升の数、plain:文字のない面の色 */
     shape(S,z,grid,plain){gl.uniform1i(L.FN,S.F.length);gl.uniform1i(L.LB,S.labels);gl.uniform4fv(L.PL,new Float32Array(S.F.flatMap(f=>[...f.n,f.d*z])));gl.uniform3fv(L.UP,new Float32Array(S.F.flatMap(f=>f.up)));gl.uniform1f(L.KK,S.k*z);gl.uniform1f(L.CLIP,S.clip*z);gl.uniform1f(L.FS,S.s*z);gl.uniform1f(L.H,S.r*z*.577);gl.uniform2f(L.GRID,...grid);gl.uniform3f(L.PLAIN,...plain);gl.uniform2f(L.CO,...(S.coin?S.coin.map(x=>x*z):[0,0]));},
     /* list:[{p:[x,y,z], m:[列優先の回転行列9個]}] */
-    draw(list,mode,tray){gl.uniform2f(L.res,canvas.width,canvas.height);gl.uniform2f(L.tray,...tray);gl.uniform1f(L.mode,mode);gl.uniform1i(L.N,list.length);if(list.length){gl.uniformMatrix3fv(L.M,false,new Float32Array(list.flatMap(d=>d.m)));gl.uniform3fv(L.P,new Float32Array(list.flatMap(({p:[x,y,z]})=>[x,y,mode?z:z-.02])));}gl.drawArrays(gl.TRIANGLES,0,3);}};
+    draw(list,mode,tray,win){const w=win||[];gl.uniform4fv(L.WIN,new Float32Array([0,1,2].flatMap(i=>w[i]?.v||[0,0,0,0])));gl.uniform3fv(L.WD,new Float32Array([0,1,2].flatMap(i=>w[i]?.d||[0,0,1])));gl.uniform2f(L.res,canvas.width,canvas.height);gl.uniform2f(L.tray,...tray);gl.uniform1f(L.mode,mode);gl.uniform1i(L.N,list.length);if(list.length){gl.uniformMatrix3fv(L.M,false,new Float32Array(list.flatMap(d=>d.m)));gl.uniform3fv(L.P,new Float32Array(list.flatMap(({p:[x,y,z]})=>[x,y,mode?z:z-.02])));}gl.drawArrays(gl.TRIANGLES,0,3);}};
 };
