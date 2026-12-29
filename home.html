@@ -21,7 +21,25 @@
 <style>
 html,body{width:1920px;height:1080px;overflow:hidden;}
 
-/* ─── ホーム（デザイン選択） ─── */
+/* ─── ホーム（ルーレット選択 → 磁砲だけデザイン選択） ─── */
+#to-machines{display:flex;align-items:center;gap:12px;height:72px;padding:0 30px 0 22px;border-radius:var(--r-btn);background:var(--soft);font-size:24px;font-weight:600;white-space:nowrap;}
+[data-view=machines] :is(#to-machines,#designs),[data-view=jihou] #machines{display:none!important;}
+#machines{flex:1;min-height:0;display:flex;gap:20px;padding:0 60px 60px;}
+.machine{position:relative;flex:1 1 80px;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:36px;border-radius:32px;color:#fff;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1);}
+a.machine:is(:hover,:focus-visible){flex-grow:1.2;}
+.machine img{position:absolute;left:50%;top:14px;width:415px;height:535px;transform:translateX(-50%);transition:transform .4s cubic-bezier(.2,.8,.2,1);}
+a.machine:is(:hover,:focus-visible) img{transform:translateX(-50%) scale(1.05);}
+.machine h2{position:relative;font-size:84px;line-height:1.1;font-weight:900;}
+.machine p{position:relative;font-size:28px;line-height:1.4;font-weight:600;margin:10px 0 24px;white-space:nowrap;}
+.m-go{position:relative;display:flex;align-items:center;gap:14px;height:84px;padding:0 40px 0 32px;border-radius:42px;background:#fff;font-size:30px;font-weight:700;white-space:nowrap;}
+.m-jihou .m-go{padding:0 40px;}
+.m-jihou{background:#b3141d;}.m-jihou .m-go{color:#8f0d15;}
+.m-float{background:#0c3fae;}.m-float .m-go{color:#0c3fae;}
+/* まだ遊べないもの */
+.soon{background:var(--card);color:var(--fg2);}
+.soon img{filter:grayscale(1);opacity:.5;}
+.soon .m-go{padding:0;background:none;}
+
 #home{position:absolute;inset:0;display:flex;flex-direction:column;}
 #home-head{height:136px;flex:none;display:flex;align-items:center;gap:28px;padding:0 60px;}
 #home-title{font-size:56px;line-height:1.2;font-weight:800;}
@@ -192,6 +210,14 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
   #home-sub{order:3;width:100%;}
   #home-title{font-size:30px;}#home-sub{font-size:14px;}
   #gear-btn{height:48px;padding:0 20px;font-size:16px;}
+  [data-view=machines] #home-title{font-size:19px;}[data-view=machines] #gear-btn{padding:0 14px;}[data-view=machines] #home-sub{display:none;}
+  .m-jihou .m-go{padding:0 22px;}
+  #to-machines{height:48px;padding:0 16px 0 10px;font-size:15px;}
+  #machines{flex-direction:column-reverse;justify-content:flex-end;gap:14px;padding:0 20px 24px;}
+  .machine,a.machine:is(:hover,:focus-visible){flex:none;height:230px;padding:20px;border-radius:24px;}
+  .machine img,a.machine:is(:hover,:focus-visible) img{left:auto;right:8px;top:8px;width:166px;height:214px;transform:none;}
+  .machine h2{font-size:44px;}.machine p{font-size:16px;margin:4px 0 14px;}
+  .m-go{height:48px;padding:0 22px 0 18px;font-size:17px;gap:10px;}.soon{height:170px!important;}.soon img{width:120px!important;height:155px!important;}.soon .m-go{height:auto;}
   #designs{flex-direction:column;gap:14px;padding:0 20px 24px;}
   .design-card,.design-card:is(:hover,:focus-visible){flex:none;height:280px;padding:22px;}
   .design-slot{flex:none;}.design-slot .design-card{flex:1;}
@@ -248,10 +274,38 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 <!-- ─── HOME ─── -->
 <main id="home">
   <header id="home-head">
-    <h1 id="home-title">磁砲</h1>
-    <div id="home-sub">磁石でルーレットーク!!　デザインを選んではじめる</div>
+    <a id="to-machines" href="#"><i data-ic="back"></i>ルーレットを選ぶ</a>
+    <h1 id="home-title"></h1>
+    <div id="home-sub"></div>
     <button id="gear-btn" onclick="openSettings()"><i data-ic="gear"></i>設定</button>
   </header>
+  <!-- 左から 磁台・磁遊・磁浮・磁砲。絵は tools/home-art.js で描く -->
+  <div id="machines">
+    <div class="machine m-stage soon">
+      <img src="home-art/stage.webp" alt="">
+      <h2>磁台</h2>
+      <p>複数人が<br>複数の条件を決める</p>
+      <span class="m-go">準備中</span>
+    </div>
+    <div class="machine m-play soon">
+      <img src="home-art/play.webp" alt="">
+      <h2>磁遊</h2>
+      <p>複数人が<br>一つずつ条件を決める</p>
+      <span class="m-go">準備中</span>
+    </div>
+    <a class="machine m-float" href="float.html">
+      <img src="home-art/float.webp" alt="">
+      <h2>磁浮</h2>
+      <p>一人が<br>一つの条件を決める</p>
+      <span class="m-go"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="machine m-jihou" href="#jihou">
+      <img src="home-art/jihou.webp" alt="">
+      <h2>磁砲</h2>
+      <p>一人が<br>複数の条件を決める</p>
+      <span class="m-go">デザインを選ぶ</span>
+    </a>
+  </div>
   <div id="designs">
     <div class="design-slot">
     <a class="design-card d-original" href="roulette.html" onclick="TVDesign.set('original')">
@@ -555,6 +609,16 @@ function resetCurrentPlate(){
   renderPlateIndicators();
   selectPlate(currentPlate);
 }
+
+// ─── ルーレット選択とデザイン選択（#jihou）の切り替え ───
+function showView(){
+  const j=location.hash==='#jihou';
+  document.documentElement.dataset.view=j?'jihou':'machines';
+  document.getElementById('home-title').textContent=j?'磁砲':'磁石でルーレットーク!!';
+  document.getElementById('home-sub').textContent=j?'デザインを選んではじめる':'ルーレットを選ぶ';
+  scrollTo(0,0);
+}
+addEventListener('hashchange',showView);showView();
 
 // ─── SETTINGS OPEN/CLOSE ───
 function openSettings(){
