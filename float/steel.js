@@ -53,10 +53,6 @@ vec3 stage(vec2 u,vec3 p,vec3 n,float on){
   if(lamp.z>0.){vec3 e=vec3(0.);for(int j=0;j<2;j++){float s=on>0.?shade(p,L[j+1],.12):1.;e+=(j==0?b.r:b.g)*(.10+1.5*lobe(p,j))*s;}c+=e*vec3(1.,.36,.035)*1.5*lamp.z;}
   return c*ready;}`;
 
-/* 結果の全体表示の板。先に読み込んでおき、広がるときに間に合わせる */
-document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'float/steel.css'}));
-for(const n of['back',...['idle','atari','hazure'].flatMap(k=>['card_'+k,'head_'+k])])new Image().src=`float/steel/${n}.webp`;
-
 export default function(){
   R3.toneMapping=T.NoToneMapping;
   const cam=new T.PerspectiveCamera(33,16/9,.1,80);cam.position.set(0,5.5,14.2);cam.lookAt(0,2.42,0);cam.updateMatrixWorld();

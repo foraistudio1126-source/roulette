@@ -48,10 +48,12 @@ export default {W,H,y:CY,R:122,res:3,solid:true,
     if(glow>.02){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,glow*.8);g.drawImage(LAMP,-420,-420,840,840);g.restore()}},
   /* 札1枚：影、面、暗がりの順。p.h: 壁からの高さ p.flip: 裏返り 0〜1 p.dark: 照明が落ちた分の暗さ。明かりは左上から当たるので、右へ行くほど少し暗い */
   show(g,p,on,sprite){
-    const h=p.h??1,u=cl(h)*1.6,j=Math.min(1,Math.floor(u)),q=cl(u-j),dx=14*h+3,dy=26*h+5,fl=p.flip??0,sy=Math.max(.03,Math.abs(cos(fl*Math.PI))),side=fl>.5?1:0;if(p.a<=.01)return;
+    const h=p.h??1,u=cl(h)*1.6,j=Math.min(1,Math.floor(u)),q=cl(u-j),fire=wall==='furnace',dx=(fire?9:14)*h+3,dy=fire?-22*h-3:26*h+5, // 溶鉱炉は、下から火が照らすので影が上へ伸びる
+      fl=p.flip??0,sy=Math.max(.03,Math.abs(cos(fl*Math.PI))),side=fl>.5?1:0;if(p.a<=.01)return;
     const at=(f,x=0,y=0)=>{g.save();g.translate(p.x+x,p.y+y);if(p.r)g.rotate(p.r);g.scale(p.s,p.s*sy);f();g.restore()};
     if(p.a>.5)for(const [i,a] of[[j,1-q],[j+1,q]])if(a>0)at(()=>{g.globalAlpha=a*(.74-.26*cl(h));g.drawImage(SH[i],-W/2-120,-H/2-120)},dx*p.s,dy*p.s);
     at(()=>{sprite(side);const d=Math.max(p.dark??0,(1-sy)*.55,cl((p.x-420)/1500)*.24*(1-on));if(d>0){g.globalAlpha=d;g.drawImage(veil,-W/2,-H/2)}
+      if(fire){g.save();g.beginPath();g.roundRect(-W/2,-H/2,W,H,6);g.clip();const w=g.createLinearGradient(0,-H/2,-W*.12,H/2);w.addColorStop(0,'#9d9aa8');w.addColorStop(1,'#ffbd8c');g.globalAlpha=1;g.globalCompositeOperation='multiply';g.fillStyle=w;g.fillRect(-W/2,-H/2,W,H);g.restore()}
       if(on>0){ // 前に出た札：壁の明かりが落ちて下のほうが陰り、左右の回転灯がかすめる
         g.beginPath();g.roundRect(-W/2,-H/2,W,H,6);g.clip();const w=g.createLinearGradient(-W/2,-H/2,W*.2,H/2);w.addColorStop(0,'#fff6e8');w.addColorStop(.45,'#d9d5d2');w.addColorStop(1,'#7f828e');g.globalAlpha=on;g.globalCompositeOperation='multiply';g.fillStyle=w;g.fillRect(-W/2,-H/2,W,H);
         const o=g.createLinearGradient(-W/2,0,W/2,0),c=`rgba(255,130,20,${(.10+.42*swing).toFixed(3)})`;[[0,c],[.42,'rgba(255,130,20,0)'],[.58,'rgba(255,130,20,0)'],[1,c]].forEach(a=>o.addColorStop(...a));g.globalCompositeOperation='lighter';g.fillStyle=o;g.fillRect(-W/2,-H/2,W,H)}})},

@@ -16,7 +16,7 @@ document.documentElement.dataset.dim=v==='2'?2:3;}
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
 <script src="bg.js"></script><script src="bg-m3.js"></script><!-- シンプルとポップの背景の絵（磁砲と共通） -->
-<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="kit/kit.css"><link rel="stylesheet" href="float/steel.css"><!-- steel.css: 写実の結果の全体表示 -->
 <script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
 </head>
 <body>
@@ -32,6 +32,7 @@ import {run,once,pick1,pool,forced,shuffle,full,spot,fanfare,CARD,say,spinSec,FL
 const MAX=8; // 一度に浮かべる数
 const LOOK=window.TVDesign.get(),DIM=document.documentElement.dataset.dim,{default:make}=await import(`./float/${DIM==='2'?'flat':LOOK}.js`);
 document.getElementById('to-set').insertAdjacentHTML('beforebegin',`<nav id="dim" class="b c up" aria-label="見た目">${[[2,'二次元'],[3,'三次元']].map(([k,t])=>`<a href="?design=${LOOK}&dim=${k}"${DIM==k?' aria-current="true"':''}>${t}</a>`).join('')}</nav>`);
+if(LOOK==='steel')for(const n of['back',...['idle','atari','hazure'].flatMap(k=>['card_'+k,'head_'+k])])new Image().src=`float/steel/${n}.webp`; // 結果の板は先に読んでおき、広がるときに間に合わせる
 const scene=make(),won=()=>g.up||g.items[g.win],g={S:scene.S,cam:scene.cam,items:[],win:0,turns:()=>1,chars:()=>pool.map(x=>x.text).join(''),
   /* 浮かべる時点で決めておく（SPIN してから札を入れ替えると、決まる1枚が分かってしまう） */
   lay(){const {x,up}=pick1(forced(1)[0],new Set());g.up=up;g.items=shuffle([x,...shuffle(pool.filter(i=>i!==x&&i!==up)).slice(0,MAX-1)]);g.win=g.items.indexOf(x);scene.build(g.items,g.win);},
