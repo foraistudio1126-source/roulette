@@ -4,8 +4,8 @@
 const TVCards=(function(){
   const TYPES=['atari','futsuu','hazure'],NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
   const KINDS={
-    conflicts:{name:'矛盾',note:'選んだカードとは、同じ回に出ないようにします。'},
-    relations:{name:'関連',note:'選んだカードと、同じ回に出やすくします。'}
+    conflicts:{name:'矛盾'},
+    relations:{name:'関連'}
   };
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -84,8 +84,7 @@ const TVCards=(function(){
   let cur=null,kind='conflicts';
   dlg.innerHTML=`<header><h2 id="tvc-title"></h2><button type="button" class="tvc-x" aria-label="閉じる">✕</button></header>
     <div class="tvc-name"><input id="tvc-input" aria-label="カードの内容"><button type="button" id="tvc-del">削除</button></div>
-    <div class="tvc-seg" role="group" aria-label="結びつきの種類">${Object.keys(KINDS).map(k=>`<button type="button" data-kind="${k}"></button>`).join('')}</div>
-    <p id="tvc-note"></p>
+    <div class="tvc-seg" role="group" aria-label="結びつきの種類">${Object.keys(KINDS).map(k=>`<button type="button" data-kind="${k}"></button>`).join('')}${TVHelp.btn('links')}</div>
     <div id="tvc-linked"></div>
     <input id="tvc-find" type="search" placeholder="カードを探す" aria-label="カードを探す">
     <div id="tvc-pick"></div>
@@ -104,7 +103,6 @@ const TVCards=(function(){
       const n=partners(b.dataset.kind,me).filter(t=>known.has(t)).length;
       b.textContent=KINDS[b.dataset.kind].name+(n?` ${n}`:'');b.setAttribute('aria-pressed',b.dataset.kind===kind);
     });
-    $('tvc-note').textContent=KINDS[kind].note;
     $('tvc-linked').innerHTML=linked.map(t=>`<button type="button" class="tvc-chip ${kind}" data-t="${esc(t)}" aria-label="${esc(t)}の${KINDS[kind].name}を外す">${esc(t)}<span>✕</span></button>`).join('');
     const q=$('tvc-find').value.trim(),gs=groups(me),pick=$('tvc-pick'),top=pick.scrollTop;
     const html=gs.map(g=>{

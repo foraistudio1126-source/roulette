@@ -243,6 +243,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 </section>
 <script src="show.js"></script>
 <script src="related.js"></script>
+<script src="fx-plan.js"></script>
 <script>
 /* ══════════════════════════════════════════════════
    DATA（roulette.html と同じ設定を読む）
@@ -445,45 +446,6 @@ function determineEffect(settings){
   const top=['atari','futsuu','hazure'].sort((a,b)=>c[b]-c[a]||rank(b)-rank(a)||LEVEL[b]-LEVEL[a])[0];
   return {level:LEVEL[top]};
 }
-function isConflict(settings,a,b){
-  return settings.conflicts.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
-}
-/* items[i] に text を置いても、ほかと矛盾も重複もしないか */
-function fitsWith(settings,items,i,text){
-  return items.every((it,k)=>k===i||(it.text!==text&&!isConflict(settings,it.text,text)));
-}
-/* i番目を引き直す候補から1件選ぶ。まず同じ種別から探し、forced でなければ出る確率のある他の種別からも探す */
-function redraw(settings,items,i,forced){
-  const pd=plateData[i];
-  if(pd.isTimer) return null;
-  const ok=getAllItems(pd.cfg).filter(it=>it.text!==items[i].text&&fitsWith(settings,items,i,it.text));
-  const same=ok.filter(it=>it.type===items[i].type);
-  if(same.length) return randomOf(same);
-  if(forced) return null;
-  const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
-  return others.length?pickByProbability(others,settings.probability):null;
-}
-/* 矛盾するお題をわざと並べられる場所の一覧。並べたあと、どちらかを引き直せるものだけ返す */
-function conflictSpots(settings,forceMap,items){
-  const spots=[];
-  const find=(i,text)=>{
-    const pd=plateData[i];if(pd.isTimer) return null;
-    const it=getAllItems(pd.cfg).find(x=>x.text===text);
-    if(!it) return null;
-    return (forceMap[i]?it.type===forceMap[i]:Number(settings.probability?.[it.type]?.pct)>0)?it:null;
-  };
-  settings.conflicts.forEach(([x,y])=>plateData.forEach((_,a)=>plateData.forEach((_,b)=>{
-    if(a===b) return;
-    const ia=find(a,x),ib=find(b,y);if(!ia||!ib) return;
-    if(items){
-      const next=[...items];next[a]=ia;next[b]=ib;
-      const clash=[a,b].some(i=>next.some((it,k)=>k!==a&&k!==b&&(it.text===next[i].text||isConflict(settings,it.text,next[i].text))));
-      if(clash||![a,b].some(i=>redraw(settings,next,i,!!forceMap[i]))) return;
-      spots.push(next);
-    }else spots.push([a,b]);
-  })));
-  return spots;
-}
 /* 全プレートを1回抽選する */
 function drawOnce(settings,forceMap){
   // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
@@ -504,44 +466,13 @@ function drawOnce(settings,forceMap){
     return item;
   });
 }
-/* 返り値: shown=めくる時に見せるお題 / repel=反発 */
-function planSpin(settings,forceMap){
-  // 関連のお題は一緒に出やすくする
-  const drawn=TVRelated.draw(()=>drawOnce(settings,forceMap),settings,plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx));
-  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=drawn[i].entry;});
-
-  // ── 反発の仕込み ── 見せるかどうかを先に確率で決める。見せる回は矛盾する組み合わせをわざと出し、
-  // 見せない回に自然に出た矛盾は、めくる前に引き直す
-  const showRepel=settings.effects.special.repel&&Math.random()*100<fx.repelRate;
-  const clashed=drawn.some((x,a)=>drawn.some((y,b)=>a<b&&isConflict(settings,x.text,y.text)));
-  if(showRepel&&!clashed){
-    const spots=conflictSpots(settings,forceMap,drawn);
-    if(spots.length) drawn.splice(0,drawn.length,...randomOf(spots));
-  }
-
-  // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
-  const items=[...drawn];
-  let repel=null;
-  for(let guard=0;guard<12;guard++){
-    let fixed=false;
-    for(let a=0;a<items.length&&!fixed;a++)for(let b=a+1;b<items.length&&!fixed;b++){
-      if(!isConflict(settings,items[a].text,items[b].text)) continue;
-      // 後から決まる方を優先して引き直す。すでに見せる組に入っているプレートは後回し
-      const order=[b,a].sort((x,y)=>(repel?.pair.includes(x)?1:0)-(repel?.pair.includes(y)?1:0));
-      for(const i of order){
-        const next=redraw(settings,items,i,!!forceMap[i]);
-        if(!next) continue;
-        if(!repel&&showRepel) repel={pair:[a,b],target:i};
-        else if(repel?.target!==i) drawn[i]=next;
-        items[i]=next;fixed=true;break;
-      }
-    }
-    if(!fixed) break;
-  }
-  if(repel&&isConflict(settings,drawn[repel.pair[0]].text,drawn[repel.pair[1]].text)){
-    return {shown:drawn,repel:{...repel,item:items[repel.target]}};
-  }
-  return {shown:items,repel:null};
+/* 出るお題とルーレット中の演出を決める。決め方は fx-plan.js（4デザイン共通） */
+function planSpin(settings,force){
+  const groups=plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx);
+  const plan=TVPlan.make({settings,force,plates:plateData.map(pd=>({timer:pd.isTimer,items:pd.allItems})),
+    draw:f=>TVRelated.draw(()=>drawOnce(settings,f),settings,groups)}); // 関連のお題は一緒に出やすくする
+  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=plan.items[i].entry;});
+  return plan;
 }
 
 /* ══════════════════════════════════════════════════
@@ -942,7 +873,7 @@ function fire(){
   spin={mode:'up',v:0,top:(Math.round((SPIN_SPEED*sec+far)/T)*T-far)/sec};cycling=true;cycleAcc=0;
 
   // 結果も演出もここで全部決め、以降は見せるだけ
-  const plan=planFx(settings,forceMap);
+  const plan=planSpin(settings,forceMap);
 
   plateData.forEach((pd,i)=>later(P.SHUFFLE_DUR+i*P.REVEAL_GAP,()=>{
     const item=plan.shown[i];
@@ -1067,54 +998,6 @@ async function setWall(fade){
   document.querySelectorAll('.ctl').forEach(b=>{delete b.dataset.k;});refreshPanel();
 }
 
-/* ── どの演出を出すか。結果は SPIN した瞬間に全部決める ── */
-const clash=(st,a,b)=>(st.conflicts||[]).some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
-/* いまのプレートで起こせる演出 */
-function possible(st){
-  const has=(pd,t)=>pd.allItems.some(it=>it.text===t),real=plateData.filter(pd=>!pd.isTimer&&pd.allItems.length);
-  return {
-    repel:(st.conflicts||[]).some(([a,b])=>real.some(p=>plateData.some(q=>p!==q&&(has(p,a)&&has(q,b)||has(p,b)&&has(q,a))))),
-    flip:real.some(pd=>['atari','hazure'].every(t=>pd.allItems.some(it=>it.type===t))),
-    drop:plateData.length>=3&&real.length>=2
-  };
-}
-/* 決まったお題の1枚を、ほかのどれかと矛盾するお題に差し替えて見せる */
-function findRepel(st,items,force){
-  const c=[];
-  plateData.forEach((pd,t)=>{if(!pd.isTimer)pd.allItems.forEach(x=>{
-    if(items.some(it=>it.text===x.text)||(force[t]&&x.type!==force[t]))return;
-    items.forEach((it,k)=>{if(k!==t&&clash(st,x.text,it.text))c.push({target:t,other:k,first:x});});
-  });});
-  return c.length?randomOf(c):null;
-}
-function findSnap(st,items,kind,force,used=[]){
-  const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer&&plateData[i].allItems.length);
-  if(kind==='drop'){
-    const c=pos.filter(i=>!force[i]);            // リハーサルで種別を指定したプレートは外さない
-    const rest=c.filter(i=>!used.some(t=>t.i===i)); // 反転したばかりのお題は、なるべく残す
-    return pos.length>=2&&c.length?{kind,targets:[{i:randomOf(rest.length?rest:c)}]}:null;
-  }
-  // リハーサルで種別を指定したプレートは変えない
-  const targets=TVShow.promote(items,Math.random()<TVShow.FLIP_TWO?2:1,i=>plateData[i].allItems,(a,i,x)=>fitsWith(st,a,i,x),i=>!pos.includes(i)||!!force[i]);
-  return targets.length?{kind,targets}:null;
-}
-/* 返り値: shown=めくる時に見せるお題 / items=反発の後のお題 / repel / snaps（磁力反転、離脱の順） */
-function planFx(settings,force){
-  const st={...settings,effects:{...settings.effects,special:{repel:false,flip1:0,flip2:0,drop:0}}};
-  const can=possible(st),want=TVShow.roll(can),goal=want.repel+want.flip+want.drop;
-  let best=null,score=-1;
-  for(let k=0;k<300&&score<goal;k++){              // 出すと決めた演出が成り立つお題が出るまで引き直す
-    const items=planSpin(st,force).shown,times=plateData.map(pd=>pd.timerEntry);
-    if(k&&items.some((a,i)=>items.some((b,j)=>i<j&&clash(st,a.text,b.text))))continue;
-    const repel=want.repel?findRepel(st,items,force):null,flip=want.flip?findSnap(st,items,'flip',force):null,drop=want.drop?findSnap(st,items,'drop',force,flip?.targets):null;
-    const snaps=[flip,drop].filter(Boolean),sc=(repel?1:0)+snaps.length;
-    if(sc>score){best={items,times,repel,snaps};score=sc;}
-  }
-  plateData.forEach((pd,i)=>{pd.timerEntry=best.times[i];});
-  best.shown=[...best.items];if(best.repel)best.shown[best.repel.target]=best.repel.first;
-  return best;
-}
-
 /* ── 板を必要な大きさに切り貼りする。四隅はそのまま、間は模様をなじませてつなぐ ── */
 function slab(img,w,h){
   const F=70,join=(src,len,size,vert)=>{
@@ -1173,11 +1056,11 @@ function clashPoints(a,b){
   }
   return r;
 }
-/* 反発: 矛盾した2枚がぶつかって弾き合い、片方が別のお題に変わる（吸着の前） */
+/* 反発: 2枚がぶつかって弾き合い、片方が別のお題に変わる（吸着の前） */
 function playRepel(rp,item,settings,done){
   const t=plateData[rp.target],o=plateData[rp.other],pair=[t,o],old=t.assignedItem.text,calm=REDUCE.matches;
   spotlight(pair);pair.forEach(p=>p.el.classList.add('ng'));
-  telop('反発　お題が矛盾しています',[o.assignedItem.text,'×',old],HOT);playSE('sparks',.5);
+  telop(rp.clash?'反発　お題が矛盾しています':'反発　同じ極がぶつかりました',[o.assignedItem.text,'×',old],HOT);playSE('sparks',.5);
   later(1100,()=>clashPoints(t,o).forEach(([x,y],k)=>moveTo(pair[k],x,y,0,calm?1:240,easePull)));
   later(1350,()=>{
     const x=(t.x+o.x)/2,y=(t.y+o.y)/2;
@@ -1193,44 +1076,41 @@ function farPoint(pd){
   const dx=pd.ox-FACE.x,dy=pd.oy-FACE.y,d=Math.hypot(dx,dy)||1,lim=(v,a,b)=>Math.min(b,Math.max(a,v));
   return[lim(pd.ox+dx/d*40,172,1748),lim(pd.oy+dy/d*40,124,808)];
 }
-/* 磁力反転と離脱: 吸い付いた瞬間に磁石がゆっくり半回転し、対象の1〜2枚だけが傾きながら遠くへ飛ぶ。ほかはくっついたまま。
-   離れた先で震えるまでは同じ動きで、どちらになるかは分からない。磁石は逆さのまま、結果とタイマーに進む */
+/* 磁力反転と離脱: 吸い付いた瞬間に磁石がゆっくり半回転し、1枚だけが傾きながら遠くへ飛ぶ。ほかはくっついたまま。
+   昇格するか（sp.item）、外れるか（sp.drop）、昇格したのに外れるかは、最後まで見ないと分からない。磁石は反転したまま次へ進む */
 let magnetBase=0; // 磁石の今の向き
 const easeInOut=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
 const rollTo=(to,dur)=>{spin={mode:'kick',a0:angle,a1:to,t0:performance.now(),dur:REDUCE.matches?1:dur};};
 function playSnap(sp,settings,done){
-  const hit=sp.targets.map(t=>plateData[t.i]),calm=REDUCE.matches,ms=t=>calm?1:t,spark=(x,y,k,v,z)=>{if(!calm)burst(x,y,k,v,null,0,z);};
+  const pd=plateData[sp.i],calm=REDUCE.matches,ms=t=>calm?1:t,spark=(x,y,k,v,z)=>{if(!calm)burst(x,y,k,v,null,0,z);};
   magnetBase=magnetBase?0:Math.PI;rollTo(angle+Math.PI,450);
   later(120,()=>{
     playSE('snap',.9,.7);shake=Math.max(shake,14);
-    hit.forEach(pd=>{pd.el.classList.add('up');pd.fly={t0:performance.now(),pop:0};spark(pd.ix,pd.iy,90,1100,1.25);moveTo(pd,...farPoint(pd),1,ms(350),easeOut);});
+    pd.el.classList.add('up');pd.fly={t0:performance.now(),pop:0};spark(pd.ix,pd.iy,90,1100,1.25);moveTo(pd,...farPoint(pd),1,ms(350),easeOut);
     telop('磁力反転',['お題が昇格する'],HOT);
   });
-  if(sp.kind==='drop'){
-    // 磁石に戻ろうとして弾かれ、落ちていく
-    const [pd]=hit,old=pd.assignedItem.text;
-    later(820,()=>{pd.fly=null;moveTo(pd,pd.ix+(pd.ox-pd.ix)*.12,pd.iy+(pd.oy-pd.iy)*.12,1,ms(220),u=>u*u);});
-    later(1040,()=>{spark(pd.ix,pd.iy,40,900,1.1);shake=Math.max(shake,12);playSE('snap',.7);pd.el.classList.replace('up','ng');moveTo(pd,pd.ox,pd.oy,.4,ms(220),easeOut);});
-    later(1370,()=>{
-      pd.dropped=true;pd.el.classList.remove('ng');moveTo(pd,pd.ox+30,pd.oy+1150,0,ms(700),u=>u*u);playSE('last',.6);
-      telop('離脱　簡単になった',[{old},`お題は残り${plateData.filter(p=>!p.dropped&&!p.isTimer).length}つ`],COOL);
-    });
-    later(2770,()=>{hideTelop();done();});
-    return;
-  }
-  // 離れた先で、1枚ずつお題がはじけて変わる
-  let at=820;
-  sp.targets.forEach((t,k)=>later(at+k*1000,()=>{
-    const pd=hit[k],old=pd.assignedItem.text,{item}=t;
+  if(sp.item)later(820,()=>{ // 離れた先で、お題がはじけて変わる
+    const old=pd.assignedItem.text,{item}=sp;
     Object.assign(pd,{assignedItem:item,lockedType:item.type,shownType:item.type,text:item.text,label:getTypeName(item.type,settings)});drawPlate(pd);
     pd.fly.pop=performance.now();spark(pd.x,pd.y,60,900,1.1);playSE('last',.8);
     telop(getTypeName('atari',settings)+'に昇格',[{old},'→',item.text],LIT);
-  }));
-  at+=(hit.length-1)*1000+900;
-  later(at,()=>hit.forEach(pd=>moveTo(pd,pd.ix,pd.iy,1,ms(200),u=>u*u*u)));
+  });
+  const at=sp.item?1720:820;
+  if(sp.drop){ // 磁石に戻ろうとして弾かれ、落ちていく
+    later(at,()=>{pd.fly=null;moveTo(pd,pd.ix+(pd.ox-pd.ix)*.12,pd.iy+(pd.oy-pd.iy)*.12,1,ms(220),u=>u*u);});
+    later(at+220,()=>{spark(pd.ix,pd.iy,40,900,1.1);shake=Math.max(shake,12);playSE('snap',.7);pd.el.classList.replace('up','ng');moveTo(pd,pd.ox,pd.oy,.4,ms(220),easeOut);});
+    later(at+550,()=>{
+      const old=pd.assignedItem.text;
+      pd.dropped=true;pd.el.classList.remove('ng');moveTo(pd,pd.ox+30,pd.oy+1150,0,ms(700),u=>u*u);playSE('last',.6);
+      telop('離脱　簡単になった',[{old},`お題は残り${plateData.filter(p=>!p.dropped&&!p.isTimer).length}つ`],COOL);
+    });
+    later(at+1950,()=>{hideTelop();done();});
+    return;
+  }
+  later(at,()=>moveTo(pd,pd.ix,pd.iy,1,ms(200),u=>u*u*u));
   later(at+200,()=>{ // もう一度、強く吸い付く
     playSE('snap',1,.85);shake=22;hideTelop();
-    hit.forEach(pd=>{pd.fly=null;pd.el.classList.remove('up');spark(pd.ix,pd.iy,110,1200,1.25);});
+    pd.fly=null;pd.el.classList.remove('up');spark(pd.ix,pd.iy,110,1200,1.25);
     later(250,done);
   });
 }

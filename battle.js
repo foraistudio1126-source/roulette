@@ -239,6 +239,7 @@ window.TVBattle=(function(){
   // ══ ホームの「バトル」ページ ══
   let el=null,note='';
   const seg=(name,label,list,v)=>`<div class="tvs-seg" role="radiogroup" aria-label="${label}">${list.map(([k,t])=>`<label><input type="radio" name="tvb-${name}" value="${k}"${k===v?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
+  const tip=id=>window.TVHelp?.btn(id)||''; // 「？」の解説（help.js）
   const pick=(name,label,v,more='')=>`<select name="tvb-${name}" aria-label="${esc(label)}"${more}>${DESIGNS.map(([d,t,l])=>`<optgroup label="${t}">${l.map(([k,n])=>`<option value="${d}:${k}"${d+':'+k===v?' selected':''}>${t}・${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
   function draw(){
     if(!el)return;
@@ -247,16 +248,16 @@ window.TVBattle=(function(){
       <div class="tvb-go">${k>=0?`<button type="button" class="tvs-btn main" data-act="resume">続きから　${k+1}番手 ${esc(list.find(p=>p.id===r.ids[k]).name)}</button><button type="button" class="tvs-btn" data-act="start">最初から</button>`
         :`<button type="button" class="tvs-btn main" data-act="start"${list.length?'':' disabled'}>開始</button>`}</div>
       <div>
-      <section><h3>手番</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div>
+      <section><h3>手番${tip('turn')}</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div>
         ${b.turn==='wheel'?`<div class="tvs-row">${seg('first','数字での決め方',[['small','数が小さい方が若い'],['big','数が大きい方が若い'],['toss','最後に決める']],b.first)}</div>`:''}</section>
-      <section><h3>何回勝負</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>
-      <section><h3>デザイン</h3><div class="tvs-row">${seg('by','デザインの決め方',[['person','人ごと'],['order','順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']],b.by)}</div>
+      <section><h3>何回勝負${tip('rounds')}</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>
+      <section><h3>デザイン${tip('by')}</h3><div class="tvs-row">${seg('by','デザインの決め方',[['person','人ごと'],['order','順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']],b.by)}</div>
         ${b.by==='order'?list.map((p,i)=>`<div class="tvs-row"><div><b>${i+1}番手</b></div>${pick('order',`${i+1}番手のデザイン`,fix(b.order[i]),` data-i="${i}"`)}</div>`).join(''):''}
         ${['random','rest'].includes(b.by)?`<div class="tvs-row">${seg('pool','ランダムに出すデザイン',[['all','全部出す'],['pick','選択する']],b.pool)}</div>${b.pool==='pick'?DESIGNS.map(([d,t,l])=>`<div class="tvs-row"><div><b>${t}</b></div><div class="tvb-picks" role="group" aria-label="${t}">${l.map(([k,n])=>`<label><input type="checkbox" name="tvb-picks" value="${d}:${k}"${b.picks.includes(d+':'+k)?' checked':''}><span>${n}</span></label>`).join('')}</div></div>`).join(''):''}`:''}</section>
-      <section><h3>登場演出</h3><div class="tvs-row">${seg('intro','登場演出',TVBattleFx.LIST,b.intro)}</div></section>
-      <section><h3>ランキング</h3><div class="tvs-row">${seg('rank','ランキングの表示',[['each','一人終わるごと'],['last','最後に全員'],['none','なし']],b.rank)}</div></section>
+      <section><h3>登場演出${tip('intro')}</h3><div class="tvs-row">${seg('intro','登場演出',TVBattleFx.LIST,b.intro)}</div></section>
+      <section><h3>ランキング${tip('brank')}</h3><div class="tvs-row">${seg('rank','ランキングの表示',[['each','一人終わるごと'],['last','最後に全員'],['none','なし']],b.rank)}</div></section>
       </div><div>
-      <section><h3>人</h3>
+      <section><h3>人${tip('people')}</h3>
         ${list.map((p,i)=>`<div class="tvs-row tvb-p" data-u="${esc(p.id)}"><span class="tvb-photo"><label>${p.photo?`<img src="${esc(p.photo)}" alt="">`:cam+'<span>写真</span>'}<input type="file" name="tvb-photo" accept="image/*" aria-label="${esc(p.name)}の写真"></label>${p.photo?`<button type="button" data-act="nophoto" aria-label="${esc(p.name)}の写真を消す">×</button>`:''}</span>
           <input type="text" name="tvb-name" maxlength="12" value="${esc(p.name)}" aria-label="名前">
           ${b.by==='person'?pick('person',p.name+'のデザイン',fix(b.person[p.id])):''}

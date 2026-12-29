@@ -507,6 +507,7 @@ body.chrome-off #score-chip { right:40px; }
 <div id="board" role="dialog" aria-modal="true" aria-label="結果発表とランキング"></div>
 <script src="show.js"></script>
 <script src="related.js"></script>
+<script src="fx-plan.js"></script>
 <script>
 /* ══════════════════════════════════════════════════
    DATA
@@ -1161,7 +1162,7 @@ function fire(){
         else if(eff.level===2) playSE('caution',.85);
         playEffect(eff,settings);
       };
-      const next=k=>k<plan.specials.length?setTimeout(()=>playFlip(plan.specials[k],settings,()=>next(k+1)),TIMING.FLIP_DELAY):setTimeout(finish,k?0:TIMING.POST_SNAP);
+      const next=k=>k<plan.snaps.length?setTimeout(()=>playFlip(plan.snaps[k],settings,()=>next(k+1)),TIMING.FLIP_DELAY):setTimeout(finish,k?0:TIMING.POST_SNAP);
       next(0);
     },TIMING.PULL);
   }};
@@ -1170,45 +1171,6 @@ function fire(){
 /* ══════════════════════════════════════════════════
    LOTTERY（結果と特殊演出の決定）
    ══════════════════════════════════════════════════ */
-function isConflict(settings,a,b){
-  return settings.conflicts.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
-}
-/* items[i] に text を置いても、ほかと矛盾も重複もしないか */
-function fitsWith(settings,items,i,text){
-  return items.every((it,k)=>k===i||(it.text!==text&&!isConflict(settings,it.text,text)));
-}
-/* i番目を引き直す候補から1件選ぶ。まず同じ種別から探し、forced でなければ出る確率のある他の種別からも探す */
-function redraw(settings,items,i,forced){
-  const pd=plateData[i];
-  if(pd.isTimer) return null;
-  const ok=getAllItems(pd.cfg).filter(it=>it.text!==items[i].text&&fitsWith(settings,items,i,it.text));
-  const same=ok.filter(it=>it.type===items[i].type);
-  if(same.length) return randomOf(same);
-  if(forced) return null;
-  const others=ok.filter(it=>Number(settings.probability?.[it.type]?.pct)>0);
-  return others.length?pickByProbability(others,settings.probability):null;
-}
-/* 矛盾するお題をわざと並べられる場所の一覧。並べたあと、どちらかを引き直せるものだけ返す */
-function conflictSpots(settings,forceMap,items){
-  const spots=[];
-  const find=(i,text)=>{
-    const pd=plateData[i];if(pd.isTimer) return null;
-    const it=getAllItems(pd.cfg).find(x=>x.text===text);
-    if(!it) return null;
-    return (forceMap[i]?it.type===forceMap[i]:Number(settings.probability?.[it.type]?.pct)>0)?it:null;
-  };
-  settings.conflicts.forEach(([x,y])=>plateData.forEach((_,a)=>plateData.forEach((_,b)=>{
-    if(a===b) return;
-    const ia=find(a,x),ib=find(b,y);if(!ia||!ib) return;
-    if(items){
-      const next=[...items];next[a]=ia;next[b]=ib;
-      const clash=[a,b].some(i=>next.some((it,k)=>k!==a&&k!==b&&(it.text===next[i].text||isConflict(settings,it.text,next[i].text))));
-      if(clash||![a,b].some(i=>redraw(settings,next,i,!!forceMap[i]))) return;
-      spots.push(next);
-    }else spots.push([a,b]);
-  })));
-  return spots;
-}
 /* 全プレートを1回抽選する */
 function drawOnce(settings,forceMap){
   // 共有グループ別の使用済みアイテム追跡（key=共有元インデックス）
@@ -1229,70 +1191,13 @@ function drawOnce(settings,forceMap){
     return item;
   });
 }
-/* 返り値: shown=めくる時に見せるお題 / repel=反発 / specials=磁力反転、離脱の順 */
-function planSpin(settings,forceMap){
-  const want=TVShow.roll();if(!settings.conflicts.length) want.repel=false;
-  const goal=want.repel+want.flip+want.drop;
-  let best=null,score=-1;
-  for(let k=0;k<150&&score<goal;k++){ // 起こすと決めた演出が成り立つお題が出るまで引き直す
-    const p=planOnce(want,settings,forceMap),sc=(p.repel?1:0)+p.specials.length;
-    if(sc>score){best=p;score=sc;}
-  }
-  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=best.shown[i].entry;});
-  return best;
-}
-function planOnce(want,settings,forceMap){
-  // 関連のお題は一緒に出やすくする
-  const drawn=TVRelated.draw(()=>drawOnce(settings,forceMap),settings,plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx));
-
-  // ── 反発の仕込み ── 見せる回は矛盾する組み合わせをわざと出し、
-  // 見せない回に自然に出た矛盾は、めくる前に引き直す
-  const showRepel=want.repel;
-  const clashed=drawn.some((x,a)=>drawn.some((y,b)=>a<b&&isConflict(settings,x.text,y.text)));
-  if(showRepel&&!clashed){
-    const spots=conflictSpots(settings,forceMap,drawn);
-    if(spots.length) drawn.splice(0,drawn.length,...randomOf(spots));
-  }
-
-  // ── 矛盾の解消 ── 最初の1組だけを反発として見せ、残りはめくる前に直しておく
-  const items=[...drawn];
-  let repel=null;
-  for(let guard=0;guard<12;guard++){
-    let fixed=false;
-    for(let a=0;a<items.length&&!fixed;a++)for(let b=a+1;b<items.length&&!fixed;b++){
-      if(!isConflict(settings,items[a].text,items[b].text)) continue;
-      // 後から決まる方を優先して引き直す。すでに見せる組に入っているプレートは後回し
-      const order=[b,a].sort((x,y)=>(repel?.pair.includes(x)?1:0)-(repel?.pair.includes(y)?1:0));
-      for(const i of order){
-        const next=redraw(settings,items,i,!!forceMap[i]);
-        if(!next) continue;
-        if(!repel&&showRepel) repel={pair:[a,b],target:i};
-        else if(repel?.target!==i) drawn[i]=next;
-        items[i]=next;fixed=true;break;
-      }
-    }
-    if(!fixed) break;
-  }
-  if(repel&&isConflict(settings,drawn[repel.pair[0]].text,drawn[repel.pair[1]].text)){
-    return {shown:drawn,repel:{...repel,item:items[repel.target]},specials:planSpecials(want,settings,items,forceMap)};
-  }
-  return {shown:items,repel:null,specials:planSpecials(want,settings,items,forceMap)};
-}
-function planSpecials(want,settings,items,forceMap){
-  const flip=want.flip?planSpecial('flip',settings,items,forceMap):null;
-  const drop=want.drop?planSpecial('drop',settings,items,forceMap,flip?.targets):null;
-  return [flip,drop].filter(Boolean);
-}
-function planSpecial(kind,settings,items,forceMap,used=[]){
-  const pos=items.map((_,i)=>i).filter(i=>!plateData[i].isTimer);
-  if(kind==='drop'){
-    // 2つ以上残る場合だけ。リハーサルで種別を指定したプレートは落とさない
-    const cand=pos.filter(i=>!forceMap[i]),rest=cand.filter(i=>!used.some(t=>t.i===i)); // 反転したばかりのお題は、なるべく残す
-    return n>=3&&cand.length?{kind:'drop',targets:[{i:randomOf(rest.length?rest:cand)}]}:null;
-  }
-  // リハーサルで種別を指定したプレートは変えない
-  const targets=TVShow.promote(items,Math.random()<TVShow.FLIP_TWO?2:1,i=>getAllItems(plateData[i].cfg),(a,i,x)=>fitsWith(settings,a,i,x),i=>!pos.includes(i)||!!forceMap[i]);
-  return targets.length?{kind:'flip',targets}:null;
+/* 出るお題と特殊演出を決める。決め方は fx-plan.js（4デザイン共通） */
+function planSpin(settings,force){
+  const groups=plateData.map(pd=>settings.plates[pd.cfgIdx]?.shareWith??pd.cfgIdx);
+  const plan=TVPlan.make({settings,force,plates:plateData.map(pd=>({timer:pd.isTimer,items:pd.allItems})),
+    draw:f=>TVRelated.draw(()=>drawOnce(settings,f),settings,groups)}); // 関連のお題は一緒に出やすくする
+  plateData.forEach((pd,i)=>{if(pd.isTimer) pd.timerEntry=plan.items[i].entry;});
+  return plan;
 }
 
 /* ══════════════════════════════════════════════════
@@ -1353,9 +1258,9 @@ function clashPoints(a,b){
   }
   return [pa,pb];
 }
-/* 反発: 吸着の前に、矛盾した2枚がぶつかって片方だけ引き直しになる */
+/* 反発: 吸着の前に、2枚がぶつかって片方だけ引き直しになる */
 function playRepel(rp,settings){
-  const [a,b]=rp.pair.map(i=>plateData[i]),t=plateData[rp.target],old=t.assignedItem.text;
+  const [a,b]=[rp.target,rp.other].sort((x,y)=>x-y).map(i=>plateData[i]),t=plateData[rp.target],old=t.assignedItem.text;
   plateData.forEach(pd=>movePlateToR(pd,REPEL_R,280,'ease-out'));
   setDim([a,b]);
   [a,b].forEach(pd=>{pd.box.classList.add('sp-ng');});
@@ -1388,69 +1293,62 @@ function flyR(pd){
   const limit=s<-.01?(CY-tilted-6)/-s:s>.01?(890-tilted-6-CY)/s:Infinity;
   return Math.min(PLATE_R+40,limit);
 }
-/* 磁力反転・離脱: くっついた瞬間に磁石が反転し、targets だけが弾き飛ぶ。ほかはくっついたまま */
+/* 磁力反転・離脱: くっついた瞬間に磁石が反転し、1枚だけが弾き飛ぶ。ほかはくっついたまま。
+   昇格するか（sp.item）、外れるか（sp.drop）、昇格したのに外れるかは、最後まで見ないと分からない */
 function playFlip(sp,settings,done){
-  const hit=sp.targets.map(t=>plateData[t.i]),drop=sp.kind==='drop';
-  const ORANGE='255,138,61';
+  const pd=plateData[sp.i],ORANGE='255,138,61';let at=700;
   coreTween={from:coreAngle,to:coreAngle+Math.PI,t0:performance.now(),dur:450};
   setTimeout(()=>{
     coreGlow=1;playSE('snap',.9,.7);
-    hit.forEach(pd=>{
-      pd.box.classList.remove('snap-anim');
-      pd.box.classList.add(drop?'sp-ng':'sp-up','sp-fly');
-          for(let k=0;k<4;k++) pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.9-k*.18,col:ORANGE});
-      burst(pd.ix,pd.iy,ORANGE,70);
-      movePlateToR(pd,flyR(pd),350,'cubic-bezier(.215,.61,.355,1)');
-    });
-    showSpecialTelop('磁力反転',[drop?hit[0].assignedItem.text:'お題が昇格する'],drop?'':'up flip');
-    if(drop) playDrop(hit[0],done); else playChange();
-  },120);
-
-  function playChange(){
-    // 離れた先で、1枚ずつお題が変わる
-    let at=700;
-    sp.targets.forEach((t,k)=>{
+    pd.box.classList.remove('snap-anim');pd.box.classList.add('sp-up','sp-fly');
+    for(let k=0;k<4;k++) pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.9-k*.18,col:ORANGE});
+    burst(pd.ix,pd.iy,ORANGE,70);
+    movePlateToR(pd,flyR(pd),350,'cubic-bezier(.215,.61,.355,1)');
+    showSpecialTelop('磁力反転',['お題が昇格する'],'up flip');
+    if(sp.item){
+      // 離れた先で、お題が変わる
       setTimeout(()=>{
-        const pd=hit[k],old=pd.assignedItem.text;
-        changeItem(pd,t.item,settings);
+        const old=pd.assignedItem.text;
+        changeItem(pd,sp.item,settings);
         pd.box.classList.add('sp-fly','sp-pop');
-        showSpecialTelop(getTypeName('atari',settings)+'に昇格',[{old},'→',t.item.text],'up flip');
+        showSpecialTelop(getTypeName('atari',settings)+'に昇格',[{old},'→',sp.item.text],'up flip');
       },at);
-      at+=k<sp.targets.length-1?TIMING.SPECIAL_READ:600;
-    });
-    // もう一度、強く吸着
-    setTimeout(()=>hit.forEach(pd=>movePlate(pd,pd.ix,pd.iy,200,'cubic-bezier(.55,.055,.675,.19)')),at);
+      at+=900;
+    }
+    setTimeout(()=>{if(sp.drop) playDrop(pd,done);else resnap();},at);
+  },120);
+  // もう一度、強く吸着
+  function resnap(){
+    movePlate(pd,pd.ix,pd.iy,200,'cubic-bezier(.55,.055,.675,.19)');
     setTimeout(()=>{
       coreGlow=1;playSE('snap',1,.85);
       for(let k=0;k<5;k++) shockwaves.push({r:10+k*30,a:.95-k*.15,col:ORANGE});
-      hit.forEach(pd=>{
-        pd.box.classList.remove('sp-fly','sp-pop');
-        for(let k=0;k<3;k++) pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.95-k*.2,col:'255,255,255'});
-        burst(pd.ix,pd.iy,ORANGE,90);
-        pd.box.classList.add('snap-anim');
-        setTimeout(()=>pd.box.classList.remove('snap-anim'),260);
-      });
+      pd.box.classList.remove('sp-fly','sp-pop');
+      for(let k=0;k<3;k++) pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.95-k*.2,col:'255,255,255'});
+      burst(pd.ix,pd.iy,ORANGE,90);
+      pd.box.classList.add('snap-anim');
+      setTimeout(()=>pd.box.classList.remove('snap-anim'),260);
       setTimeout(done,TIMING.POST_SNAP);
-    },at+200);
+    },200);
   }
 }
+/* 離脱: 磁石に戻ろうとしてもう一度弾かれ、落ちてお題が1つ減る */
 function playDrop(pd,done){
   const text=pd.assignedItem.text;
-  setTimeout(()=>{
-    setDim([pd]);pd.box.classList.remove('sp-fly');
-    movePlateToR(pd,getInnerR(pd.angle)+16,220,'ease-in');
-  },700);
+  setDim([pd]);pd.box.classList.remove('sp-fly','sp-pop');
+  movePlateToR(pd,getInnerR(pd.angle)+16,220,'ease-in');
   setTimeout(()=>{
     burst(pd.ix,pd.iy,'255,90,90',30);coreGlow=.8;playSE('snap',.7);
+    pd.box.classList.replace('sp-up','sp-ng');
     movePlateToR(pd,REPEL_R,220,'cubic-bezier(.1,.8,.2,1)');
-  },920);
+  },220);
   setTimeout(()=>{
     pd.dropped=true;pd.locked=false;
     movePlate(pd,pd.fx,pd.fy+520,480,'ease-in');
     pd.wrap.style.opacity='0';
-    showSpecialTelop('離脱',[{old:text},`お題は${plateData.filter(p=>!p.dropped).length}つ`]);
-  },1250);
-  setTimeout(()=>{setDim(null);done();},1250+TIMING.SPECIAL_READ);
+    showSpecialTelop('離脱',[{old:text},`お題は残り${plateData.filter(p=>!p.dropped&&!p.isTimer).length}つ`]);
+  },550);
+  setTimeout(()=>{setDim(null);done();},550+TIMING.SPECIAL_READ);
 }
 
 /* ══════════════════════════════════════════════════
