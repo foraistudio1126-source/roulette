@@ -32,7 +32,7 @@ export default {W,H,y:CY,R:122,res:3,solid:true,
     const mk=j=>canvas(1920,1080,g=>{if(pic(n[j]))g.drawImage(pic(n[j]),0,0,1920,1080);if(pic(n[j+2]))g.drawImage(pic(n[j+2]),440,880,1050,200)});
     day=mk(0);dim=mk(1);drop(g=>g.drawImage(day,0,0),'#0d0e10');redo()},
   /* 照明が落ちて、左右の回転灯が回る（原点は磁石の中心） */
-  back(g,rot,glow,b,on,k){
+  back(g,rot,glow,b,key,on,k){
     if(on<=0||!dim)return;g.save();g.translate(-CX,-CY);g.drawImage(day,0,0);g.globalAlpha=on;g.drawImage(dim,0,0); // 光を足すので、明るい壁もここに描いておく
    
     const f=calm.matches?5:((k*1000/2300*24)%24+24)%24,i=Math.floor(f),u=f-i,n=j=>pic('beam_'+String(j%24).padStart(2,'0'));

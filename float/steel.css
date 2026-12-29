@@ -8,3 +8,5 @@
 [data-game=float][data-design=steel] #full-card .deco{display:none;}
 /* 文字も、板に塗ったペンキに見せる：わずかなかすれを重ねる */
 [data-game=float][data-design=steel] #full-card .t{background:radial-gradient(60cqw 22cqw at 18% 0,var(--wear),transparent 70%),linear-gradient(var(--ink),var(--ink));-webkit-background-clip:text;background-clip:text;color:transparent;}
+/* 「設定」の見た目の欄は、選んだほうを文字の帯ではなく枠と地の色で示す */
+[data-game=float][data-design=steel] #look .chips label:has(:checked){background:#ffc42e;color:#1a1508;}[data-game=float][data-design=steel] #look .chips span{background:none;color:inherit;}

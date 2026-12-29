@@ -189,7 +189,7 @@ function draw(t,k0){
   if(run){p.ev.forEach(([t,...a],i)=>once('ev'+i,t,()=>se(...a)));if(p.up)(one?tossSound:pullSound)(p.end)}
 }
 
-const way=picker(()=>me.redo()),me={S,cam,dress:legacy(S,light,34),redo(){}, // redo: 並べ直す（float.html が入れる）
+const way=picker(()=>me.redo()),me={S,cam,dress:legacy(S,light,34),opts:[way.opt],redo(){}, // redo: 並べ直す（float.html が入れる）
   card:()=>({el:plates[win].o,w:W,h:H}),
   build(items,w){
     const next=way.next(key);
@@ -197,7 +197,7 @@ const way=picker(()=>me.redo()),me={S,cam,dress:legacy(S,light,34),redo(){}, // 
     plates.forEach(p=>p.free());plates=items.map(x=>plate(x,D));win=w;plan=null;
   },
   plan(p){plan=table({mode:D.mode,hop:D.hop,n:plates.length,win,start},p);return plan.show},
-  step({t,clock,state}){way.lock(state==='run');if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
+  step({t,clock,state}){if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
   look:()=>({key,plan,win,spots:plates.map(p=>spot(cam,{el:p.o,w:W,h:H}))})}; // look: 確認用
 return me;
 }
