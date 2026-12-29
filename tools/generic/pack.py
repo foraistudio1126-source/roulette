@@ -4,6 +4,7 @@ from PIL import Image,ImageChops,ImageFilter
 W=os.path.abspath(sys.argv[1])+'/out/';ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/'
 def put(src,dst,q=88,alpha=False,soft=False):
     if not os.path.exists(W+src):print('  まだない:',src);return
+    if os.path.exists(ROOT+dst) and os.path.getmtime(ROOT+dst)>os.path.getmtime(W+src):return # 絵が新しくなったものだけ
     im=Image.open(W+src).convert('RGBA' if alpha else 'RGB')
     if soft: # 切り抜きのふちで影が切れて見えないよう、外側へ薄くする
         w,h=im.size;m=Image.new('L',(w,h),0);d=max(4,w//9);m.paste(255,(d,d,w-d,h-d));im.putalpha(ImageChops.multiply(im.getchannel('A'),m.filter(ImageFilter.GaussianBlur(d*.42))))
