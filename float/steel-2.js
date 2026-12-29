@@ -12,9 +12,10 @@ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const WEAR=canvas(1200,540,x=>{for(let i=0;i<4200;i++){x.fillStyle=`rgba(0,0,0,${.12+rnd()*.45})`;x.beginPath();x.arc(rnd()*1200,rnd()*540,.5+rnd()*rnd()*2.4,0,7);x.fill()}for(let i=0;i<60;i++){x.strokeStyle=`rgba(0,0,0,${.1+rnd()*.3})`;x.lineWidth=.6+rnd()*1.4;const a=rnd()*1200,b=rnd()*540,l=16+rnd()*80;x.beginPath();x.moveTo(a,b);x.lineTo(a+l,b+(rnd()-.5)*l*.5);x.stroke()}});
 /* 影。ぼけの大きさを変えて3段階描いておき、高さに合わせて混ぜる */
 const SH=[5,16,34].map(b=>canvas(W+240,H+240,g=>{g.filter=`blur(${b}px)`;g.fillStyle='#000';g.beginPath();g.roundRect(120,120,W,H,6);g.fill()}));
+const FAR=canvas(W+240,H+240,g=>[[1,.4],[2,.6]].forEach(([i,a])=>{g.globalAlpha=a*.48;g.drawImage(SH[i],0,0)})); // 浮いている札（h=1）の影は、いつも同じ混ぜ方なので先に重ねておく（1枚で済み、速い）
 const veil=canvas(W,H,g=>{g.fillStyle='#070a10';g.beginPath();g.roundRect(0,0,W,H,7);g.fill()}); // 照明が落ちたときに、札にかける暗がり
 const LAMP=canvas(512,512,g=>{const q=g.createRadialGradient(256,256,0,256,256,256);[[0,.9],[.12,.5],[.35,.16],[.7,.04],[1,0]].forEach(([a,o])=>q.addColorStop(a,`rgba(255,170,90,${o})`));g.fillStyle=q;g.fillRect(0,0,512,512)});
-const beam=canvas(960,540,()=>{}),bx=beam.getContext('2d');
+const beam=canvas(960,540,()=>{}),bx=beam.getContext('2d'),SOFT=canvas(24,4,g=>{g.imageSmoothingQuality='high'}),sx=SOFT.getContext('2d'),DECK=[236,466,488,68]; // DECK: 光の絵に写っている、磁砲の操作盤の場所
 /* ── 動く磁石の部品 ── 溶鉱炉では下からの火の色に染める。[明るいとき, 照明が落ちたとき, 影] */
 let PART={},HUB=null;const RIG=['tw0','tw1','tw','bm0','bm1','bm','yoke','rod','hook','link0','link1','tx0','tx1','ty0','ty1'],ALONE=k=>k==='tower'||k==='ring'||k==='chain';
 const tone=(im,w,h,a,b)=>canvas(w,h,g=>{g.drawImage(im,0,0,w,h);const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,a);q.addColorStop(1,b);g.globalCompositeOperation='multiply';g.fillStyle=q;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';g.drawImage(im,0,0,w,h)});
@@ -54,7 +55,8 @@ export default {W,H,y:CY,R:122,res:3,solid:true,tab:[14,62,118,5,2],zap:[[46,'rg
     const f=calm.matches?5:((k*1000/2300*24)%24+24)%24,i=Math.floor(f),u=f-i,n=j=>pic((ALONE(key)?'vbeam_':'beam_')+String(j%24).padStart(2,'0'));
     swing=(cos((f-4)/24*TAU)*.5+.5)**2;bx.globalCompositeOperation='source-over';bx.globalAlpha=1;bx.fillStyle='#000';bx.fillRect(0,0,960,540);bx.globalCompositeOperation='lighter';
     for(const [j,a] of[[i,1-u],[i+1,u]])if(n(j)){bx.globalAlpha=a;bx.drawImage(n(j),0,0,960,540)}
-    bx.globalAlpha=1;bx.globalCompositeOperation='multiply';bx.fillStyle='#ff8a10';bx.fillRect(0,0,960,540);
+    bx.globalAlpha=1;bx.globalCompositeOperation='source-over';sx.drawImage(beam,...DECK,0,0,24,4);bx.drawImage(SOFT,0,0,24,4,...DECK); // 操作盤の文字とふちが光らないように、ならした光に置き換える
+    bx.globalCompositeOperation='multiply';bx.fillStyle='#ff8a10';bx.fillRect(0,0,960,540);
     g.globalCompositeOperation='lighter';g.globalAlpha=on*.95;g.drawImage(beam,0,0,1920,1080);g.restore()},
   /* 回る面。10°ごとに描いた絵を使うので、光の当たり方は回っても変わらない。速いときは、ぶれを重ねる */
   disc(g,R,glow,rot,on,v=0){
@@ -85,7 +87,8 @@ export default {W,H,y:CY,R:122,res:3,solid:true,tab:[14,62,118,5,2],zap:[[46,'rg
     const h=p.h??1,u=cl(h)*1.6,j=Math.min(1,Math.floor(u)),q=cl(u-j),fire=wall==='furnace',dx=(fire?9:14)*h+3,dy=fire?-22*h-3:26*h+5, // 溶鉱炉は、下から火が照らすので影が上へ伸びる
       fl=p.flip??0,sy=Math.max(.03,Math.abs(cos(fl*Math.PI))),side=fl>.5?1:0;if(p.a<=.01)return;hot=Math.min(1,hot)*(1-on);
     const at=(f,x=0,y=0)=>{g.save();g.translate(p.x+x,p.y+y);if(p.r)g.rotate(p.r);g.scale(p.s,p.s*sy);f();g.restore()};
-    for(const [i,a] of[[j,1-q],[j+1,q]])if(a>0)at(()=>{g.globalAlpha=a*(.74-.26*cl(h));g.drawImage(SH[i],-W/2-120,-H/2-120)},dx*p.s,dy*p.s);
+    if(h>=1)at(()=>g.drawImage(FAR,-W/2-120,-H/2-120),dx*p.s,dy*p.s);
+    else for(const [i,a] of[[j,1-q],[j+1,q]])if(a>0)at(()=>{g.globalAlpha=a*(.74-.26*cl(h));g.drawImage(SH[i],-W/2-120,-H/2-120)},dx*p.s,dy*p.s);
     at(()=>{sprite(side);const d=Math.max(p.dark??0,(1-p.a)*.95,p.dim??0,(1-sy)*.55,cl((p.x-420)/1500)*.24*(1-on));if(d>0){g.globalAlpha=d;g.drawImage(veil,-W/2,-H/2)}
       if(fire){g.save();g.beginPath();g.roundRect(-W/2,-H/2,W,H,6);g.clip();const w=g.createLinearGradient(0,-H/2,-W*.12,H/2);w.addColorStop(0,'#9d9aa8');w.addColorStop(1,'#ffbd8c');g.globalAlpha=1;g.globalCompositeOperation='multiply';g.fillStyle=w;g.fillRect(-W/2,-H/2,W,H);g.restore()}
       if(on>0){ // 前に出た札：壁の明かりが落ちて下のほうが陰り、左右の回転灯がかすめる
