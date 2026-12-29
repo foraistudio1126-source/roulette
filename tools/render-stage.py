@@ -137,7 +137,7 @@ def room():
 
 # ---------- 引き出す台：溶接した鋼の浅い箱。内側は鉄板の出し入れで傷だらけ
 def tray():
-    kw=((.105,.155,.140),.62,.8,.36,.06,.42);plain=enamel('trayb',*kw,None,(.0,-.33));paint=enamel('tray',*kw,(tex('tr',1400,75,[('MAX 3000kg',FONTS+'DelaGothicOne-Regular.ttf',46,700,38,300,4)],3),(.5,.5,1/14.,1/.75),(.62,.58,.48)),(.0,-.33))
+    kw=((.105,.155,.140),.62,.8,.36,.06,.42);plain=enamel('trayb',*kw,None,(.0,-.33));paint=enamel('tray',*kw,(tex('tr',1400,75,[('MAX 3000kg',FONTS+'DelaGothicOne-Regular.ttf',42,700,38,300,4)],3),(.5,.5,1/14.,1/.75),(.62,.58,.48)),(.0,-.33))
     rim=enamel('rim',(.50,.30,.018),.75,.9,.38,.03,.46);inn=steelplate('inn',9,(.125,.130,.135))
     box('tf',14,5.4,.2,(0,0,0),inn,.02,2)
     for q in(-1,1):
@@ -146,7 +146,7 @@ def tray():
         tri('ti',13.7,.10,.10,(0,q*2.60,.235),steel,.045);tri('ti',.10,5.1,.10,(q*6.9,0,.235),steel,.045) # 溶接の隅
         for i in range(5):hexbolt(-6.4+i*3.2,q*2.7,.772,.055)
         for i in range(3):hexbolt(q*7.06,-1.9+i*1.9,.772,.055)
-    for i in(0,1,2,3,5,6,7,8):tri('rib',.09,.14,.62,(-6.8+i*1.7,-2.82,.36),plain,.015)
+    for x in(-6.8,-5.1,-3.4,-2.2,2.2,3.4,5.1,6.8):tri('rib',.09,.14,.62,(x,-2.82,.36),plain,.015)
     for q in(-3.4,3.4): # 取っ手
         c=bpy.data.curves.new('hd','CURVE');c.dimensions='3D';c.bevel_depth=.055;c.bevel_resolution=8;sp=c.splines.new('BEZIER');P_=[(-.62,-2.76),(-.62,-3.06),(.62,-3.06),(.62,-2.76)];sp.bezier_points.add(3)
         for b,(x,y) in zip(sp.bezier_points,P_):b.co=(q+x+.85*0,y,.52);b.handle_left_type=b.handle_right_type='AUTO'
