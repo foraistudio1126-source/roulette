@@ -35,7 +35,7 @@ import {run,once,pick1,pool,forced,shuffle,full,spot,fanfare,CARD,say,spinSec,FL
 const MAX=8; // 一度に浮かべる数
 const LOOK=window.TVDesign.get(),DIM=document.documentElement.dataset.dim,{default:make}=await import(`./float/${DIM==='2'?'flat':LOOK}.js`);
 if(LOOK==='steel')for(const n of['back',...['idle','atari','hazure'].flatMap(k=>['card_'+k,'head_'+k])])new Image().src=`float/steel/${n}.webp`; // 結果の板は先に読んでおき、広がるときに間に合わせる
-/* 「設定」の項目。三次元は、レガシーのほかは「落ちる」だけ */
+/* 「設定」の項目。三次元のシンプルとポップは「落ちる」だけ */
 const scene=make(),opts=[...(scene.opts??[{title:'決まり方',note:'三次元では「落ちる」だけです。下の「見た目」を二次元にすると、塔・放電・輪・鎖も選べます。'}]),
   {title:'見た目',name:'dim',items:[[2,'二次元','<rect x="3.500" y="6" width="17" height="12" rx="2"/>'],[3,'三次元','<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>']],get:()=>DIM,set:v=>location.replace(`?design=${LOOK}&dim=${v}#look`)}];
 const won=()=>g.up||g.items[g.win],g={S:scene.S,cam:scene.cam,opts,items:[],win:0,turns:()=>1,chars:()=>pool.map(x=>x.text).join(''),
