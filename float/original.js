@@ -1,7 +1,7 @@
 /* 磁浮のレガシー。白い札が磁石の上に浮いていて、5つの決まり方のどれかで1枚に決まる。最後は、決まった札が画面いっぱいに広がる。
    決まる1枚は札を並べた時点で決まっている（float.html）。ここは見せ方だけで、すべて「時刻 t の関数」なので、どの瞬間にも飛べる。
    決まり方ごとに違うのは WAY の中（磁石の形、札の並び先、カメラ、時刻表）。進み方は one＝一つだけくっつく / rest＝一つだけ残る / fall＝落ちる の3通り */
-import {T,RoundedBoxGeometry,TAU,RED,BLUE,INK,FONT,$,any,calm,cl,mix,out,io,rnd,put,tex,std,flat,mesh,world,glow,se,once,full,fanfare,telop,pull,pullSound,FLIP,spinSec} from '../kit/kit.js';
+import {T,RoundedBoxGeometry,TAU,RED,BLUE,INK,FONT,$,any,calm,cl,mix,out,io,rnd,put,tex,std,flat,mesh,world,glow,se,once,spot,telop,pull,pullSound,FLIP,spinSec} from '../kit/kit.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),hash=x=>{const s=Math.sin(x*127.1+11.7)*43758.5453;return s-Math.floor(s)};
 const W=2.3,H=1.12; // 札の大きさ
 const NAMES=[['一つだけくっつく',{tower:'塔',arc:'放電'}],['一つだけ残る',{ring:'輪',chain:'鎖',drop:'落ちる'}]],KEYS=NAMES.flatMap(g=>Object.keys(g[1])),SAVE=window.TVGame.key('tvmagnet-way');
@@ -142,7 +142,7 @@ function table({order,falls,end,up}){
     p.duel=m>1?p.J[m-2]+.05:m?p.end/3:1e9;p.J.forEach((x,k)=>{ev(x-.5,'sparks',.35,1,.7);ev(x,'snap',k===m-1?1:.7,.9+k*.03)});if(m)ev(p.duel+.45,'last',.6);
   }else{p.wait=1.6;order.forEach((i,k)=>ev(falls[i]-.02,k===m-1?'last':'reveal',.6))}
   /* fin: 前に出し始める時刻（磁力反転があると、その分あと）  show: 全体表示を広げ始める時刻 */
-  p.fin=p.end+(up?FLIP:0);p.show=p.fin+p.wait;p.T=p.show+.7;
+  p.fin=p.end+(up?FLIP:0);p.show=p.fin+p.wait;
   /* 決まる瞬間に、いちばん手前が札と札のすき間になるように、回す量を合わせる（どれが決まるかとは無関係） */
   const rev=Math.max(1,p.end/6.5),g=TAU/n,z=(D.hop?.6:2.3)*rev,want=Math.PI/2+g/2-(start+p.end)*.12;p.spin=D.mode==='fall'?9.7*rev:z+(((want-z)%g)+g)%g;
   return p;
@@ -154,8 +154,6 @@ function tossSound(end){once('m1',end+.3,()=>{telop('磁力反転');se('reveal',
 
 /* ── 1コマを描く。t は SPIN からの秒数（回す前は -1）、k0 は SPIN したときの時計 ── */
 const place=(i,a,dim=1)=>{const o=plates[i].o;o.position.copy(a.p);o.quaternion.copy(a.q);o.scale.setScalar(a.s);o.updateMatrixWorld();plates[i].dim(dim)};
-/* 札の、画面の中での位置（画面の幅と高さを1とした x,y,w,h） */
-const spot=i=>{const q=[-1,1].flatMap(x=>[-1,1].map(y=>plates[i].o.localToWorld(V(x*W/2,y*H/2,0)).project(cam))),X=q.map(v=>v.x/2+.5),Y=q.map(v=>.5-v.y/2),x=Math.min(...X),y=Math.min(...Y);return{x,y,w:Math.max(...X)-x,h:Math.max(...Y)-y}};
 function draw(t,k0){
   const p=plan,run=t>=0&&!!p,tt=run?t:0,n=plates.length,m=n-1,k=k0+tt,c={t:tt,k,run,end:p?.end??99,fin:p?.fin??99,near:0,hit:0},one=D.mode==='one';now=k;
   const v=p?.up?tt-c.end:-1,q=v>0?(one?toss:pull)(v):null;c.roll=q?.roll??0;c.swap=c.roll>Math.PI/2&&c.roll<Math.PI*1.5;if(p)plates[win].show(q?.up?p.up:plates[win].x);
@@ -170,7 +168,7 @@ function draw(t,k0){
   const orbit=(i,x)=>D.orbit(i,n,(run?p.spin*out(cl(x/(p.end+.6))):0)+(k0+x)*.12+i/n*TAU,{...c,t:x,k:k0+x},plates[i].h);
   const zap=(from,i,loc,pw,sd)=>{const b=plates[i].o.localToWorld(loc.clone());bolt(from,b,pw*(.72+.28*hash(Math.floor(now*20)+sd)),sd);if(pw>flash){flash=pw;fp.copy(b)}};
   /* 決まった1枚を手前に出す。1回転しながら大きくなる */
-  const grab=(a,m)=>{if(q&&tt<c.fin){a=lerp(a,D.grab(m),Math.max(0,q.k));a.p.y-=Math.min(0,q.k)*1.2;a.p.x*=1-(1-Math.cos(q.spin))*.04;a.q.multiply(new T.Quaternion().setFromEuler(new T.Euler(q.spin,0,q.shake)))}return a}; // 磁力反転で、残った札が引き寄せられて、弾かれる。弾かれた勢いは上に逃がし、回る間は少し内側に寄せる（画面の端から出ないように）
+  const grab=(a,m)=>{if(q&&tt<c.fin){a=lerp(a,D.grab(m),q.k);a.p.y+=q.lift;a.p.x*=q.near;a.q.multiply(new T.Quaternion().setFromEuler(new T.Euler(q.spin,0,q.shake)))}return a}; // 磁力反転で、残った札が引き寄せられて、弾かれる
   const hero=(a,from)=>{const u=io(cl((tt-c.fin-from)/.95));if(u>0){a=lerp(a,D.hero(c),u);a.q.multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),u*TAU))}return a};
   if(!run)plates.forEach((_,i)=>place(i,orbit(i,0)));
   else if(D.mode==='one'){
@@ -214,8 +212,7 @@ function draw(t,k0){
     if(q)burst(V(0,.95,.8),v-1,31,1.2);
   }
   lamp.intensity=flash*26;lamp.position.copy(fp).add(V(0,.3,1.2));LINE.end();
-  if(run){p.ev.forEach(([t,...a],i)=>once('ev'+i,t,()=>se(...a)));if(p.up)(one?tossSound:pullSound)(p.end);once('show',p.show,()=>fanfare([p.up||plates[win].x]))}
-  const u=run?(tt-p.show)/.6:0;full(p?.up||plates[win]?.x,u,u>0&&u<1?spot(win):null);
+  if(run){p.ev.forEach(([t,...a],i)=>once('ev'+i,t,()=>se(...a)));if(p.up)(one?tossSound:pullSound)(p.end)}
 }
 
 /* ── 決まり方を選ぶ欄 ── */
@@ -224,15 +221,15 @@ $('pick').insertAdjacentHTML('afterend',`<label id="pick-way" class="b c low pic
 const sel=$('way'),ask=new URLSearchParams(location.search).get('way');let saved='';try{saved=localStorage.getItem(SAVE)}catch{} // ?way=ring のように、URL でも選べる
 sel.value=[ask,saved].find(v=>KEYS.includes(v))??'any';
 const me={S,cam,redo(){}, // redo: 並べ直す（float.html が入れる）。回したあとに選んだときは、次の「もう一度」から変わる
-  card:()=>({box:'left:2.5cqw;top:var(--top);width:95cqw;height:calc(56.25cqw - var(--top) - var(--low))'}), // 全体表示のカードを押せるようにする
+  card:()=>({el:plates[win].o,w:W,h:H}),
   build(items,w){
     const next=sel.value==='any'?any(KEYS.filter(k=>k!==key)):sel.value; // おまかせは、同じ決まり方が続かない
     if(next!==key){key=next;D=WAY[key];G?.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()});if(G)S.remove(G);G=new T.Group();S.add(G);D.build(G)}
     plates.forEach(p=>p.free());plates=items.map(x=>plate(x,D));win=w;plan=null;
   },
-  plan(p){plan=table(p);return plan.T},
-  step({t,clock,state}){sel.disabled=state==='run';if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.T):t,start)},
-  look:()=>({key,plan,win,spots:plates.map((_,i)=>spot(i))})}; // look: 確認用
+  plan(p){plan=table(p);return plan.show},
+  step({t,clock,state}){sel.disabled=state==='run';if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
+  look:()=>({key,plan,win,spots:plates.map(p=>spot(cam,{el:p.o,w:W,h:H}))})}; // look: 確認用
 sel.onchange=()=>{try{localStorage.setItem(SAVE,sel.value)}catch{}me.redo()};
 return me;
 }

@@ -24,26 +24,51 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 .pick span{font-weight:500;}
 #btn-spin{left:50.2cqw;width:12.66cqw;background:var(--main);color:var(--main-fg);font-size:1.6cqw;}
 #rehearsal{position:absolute;right:12.6cqw;top:2.1cqw;height:2.9cqw;display:flex;align-items:center;padding:0 1.5cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:700;font-size:1.25cqw;}
-/* 磁浮：決まったお題の種別とジャンル。色と記号は磁砲のシンプルと同じ */
-#kind{position:absolute;left:50%;top:var(--kind-top,8.2cqw);transform:translate(-50%,0);display:flex;align-items:center;gap:1cqw;padding:.7cqw 2.2cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:900;font-size:2.3cqw;line-height:1.3;white-space:nowrap;}
-#kind[data-t=atari]{background:#ffd600;}#kind[data-t=hazure]{background:#4a4c58;color:#fff;}
-#kind svg{width:1em;height:1em;}
-#kind.pop{animation:pop .4s cubic-bezier(.3,1.5,.5,1);}
 @keyframes pop{from{opacity:0;transform:translate(-50%,1cqw) scale(.8)}}
-/* 全体表示。色と置き方は磁砲のレガシーと同じ */
-#stage{--top:6.04cqw;--low:6.35cqw;}
-#full{position:absolute;inset:0;pointer-events:none;--dark:rgba(4,6,14,.78);--head:#dfe8ff;--card:#79adff;--ink:#03153c;--halo:rgba(80,150,255,.32);}
+/* ── 全体表示（磁浮） ── 色と置き方は、デザインごとに磁砲の全体表示と同じ。--top --low --side はカードの外側の余白、--rad は角の丸み */
+#stage{--top:6.04cqw;--low:6.35cqw;--side:2.5cqw;--rad:1.46cqw;}
+#full{position:absolute;inset:0;isolation:isolate;pointer-events:none;--dark:rgba(4,6,14,.78);--head:#dfe8ff;--card:#79adff;--ink:#03153c;--halo:rgba(80,150,255,.32);}
 #full[data-t=atari]{--dark:linear-gradient(rgba(112,8,24,.88),rgba(40,2,10,.88));--head:#ff8d98;--card:#f9ca4b;--ink:#241900;--halo:rgba(255,200,68,.35);}
 #full[data-t=hazure]{--card:#aab4cc;--ink:#121829;--halo:transparent;}
-#full::before{content:'';position:absolute;inset:-100vh -100vw;background:var(--dark);opacity:var(--u);}
-#full-head{position:absolute;left:12.92cqw;top:.94cqw;height:4.17cqw;display:flex;align-items:center;gap:1.15cqw;font-size:3.23cqw;font-weight:900;letter-spacing:.06em;color:var(--head);opacity:var(--u);}
+#full::before{content:'';position:absolute;z-index:-2;inset:-100vh -100vw;background:var(--dark);opacity:var(--u);}
+#full-head{position:absolute;left:12.92cqw;top:.94cqw;height:4.17cqw;display:flex;align-items:center;gap:1.15cqw;font-size:3.23cqw;font-weight:900;letter-spacing:.06em;white-space:nowrap;color:var(--head);opacity:var(--u);}
 #full-head svg{width:4.17cqw;height:4.17cqw;fill:var(--head);}#full[data-t=atari] #full-head svg{fill:#f9ca4b;}
-#full-head path{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;}
-#full-card{position:absolute;left:2.5cqw;right:2.5cqw;top:var(--top);bottom:var(--low);transform-origin:0 0;overflow:hidden;border-radius:1.46cqw;padding:1.25cqw 2cqw;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);color:var(--ink);box-shadow:0 0 2cqw var(--halo);opacity:calc(var(--u)*3);}
-#full-card .shape{position:absolute;right:-3.65cqw;top:50%;width:29.2cqw;transform:translateY(-44%);fill:rgba(255,255,255,.3);}
+#full-head path:not([fill]){fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;}
+#full-card{position:absolute;left:var(--side);right:var(--side);top:var(--top);bottom:var(--low);transform-origin:0 0;overflow:hidden;border-radius:var(--rad);padding:1.25cqw 2cqw;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);color:var(--ink);box-shadow:0 0 2cqw var(--halo);opacity:calc(var(--u)*3);}
+#full-card .deco{position:absolute;right:-3.65cqw;top:50%;width:29.2cqw;transform:translateY(-44%);fill:rgba(255,255,255,.3);}#full-card .deco svg{display:block;width:100%;height:auto;}
 #full-card .h{position:relative;display:flex;align-items:center;gap:.9cqw;font-size:max(2.1cqw,12px);line-height:1.4;font-weight:500;white-space:nowrap;}
 #full-card .h b{font-weight:900;}#full-card .h svg{flex:none;width:1.1em;height:1.1em;}
 #full-card .t{position:relative;font-weight:900;line-height:1.18;white-space:nowrap;}
+/* シンプル：赤と青に分かれた背景 */
+[data-design=hig] #stage{--top:9.375cqw;--low:8.96cqw;--side:4.17cqw;--rad:2.29cqw;}
+[data-design=hig] #full{--head:#fff;--dark:linear-gradient(#6e1a20 50%,#0b3a6b 50%);--card:#fff;--ink:#0a0b12;--halo:transparent;}
+[data-design=hig] #full[data-t=atari]{--dark:linear-gradient(#e2262e 50%,#006cd6 50%);--card:#ffd600;}
+[data-design=hig] #full[data-t=hazure]{--dark:#16161b;--card:#3a3a42;--ink:#fff;}
+[data-design=hig] #full-head{left:13.54cqw;top:1.875cqw;height:6.67cqw;font-size:3.96cqw;font-weight:800;letter-spacing:0;}
+[data-design=hig] #full-card{padding:1.56cqw 2.29cqw;}
+[data-design=hig] #full-card .deco{right:-2.6cqw;top:auto;bottom:-4.17cqw;width:19.8cqw;transform:none;opacity:.09;}
+/* ポップ：淡い色と大きな図形 */
+[data-design=m3] #stage{--top:9.58cqw;--low:9.58cqw;--side:2.5cqw;--rad:2.5cqw;}
+[data-design=m3] #full{--head:#3b0906;--dark:#ffd3cd;--card:#adc3fe;--ink:#001946;--deco:#d9e2ff;--halo:transparent;}
+[data-design=m3] #full[data-t=atari]{--dark:#fda499;--card:#fadca3;--ink:#261a00;--deco:#fff0cf;}
+[data-design=m3] #full[data-t=hazure]{--dark:#fceae7;--card:#f1dedc;--ink:#231918;--deco:#fff8f7;}
+[data-design=m3] #full-head{left:13.54cqw;top:2.08cqw;height:5.83cqw;gap:1.46cqw;font-size:3.75cqw;letter-spacing:0;}
+[data-design=m3] #full-head svg{width:5.83cqw;height:5.83cqw;color:#fadca3;}[data-design=m3] #full-head svg+svg{position:absolute;left:0;}[data-design=m3] #full-head path:not([fill]){stroke:#261a00;stroke-width:6;}
+[data-design=m3] #full-card{padding:1.46cqw 2.08cqw;}
+[data-design=m3] #full-card .deco{right:-3.65cqw;top:auto;bottom:-4.69cqw;width:21.9cqw;transform:none;color:var(--deco);opacity:.6;}
+/* 写実：黒い鉄の台板に、見出しとお題の鉄板を留める。回転灯の光（.deco）が上の角に当たる */
+[data-design=steel] #stage{--top:8.33cqw;--low:8.54cqw;--side:2.6cqw;--rad:.3cqw;}
+[data-design=steel] #full{--dark:rgba(5,6,8,.84);--ink:#100e0d;--cut:#d3d2ca;--iron:url(../steel/board_idle.webp);--lamp:rgba(255,140,40,.7);}
+[data-design=steel] #full[data-t=atari]{--dark:rgba(5,6,8,.84);--ink:#100e0d;--cut:#e39a14;--iron:url(../steel/board_atari.webp);--lamp:rgba(255,48,16,.9);}
+[data-design=steel] #full[data-t=hazure]{--ink:#e9e4d8;--cut:#17191b;--iron:url(../steel/board_hazure.webp);--lamp:transparent;}
+[data-design=steel] #full::after{content:'';position:absolute;z-index:-1;left:1.25cqw;right:1.25cqw;top:.73cqw;bottom:7.19cqw;border:2.6cqw solid transparent;border-image:url(../steel/board_hazure.webp) 48 fill/2.6cqw;filter:brightness(.42) drop-shadow(0 .8cqw 1cqw #000);opacity:var(--u);}
+[data-design=steel] #full-head{left:12.7cqw;right:12.7cqw;top:2.08cqw;height:5.42cqw;gap:2.3cqw;padding:0 3cqw;font-size:3.85cqw;letter-spacing:.18em;color:var(--ink);background:none;border-image:var(--iron) 48 fill/1.9cqw;justify-content:center;filter:drop-shadow(0 .4cqw .5cqw rgba(0,0,0,.6));}
+[data-design=steel] #full-head::before,[data-design=steel] #full-head::after{content:'';flex:1;height:1.2cqw;border:solid var(--ink);border-width:.31cqw 0;}
+[data-design=steel] #full[data-t=atari] #full-head::before,[data-design=steel] #full[data-t=atari] #full-head::after{height:3.1cqw;border:0;background:repeating-linear-gradient(-45deg,var(--ink) 0 1.03cqw,transparent 1.03cqw 2.06cqw);}
+[data-design=steel] #full[data-t=hazure] #full-head::before,[data-design=steel] #full[data-t=hazure] #full-head::after{display:none;}
+[data-design=steel] #full-card{padding:2.2cqw 3.2cqw 1.3cqw;background:none;border-image:var(--iron) 48 fill/2.6cqw;box-shadow:.4cqw .8cqw 1cqw rgba(0,0,0,.7);}
+[data-design=steel] #full-card .deco{inset:0;width:auto;transform:none;background:radial-gradient(60cqw 36cqw at 0 0,var(--lamp),transparent 70%),radial-gradient(60cqw 36cqw at 100% 0,var(--lamp),transparent 70%),linear-gradient(transparent 30%,rgba(6,7,12,.75));mix-blend-mode:overlay;}
+[data-design=steel] #full-card .h svg{display:none;}[data-design=steel] #full-card .h b{padding:0 .5em;background:var(--ink);color:var(--cut);}[data-design=steel] #full-card .h span{font-weight:900;}
 #credit{position:absolute;right:2.08cqw;top:51.3cqw;font-size:max(.83cqw,10px);color:var(--fg);text-decoration:none;background:var(--credit);padding:.3em .8em;border-radius:99px;}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:1.7cqw;line-height:1.8;padding:8cqw;}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
@@ -64,7 +89,6 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
   #rehearsal{top:-56px;right:50%;transform:translateX(50%);height:36px;padding:0 14px;font-size:13px;}
 }
 @media (max-width:959px) and (orientation:landscape){.b{font-size:max(1.25cqw,13px);}.up,.low{height:max(4.4cqw,40px);}.low{top:auto;bottom:1.4cqw;}#credit{display:none;}#stage{--top:max(6.04cqw,60px);--low:max(6.35cqw,56px);}}
-@media (prefers-reduced-motion:reduce){#kind.pop{animation:none;}}
 /* ── 判定・タイマー・結果発表（score.js） ── */
 #pick{left:16.2cqw;width:20.4cqw;}
 [data-game=stage] #pick{width:20.4cqw;}
@@ -113,16 +137,26 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 }
 @media (max-width:959px) and (orientation:landscape){.bx{font-size:13px;padding:8px 24px;}}
 @media (prefers-reduced-motion:reduce){#flash.go,#telop.pop,#hits .on span,#clock.ping{animation:none;}}
-/* ── 磁浮のレガシー：「決まり方」の欄と、全体表示のカードを押したとき ── */
+/* ── 磁浮のレガシー：「決まり方」の欄 ── */
 .ways #pick{left:15.4cqw;width:17cqw;}#pick-way{left:33.2cqw;width:16.2cqw;}
 .ways:has(#pick[hidden]) #pick-way{left:15.4cqw;}
 .ways:not(:has(#pick[hidden])):has(#btn-time:not([hidden])) #pick-way{display:none;} /* 時間のお題が出ている間は、同じ場所にタイマーのボタンを出す */
-.ways #hits button{border-radius:1.46cqw;}
-.ways #hits span,.ways #hits .on span{top:1.1cqw;right:1.2cqw;transform:none;font-size:max(1.9cqw,11px);border-width:.16cqw;animation:none;}
-.ways #hits .on span{font-size:3.4cqw;}
-#stage:has(#hits .k-clear.on) #full-card{--card:#42e08f;--ink:#00210f;}#stage:has(#hits .k-limit.on) #full-card{--card:#8c0c20;--ink:#fff;}#stage:has(#hits .k-limit.on) #full-card .shape{fill:rgba(255,255,255,.1);}
 @media (max-width:959px) and (orientation:portrait){
   .ways{--way:64px;}.ways:has(#pick[hidden]){--way:0px;}
   #pick-way{left:12px;right:12px;width:auto;top:calc(100% + 16px);display:flex!important;padding:0 18px;gap:12px;}.ways #pick{left:12px;right:12px;width:auto;top:calc(100% + 80px);}
 }
 @media (max-width:959px) and (orientation:landscape){.ways .pick{padding:0 10px;}.ways .pick span{display:none;}}
+/* ── 磁浮：全体表示のカードを押したとき ── 達成は緑、違反は赤。写実は鉄板のままで、判を押す */
+[data-game=float] #hits button{border-radius:var(--rad);}
+[data-game=float] #hits span,[data-game=float] #hits .on span{top:1.1cqw;right:1.2cqw;transform:none;font-size:max(1.9cqw,11px);border-width:.16cqw;animation:none;}
+[data-game=float] #hits .on span{font-size:3.4cqw;}
+#stage:has(#hits .k-clear.on) #full-card{--card:#42e08f;--ink:#00210f;}
+#stage:has(#hits .k-limit.on) #full-card{--card:#8c0c20;--ink:#fff;}#stage:has(#hits .k-limit.on) #full-card .deco{fill:rgba(255,255,255,.1);}
+[data-design=hig] #stage:has(#hits .k-clear.on) #full-card{--card:#30d158;--ink:#0a0b12;}[data-design=hig] #stage:has(#hits .k-limit.on) #full-card{--card:#0a0b12;--ink:#fff;}
+[data-design=hig] #stage:has(#hits .k-limit.on) #full-card .t{text-decoration:line-through #ff4245 .09em;}
+[data-design=hig][data-game=float] #hits .on{--k:#30d158;}[data-design=hig][data-game=float] #hits .k-limit.on{--k:#ff4245;}[data-design=hig][data-game=float] #hits .on span{border-color:transparent;border-radius:99px;background:#0a0b12;}[data-design=hig][data-game=float] #hits .k-limit.on span{background:#d70015;}
+[data-design=m3] #stage:has(#hits .k-clear.on) #full-card{--card:#b4f1b8;--ink:#00210a;--deco:#d3f8d2;}[data-design=m3] #stage:has(#hits .k-limit.on) #full-card{--card:#ba1a1a;--ink:#fff;--deco:#93000a;}
+[data-design=m3][data-game=float] #hits span{border-color:transparent;background:#3b0906;color:#fff8f7;}[data-design=m3][data-game=float] #hits .on{--k:#fff8f7;}[data-design=m3][data-game=float] #hits .on span{border-radius:99px;background:#1d5a2a;}[data-design=m3][data-game=float] #hits .k-limit.on span{background:#fff;color:#ba1a1a;}
+[data-design=steel] #stage:has(#hits .k-clear.on) #full-card,[data-design=steel] #stage:has(#hits .k-limit.on) #full-card{--ink:inherit;}
+[data-design=steel][data-game=float] #hits span{top:2.2cqw;right:3.2cqw;border-radius:.3cqw;border-color:#6b6f72;background:#17181a;color:#e9e4d8;}
+[data-design=steel][data-game=float] #hits .on{box-shadow:none;}[data-design=steel][data-game=float] #hits .on span{top:1.2cqw;right:2.6cqw;transform:rotate(-5deg);border:0;outline:.2cqw solid rgba(255,255,255,.75);outline-offset:-.45cqw;background:var(--k);color:#fff;font-size:3.6cqw;line-height:1.35;}

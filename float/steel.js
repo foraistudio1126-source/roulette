@@ -37,13 +37,14 @@ export default function(){
   const NS=260,sp=[...Array(NS)].map(()=>({p:new T.Vector3(0,-9,0),v:new T.Vector3(),l:0})),spG=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(NS*6),3)),sparks=new T.LineSegments(spG,new T.LineBasicMaterial({color:'#ffc46b',toneMapped:false}));sparks.frustumCulled=false;S.add(sparks);let ns=0,shake=0;
   const spray=(p,n,v)=>{for(let i=0;i<n;i++){const s=sp[ns++%NS],a=rnd(0,TAU);s.p.copy(p);s.v.set(Math.cos(a)*rnd(.3,1)*v,rnd(.2,1)*v,Math.sin(a)*rnd(.3,1)*v);s.l=rnd(.25,.7)}};
   let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU),G=26,tmp=new T.Vector3();
-  return{S,cam,tail:1.9,card:()=>({el:P[win].o,w:2.4,h:1.14}),
+  return{S,cam,card:()=>({el:P[win].o,w:2.4,h:1.14}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o);p.f.material.map.dispose();p.f.material.dispose()});
       P=items.map((x,i)=>{const o=new T.Group(),b=mesh(geo,iron),f=new T.Mesh(face,std('#ffffff',.55,.2,{map:skin(x.text,'idle')}));f.position.z=.067;f.receiveShadow=true;o.add(b,f);S.add(o);const p={o,b,f,x,h:rnd(0,9),v:n>5?(i%2?-.45:.45):0,yaw:rnd(-.35,.35)};
         p.paint=k=>{p.f.material.map.dispose();p.f.material.map=skin(p.x.text,k)};if(waiting)waiting.push(()=>{if(P.includes(p))p.paint('idle')});return p})},
-    plan(p){({order,falls,end,fin,up,rev}=p);},
+    plan(p){({order,falls,end,fin,up,rev}=p);return fin+1.9},
     step({t,clock,state,dt}){
       const n=P.length,run=state!=='idle',turn=x=>8.4*rev*out(cl(x/(end+.6)))*cl(x/.5),ang=off+clock*.07+(run?turn(t):0),left=run?1+order.filter(i=>t<falls[i]).length:n,done=run?cl((t-fin-.5)/.8):0,q=run&&up&&t>end?pull(t-end):null;
+      if(run)once('thud',fin+2.45,()=>se('snap',.9,.55)); // 結果の鉄板が、台板に付く
       if(run)once('on',0,()=>{shake=.12;for(let i=0;i<4;i++)spray(tmp.set(Math.cos(i*1.6)*2.3,1.1,Math.sin(i*1.6)*2.3).clone(),12,3.4)});
       /* 電磁石のうなりで、明かりが少し揺れる。決まると暗くなり、回転灯だけが回る */
       key.intensity=420*(run?mix(1-.1*Math.abs(Math.sin(t*37))*(t<end?1:0),.5,done):1);
@@ -59,7 +60,7 @@ export default function(){
           if(u<tf){y=y0-G*u*u/2;rx=mix(-.12,-.9,u/tf);rz+=side*.25*u/tf}
           else{const v=cl((u-tf)/.22);y=lie+Math.sin(v*Math.PI)*.1;rx=mix(-.9,-Math.PI/2,v*v);rz=side*.25+p.yaw*v*.4;
             once('hit'+i,f+tf,()=>{shake=.3;spray(new T.Vector3(x,.15,z),34,5.5);se('snap',.9,rnd(.5,.62))})}}
-        if(w&&q&&t<fin+.5){x=mix(x,0,q.k);z=mix(z,.2,q.k);y=mix(y,1.22,q.k);rx=mix(rx,-Math.PI/2,cl(q.k))+q.spin;ry*=1-cl(q.k);rz=mix(rz,q.shake,cl(q.k));}
+        if(w&&q&&t<fin+.5){x=mix(x,0,q.k)*q.near;z=mix(z,.2,q.k);y=mix(y,1.22,q.k)+q.lift;rx=mix(rx,-Math.PI/2,cl(q.k))+q.spin;ry*=1-cl(q.k);rz=mix(rz,q.shake,cl(q.k));}
         if(w&&q?.up&&p.x!==up){p.x=up;p.paint('idle')}
         p.o.position.set(x,y,z);p.o.rotation.set(rx,ry,rz);
         if(w&&t>fin+.5){const u=io(cl((t-fin-.5)/1));p.o.position.lerp(facing(cam,0,.02,7.7),u);p.o.quaternion.slerp(cam.quaternion,u);p.o.rotateX(u*TAU);s=mix(1,1.55,u);if(u>.5)once('paint',fin,()=>{if(p.x.type!=='futsuu')p.paint(p.x.type)});p.f.material.emissive.set('#fff');p.f.material.emissiveMap=p.f.material.map;p.f.material.emissiveIntensity=.32*u;if(!p.lit){p.lit=true;p.f.material.needsUpdate=true}}
@@ -68,6 +69,5 @@ export default function(){
       });
       const pos=spG.attributes.position;sp.forEach((s,i)=>{if(s.l>0){s.l-=dt;s.v.y-=12*dt;s.p.addScaledVector(s.v,dt);if(s.p.y<.03){s.p.y=.03;s.v.y*=-.35}if(s.l<=0)s.p.y=-9}pos.setXYZ(i*2,s.p.x,s.p.y,s.p.z);const k=s.l>0?.035:0;pos.setXYZ(i*2+1,s.p.x-s.v.x*k,s.p.y-s.v.y*k,s.p.z-s.v.z*k)});pos.needsUpdate=true;
       shake=Math.max(0,shake-dt*.9);cam.position.copy(eye);cam.lookAt(aim);if(shake>0&&!(run&&t>fin+.5)){cam.position.x+=Math.sin(clock*71)*shake*.25;cam.position.y+=Math.sin(clock*83)*shake*.25}
-      if(run)once('win',fin+1.4,()=>se('result_caution',.85));
     }};
 }

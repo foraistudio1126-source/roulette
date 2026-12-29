@@ -23,10 +23,10 @@ export default function(){
   const skin=(x,on)=>tex(720,334,g=>{g.fillStyle=on?'#fff':'#1a1d29';g.fillRect(0,0,720,334);g.translate(360,170);put(g,x,620,270,150,on?'#0a0b12':'#fff')});
   let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU);
   const q0=new T.Quaternion(),e=new T.Euler();
-  return{S,cam,tail:1.7,card:()=>({el:P[win].o,w:W,h:H}),
+  return{S,cam,card:()=>({el:P[win].o,w:W,h:H}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o);[p.f,p.b].forEach(m=>{m.material.map?.dispose();m.material.dispose()})});
       P=items.map((x,i)=>{const o=new T.Group(),b=new T.Mesh(edge,flat('#6d7387',{transparent:true,side:T.DoubleSide})),f=new T.Mesh(geo,flat('#fff',{map:skin(x.text),transparent:true}));b.position.z=-.012;o.add(b,f);S.add(o);return{o,b,f,x,lit:false,h:rnd(0,9),v:n>5?(i%2?-.62:.62):0}})},
-    plan(p){({order,falls,end,fin,up,rev}=p);},
+    plan(p){({order,falls,end,fin,up,rev}=p);return fin+1.7},
     step({t,clock,state}){
       const n=P.length,run=state!=='idle',turn=x=>9*rev*out(cl(x/(end+.6))),ang=off+clock*.1+(run?turn(t):0);
       const left=run?1+order.filter(i=>t<falls[i]).length:n,last=run&&t>fin,q=run&&up&&t>end?pull(t-end):null;M.rotation.x=q?q.roll:0;if(q)pullSound(end);
@@ -41,7 +41,7 @@ export default function(){
         if(run&&t>f){const u=cl((t-f)/1);y-=io(u)*2.1;op=.55*(1-u);s=1-.12*u}
         let c=depth;
         p.o.rotation.set(-.1,0,Math.sin(clock*.9+p.h)*.018);
-        if(w&&q&&t<fin+.4){x=mix(x,0,q.k);z=mix(z,.2,q.k);y=mix(y,1.7,q.k);p.o.rotation.set(mix(-.1,-Math.PI/2,cl(q.k))+q.spin,0,q.shake);c=mix(depth,1,cl(q.k));}
+        if(w&&q&&t<fin+.4){x=mix(x,0,q.k)*q.near;z=mix(z,.2,q.k);y=mix(y,1.7,q.k)+q.lift;p.o.rotation.set(mix(-.1,-Math.PI/2,cl(q.k))+q.spin,0,q.shake);c=mix(depth,1,cl(q.k));}
         if(w&&q?.up&&p.x!==up){p.x=up;p.f.material.map.dispose();p.f.material.map=skin(up.text)}
         p.o.position.set(x,y,z);
         if(w&&t>fin+.4){const u=io(cl((t-fin-.4)/1.05)),to=facing(cam,0,-.05+Math.sin(clock*1.2)*.02,8.4);p.o.position.lerp(to,u);s=mix(1,1.62,u);
@@ -51,6 +51,5 @@ export default function(){
         p.o.scale.setScalar(s);p.f.material.color.setScalar(c);p.f.material.opacity=op;p.b.material.opacity=op*depth;p.o.visible=op>.01;
         if(run&&i!==win)once('f'+i,f-.02,()=>se(left===2?'last':'reveal',.5));
       });
-      if(run)once('win',fin+1.3,()=>se('result_caution',.8));
     }};
 }
