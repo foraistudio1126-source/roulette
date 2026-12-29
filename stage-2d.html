@@ -142,9 +142,9 @@ const g={dress:k=>L.dress(k),
     /* line: 磁石の下の磁力線の濃さ。くっつくと 0 / turn: 磁力反転。左右がくるりと入れ替わる */
     const line=on?1-cl((t-tm.stop)/.2):1,all=M.map((m,i)=>{
       let turn=0;if(on)P.forEach(p=>p.who===i&&p.ev.forEach(e=>{if(e.t==='flip')turn+=io(cl((t-e.at)/.42));}));
-      return {...m,i,k:mix(1,B.hr/B.r,fin),y:mix(B.cy-sink*.6+down,B.hy,fin),flip:Math.round(turn)%2===1,sx:Math.abs(Math.cos(turn*Math.PI)),rot:spin,line,on,t,clock,pulse,fin,glow:on&&t<tm.stop?.5:.25+.15*pulse};});
+      return {...m,i,k:mix(1,B.hr/B.r,fin),y:mix(B.cy-sink*.6+down,B.hy,fin),turn,flip:Math.round(turn)%2===1,sx:Math.abs(Math.cos(turn*Math.PI)),rot:spin,line,on,t,clock,pulse,fin,glow:on&&t<tm.stop?.5:.25+.15*pulse};});
     L.back(all,{t,clock,on,fin,spin});
-    all.forEach(m=>{L.halo?.(m);const o={s:m.k,sx:m.sx,rot:m.rot};if(L.shade)stamp(L.shade(B.r),m.x+B.r*.07*m.k,m.y+B.r*.12*m.k,B.r*3,B.r*3,o);stamp(L.magnet(B.r,m.flip),m.x,m.y,B.r*3,B.r*3,o);});
+    all.forEach(m=>{L.halo?.(m);if(L.hang)return L.hang(m);const o={s:m.k,sx:m.sx,rot:m.rot};if(L.shade)stamp(L.shade(B.r),m.x+B.r*.07*m.k,m.y+B.r*.12*m.k,B.r*3,B.r*3,o);stamp(L.magnet(B.r,m.flip),m.x,m.y,B.r*3,B.r*3,o);});
     /* 組の中は、上の札ほど手前。動いている札はいちばん手前 */
     const list=P.map(p=>{const o=place(p,t,on,fin,sink);L.pose?.(o,p,{t,clock,on,fin});return o;}).sort((a,b)=>a.z-b.z);
     list.forEach(({p,x,y,s,sx,rot,a,dim,now,look,mood,flash,wideU})=>{
@@ -152,7 +152,8 @@ const g={dress:k=>L.dress(k),
       if(wideU<1){if(dim&&L.pale)a*=L.pale;else c.filter=dim?'brightness(.45)':'none';stamp(L.plate(now,look,mood,p.k),x,y,B.w+PAD*2,B.h+PAD*2,{s,sx,rot,a:a*(1-cl(wideU*3-1))});c.filter='none';if(flash>0){c.save();c.globalAlpha=flash;c.translate(x,y);c.rotate(rot);c.scale(s*sx,s);round(c,-B.w/2,-B.h/2,B.w,B.h,L.corner(look));c.fillStyle='#fff';c.fill();c.restore();}}
       if(wideU>0)stamp(L.big(now),x,y,B.cw,B.ch,{s:mix(B.w/B.cw,1,back(wideU)),a:a*cl(wideU*3)});
     });
-    M.forEach((m,i)=>stamp(L.tag(m.name,B.nw,B.nh),m.x,mix(B.cy-B.r*.07-sink*.6+down,B.hy-4,fin),B.nw,B.nh));
+    M.forEach(m=>{const im=L.tag(m.name,B.nw,B.nh);stamp(im,m.x,mix(B.cy-B.r*.07-sink*.6+down,B.hy-4,fin),im.width/Q,im.height/Q);});
+    L.front?.({t,clock,on,fin});
     if(on){bolts(t);effects(t);}
   },
   hits:()=>P.filter(p=>!p.gone).map(p=>{const [w,h]=full()?[B.cw,B.ch]:[B.w,p.k===p.top?B.h:B.over],y=full()?p.y:p.y+(B.h-h)/2;return {x:p.now,who:p.who,box:`left:${(p.x0-w/2)/19.2}%;top:${(y-h/2)/10.8}%;width:${w/19.2}%;height:${h/10.8}%`};}),

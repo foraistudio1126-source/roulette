@@ -122,6 +122,13 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 [data-design=m3] #look{--box:#f7e4e2;--line:none;--on:none;--mute:#534341;--r1:1.4em;top:1.2em;right:1.2em;bottom:1.2em;border-radius:2.4em;background:#fff0ee;color:#231918;box-shadow:0 4px 16px rgba(59,9,6,.24);}
 [data-design=m3] #look button{background:#fda499;color:#3b0906;}[data-design=m3] #look a{border-radius:99px;background:#ffd3cd;}
 [data-design=m3] #look label:has(:checked){background:#914b43;color:#fff;border-radius:2.2em;}[data-design=m3] #look i{margin:.5em .5em 0;border-radius:1em;overflow:hidden;}[data-design=m3] #look label:has(:checked) i{border-radius:1.8em;}
+/* 磁台の二次元版・写実：描き出した釦（tools/render-stage.py）を、四隅を残して引き伸ばす */
+[data-view='2d'][data-design=steel] .b{background:none!important;border:0 solid transparent;border-image:url(../steel/stage/btn_dark0.webp) 44 fill/2.3cqw/1.04cqw;box-shadow:none;}
+[data-view='2d'][data-design=steel] .b:active{border-image-source:url(../steel/stage/btn_dark1.webp);}
+[data-view='2d'][data-design=steel] #btn-spin{border-image-source:url(../steel/stage/btn_red0.webp);}[data-view='2d'][data-design=steel] #btn-spin:active{border-image-source:url(../steel/stage/btn_red1.webp);}
+[data-view='2d'][data-design=steel] :is(#btn-act[data-do=final],#btn-time){border-image-source:url(../steel/stage/btn_amber0.webp);color:#120d04;}[data-view='2d'][data-design=steel] :is(#btn-act[data-do=final],#btn-time):active{border-image-source:url(../steel/stage/btn_amber1.webp);}
+[data-view='2d'][data-design=steel] .b:disabled{opacity:1;filter:brightness(.5);}
+[data-view='2d'][data-design=steel] #flash{display:none;} /* 代わりに回転灯が光る */
 [data-design=steel] #look{--box:#14171a;--line:0 0 0 1px #4d5359;--on:0 0 0 3px #ffc42e;--mute:#c6c3ba;--r1:.45em;background:#202326 linear-gradient(100deg,#34383c,#1d2023 22%,#25292c 60%,#1b1e20);color:#f0ede6;box-shadow:inset 2px 0 0 #565c62,-18px 0 50px rgba(0,0,0,.65);}
 [data-design=steel] #look header{padding-bottom:1.1em;border-bottom:.35em solid;border-image:repeating-linear-gradient(-45deg,#e0a81c 0 .7em,#17191b .7em 1.4em) 6;margin-bottom:1em;}
 [data-design=steel] #look :is(button,a){background:#44494e;}[data-design=steel] #look label:has(:checked) span{background:#ffc42e;color:#1a1508;}

@@ -100,7 +100,7 @@ http://localhost:8000/ を開いてください。磁浮・磁遊・磁台は、
 4. 磁力反転・離脱が起きる。磁石のNとSが入れ替わり、1枚だけが弾かれる
 5. 全体表示なら、札が大きなカードになって広がる。部分表示なら、くっついたまま真ん中に寄る
 
-どこに・いつ・何を置くかは `stage-2d.html`、見た目は `stage-2d/` のデザインごとのファイルが決めます。流れと時間は4つとも同じです。デザインのファイルは、札（`plate`）・全体表示のカード（`big`）・磁石（`magnet`）・名前（`tag`）の絵と、背景（`dress`・`back`）、火花（`fx`）、小さな動き（`pose`）を返します。写実の壁（`steel/wall_*.webp`）は、`python3 tools/stage-wall.py` で磁砲の背景写真から作ります。選んだデザインは `tvmagnet-design@stage` に保存します。
+どこに・いつ・何を置くかは `stage-2d.html`、見た目は `stage-2d/` のデザインごとのファイルが決めます。流れと時間は4つとも同じです。デザインのファイルは、札（`plate`）・全体表示のカード（`big`）・磁石（`magnet`）・名前（`tag`）の絵と、背景（`dress`・`back`）、火花（`fx`）、小さな動き（`pose`）を返します。写実の壁（`steel/wall_*.webp`）は、`python3 tools/stage-wall.py` で磁砲の背景写真から作ります。写実の磁石・鉄板・名札・ボタン・回転灯の光（`steel/stage/`）は、磁砲の写実と同じ材質と照明で `tools/render-stage.py`（Blender）が描き、`tools/pack-stage.py` で WebP にまとめたものです。写実は磁石の向きごとに絵を持つので、`magnet` の代わりに `hang`（磁石を自分で描く）、回転灯の光に `front`（いちばん手前に描く）を返します。選んだデザインは `tvmagnet-design@stage` に保存します。
 
 抽選の `pick` は `stage.html` と `stage-2d.html` の両方にあります。直すときは両方を直してください。共通部品（`kit/`）では、`TVGame.flat`（`<html data-view="2d">`）のときに three.js の描画を止めています。
 
