@@ -10,8 +10,9 @@ const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path
     const p=await b.newPage({viewport:{width:960,height:540}});p.on('pageerror',e=>console.error(pg,d,e.message));
     await p.goto(`http://localhost:${srv.address().port}/${pg}.html?design=${d}&way=drop&dim=${dim||3}`);await p.waitForFunction(()=>window.TVKit,null,{timeout:40000});
     await p.addStyleTag({content:'.c,#rehearsal,#look{display:none!important}'});
-    for(const k of await p.evaluate(()=>[...document.querySelectorAll('#look input')].map(e=>e.value).filter(v=>v!=='auto'))){
-      await p.evaluate(k=>TVKit.g.dress(k),k);await p.waitForTimeout(700);const n=`${[pg,d,dim].filter(Boolean).join('-')}-${k}`;await p.screenshot({path:path.join(TMP,n+'.png')});names.push(n);
+    for(const k of await p.evaluate(()=>[...document.querySelectorAll('#look [name=look]')].map(e=>e.value).filter(v=>v!=='auto'))){
+      await p.evaluate(k=>TVKit.g.dress(k),k);await p.waitForFunction(()=>TVKit.g.look?.()?.ready!==false);await p.waitForTimeout(700); // ready: 写実の三次元は、絵がそろってから入れ替わる
+      const n=`${[pg,d,dim].filter(Boolean).join('-')}-${k}`;await p.screenshot({path:path.join(TMP,n+'.png')});names.push(n);
     }
     await p.close();
   };
