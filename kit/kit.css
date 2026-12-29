@@ -16,11 +16,14 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 .low{top:49.9cqw;height:4.375cqw;}
 #back{left:2.08cqw;}#to-set{right:2.08cqw;}
 #btn-hide{left:2.08cqw;width:12.5cqw;}
-#pick{left:21.6cqw;width:27.4cqw;padding:0 1.6cqw;gap:1cqw;justify-content:flex-start;}
-#pick select{flex:1;min-width:0;height:100%;border:0;background:transparent;font-weight:700;text-overflow:ellipsis;outline:none;}
-#pick select option{background:#2a2c38;color:#fff;}[data-design=m3] #pick select option{background:#fff8f7;color:#3b0906;}
-#pick:focus-within{outline:4px solid var(--ring);outline-offset:3px;}
-#pick span{font-weight:500;}
+#pick{left:21.6cqw;width:27.4cqw;}
+.pick{padding:0 1.6cqw;gap:1cqw;justify-content:flex-start;}
+.pick select{flex:1;min-width:0;height:100%;border:0;background:transparent;font-weight:700;text-overflow:ellipsis;outline:none;}
+.pick select option{background:#2a2c38;color:#fff;}[data-design=m3] .pick select option{background:#fff8f7;color:#3b0906;}
+.pick:focus-within{outline:4px solid var(--ring);outline-offset:3px;}
+.pick span{font-weight:500;}
+/* 磁浮のレガシー：決まり方を選ぶ欄を、ジャンルの左に置く */
+#pick-way{left:15.4cqw;width:16.4cqw;}.ways #pick{left:32.6cqw;width:16.8cqw;}
 #btn-spin{left:50.2cqw;width:12.66cqw;background:var(--main);color:var(--main-fg);font-size:1.6cqw;}
 #rehearsal{position:absolute;right:12.6cqw;top:2.1cqw;height:2.9cqw;display:flex;align-items:center;padding:0 1.5cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:700;font-size:1.25cqw;}
 /* 磁浮：決まったお題の種別とジャンル。色と記号は磁砲のシンプルと同じ */
@@ -29,6 +32,19 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 #kind svg{width:1em;height:1em;}
 #kind.pop{animation:pop .4s cubic-bezier(.3,1.5,.5,1);}
 @keyframes pop{from{opacity:0;transform:translate(-50%,1cqw) scale(.8)}}
+/* 全体表示。色と置き方は磁砲のレガシーと同じ */
+#full{position:absolute;inset:0;pointer-events:none;--top:6.04cqw;--low:6.35cqw;--dark:rgba(4,6,14,.78);--head:#dfe8ff;--card:#79adff;--ink:#03153c;--halo:rgba(80,150,255,.32);}
+#full[data-t=atari]{--dark:linear-gradient(rgba(112,8,24,.88),rgba(40,2,10,.88));--head:#ff8d98;--card:#f9ca4b;--ink:#241900;--halo:rgba(255,200,68,.35);}
+#full[data-t=hazure]{--card:#aab4cc;--ink:#121829;--halo:transparent;}
+#full::before{content:'';position:absolute;inset:-100vh -100vw;background:var(--dark);opacity:var(--u);}
+#full-head{position:absolute;left:12.92cqw;top:.94cqw;height:4.17cqw;display:flex;align-items:center;gap:1.15cqw;font-size:3.23cqw;font-weight:900;letter-spacing:.06em;color:var(--head);opacity:var(--u);}
+#full-head svg{width:4.17cqw;height:4.17cqw;fill:var(--head);}#full[data-t=atari] #full-head svg{fill:#f9ca4b;}
+#full-head path{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;}
+#full-card{position:absolute;left:2.5cqw;right:2.5cqw;top:var(--top);bottom:var(--low);transform-origin:0 0;overflow:hidden;border-radius:1.46cqw;padding:1.25cqw 2cqw;display:flex;flex-direction:column;justify-content:space-between;background:var(--card);color:var(--ink);box-shadow:0 0 2cqw var(--halo);opacity:calc(var(--u)*3);}
+#full-card .shape{position:absolute;right:-3.65cqw;top:50%;width:29.2cqw;transform:translateY(-44%);fill:rgba(255,255,255,.3);}
+#full-card .h{position:relative;display:flex;align-items:center;gap:.9cqw;font-size:max(2.1cqw,12px);line-height:1.4;font-weight:500;white-space:nowrap;}
+#full-card .h b{font-weight:900;}#full-card .h svg{flex:none;width:1.1em;height:1.1em;}
+#full-card .t{position:relative;font-weight:900;line-height:1.18;white-space:nowrap;}
 #credit{position:absolute;right:2.08cqw;top:51.3cqw;font-size:max(.83cqw,10px);color:var(--fg);text-decoration:none;background:var(--credit);padding:.3em .8em;border-radius:99px;}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:1.7cqw;line-height:1.8;padding:8cqw;}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
@@ -43,10 +59,11 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
   .up{top:-64px;width:auto;padding:0 20px;}#back{left:12px;}#to-set{right:12px;}
   .low{top:auto;}
   #pick{left:12px;right:12px;width:auto;top:calc(100% + 16px);padding:0 18px;gap:12px;}
-  #btn-spin{left:12px;right:12px;width:auto;height:64px;top:calc(100% + 80px);font-size:20px;}
-  #btn-hide{left:12px;width:auto;padding:0 20px;top:calc(100% + 160px);}
-  #credit{top:calc(100% + 172px);right:12px;font-size:12px;}
+  .ways{--way:64px;}.ways #pick{left:12px;width:auto;top:calc(100% + 80px);}#pick-way{left:12px;right:12px;width:auto;top:calc(100% + 16px);padding:0 18px;gap:12px;}
+  #btn-spin{left:12px;right:12px;width:auto;height:64px;top:calc(100% + 80px + var(--way,0px));font-size:20px;}
+  #btn-hide{left:12px;width:auto;padding:0 20px;top:calc(100% + 160px + var(--way,0px));}
+  #credit{top:calc(100% + 172px + var(--way,0px));right:12px;font-size:12px;}
   #rehearsal{top:-56px;right:50%;transform:translateX(50%);height:36px;padding:0 14px;font-size:13px;}
 }
-@media (max-width:959px) and (orientation:landscape){.b{font-size:max(1.25cqw,13px);}.up,.low{height:max(4.4cqw,40px);}.low{top:auto;bottom:1.4cqw;}#credit{display:none;}}
+@media (max-width:959px) and (orientation:landscape){.b{font-size:max(1.25cqw,13px);}.up,.low{height:max(4.4cqw,40px);}.low{top:auto;bottom:1.4cqw;}#credit{display:none;}.ways .pick{padding:0 10px;}.ways .pick span{display:none;}#full{--top:max(6.04cqw,60px);--low:max(6.35cqw,56px);}}
 @media (prefers-reduced-motion:reduce){#kind.pop{animation:none;}}

@@ -18,7 +18,8 @@
 <script>if(location.protocol==='file:')document.getElementById('msg').hidden=false; // ファイルを直接開くと、下の module が読み込めない</script>
 <script type="module">
 /* 磁浮：一人が一つの条件を決める。磁石の反発で浮いたプレートが1枚ずつ落ちて、最後まで浮いていた1枚に決まる。
-   見た目と動きは float/ のデザインごとのファイル */
+   見た目と動きは float/ のデザインごとのファイル。
+   レガシーは決まり方が5つあり、長さも結果の見せ方も自分で決める（scene.tail が無い） */
 import {run,draw,pool,forced,shuffle,showKind,say,NAME} from './kit/kit.js';
 const MAX=8; // 一度に浮かべる数
 const {default:make}=await import(`./float/${window.TVDesign.get()}.js`);
@@ -29,9 +30,9 @@ const scene=make(),g={S:scene.S,cam:scene.cam,items:[],win:0,turns:()=>1,chars:(
   plan(){const order=shuffle([...g.items.keys()].filter(i=>i!==g.win)),m=order.length,falls=[];
     order.forEach((i,k)=>falls[i]=m===1?4.4:k===m-1?0:2+2.6*(k/(m-1))**1.15);
     if(m>1)falls[order[m-1]]=falls[order[m-2]]+1.9;
-    const end=m?falls[order[m-1]]:1.2;g.order=order;g.falls=falls;g.T=end+scene.tail;scene.plan({order,falls,end});},
-  step:s=>scene.step(s),
-  done(){const x=g.items[g.win];showKind(x);say(`${NAME[x.type]} ${x.genre} ${x.text}`);}};
+    const end=m?falls[order[m-1]]:1.2;g.order=order;g.falls=falls;g.T=scene.plan({order,falls,end})??end+scene.tail;},
+  step:s=>scene.step(s),look:()=>scene.look?.(),
+  done(){const x=g.items[g.win];if(scene.tail)showKind(x);say(`${NAME[x.type]} ${x.genre} ${x.text}`);}};
 run(g);
 </script>
 </body>

@@ -62,12 +62,16 @@ function readRows(){
 const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
 /* 助詞・「っ」「。」などが行の頭に、「（ が行の終わりに来ないようにつなぐ */
 const words=s=>{if(!seg)return [...s];const l=[];for(const {segment:x} of seg.segment(s)){const q=l.at(-1);if(q&&(/[「『（(【]$/.test(q)||/^([ぁ-ん]{1,2}|[ァィゥェォッャュョー、。！？!?」』）)】].*)$/.test(x)))l[l.length-1]+=x;else l.push(x);}return l;};
-/* 文字を枠に収める。改行は言葉の切れ目で（1〜3行） */
-export function put(g,text,w,h,max,color,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
+/* 枠に収まるいちばん大きな文字の大きさ s と、行 L。改行は言葉の切れ目で（1〜3行） */
+function wrap(g,text,w,h,max,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
   g.font=`900 100px ${FONT}`;const W=cut1?text.match(/.[ぁぃぅぇぉっゃゅょァィゥェォッャュョー]*/gu)||['']:words(text),wid=s=>g.measureText(s).width;let best={s:0};
   const cut=(from,n,L)=>{if(n===1){const l=[...L,W.slice(from).join('')],m=Math.max(...l.map(wid)),s=Math.min(max,w/m*100,h/(l.length*1.18));if(s>best.s*(l.length>(best.L?.length??1)?1.2:1))best={s,L:l};return}
     for(let k=from+1;k<=W.length-n+1;k++)cut(k,n-1,[...L,W.slice(from,k).join('')])};
   for(let n=1;n<=Math.min(3,W.length);n++)cut(0,n,[]);
+  return best;
+}
+export function put(g,text,w,h,max,color,cut1){
+  const best=wrap(g,text,w,h,max,cut1);
   g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
   best.L.forEach((l,i)=>g.fillText(l,0,(i-(best.L.length-1)/2)*best.s*1.18+best.s*.03));
 }
@@ -84,9 +88,9 @@ let ac=null;const buf={};
 async function wake(){
   if(ac){ac.resume();return;}
   ac=new AudioContext();
-  await Promise.all(['start','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+  await Promise.all(['start','reveal','last','snap','sparks','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
-export function se(k,v=1,r=1){if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();}
+export function se(k,v=1,r=1,sec){if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,0,sec??buf[k].duration);}
 
 // ── 3D の素材 ──
 export const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
@@ -118,16 +122,38 @@ export function card(x){
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
-$('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="kind" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+$('stage').insertAdjacentHTML('afterbegin',`<canvas id="gl"></canvas><div id="full" hidden><div id="full-head"></div><div id="full-card"></div></div><div id="kind" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
   <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><a id="to-set" class="b c up" href="home.html?r=${G.id}#settings">設定</a>
   <button type="button" id="btn-hide" class="b c low">非表示</button>
-  <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'ジャンル'}</span><select id="genre"></select></label>
+  <label id="pick" class="b c low pick"><span>${G.id==='stage'?'1人の条件':'ジャンル'}</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
   <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
 export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
 export const say=s=>{$('say').textContent=s;};
 export function showKind(x){const k=$('kind');k.dataset.t=x.type;k.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${ICON[x.type]}</svg><span></span><span></span>`;
   const [a,b]=k.querySelectorAll('span');a.textContent=NAME[x.type];b.textContent=x.genre;b.style.fontWeight=500;k.hidden=false;k.classList.add('pop');}
+/* 全体表示：磁砲と同じく、種別の色のカードでお題を画面いっぱいに出す。u=0 で札と同じ場所・大きさ（at: 画面の幅と高さを1とした x,y,w,h）、1 で全体 */
+const star=(n,r)=>`<polygon points="${Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n-Math.PI/2,q=i%2?r:50;return `${(50+Math.cos(a)*q).toFixed(1)},${(50+Math.sin(a)*q).toFixed(1)}`}).join(' ')}"/>`;
+const SHAPE={atari:star(8,39),futsuu:'<circle cx="50" cy="50" r="50"/>',hazure:'<polygon points="50,0 100,50 50,100 0,50"/>'};
+let shown=null,drawn=0;
+export function full(x,u,at){
+  const f=$('full'),c=$('full-card');if(u<=0){if(shown){f.hidden=true;shown=null;}return;}
+  if(shown!==x){
+    shown=x;drawn=-1;f.hidden=false;f.dataset.t=x.type;
+    $('full-head').innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${x.type==='atari'?star(12,38):SHAPE.futsuu}<path d="M32 38h36M32 50h36M32 62h24"/></svg>今回のお題`;
+    c.innerHTML=`<svg class="shape" viewBox="0 0 100 100" aria-hidden="true">${SHAPE[x.type]}</svg><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${ICON[x.type]}</svg><b>${NAME[x.type]}</b><span></span></div><div class="t"></div>`;
+    c.querySelector('span').textContent=/^プレート\d+$/.test(x.genre)?'':x.genre;
+    const k=1920/$('stage').clientWidth,w=c.clientWidth*k-80,h=c.clientHeight*k-116,t=c.querySelector('.t'),fit=cut1=>wrap(document.createElement('canvas').getContext('2d'),x.text,w,h,560,cut1);
+    let b=fit();if(b.s<140){const q=fit(true);if(q.s>b.s*1.2)b=q;} // 切れ目の無い長い言葉は、途中で改行する
+    t.style.fontSize=b.s/19.2+'cqw';t.replaceChildren(...b.L.map(l=>{const d=document.createElement('div');d.textContent=l;return d;}));
+    const r=t.scrollWidth*k/w;if(r>1)t.style.fontSize=b.s/r/19.2+'cqw'; // 記号などで、計算より幅が広くなったとき
+  }
+  if(drawn===(u=Math.min(1,u)))return;drawn=u;
+  f.style.setProperty('--u',cl(u*3));
+  if(u===1){c.style.transform='';return;}
+  const e=out(u),W=$('stage').clientWidth,H=W*9/16,w=c.offsetWidth,h=c.offsetHeight;
+  c.style.transform=`translate(${mix(at.x*W-c.offsetLeft,0,e)}px,${mix(at.y*H-c.offsetTop,0,e)}px) scale(${mix(at.w*W/w,1,e)},${mix(at.h*H/h,1,e)})`;
+}
 
 // ── 進行 ──
 let fired=new Set(),now={t:0,clock:0,state:'idle'};
@@ -135,15 +161,15 @@ let fired=new Set(),now={t:0,clock:0,state:'idle'};
 export const once=(k,at,f)=>{if(now.t>=at&&!fired.has(k)){fired.add(k);f()}};
 /* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, turns()＝何人分か, chars()＝使う文字} */
 export async function run(g){
-  const btn=$('btn-spin'),read=()=>{(G.id==='stage'?readRows:readGenre)();const r=load().rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
+  const btn=$('btn-spin'),lock=v=>$('stage').querySelectorAll('select').forEach(s=>s.disabled=v),read=()=>{(G.id==='stage'?readRows:readGenre)();const r=load().rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   let last=0;
-  const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;say('');g.lay();btn.textContent='SPIN';btn.disabled=$('genre').disabled=false;};
+  const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;say('');g.lay();btn.textContent='SPIN';btn.disabled=false;lock(false);};
   function press(){
     if(now.state==='done'){idle();return;}
     if(now.state!=='idle')return;
     wake().then(()=>{if(now.t<.5)se('start',.7);});
     advance(g.turns()); // 「固定」は、SPIN したときに進める
-    fired=new Set();now.t=0;now.state='run';g.plan();btn.disabled=$('genre').disabled=true;
+    fired=new Set();now.t=0;now.state='run';g.plan();btn.disabled=true;lock(true);
     if(calm.matches)now.t=g.T;
   }
   btn.onclick=press;
