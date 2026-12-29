@@ -15,6 +15,7 @@ document.documentElement.dataset.dim=TVDesign.get()!=='steel'&&v==='2'?2:3;}
 </script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
+<script src="bg.js"></script><script src="bg-m3.js"></script><!-- シンプルとポップの背景の絵（磁砲と共通） -->
 <link rel="stylesheet" href="kit/kit.css">
 <script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
 </head>
@@ -48,7 +49,7 @@ const scene=make(),won=()=>g.up||g.items[g.win],g={S:scene.S,cam:scene.cam,items
     scene.step(s);const u=s.state==='idle'?0:(s.t-g.show)/.6;
     if(u>0)once('show',g.show,()=>fanfare([won()]));full(won(),u,u>0&&u<1?g.spot():null);
   },
-  spot:()=>scene.spot?.()??spot(g.cam,scene.card()),look:()=>scene.look?.(), // look: 確認用
+  dress:k=>scene.dress(k),spot:()=>scene.spot?.()??spot(g.cam,scene.card()),look:()=>scene.look?.(), // look: 確認用
   done(){const x=won();say(`${NAME[x.type]} ${x.genre} ${x.text}`);}};
 scene.redo=()=>g.redo();
 run(g);

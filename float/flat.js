@@ -1,7 +1,7 @@
 /* 磁浮の二次元版（レガシー・シンプル・ポップ）。磁石・札・背景の色と形は、同じデザインの磁砲に合わせている（SKIN）。
    1920×1080 の平面に描く。決まり方の名前と時刻表は、三次元と共通（ways.js）。すべて「時刻 t の関数」なので、どの瞬間にも飛べる。
    決まり方は、レガシーが5つ、シンプルとポップは三次元と同じ「落ちる」だけ */
-import {TAU,FONT,$,calm,cl,mix,out,io,rnd,put,se,once,pull,pullSound} from '../kit/kit.js';
+import {drop,TAU,FONT,$,calm,cl,mix,out,io,rnd,put,se,once,pull,pullSound} from '../kit/kit.js';
 import {hash,picker,table,toss,tossSound} from './ways.js';
 const LOOK=window.TVDesign.get(),{SHAPES,fieldPath}=window.TVDesign,CX=960,sin=Math.sin,cos=Math.cos;
 const HOT='110,190,255',path=n=>new Path2D(SHAPES[n][2]);
@@ -10,7 +10,7 @@ const PATH={};function figure(g,n,size,f){const [w,h]=SHAPES[n],k=size/Math.max(
 const box=(g,w,h,r)=>{g.beginPath();g.roundRect(-w/2,-h/2,w,h,r)};
 const letters=(g,R,size,a,b,font,dn,ds)=>{g.font=`900 ${size}px ${font}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=a;g.fillText('N',0,-R*dn);g.fillStyle=b;g.fillText('S',0,R*ds)};
 
-/* ── デザインごとの色と形 ── W,H: 札の大きさ  y,R: 磁石の場所と半径  plate: 札を描く（on＝決まったあと）  back: 背景の動く部分  disc: 円い磁石  dot: 飛び散る粒 */
+/* ── デザインごとの色と形 ── W,H: 札の大きさ  y,R: 磁石の場所と半径  plate: 札を描く（on＝決まったあと）  dress: 背景の動かない部分  back: 背景の動く部分（b＝選んだ背景）  disc: 円い磁石  dot: 飛び散る粒 */
 const SKIN={
 original:{W:300,H:140,y:490,R:158,wave:'150,175,235',
   plate(g,x,on,i,ax){const {W,H}=this;
@@ -18,7 +18,8 @@ original:{W:300,H:140,y:490,R:158,wave:'150,175,235',
     const q=g.createLinearGradient(0,-H/2,0,H/2);(on?[[0,'#48699f'],[.14,'#1d3563'],[1,'#0c1a38']]:[[0,'#2f3547'],[.14,'#161c2b'],[1,'#0b0f19']]).forEach(a=>q.addColorStop(...a));
     box(g,W,H,6);g.shadowColor=on?`rgba(${HOT},.95)`:'rgba(60,110,235,.5)';g.shadowBlur=on?76:44;g.fillStyle=q;g.fill();g.shadowBlur=0;g.lineWidth=on?4:2.5;g.strokeStyle=on?'#e6f3ff':'rgba(120,150,210,.8)';g.stroke();
     put(g,x,W-34,H-30,62,on?'#fff':'#dbe5fb')},
-  back(){},
+  /* 砂鉄の模様は円い磁石のもの。棒磁石を使う塔と鎖では、スタジオにする */
+  dress(b,studio){if(b==='sand'&&studio)b='studio';drop(b==='plain'?null:`bg/${b}.webp`,'#04050a')},back(){},
   disc(g,R,glow){
     for(const [s,c] of [[-1,'255,50,70'],[1,'30,100,255']]){const h=g.createRadialGradient(0,s*R*.4,0,0,s*R*.4,R*1.8);h.addColorStop(0,`rgba(${c},${.16+glow*.3})`);h.addColorStop(1,`rgba(${c},0)`);g.fillStyle=h;g.fillRect(-R*2,s<0?-R*2.2:0,R*4,R*2.2)}
     const half=(s,c)=>{const q=g.createLinearGradient(0,-R,0,R);c.forEach(a=>q.addColorStop(...a));g.beginPath();g.arc(0,0,R,s<0?Math.PI:0,s<0?TAU:Math.PI);g.closePath();g.fillStyle=q;g.fill()};
@@ -27,16 +28,19 @@ original:{W:300,H:140,y:490,R:158,wave:'150,175,235',
     letters(g,R,R*.42,'#ffc6cf','#a5d4ff',FONT,.44,.46)},
   dot(g,s,h){g.fillStyle=`rgb(${h<.4?'255,200,68':h<.7?'255,125,60':'255,242,205'})`;g.beginPath();g.arc(0,0,s,0,TAU);g.fill()}},
 
-hig:{W:340,H:138,y:470,R:150,wave:'255,255,255',
+hig:{W:340,H:138,y:462,R:150,wave:'255,255,255',
   plate(g,x,on){box(g,this.W,this.H,32);g.fillStyle=on?'#fff':'#2c2c32';g.fill();if(!on){g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.16)';g.stroke()}put(g,x,this.W-44,this.H-32,60,on?'#0a0b12':'#fff')},
-  back(g,rot,glow){const q=g.createLinearGradient(0,-420,0,420);[[0,'255,66,69'],[.47,'255,66,69'],[.53,'0,145,255'],[1,'0,145,255']].forEach(([a,c])=>q.addColorStop(a,`rgb(${c})`));g.rotate(rot);g.globalAlpha=Math.min(1,.55+glow*.4);g.strokeStyle=q;g.lineWidth=2.5+glow*1.5;g.stroke(PATH.field??=new Path2D(fieldPath(this.R,[230,330,470,660,920,1300,1900,3000])))},
+  dress(b){drop(b==='aurora'||b==='poles'?g=>{const c=document.createElement('canvas');window.TVBack.paint(c,b);g.drawImage(c,0,0)}:null,'#0a0b12')},
+  back(g,rot,glow,b){if(b==='poles')return;if(b==='dust'){g.rotate(rot);g.globalAlpha=Math.min(1,.8+glow*.2);g.drawImage(window.TVBack.dust(),-1200,-1200);return}
+    const q=g.createLinearGradient(0,-420,0,420);[[0,'255,66,69'],[.47,'255,66,69'],[.53,'0,145,255'],[1,'0,145,255']].forEach(([a,c])=>q.addColorStop(a,`rgb(${c})`));g.rotate(rot);g.globalAlpha=Math.min(1,.55+glow*.4);g.strokeStyle=q;g.lineWidth=2.5+glow*1.5;g.stroke(PATH.field??=new Path2D(fieldPath(this.R,[230,330,470,660,920,1300,1900,3000])))},
   disc(g,R){for(const [a,c] of [[Math.PI,'#ff4245'],[0,'#0091ff']]){g.fillStyle=c;g.beginPath();g.arc(0,0,R,a,a+Math.PI);g.closePath();g.fill()}letters(g,R,R*.54,'#fff','#fff',FONT,.46,.5)},
   dot(g,s,h){g.fillStyle=h<.45?'#fff':h<.75?'#ffd600':'#ff4245';g.beginPath();g.arc(0,0,s*.8,0,TAU);g.fill()}},
 
-m3:{W:360,H:142,y:500,R:185,wave:'253,164,153',
-  SET:[['#fda499','#3b0906'],['#fadca3','#261a00'],['#adc3fe','#001946'],['#dcc5f7','#2a0d45'],['#b4f1b8','#00210a'],['#d9dff6','#151b2c']],
+m3:{W:360,H:142,y:512,R:185,wave:'253,164,153',
+  SET:[['#fda499','#3b0906'],['#fadca3','#261a00'],['#adc3fe','#001946'],['#dcc5f7','#2a0d45'],['#b4f1b8','#00210a'],['#a6e3e4','#00272a']],
   plate(g,x,on,i){const [c,k]=this.SET[i%6];box(g,this.W,this.H,on?71:[48,71,24][i%3]);g.fillStyle=c;g.fill();put(g,x,this.W-54,this.H-28,58,k)},
-  back(g,rot){[[2700,'#fff0ee'],[2150,'#fceae7'],[1640,'#ffe2de'],[1180,'#ffd3cd'],[760,'#fff8f7']].forEach(([s,c],i)=>{g.save();g.rotate(i*Math.PI/12+rot/6);figure(g,'cookie',s,p=>{g.fillStyle=c;g.fill(p)});g.restore()})},
+  dress(b){drop(b==='poles'||b==='shapes'?g=>{g.fillStyle='#fff8f7';g.fillRect(0,0,1920,1080);g.drawImage(window.TVBack.still(b,8),0,0)}:null,{cookie:'#fff0ee',poles:'#ffd3cd'}[b]||'#fff8f7')},
+  back(g,rot,glow,b){if(b==='poles'){g.rotate(rot/6);figure(g,'cookie',620,p=>{g.fillStyle='#fff8f7';g.fill(p)})}if(b==='cookie')[[2700,'#fff0ee'],[2150,'#fceae7'],[1640,'#ffe2de'],[1180,'#ffd3cd'],[760,'#fff8f7']].forEach(([s,c],i)=>{g.save();g.rotate(i*Math.PI/12+rot/6);figure(g,'cookie',s,p=>{g.fillStyle=c;g.fill(p)});g.restore()})},
   disc(g,R){figure(g,'cookie',R*2,p=>{g.clip(p);g.fillStyle='#914b43';g.fillRect(0,0,320,160);g.fillStyle='#485e92';g.fillRect(0,160,320,160)});letters(g,R,R*.54,'#fff','#fff',FONT,.46,.5)},
   dot(g,s,h){g.fillStyle=['#fda499','#fadca3','#adc3fe','#914b43','#b4f1b8'][Math.floor(h*5)];figure(g,['sunny','clover','pentagon','circle'][Math.floor(h*97)%4],s*3.4,p=>g.fill(p))}}
 };
@@ -68,7 +72,7 @@ $('gl').hidden=true;$('gl').insertAdjacentHTML('afterend','<canvas id="flat"></c
 const cv=$('flat'),g=cv.getContext('2d');
 new ResizeObserver(()=>{const w=Math.round($('stage').clientWidth*Math.min(2,devicePixelRatio));cv.width=w;cv.height=w*9/16}).observe($('stage'));
 const way=LOOK==='original'?picker(()=>me.redo()):null;
-let key='',D=null,P=[],win=0,plan=null,start=0,now=0,where=at(CX,K.y); // where: 決まる札の、いまの場所
+let bg='',key='',D=null,P=[],win=0,plan=null,start=0,now=0,where=at(CX,K.y); // where: 決まる札の、いまの場所
 const pen=(x,y,f,s=1,r=0,a=1)=>{if(a<=.01)return;g.save();g.translate(x,y);if(r)g.rotate(r);if(s!==1)g.scale(s,s);g.globalAlpha=a;f();g.restore()};
 
 /* ── 札。1枚ずつ別の canvas に描いておく ── */
@@ -102,7 +106,7 @@ function disc(x,y,R,rot,glow,a=1){pen(x,y,()=>K.disc(g,R,glow),1,rot,a)}
 function bar(x,y,w,h,roll,tall){
   const c=cos(roll),q=c<0,k=Math.max(.02,Math.abs(c)),half=(s,red)=>{const G=tall?g.createLinearGradient(-w/2,0,w/2,0):g.createLinearGradient(0,-h/2,0,h/2);(red?[[0,'#f0465c'],[.3,'#c81f38'],[1,'#74091c']]:[[0,'#4f86f2'],[.3,'#1f51d2'],[1,'#0c2a8c']]).forEach(a=>G.addColorStop(...a));g.fillStyle=G;
     g.beginPath();if(tall)g.roundRect(-w/2,s<0?-h/2:0,w,h/2,s<0?[10,10,0,0]:[0,0,10,10]);else g.roundRect(s<0?-w/2:0,-h/2,w/2,h,s<0?[10,0,0,10]:[0,10,10,0]);g.fill();
-    g.font=`900 ${tall?74:58}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=red?'#ffd3da':'#c3e0ff';g.fillText(red?'N':'S',tall?0:s*w*.4,(tall?s*h/4:0)+3)};
+    g.font=`900 ${tall?74:58}px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=red?'#ffd3da':'#c3e0ff';g.fillText(red?'N':'S',tall?0:s*w/4,(tall?s*h/4:0)+3)};
   g.save();g.translate(x,y);g.scale(tall?1:k,tall?k:1);g.shadowColor='rgba(90,130,255,.55)';g.shadowBlur=36;box(g,w-4,h-4,10);g.fillStyle='#223';g.fill();g.shadowBlur=0;half(-1,!q);half(1,q);
   g.fillStyle='rgba(225,232,250,.85)';tall?g.fillRect(-w/2,-2,w,4):g.fillRect(-2,-h/2,4,h);g.lineWidth=3;g.strokeStyle='rgba(200,210,240,.65)';box(g,w,h,10);g.stroke();g.restore();
 }
@@ -125,8 +129,8 @@ function draw(t,k0){
   if(run&&one){p.tease.forEach(h=>near=Math.max(near,bump(h)));near=Math.max(near,cl((tt-end+.5)/.5)*(1-cl((tt-end)/.3)))}
   const rot=sin(k*.8)*.03*(1-cl(tt))+(run?TAU*Math.max(2,Math.round(end*.45))*out(cl(tt/end)):0)+roll,front=run?io(cl((tt-fin-.2)/.9)):0,glow=Math.max(hit,near*.7),pulse=1+hit*.05;
   const quake=calm.matches?0:hit*(tt>=end?9:3);if(quake>.3)g.translate(sin(tt*71)*quake,cos(tt*83)*quake);
-  cv.classList.toggle('studio',!!D.studio);D.u=front;D.top=690-near*26-front*165;const home=key==='ring'?D.ringAt()[0]:K.y;
-  pen(CX,K.y,()=>K.back(g,rot,glow));
+  D.u=front;D.top=690-near*26-front*165;const home=key==='ring'?D.ringAt()[0]:K.y;
+  pen(CX,K.y,()=>K.back(g,rot,glow,bg));
   const fade=run&&mode==='fall'?mix(1,.5,front):1;
   /* 磁石から出る、反発の波 */
   if(D.studio!==true)for(let i=0;i<3;i++){const u=(k*(run&&tt<end?.6:.32)+i/3)%1;ring(CX,home,(key==='ring'?92:K.R)*(1.02+u*.75),.42*(1-u)*cl(u*8)*fade,3)}
@@ -200,7 +204,8 @@ function draw(t,k0){
 
 const rect=p=>({x:(p.x-W/2*p.s)/1920,y:(p.y-H/2*p.s)/1080,w:W*p.s/1920,h:H*p.s/1080});
 const me={redo(){}, // redo: 並べ直す（float.html が入れる）
-  build(items,w){key=way?way.next(key):'drop';D=WAY[key];P=items.map(x=>({x,text:x.text,pic:[],h:rnd(0,9)}));win=w;plan=null},
+  dress(b){bg=b;K.dress(b,D?.studio)},
+  build(items,w){key=way?way.next(key):'drop';D=WAY[key];if(way)K.dress(bg,D.studio);P=items.map(x=>({x,text:x.text,pic:[],h:rnd(0,9)}));win=w;plan=null},
   plan(p){plan=table({mode:D.mode,hop:D.hop,n:P.length,win,start},p);return plan.show},
   step({t,clock,state}){way?.lock(state==='run');if(state==='idle'){start=clock;draw(-1,clock)}else draw(calm.matches?Math.min(t,plan.show):t,start)},
   spot:()=>rect(where),look:()=>({key,plan,win,spots:P.map(o=>o.at&&{...rect(o.at),r:o.at.r,a:o.at.a})})}; // look: 確認用

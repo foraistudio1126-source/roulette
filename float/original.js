@@ -1,14 +1,14 @@
 /* 磁浮のレガシー。白い札が磁石の上に浮いていて、5つの決まり方のどれかで1枚に決まる。最後は、決まった札が画面いっぱいに広がる。
    決まる1枚は札を並べた時点で決まっている（float.html）。ここは見せ方だけで、すべて「時刻 t の関数」なので、どの瞬間にも飛べる。二次元版は flat.js、決まり方の名前と時刻表は ways.js（共通）。
    決まり方ごとに違うのは WAY の中（磁石の形、札の並び先、カメラ、時刻表）。進み方は one＝一つだけくっつく / rest＝一つだけ残る / fall＝落ちる の3通り */
-import {T,RoundedBoxGeometry,TAU,RED,BLUE,INK,FONT,calm,cl,mix,out,io,rnd,put,tex,std,flat,mesh,world,glow,se,once,spot,pull,pullSound} from '../kit/kit.js';
+import {T,RoundedBoxGeometry,TAU,RED,BLUE,INK,FONT,calm,cl,mix,out,io,rnd,put,tex,std,flat,mesh,world,glow,legacy,se,once,spot,pull,pullSound} from '../kit/kit.js';
 import {hash,picker,table,toss,tossSound} from './ways.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const W=2.3,H=1.12; // 札の大きさ
 
 
 export default function(){
-const S=world(.6),cam=new T.PerspectiveCamera(33,16/9,.1,80);S.background=new T.Color('#0a0b12');S.add(glow());
+const S=world(.6),cam=new T.PerspectiveCamera(33,16/9,.1,80);const light=glow();S.add(light);
 {const l=S.children.find(o=>o.isDirectionalLight);l.position.set(-3.5,13,6);Object.assign(l.shadow.camera,{left:-12,right:12,top:11,bottom:-10,far:34})}
 const lamp=new T.PointLight(0x7cc8ff,0,14,1.4);S.add(lamp);
 
@@ -106,7 +106,7 @@ ring:{mode:'rest',ax:'x',d:.16,cam:[[0,8.3,12.2],[0,1.85,0]],to:[[0,7.6,13.6],[0
   seams(m){return[...Array(m)].map((_,k)=>this.joint(k+1,m,1.75))}},
 
 chain:{mode:'rest',ax:'y',d:.16,cam:[[0,4.9,14.6],[0,3.45,0]],to:[[0,4.5,14.6],[0,3.5,0]],
-  build(G){const b=this.b=new T.Group();G.add(b);block(b,'N',RED,5.4,.95,1.3,-1.7).position.x=-2.7;block(b,'S',BLUE,5.4,.95,1.3,1.7).position.x=2.7;put3(b,new T.BoxGeometry(.08,.99,1.34),std('#ffffff',.3));
+  build(G){const b=this.b=new T.Group();G.add(b);block(b,'N',RED,5.4,.95,1.3,0).position.x=-2.7;block(b,'S',BLUE,5.4,.95,1.3,0).position.x=2.7;put3(b,new T.BoxGeometry(.08,.99,1.34),std('#ffffff',.3));
     for(const x of[-3.6,3.6])put3(b,new T.CylinderGeometry(.07,.07,6,16),std('#c9ccd8',.3,.6),[x,3.4,0])},
   low(m){return this.lo-(m===1||m>2?1.39:0)},grab(m){return P(0,this.low(m)-.69,.02)},hooks(m){return[[V(0,this.low(m),.05),V(0,.69,0)]]}, // low: 真ん中の列の下の端
   move(c){this.b.rotation.y=c.swap?Math.PI:0;this.b.position.y=6.75-c.hit*.1;this.lo=this.b.position.y-.475;this.k=c.k},
@@ -189,7 +189,7 @@ function draw(t,k0){
   if(run){p.ev.forEach(([t,...a],i)=>once('ev'+i,t,()=>se(...a)));if(p.up)(one?tossSound:pullSound)(p.end)}
 }
 
-const way=picker(()=>me.redo()),me={S,cam,redo(){}, // redo: 並べ直す（float.html が入れる）
+const way=picker(()=>me.redo()),me={S,cam,dress:legacy(S,light,34),redo(){}, // redo: 並べ直す（float.html が入れる）
   card:()=>({el:plates[win].o,w:W,h:H}),
   build(items,w){
     const next=way.next(key);
