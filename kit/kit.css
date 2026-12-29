@@ -99,7 +99,7 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 @media (max-width:959px) and (orientation:landscape){.bx{font-size:13px;padding:8px 24px;}}
 @media (prefers-reduced-motion:reduce){#flash.go,#telop.pop,#hits .on span,#clock.ping{animation:none;}}
 /* ── 「設定」（look.js） ── 磁砲の同じデザインのパネルに合わせる */
-#drop{position:absolute;left:50%;top:50%;width:max(100vw,177.778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);background:center/100% 100% no-repeat;}#drop canvas{display:block;width:100%;height:100%;}
+#drop,#veil{position:absolute;left:50%;top:50%;width:max(100vw,177.778vh);aspect-ratio:16/9;transform:translate(-50%,-50%);background:center/100% 100% no-repeat;}#drop canvas{display:block;width:100%;height:100%;}
 #gl{z-index:0;}
 #look{--box:#10142a;--line:0 0 0 1px #4a4a6a;--on:0 0 0 3px #66aaff;--mute:#a6a6bc;--r1:4px;position:fixed;z-index:60;top:0;right:0;bottom:0;width:34em;max-width:100vw;font-size:max(14px,1.04vw);line-height:1.5;display:flex;flex-direction:column;background:#090b16;color:#e8e8f2;box-shadow:-1px 0 0 #4a4a6a;}
 #look header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:1.4em 1.6em .8em;}
@@ -127,7 +127,7 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 [data-design=steel] #look :is(button,a){background:#44494e;}[data-design=steel] #look label:has(:checked) span{background:#ffc42e;color:#1a1508;}
 /* スマホ：背景が変わるのを見ながら選べるように、下から出す */
 @media (max-width:959px) and (orientation:portrait){
-  #drop{inset:0;width:100%;transform:none;}
+  #drop,#veil{inset:0;width:100%;transform:none;}
   #look,[data-design] #look{top:auto;left:0;right:0;bottom:0;width:auto;max-height:calc(100dvh - 90px - 56.25vw);border-radius:20px 20px 0 0;font-size:15px;}
   #look dl{display:none;}
 }
@@ -136,3 +136,5 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 @media not all and (max-width:959px) and (orientation:portrait){[data-view="2d"] #telop#telop{top:2cqw;white-space:nowrap;}}
 [data-view="2d"] #hits :not(.on)>span{top:0;right:0;transform:translate(3%,-22%);}
 [data-view="2d"]:not([data-full]) #hits :not(.on)>span{top:auto;bottom:0;transform:none;}
+/* 全体表示で、札が広がるときに後ろを覆う面 */
+#veil{opacity:0;pointer-events:none;}

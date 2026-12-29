@@ -2,7 +2,7 @@
    使い方: node tools/look-shots.js [名前...]（例: float-hig。playwright と、python3 + Pillow が必要） */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{execFileSync}=require('child_process');
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'kit/look'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'look-')),TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.webp':'image/webp'};
-const ALL=[['float','original'],['float','hig'],['float','m3'],['float','steel'],['play','original'],['stage','original'],['stage-2d','original']];
+const ALL=[['float','original'],['float','hig'],['float','m3'],['float','steel'],['play','original'],['stage','original'],['stage-2d','original'],['stage-2d','hig'],['stage-2d','m3'],['stage-2d','steel']];
 const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path.join(ROOT,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':TYPE[path.extname(u)]||''});r.end(d);});});
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),want=process.argv.slice(2),names=[];

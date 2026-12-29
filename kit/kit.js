@@ -10,7 +10,7 @@ export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,ou
 export const back=u=>1+2.7*(u-1)**3+1.7*(u-1)**2; // 行き過ぎてから戻る
 export const any=l=>l[Math.floor(Math.random()*l.length)];
 export const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-export const FONT="'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
+export const FONT=(G.flat&&root.dataset.design==='steel'?"'Steel Sign',":'')+"'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
 
 // ── お題（このルーレットの設定から） ──
 export const TYPES=['atari','futsuu','hazure'],NAME={atari:'あたり',futsuu:'普通',hazure:'外れ'};
@@ -76,12 +76,12 @@ const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):nul
 /* 助詞・「っ」「。」などが行の頭に、「（ が行の終わりに来ないようにつなぐ */
 const words=s=>{if(!seg)return [...s];const l=[];for(const {segment:x} of seg.segment(s)){const q=l.at(-1);if(q&&(/[「『（(【]$/.test(q)||/^([ぁ-ん]{1,2}|[ァィゥェォッャュョー、。！？!?」』）)】].*)$/.test(x)))l[l.length-1]+=x;else l.push(x);}return l;};
 /* 文字を枠に収める。改行は言葉の切れ目で（1〜3行） */
-export function put(g,text,w,h,max,color,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
+export function put(g,text,w,h,max,color,cut1,align='center'){ // cut1: 名前など、どの文字の間でも改行してよいもの
   g.font=`900 100px ${FONT}`;const W=cut1?text.match(/.[ぁぃぅぇぉっゃゅょァィゥェォッャュョー]*/gu)||['']:words(text),wid=s=>g.measureText(s).width;let best={s:0};
   const cut=(from,n,L)=>{if(n===1){const l=[...L,W.slice(from).join('')],m=Math.max(...l.map(wid)),s=Math.min(max,w/m*100,h/(l.length*1.18));if(s>best.s*(l.length>(best.L?.length??1)?1.2:1))best={s,L:l};return}
     for(let k=from+1;k<=W.length-n+1;k++)cut(k,n-1,[...L,W.slice(from,k).join('')])};
   for(let n=1;n<=Math.min(3,W.length);n++)cut(0,n,[]);
-  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';
   best.L.forEach((l,i)=>g.fillText(l,0,(i-(best.L.length-1)/2)*best.s*1.18+best.s*.03));
 }
 /* 種別の記号（◎ ○ ×）を描く */
@@ -158,7 +158,7 @@ export function legacy(S,g,w,at=[0,0]){
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
-$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div><canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div>${G.flat?'<div id="veil"></div>':''}<canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
   <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false">設定</button>
   <button type="button" id="btn-hide" class="b c low">非表示</button>
   <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
