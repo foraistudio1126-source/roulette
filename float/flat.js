@@ -192,7 +192,7 @@ function draw(t,k0){
     a=hero(grab(a),.3);turn(a,P[win]);force(win,a,1-lit);mine=a;put1(win,a,9,lit);
     if(q&&v>.45&&v<1.7)zap(key==='chain'?at(CX,D.grab(m).y-H/2-8):at(CX,home),key==='chain'?at(a.x,a.y-H/2*a.s):a,cl((v-.45)/.15),60);
     /* つながった所：火花のあと光り続け、全部つながると電気が流れる */
-    over.push(()=>{J.forEach((j,r)=>{if(tt<j)return;const s=D.seam(r,m,k);burst(s,tt-j,r*40,r===m-1?1.3:.7);if(r||key==='chain')flare(s,(52+7*sin(k*11+r*2))*(K.solid?.62:1),.85)});
+    over.push(()=>{J.forEach((j,r)=>{if(tt<j)return;const s=D.seam(r,m,k);burst(s,tt-j,r*40,r===m-1?1.3:.7);if(r||key==='chain')flare(s,(52+7*sin(k*11+r*2))*(K.solid?.62:1),.85*(K.solid&&key==='chain'&&D.cell(r,m)[1]===0&&D.cell(r,m)[0]?cl(Math.abs(cos(roll))*4-3):1))});
       if(m&&key==='ring'&&done>0)flare(D.seam(m,m,k),K.solid?36:60,.9*done);if(q)burst(D.grab(m),v-1,31)});
   }else{ // 力が抜けた札から、レガシーは落ち、シンプルは沈んで消え、ポップは弾ける
     const left=1+p.order.filter(i=>tt<p.falls[i]).length,duel=left===2?tt-(m>1?p.falls[p.order[m-2]]:3):0;
