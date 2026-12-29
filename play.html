@@ -20,9 +20,9 @@
 <script type="module">
 /* 磁遊：複数人が一つずつ条件を決める。名前の付いた磁石が盤の上に弾け飛び、反発しながら滑って、
    1つずつ別の札に吸い付く。だれがどの札になるかは、並べた時点で決めておく */
-import {T,run,pick1,spinSec,telop,pool,people,forced,shuffle,once,se,say,NAME,TAU,cl,mix,io,out,rnd,any,put,tex,std,flat,mesh,world,glow,card,facing,rr,slab} from './kit/kit.js';
+import {T,run,pick1,spinSec,telop,pool,people,forced,shuffle,once,se,say,NAME,TAU,cl,mix,io,out,rnd,any,put,tex,std,flat,mesh,world,glow,legacy,card,facing,rr,slab} from './kit/kit.js';
 const S=world(.55),cam=new T.PerspectiveCamera(36,16/9,.1,80);cam.position.set(0,16.4,6.6);cam.lookAt(0,0,.75);
-S.add(glow(30));
+const light=glow(30);S.add(light);
 /* 盤 */
 const BW=16.4,BH=9.2,plank=(w,h,r,d,m,y)=>{const o=mesh(slab(rr(w,h,r),d),m,[0,y,-.35],[-TAU/4,0,0]);S.add(o);return o;};
 const boardM=std('#232a44',.6),rimM=std('#e8ebf4',.35);plank(BW+.5,BH+.5,.75,.3,rimM,-.02);plank(BW,BH,.6,.3,boardM,.03);
@@ -42,7 +42,7 @@ let N=[],P=[],K=[],home=[],order=[],sim=0,on=0,end=0; // on: 全員が吸い付�
 /* 札の場所：上下の2列。n枚を半分ずつ */
 const spots=n=>{const a=Math.ceil(n/2),row=(k,z)=>Array.from({length:k},(_,i)=>[(i-(k-1)/2)*Math.min(3.9,15.4/k),z]);return [...row(a,-3.55),...row(n-a,2.75)];};
 const flatQ=new T.Quaternion().setFromEuler(new T.Euler(-TAU/4,0,0)),PS=1.34;
-const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text+x.genre).join(''),
+const g={S,cam,dress:legacy(S,light,34,[0,-.4]),turns:()=>N.length,chars:()=>people().join('')+pool.map(x=>x.text+x.genre).join(''),
   lay(){
     P.forEach(p=>p.o.free());K.forEach(k=>k.o.free());waves.forEach(w=>{w.visible=false});
     N=people();const n=N.length,used=new Set(),mine=forced(n).map(f=>{const r=pick1(f,used);used.add(r.x.text);if(r.up)used.add(r.up.text);return r;});

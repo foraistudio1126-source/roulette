@@ -10,6 +10,7 @@
 <script src="design.js"></script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
+<script src="bg.js"></script><!-- シンプルの背景の絵 -->
 <link rel="stylesheet" href="kit/kit.css">
 <script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
 </head>
@@ -36,7 +37,7 @@ const scene=make(),g={S:scene.S,cam:scene.cam,items:[],win:0,turns:()=>1,chars:(
     /* end: 最後の1枚に決まる時刻 / fin: 前に出し始める時刻（磁力反転があると、その分あと） / rev: 回る量の倍率 */
     const fin=end+(g.up?FLIP:0);g.T=fin+scene.tail;scene.plan({order,falls,end,fin,up:g.up,rev:Math.max(1,end/6.5)});},
   names:()=>[''],hits:()=>[{x:g.up||g.items[g.win],who:0,...scene.card()}],
-  step:s=>scene.step(s),
+  step:s=>scene.step(s),dress:k=>scene.dress(k),
   done(){const x=g.up||g.items[g.win];showKind(x);say(`${NAME[x.type]} ${x.genre} ${x.text}`);}};
 run(g);
 </script>

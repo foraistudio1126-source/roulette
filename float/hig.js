@@ -1,6 +1,6 @@
 /* 磁浮のシンプル。暗い舞台で、磁力線の上に札が浮かぶ。落ちるかわりに、力が抜けた札は静かに沈んで消える。
    決まった1枚だけが白くなって前に出る */
-import {T,TAU,cl,mix,out,io,rnd,RED,BLUE,FONT,put,tex,flat,rr,sheet,facing,se,once,pull,pullSound} from '../kit/kit.js';
+import {T,drop,TAU,cl,mix,out,io,rnd,RED,BLUE,FONT,put,tex,flat,rr,sheet,facing,se,once,pull,pullSound} from '../kit/kit.js';
 export default function(){
   const S=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.1,80);cam.position.set(0,5.2,15.6);cam.lookAt(0,2.05,0);
   /* 磁石：上がN、下がS */
@@ -18,12 +18,22 @@ export default function(){
       for(let i=0;i<p.count;i++){const u=cl(p.getY(i)/2.2+.5),c=c2.clone().lerp(c1,u);col.push(c.r,c.g,c.b);}g.setAttribute('color',new T.Float32BufferAttribute(col,3));F.add(new T.Mesh(g,lineM));curves.push([L,a0,ph]);}});
   /* 線の上を流れる光の粒 */
   const D=curves.map(()=>[rnd(0,1),rnd(.09,.17)]),dots=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(curves.length*3),3)),new T.PointsMaterial({color:'#fff',size:.085,transparent:true,opacity:.9,depthWrite:false,map:tex(64,64,g=>{const q=g.createRadialGradient(32,32,2,32,32,30);q.addColorStop(0,'#fff');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64)})}));dots.frustumCulled=false;F.add(dots);
+  /* 背景。極光と二極の境目は、磁石の高さに合わせる。砂鉄は磁力線の代わりで、磁石といっしょに裏返る */
+  let sand=null;const RGB=['255,66,69','0,145,255'];
+  const dress=k=>{
+    cam.updateMatrixWorld();const y=(1-M.position.clone().project(cam).y)/2*1080,Q=window.TVBack;F.visible=k!=='dust';
+    if(k==='dust'&&!sand){const t=new T.CanvasTexture(Q.dust());t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;sand=new T.Mesh(new T.PlaneGeometry(24,24),flat('#fff',{map:t,transparent:true,depthWrite:false,side:T.DoubleSide}));sand.material.color.setScalar(2);sand.position.z=-1.6;sand.renderOrder=-1;M.add(sand);}
+    if(sand)sand.visible=k==='dust';
+    if(k==='aurora')drop(g=>{const c=document.createElement('canvas');Q.paint(c,'aurora');g.drawImage(c,0,0);},'#0a0b12');
+    else if(k==='poles')drop(g=>[[0,y,'#3a0f14'],[y,1080-y,'#07233f']].forEach(([top,h,c],i)=>{g.save();g.beginPath();g.rect(0,top,1920,h);g.clip();g.fillStyle=c;g.fillRect(0,0,1920,1080);g.fillStyle=`rgba(${RGB[i]},.075)`;for(const r of [1080,740,440]){g.beginPath();g.arc(960,y,r,0,7);g.fill();}g.restore();}),'#0a0b12');
+    else drop(null,k==='dust'?'#0a0b12':'');
+  };
   /* 札 */
   const W=2.5,H=1.16,geo=sheet(rr(W,H,.3),W,H),edge=sheet(rr(W+.045,H+.045,.32),W+.045,H+.045);
   const skin=(x,on)=>tex(720,334,g=>{g.fillStyle=on?'#fff':'#1a1d29';g.fillRect(0,0,720,334);g.translate(360,170);put(g,x,620,270,150,on?'#0a0b12':'#fff')});
   let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU);
   const q0=new T.Quaternion(),e=new T.Euler();
-  return{S,cam,tail:1.7,card:()=>({el:P[win].o,w:W,h:H}),
+  return{S,cam,dress,tail:1.7,card:()=>({el:P[win].o,w:W,h:H}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o);[p.f,p.b].forEach(m=>{m.material.map?.dispose();m.material.dispose()})});
       P=items.map((x,i)=>{const o=new T.Group(),b=new T.Mesh(edge,flat('#6d7387',{transparent:true,side:T.DoubleSide})),f=new T.Mesh(geo,flat('#fff',{map:skin(x.text),transparent:true}));b.position.z=-.012;o.add(b,f);S.add(o);return{o,b,f,x,lit:false,h:rnd(0,9),v:n>5?(i%2?-.62:.62):0}})},
     plan(p){({order,falls,end,fin,up,rev}=p);},

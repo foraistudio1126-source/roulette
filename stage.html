@@ -23,9 +23,10 @@
 /* 磁台：複数人が複数の条件を決める。人数分の磁石が、箱に入ったたくさんの札から、条件の数だけ吸い付けて拾う。
    札はジャンルの面を上にして並ぶ。全員がいっしょに1枚ずつ、拍をそろえて拾う。付き終わったら、上のライトで抽選を見せ、いっせいに裏返して種別とお題を出す。
    1枚目はプレート1、2枚目はプレート2のお題。だれが何を拾うかは、並べた時点で決めておく */
-import {T,RoundedBoxGeometry,run,draw,settings,spinSec,telop,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TYPES,TAU,cl,mix,io,out,back,rnd,put,tex,std,flat,mesh,world,glow,cardFace,facing,RED,calm} from './kit/kit.js';
+import {$,T,RoundedBoxGeometry,run,draw,settings,spinSec,telop,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TYPES,TAU,cl,mix,io,out,back,rnd,put,tex,std,flat,mesh,world,glow,legacy,cardFace,facing,RED,calm} from './kit/kit.js';
 const S=world(.6),cam=new T.PerspectiveCamera(34,16/9,.1,80);cam.position.set(0,8.6,14.6);cam.lookAt(0,2.35,0);
-const floor=glow(),sky=S.children.find(o=>o.isHemisphereLight),sun=S.children.find(o=>o.isDirectionalLight),SKY=sky.intensity,SUN=sun.intensity;S.add(floor);
+const floor=glow(),sky=S.children.find(o=>o.isHemisphereLight),sun=S.children.find(o=>o.isDirectionalLight),SKY=sky.intensity,SUN=sun.intensity,look=legacy(S,floor,40);S.add(floor);
+let ground=[floor]; // 床に敷く背景。客席の明かりといっしょに暗くする
 /* 箱 */
 const W=14,DZ=5.4,wood=std('#c3c8d6',.5),box=new T.Group();S.add(box);
 box.add(mesh(new RoundedBoxGeometry(W,.2,DZ,4,.08),std('#8f96a9',.6),[0,.1,0]));for(const z of [-DZ/2,DZ/2])box.add(mesh(new RoundedBoxGeometry(W+.2,.75,.2,4,.07),wood,[0,.37,z]));for(const x of [-W/2,W/2])box.add(mesh(new RoundedBoxGeometry(.2,.75,DZ,4,.07),wood,[x,.37,0]));
@@ -99,7 +100,7 @@ function pick(force,used){
 const LONG=e=>e.t==='flip'&&e.drop?3:2;
 /* 抽選のライトで見せる種別。設定した確率で選ぶ（結果とは関係ない） */
 function chance(){const p=settings().probability,l=TYPES.filter(t=>p[t].pct>0);let r=Math.random()*l.reduce((n,t)=>n+p[t].pct,0);return l.find(t=>(r-=p[t].pct)<0)||'futsuu';}
-const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
+const g={S,cam,dress:k=>{look(k);ground=S.children.filter(o=>o.renderOrder===-1);},turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
   lay(){
     P.forEach(p=>p.o.free());M.forEach(m=>m.o.free());waves.forEach(w=>{w.visible=false});backs.forEach(t=>t.dispose());
     N=people();R=rows.length;const n=N.length,used=new Set();backs=rows.map((p,k)=>genreFace(p.items[0].genre,k));
@@ -143,7 +144,8 @@ const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.
     F.identity().slerp(cam.quaternion,fin);
     /* 客席の明かり。抽選の間は落として、上のライトだけにする */
     const dark=run&&t>lot-.3&&t<flipAt+.1;house+=((!run?.62:dark?.16:t<hit?.5:.55)-house)*near(6);
-    sky.intensity=SKY*house;sun.intensity=SUN*house;floor.material.color.setScalar(mix(.35,1,cl(house/.62)));box.position.y=-2.6*fin;S.shade(1-fin);wood.color.set('#c3c8d6').multiplyScalar(mix(1,.3,fin));
+    sky.intensity=SKY*house;sun.intensity=SUN*house;const dim=mix(.35,1,cl(house/.62));ground.forEach(o=>o.material.color.setScalar(dim));$('drop').style.opacity=dim;box.position.y=-8*fin;box.visible=fin<1; // 床の無い背景でも残って見えないように、画面の外まで下げる
+    S.shade(1-fin);wood.color.set('#c3c8d6').multiplyScalar(mix(1,.3,fin));
     /* 演出を知らせる帯。弾かれるまでは、昇格と離脱のどちらになるかを見せない */
     if(run)rounds.forEach((r,j)=>{
       const who=f=>r.l.filter(x=>f(x.e)).map(x=>N[x.i]).join('・'),a=who(e=>e.t==='repel'),b=who(e=>e.t!=='repel'),up=who(e=>e.t==='flip'),dn=who(e=>e.t==='drop'),d2=who(e=>e.t==='flip'&&e.drop);
@@ -177,12 +179,12 @@ const g={S,cam,turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.
     P.forEach(p=>{
       const {x,y,z}=p.s;
       if(p.who<0||!run||t<p.at){
-        p.o.position.set(x,y+box.position.y,z);p.o.quaternion.copy(p.q);p.o.scale.setScalar(.8);p.o.turn.rotation.x=TAU/2;p.o.halo(0);
+        p.o.position.set(x,y+box.position.y,z);p.o.quaternion.copy(p.q);p.o.scale.setScalar(.8);p.o.turn.rotation.x=TAU/2;p.o.halo(0);p.o.visible=box.visible;
         /* 吸い付く前に震えだす。拾われる札は、その直前に浮く */
         if(run&&t<hit){const q=p.at??hit,u=cl((t-q+.7)/.7)**2,k=p.at!=null?1:.35;p.o.position.y+=k*.14*cl((t-q+.2)/.2);p.o.rotateZ(Math.sin(t*46+x*7)*.05*u*k);}
         let b=0;CO.setRGB(0,0,0);L.forEach(l=>{const w=l.v*Math.exp(-(((x-l.x)/1.5)**2));b+=w;CO.add(C2.copy(l.c).multiplyScalar(w));});
         CO.multiplyScalar(1/Math.max(b,.001)*Math.min(.62,b*.6)).addScalar(mix(.1,.46,cl(house/.62)));p.o.tint(CO.multiplyScalar(run?mix(1,.12,cl((t-end1)/.6)):1));return}
-      const m=M[p.who],l=L[p.who],u=cl((t-p.at)/JUMP),e=u**2.2,v=t-p.at-JUMP,sc=mix(cs,s2,fin),row=mix(ph,h2,fin);
+      p.o.visible=true;const m=M[p.who],l=L[p.who],u=cl((t-p.at)/JUMP),e=u**2.2,v=t-p.at-JUMP,sc=mix(cs,s2,fin),row=mix(ph,h2,fin);
       if(!(p.gone>0))p.slot+=(m.live.indexOf(p)-p.slot)*near(9);
       /* 磁石の下に縦に並ぶ。大きく並べるときは、画面と平行にする */
       const at=V1.set(0,TIP*ms*.95-(p.slot+.5)*ph+.05,.12).applyAxisAngle(ZA,m.sway).add(m.p).lerp(facing(cam,cx(p.who),top+TIP*m2-(p.slot+.5)*h2+.02,D),fin),swing=v>0?Math.sin(v*13)*.24*Math.exp(-v*3.4)*(1-fin):0;

@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),{execFileSync}=require('child_process');
 const ROOT=path.join(__dirname,'..'),TMP=fs.mkdtempSync(path.join(os.tmpdir(),'art-')),TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};
 /* [ページ, デザイン, 撮る時刻（null は回す前）, 幅] */
-const ALL=[['float','original',null,1100],['float','hig',null,1100],['float','m3',null,1100],['float','steel',null,1100],['play','original',null,1600],['stage','original',3.9,1600]];
+const ALL=[['float','original',null,1100],['float','hig',null,1100],['float','m3',null,1100],['float','steel',null,1100],['play','original',null,1600],['stage','original',3.3,1600]];
 const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.readFile(path.join(ROOT,u),(e,d)=>{r.writeHead(e?404:200,{'content-type':TYPE[path.extname(u)]||''});r.end(d);});});
 (async()=>{
   await new Promise(r=>srv.listen(0,r));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),want=process.argv.slice(2),names=[];

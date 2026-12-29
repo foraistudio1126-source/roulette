@@ -1,8 +1,8 @@
 /* 磁浮のレガシー。白い札が磁石のまわりを回り、力が抜けた札から床に落ちる */
-import {T,RoundedBoxGeometry,TAU,cl,mix,out,io,rnd,RED,BLUE,INK,FONT,put,tex,std,world,glow,se,once,pull,pullSound} from '../kit/kit.js';
+import {T,RoundedBoxGeometry,TAU,cl,mix,out,io,rnd,RED,BLUE,INK,FONT,put,tex,std,world,glow,legacy,se,once,pull,pullSound} from '../kit/kit.js';
 export default function(){
   const S=world(.6),cam=new T.PerspectiveCamera(33,16/9,.1,80);cam.position.set(0,8.3,12);cam.lookAt(0,1.75,0);
-  S.add(glow());
+  const light=glow();S.add(light);
   const base=new T.Group();S.add(base);
   const cyl=(r,h,y,m)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,h,96),m);o.position.y=y;o.castShadow=o.receiveShadow=true;base.add(o);return o};
   cyl(2.3,.4,.2,std(BLUE,.4));cyl(2.3,.4,.6,std(RED,.4));cyl(2.36,.06,.4,std('#ffffff',.3));
@@ -11,7 +11,7 @@ export default function(){
   const geo=new RoundedBoxGeometry(2.3,1.12,.16,4,.07),face=new T.PlaneGeometry(2.2,1.02);
   const face1=tx=>tex(704,326,g=>{g.fillStyle='#fff';g.fillRect(0,0,704,326);g.fillStyle=RED;g.fillRect(0,284,704,42);g.translate(352,144);put(g,tx,640,250,150,INK)});
   let P=[],win=0,order=[],falls=[],end=0,fin=0,up=null,rev=1;const off=rnd(0,TAU),Y=2.9,RX=5.1,RZ=4.3;
-  return{S,cam,tail:1.6,card:()=>({el:P[win].o,w:2.3,h:1.12}),
+  return{S,cam,dress:legacy(S,light,34),tail:1.6,card:()=>({el:P[win].o,w:2.3,h:1.12}),
     build(items,w){win=w;const n=items.length;P.forEach(p=>{S.remove(p.o);p.f.material.map.dispose();p.f.material.dispose();p.b.material.dispose()});
       P=items.map((x,i)=>{const o=new T.Group(),b=new T.Mesh(geo,std('#ffffff',.4)),f=new T.Mesh(face,new T.MeshBasicMaterial({map:face1(x.text)}));f.position.z=.083;b.castShadow=true;o.add(b,f);S.add(o);return{o,b,f,h:rnd(0,9),v:n>5?(i%2?-.42:.42):0}})},
     plan(p){({order,falls,end,fin,up,rev}=p);},
