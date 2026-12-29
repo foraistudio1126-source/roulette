@@ -23,6 +23,15 @@ window.Decks=(function(){
   /* 画面に出す書き方 */
   const show=roll=>roll.replace('<=',' ≦').replace('>=',' ≧').replace(/-/g,'−');
   const coin=r=>!r.item&&r.dice.length===1&&r.dice[0].n===2&&!r.dice[0].neg&&!r.mod&&!r.goal; // 表・裏で読む
+  /* 判定：'crit'（クリティカル）'fumble'（ファンブル）'ok'（成功）'ng'（失敗）、判定がなければ null。V=式の順の、1つずつの出目、sum=合計
+     特別な目を見るのは、100面1個（1〜5 と 96〜100）、20面1個（1 と 20）、目標のある 6面2個だけの式（ゾロ目の 2 と 12）。100面は、目標がないと表を引くことが多いので見ない。
+     「以下で成功」のときは小さい目が、ほかは大きい目がクリティカル。修正や目標の値より優先する */
+  function judge(r,V,sum){
+    if(r.item)return null;const low=r.goal?.op==='<=',one=n=>{let i=0;for(const d of r.dice){if(d.n===n&&d.c===1&&!d.neg)return V[i];i+=d.c;}return null;},d100=r.goal?one(100):null,d20=one(20);
+    let edge=0;if(d100!=null)edge=d100<=5?-1:d100>=96?1:0;else if(d20!=null)edge=d20===1?-1:d20===20?1:0;else if(r.goal&&r.dice.length===1&&r.dice[0].n===6&&r.dice[0].c===2&&!r.dice[0].neg){const s=V[0]+V[1];edge=s===2?-1:s===12?1:0;}
+    if(edge)return edge<0===low?'crit':'fumble';
+    return r.goal?(low?sum<=r.goal.v:sum>=r.goal.v)?'ok':'ng':null;
+  }
   const name=s=>[...String(s).trim()].slice(0,LEN).join('');
   function load(){
     let d=null;try{d=JSON.parse(localStorage.getItem(KEY));}catch{}
@@ -54,5 +63,5 @@ window.Decks=(function(){
 
 # 見本
 ${write(SAMPLE)}`;
-  return{KEY,MAX,DICE,LEN,SIDES,SAMPLE,PROMPT,parse,text,show,coin,bodies,made,load,save,read,write};
+  return{KEY,MAX,DICE,LEN,SIDES,SAMPLE,PROMPT,parse,text,show,coin,judge,bodies,made,load,save,read,write};
 })();

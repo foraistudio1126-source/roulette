@@ -15,7 +15,7 @@ window.Gen=(function(){
     ac=new AudioContext();
     // sounds: {名前:[長さ,…]}。se_名前.wav を長さごとに切り分けて、名前0・名前1… にする
     const cut=Object.entries(G?.sounds||{}).map(async([f,L])=>{try{const b=await ac.decodeAudioData(await(await fetch(`se/se_${f}.wav`)).arrayBuffer()),x=b.getChannelData(0);let at=0;L.forEach((s,i)=>{const n=Math.round(s*b.sampleRate),q=ac.createBuffer(1,n,b.sampleRate);q.copyToChannel(x.slice(at,at+n),0);buf[f+i]=q;at+=n;});}catch{}});
-    await Promise.all([...cut,...['start','rotation','reveal','last','snap','result_caution'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}})]);
+    await Promise.all([...cut,...['start','rotation','reveal','last','snap','result_caution',...G?.clips||[]].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}})]);
   };
   const se=(k,v=1,r=1,at=0,dur)=>{if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,at);if(dur){a.gain.setValueAtTime(v,ac.currentTime+dur-.6);a.gain.linearRampToValueAtTime(0,ac.currentTime+dur);s.stop(ac.currentTime+dur);}live.push(s);if(live.length>40)live.shift();};
   const tick=(f=1900,v=.12,d=.03)=>{if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.4,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);};
@@ -76,7 +76,7 @@ window.Gen=(function(){
     const tall=innerWidth<960&&innerHeight>innerWidth,k=tall?innerWidth/1920:Math.min(innerWidth/1920,innerHeight/1080);
     $('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${tall?64:(innerHeight-1080*k)/2}px) scale(${k})`;G?.fit?.(k*Math.min(2,devicePixelRatio));
   }
-  /* g: {live:「動きを減らす」でも、自分で進める, label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
+  /* g: {clips:[ほかに使う se/se_名前.mp3], live:「動きを減らす」でも、自分で進める, label, go:ボタンの文字, rail:[絵,回転中の絵], count:{min,max,value}, begin():始まりの音, reset(), settings(), ready():Promise, idle(n), plan(n,前の状態), step({t,..}), done(), T, home} */
   async function init(g){
     G=g;count=g.count?.value||0;root.dataset.state='idle';const name=g.label;
     $('stage').insertAdjacentHTML('beforeend',`<div id="plate" aria-hidden="true"></div>
@@ -117,6 +117,6 @@ window.Gen=(function(){
     if(state==='run')return;G.count=c;count=cl(c.value,c.min,c.max);document.querySelectorAll('[data-label]').forEach(e=>e.textContent=label);
     document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',label+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',label+'を増やす'));idle();
   }
-  const api={recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;}};
+  const api={recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;},get time(){return t;}};
   return api;
 })();
