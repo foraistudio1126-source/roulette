@@ -331,7 +331,7 @@ $('set').onclick=async e=>{
 };
 $('set').addEventListener('close',()=>note(''));
 addEventListener('pointerup',()=>{if(Gen.state==='done')back=Math.min(back,Gen.time);});
-Gen.init({clips:Object.keys(JUDGE).map(k=>'judge_'+k),label:table?'デッキ':'面の数',setLabel:'設定',setIcon:'gear',sounds:{dice:Array(7).fill(.1),coin:[.9,.5,.5]},begin(){if(coin())se('coin0',.34);},go:'THROW',rail:['generic/rail_throw.webp','generic/throw_off.webp'],count:table?{min:1,max:book.list.length,value:book.at+1}:{min:2,max:most(),value:n},T:3,plateMax:120,
+Gen.init({clips:['dice_out',...Object.keys(JUDGE).map(k=>'judge_'+k)],label:table?'デッキ':'面の数',setLabel:'設定',setIcon:'gear',sounds:{dice:Array(7).fill(.1),coin:[.9,.5,.5]},begin(){if(coin())se('coin0',.34);},go:'THROW',rail:['generic/rail_throw.webp','generic/throw_off.webp'],count:table?{min:1,max:book.list.length,value:book.at+1}:{min:2,max:most(),value:n},T:3,plateMax:120,
   settings(){if(Gen.state==='run')return;row=book.at;menu();$('set').showModal();$('set').scrollTop=0;document.querySelector(table?'#p-decks .now .nm':'#s-simple [aria-pressed=true]').focus({preventScroll:true});},
   sync(s){document.querySelectorAll('[data-set],.deck,.opt').forEach(b=>b.disabled=s==='run'||'off' in b.dataset);},
   async ready(){
@@ -357,7 +357,7 @@ Gen.init({clips:Object.keys(JUDGE).map(k=>'judge_'+k),label:table?'デッキ':'�
     effects(t,on,clock);
     zoom+=(z-zoom)*Math.min(1,z<zoom&&t<END?dt*14:1);if(Math.abs(zoom-z)<.001)zoom=z;Gen.zoom(zoom,ox,oy);
   },
-  done(){const r=result();Gen.plate(r.main,r.sub);if(r.judge)$('plate').classList.add(r.judge);Gen.say(r.main+' '+r.sub);r.judge?se('judge_'+r.judge,JUDGE[r.judge][1]):se('result_caution',.8);}
+  done(){const r=result();Gen.plate(r.main,r.sub);if(r.judge)$('plate').classList.add(r.judge);Gen.say(r.main+' '+r.sub);r.judge?se('judge_'+r.judge,JUDGE[r.judge][1]):se('dice_out',1.9);}
 });
 }
 </script>
