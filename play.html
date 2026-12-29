@@ -9,6 +9,9 @@
 <script src="game.js"></script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
+<script src="battle-fx.js"></script>
+<script src="battle.js"></script>
+<link rel="stylesheet" href="battle.css">
 <link rel="stylesheet" href="kit/kit.css">
 <script type="importmap">{"imports":{"three":"./kit/three.module.min.js"}}</script>
 </head>
@@ -101,7 +104,7 @@ const g={S,cam,dress:legacy(S,light,34,[0,-.4]),turns:()=>N.length,chars:()=>peo
     });
     if(run)once('win',end+1.2,()=>se('result_caution',.8));
   },
-  names:()=>N,hits:()=>N.map((_,i)=>({x:g.mine[i],who:i,el:P[home[i]].o,w:2.3,h:1.12})),
+  names:()=>N,hits:()=>N.map((_,i)=>({x:g.mine[i],who:i,el:P[home[i]].o,w:2.3,h:1.12,and:{el:K[i].o,at:[[-R,.17,-R],[R,.17,-R],[-R,.17,R],[R,.17,R]]}})), // and: バトルで一緒に押せる、名前の磁石
   done(){say(N.map((x,i)=>`${x}：${NAME[g.mine[i].type]} ${g.mine[i].text}`).join('、'));}
 };
 /* 磁石の上の面を、カメラのほうへ向ける */
