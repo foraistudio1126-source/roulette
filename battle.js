@@ -4,11 +4,13 @@
      磁遊は、結果の札を押した順に順位が付く。磁台は、順番も盤で決められ、その順にタイマーを回す
    ホームの「設定 → バトル」で編集する。人の名簿は、ランキングと同じ tvmagnet-ranking の users を使う。
    localStorage の tvmagnet-battle に
-   {turn, first, rounds, by, pool, picks, person, order, intro, rank, run} の形で入る。写真は tvmagnet-photo に {人のid:画像}。
-   デザインは「original:sand」のように、4つのデザインと、その背景の組で表す。
+   {turn, first, rounds, view, by, pool, picks, person, order, intro, rank, run} の形で入る。写真は tvmagnet-photo に {人のid:画像}。
+   デザインは「original:sand:2」のように、4つのデザインと、その背景と、二次元（2）か三次元（3）かの組で表す。
+   以前に保存した、次元の付いていないもの（original:sand）も読める。
      turn  : wheel=手番をルーレットで決める（battle-order.html）/ fixed=名簿の順
      first : ルーレットの出目での決め方 small=小さい方が若い / big=大きい方が若い / toss=最後にコイントスで決める
      rounds: 1人が何回勝負するか（1〜9）
+     view  : all=二次元と三次元の両方を使う / 2=二次元のみ / 3=三次元のみ（磁砲の三次元はポップだけ）
      by    : デザインの決め方 person=人ごと / order=順番ごと / random=ランダム / rest=すでに出たものを省いてランダム
      person: {人のid:デザイン}　order: [1番手のデザイン,...]
      pool  : ランダムの範囲 all=全部 / pick=picks に選んだものだけ
@@ -29,16 +31,25 @@ window.TVBattle=(function(){
     ['hig','シンプル',[['none','なし'],['aurora','極光'],['dust','砂鉄'],['poles','二極']]],
     ['m3','ポップ',[['none','なし'],['cookie','クッキーの波紋'],['poles','二極の色面'],['shapes','シェイプの磁場']]],
     ['steel','写実',[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]]];
-  const IDS=DESIGNS.map(d=>d[0]),SKINS=DESIGNS.flatMap(([d,,l])=>l.map(([v])=>d+':'+v)),kind=s=>s.split(':')[0];
-  const PAGE=G&&ID!=='jihou'?Object.fromEntries(IDS.map(d=>[d,`${ID}.html?design=${d}&`])):{original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:'roulette-design.html?design=m3&',steel:'roulette-steel.html?'};
+  const IDS=DESIGNS.map(d=>d[0]),kind=s=>s.split(':')[0],bare=s=>s.split(':',2).join(':');
+  /* デザイン d にある次元。磁砲の三次元はポップだけ */
+  const DIM={2:'二次元',3:'三次元'},dims=d=>ID==='jihou'&&d!=='m3'?['2']:['2','3'];
+  const SKINS=DESIGNS.flatMap(([d,,l])=>dims(d).flatMap(n=>l.map(([v])=>`${d}:${v}:${n}`)));
+  /* view（all・2・3）で使えるもの */
+  const usable=view=>view==='all'?SKINS:SKINS.filter(s=>s.endsWith(':'+view));
+  /* ランダムの範囲に選んだもの。その次元のものを1つも選んでいなければ、全部 */
+  const chosen=b=>{const l=usable(b.view).filter(s=>b.picks.includes(s));return l.length?l:usable(b.view);};
+  const page=s=>{const [d,,n]=s.split(':');
+    return ID==='jihou'?{original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:`roulette-design.html?design=m3&dim=${n}&`,steel:'roulette-steel.html?'}[d]
+      :ID==='stage'?`stage${n==='2'?'-2d':''}.html?design=${d}&`:`${ID}.html?design=${d}&dim=${n}&`;};
   const TOP='home.html?r='+ID,HOME=TOP+'#settings-battle',WHEEL='battle-order.html'+(ID==='jihou'?'?':`?r=${ID}&`);
   const TURN={play:['none'],stage:['both','sep','none']}[ID]||['wheel','fixed'],BY=MULTI?['order','random','rest']:['person','order','random','rest'];
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
   const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const load=()=>{
-    const p=read(KEY)||{},one=(v,l)=>l.includes(v)?v:l[0],picks=SKINS.filter(s=>!p.picks||p.picks.includes(s)),nums=[1,2,3,4,5,6,7,8,9].filter(n=>(p.nums||[1,2,3,4,5]).includes(n));
-    return {turn:one(p.turn,TURN),first:one(p.first,['small','big','toss']),rounds:Math.min(9,Math.max(1,Math.round(+p.rounds)||1)),by:one(p.by,BY),nums:nums.length?nums:[1,2,3,4,5],sec:Math.min(3600,Math.max(1,Math.round(+p.sec)||30)),
+    const p=read(KEY)||{},one=(v,l)=>l.includes(v)?v:l[0],picks=SKINS.filter(s=>!p.picks||p.picks.includes(s)||p.picks.includes(bare(s))),nums=[1,2,3,4,5,6,7,8,9].filter(n=>(p.nums||[1,2,3,4,5]).includes(n));
+    return {turn:one(p.turn,TURN),first:one(p.first,['small','big','toss']),rounds:Math.min(9,Math.max(1,Math.round(+p.rounds)||1)),view:one(p.view,['all','2','3']),by:one(p.by,BY),nums:nums.length?nums:[1,2,3,4,5],sec:Math.min(3600,Math.max(1,Math.round(+p.sec)||30)),
       person:p.person||{},order:p.order||[],pool:one(p.pool,['all','pick']),picks:picks.length?picks:SKINS,
       intro:one(p.intro,['design','poker','legacy','thunder','flip']),rank:one(p.rank,['each','last','none']),run:p.run?.ids?.length?{designs:[],n:{},...p.run}:null};
   };
@@ -48,18 +59,25 @@ window.TVBattle=(function(){
   const photos=()=>read(PHOTO)||{};
   const people=()=>{const p=photos();return ranking().users.map(u=>({id:u.id,name:u.name,photo:p[u.id]||''}));};
   const raw=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
-  /* デザイン d の、いま使っている背景 */
-  function skinOf(d){
-    if(ID!=='jihou'){ // 磁浮（-2）と磁遊（2d）の二次元は、背景を別に覚えている。初期値は kit/look.js と同じ
-      const dim=raw(named('tvmagnet-dim')),flat=ID==='float'&&dim!=='3',p2=ID==='play'&&dim!=='3',s=d+':'+read(named('tvmagnet-look'))?.[p2?d==='original'?'2d':'2d-'+d:d+(flat?'-2':'')]?.v;
-      return SKINS.includes(s)?s:d+':'+{original:flat?'sand':p2?'aurora':'plain',hig:flat?'aurora':'none',m3:flat?'cookie':'shapes',steel:'iron'}[d];
+  /* ホームか「設定」で選んでいる次元。初期値はそれぞれの画面と同じ */
+  const dimNow=d=>{const v=raw(named('tvmagnet-dim')),n=v==='2'||v==='3'?v:ID==='stage'?'3':'2';return dims(d).includes(n)?n:'2';};
+  /* デザイン d の次元 n で、いま使っている背景 */
+  function skinOf(d,n=dimNow(d)){
+    if(ID!=='jihou'){ // 磁浮（-2）と、磁遊・磁台（2d）の二次元は、背景を別に覚えている。初期値は kit/look.js と同じ
+      const flat=ID==='float'&&n==='2',p2=ID!=='float'&&n==='2',s=d+':'+read(named('tvmagnet-look'))?.[p2?d==='original'?'2d':'2d-'+d:d+(flat?'-2':'')]?.v+':'+n;
+      return SKINS.includes(s)?s:d+':'+{original:flat?'sand':p2&&ID==='play'?'aurora':'plain',hig:flat?'aurora':'none',m3:flat?'cookie':'shapes',steel:'iron'}[d]+':'+n;
     }
-    const v={original:raw('tvmagnet_bg'),hig:raw('tvmagnet-bg')||'aurora',m3:raw('tvmagnet-bg-m3')||'cookie',steel:read('tvmagnet-steel')?.wall}[d],s=d+':'+v;
-    return SKINS.includes(s)?s:SKINS.find(x=>kind(x)===d);
+    const v={original:raw('tvmagnet_bg'),hig:raw('tvmagnet-bg')||'aurora',m3:raw('tvmagnet-bg-m3')||'cookie',steel:read('tvmagnet-steel')?.wall}[d],s=d+':'+v+':'+n;
+    return SKINS.includes(s)?s:SKINS.find(x=>kind(x)===d&&x.endsWith(':'+n));
   }
   /* 選んでいない人・順番は、ホームで選んでいるデザイン */
   const base=()=>{const d=raw(named('tvmagnet-design'));return skinOf(IDS.includes(d)?d:ID==='jihou'?'hig':'original');};
-  const fix=s=>SKINS.includes(s)?s:IDS.includes(s)?skinOf(s):base();
+  /* 保存してあるものを、いま使えるものに直す。次元が付いていなければホームで選んでいるほう、「二次元のみ」などのときはそれに合わせる */
+  const fix=(s,view=load().view)=>{
+    let [d,v,n]=String(s||'').split(':');if(!IDS.includes(d))[d,v,n]=base().split(':');
+    n=view!=='all'?view:dims(d).includes(n)?n:dimNow(d);if(!dims(d).includes(n)){d=IDS.find(x=>dims(x).includes(n));v='';} // 磁砲の「三次元のみ」は、どれもポップになる
+    return SKINS.includes(`${d}:${v}:${n}`)?`${d}:${v}:${n}`:skinOf(d,n);
+  };
 
   /* 押したキー。日本語入力がオンで文字が分からないときは、キーの場所から読む */
   const keyOf=e=>{
@@ -74,10 +92,10 @@ window.TVBattle=(function(){
     if(b.by==='person')return fix(b.person[r.ids[i]]);
     if(b.by==='order')return fix(b.order[i]);
     if(r.designs[i])return fix(r.designs[i]); // 一度決まったら、開き直しても変えない
-    const pool=b.pool==='pick'?b.picks:SKINS,past=r.designs.slice(0,i).filter(Boolean).map(fix),last=past.at(-1);
+    const pool=b.pool==='pick'?chosen(b):usable(b.view),past=r.designs.slice(0,i).filter(Boolean).map(s=>fix(s)),last=past.at(-1);
     let l=b.by==='rest'?rest(pool,past):pool;
     if(b.by==='rest')for(const f of [s=>s!==last,s=>kind(s)!==kind(last||'')])if(l.some(f))l=l.filter(f); // 一巡した直後も、同じものは続けない
-    return l[Math.floor(Math.random()*l.length)];
+    const any=a=>a[Math.floor(Math.random()*a.length)],s=any([...new Set(l.map(bare))]);return any(l.filter(x=>bare(x)===s)); // デザインと背景を決めてから、次元を決める（両方あるものが出やすくならないように）
   }
   /* 省いてランダムの、次の候補。
      1つ出たら、そのデザイン（レガシーなど）はほかの背景も含めて省く。残りのデザインがなくなったら次の周に入り、
@@ -102,7 +120,7 @@ window.TVBattle=(function(){
     const b=load(),k=b.run?after(b.run,i):-1;
     if(k<0){edit(x=>{x.run=null;});location.href=TOP;return;}
     const d=design(b,k);b.run.at=k;b.run.designs[k]=d;write(KEY,b);
-    location.href=PAGE[kind(d)]+'battle='+k;
+    location.href=page(d)+'battle='+k;
   }
   function start(){
     const ids=ranking().users.map(u=>u.id);if(!ids.length)return;
@@ -122,7 +140,7 @@ window.TVBattle=(function(){
   // ══ ルーレットの画面 ══
   const root=document.documentElement,q=new URLSearchParams(location.search).get('battle');
   let skin=null,leave=null,boardEl=null,skip=null,early=false; // skin=この回の背景、leave=「次の人」を押したときの動き、early=読み込み中に N が押された
-  const page=location.pathname.split('/').pop(),KIT=/^(float|play|stage)/.test(page),here=q!==null&&(KIT||/^roulette/.test(page));
+  const file=location.pathname.split('/').pop(),KIT=/^(float|play|stage)/.test(file),here=q!==null&&(KIT||/^roulette/.test(file));
   let group=null; // 磁遊・磁台の、この回戦に出る人 {ids,names,order,sec,no}
   /* 画面の準備ができたら f を呼ぶ。磁浮・磁遊・磁台は、部品（kit.js）が揃うまで待つ */
   const loaded=()=>KIT?!!window.TVKit:document.readyState!=='loading',ready=f=>loaded()?f():addEventListener(KIT?'kitready':'DOMContentLoaded',f,{once:true});
@@ -284,7 +302,9 @@ window.TVBattle=(function(){
   let el=null,note='';
   const seg=(name,label,list,v)=>`<div class="tvs-seg" role="radiogroup" aria-label="${label}">${list.map(([k,t])=>`<label><input type="radio" name="tvb-${name}" value="${k}"${k===v?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
   const tip=id=>window.TVHelp?.btn(id)||''; // 「？」の解説（help.js）
-  const pick=(name,label,v,more='')=>`<select name="tvb-${name}" aria-label="${esc(label)}"${more}>${DESIGNS.map(([d,t,l])=>`<optgroup label="${t}">${l.map(([k,n])=>`<option value="${d}:${k}"${d+':'+k===v?' selected':''}>${t+'・'+n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  /* デザインと背景を選ぶ欄。両方を使うときは、隣で二次元か三次元かも選ぶ */
+  const pick=(name,label,v,view,more='')=>`<select name="tvb-${name}" aria-label="${esc(label)}"${more}>${DESIGNS.filter(([d])=>view==='all'||dims(d).includes(view)).map(([d,t,l])=>`<optgroup label="${t}">${l.map(([k,n])=>`<option value="${d}:${k}"${d+':'+k===bare(v)?' selected':''}>${t+'・'+n}</option>`).join('')}</optgroup>`).join('')}</select>${
+    view!=='all'?'':`<select name="tvb-${name}dim" class="tvb-dim" aria-label="${esc(label)}の見た目"${more}${dims(kind(v)).length<2?' disabled':''}>${dims(kind(v)).map(n=>`<option value="${n}"${v.endsWith(':'+n)?' selected':''}>${DIM[n]}</option>`).join('')}</select>`}`;
   function draw(){
     if(!el)return;
     const b=load(),list=people(),r=b.run,k=r?after(r,r.at):-1,cam=window.TVDesign?.icon('person')||'';
@@ -299,16 +319,17 @@ window.TVBattle=(function(){
       ${MULTI?'':`<section><h3>手番${tip('turn')}</h3><div class="tvs-row">${seg('turn','手番の決め方',[['wheel','ルーレットで決める'],['fixed','固定']],b.turn)}</div>
         ${b.turn==='wheel'?`<div class="tvs-row">${seg('first','数字での決め方',FIRST,b.first)}</div>`:''}</section>
       <section><h3>何回勝負${tip('rounds')}</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>`}
-      <section><h3>${LOOK}${tip('by')}</h3><div class="tvs-row">${seg('by',LOOK+'の決め方',[['person','人ごと'],['order',MULTI?'回戦ごと':'順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']].filter(([v])=>BY.includes(v)),b.by)}</div>
-        ${b.by==='order'?(MULTI?Array.from({length:Math.max(...b.nums)}):list).map((p,i)=>`<div class="tvs-row"><div><b>${i+1}${MULTI?'回戦':'番手'}</b></div>${pick('order',`${i+1}${MULTI?'回戦':'番手'}の${LOOK}`,fix(b.order[i]),` data-i="${i}"`)}</div>`).join(''):''}
-        ${['random','rest'].includes(b.by)?`<div class="tvs-row">${seg('pool',`ランダムに出す${LOOK}`,[['all','全部出す'],['pick','選択する']],b.pool)}</div>${b.pool==='pick'?DESIGNS.map(([d,t,l])=>`<div class="tvs-row"><div><b>${t}</b></div><div class="tvb-picks" role="group" aria-label="${t}">${l.map(([k,n])=>`<label><input type="checkbox" name="tvb-picks" value="${d}:${k}"${b.picks.includes(d+':'+k)?' checked':''}><span>${n}</span></label>`).join('')}</div></div>`).join(''):''}`:''}</section>
+      <section><h3>${LOOK}${tip('by')}</h3><div class="tvs-row">${seg('view','使う見た目',[['all','両方'],['2','二次元のみ'],['3','三次元のみ']],b.view)}</div>
+        ${ID==='jihou'&&b.view!=='2'?'<p>磁砲で三次元があるのは、ポップだけです。</p>':''}<div class="tvs-row">${seg('by',LOOK+'の決め方',[['person','人ごと'],['order',MULTI?'回戦ごと':'順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']].filter(([v])=>BY.includes(v)),b.by)}</div>
+        ${b.by==='order'?(MULTI?Array.from({length:Math.max(...b.nums)}):list).map((p,i)=>`<div class="tvs-row"><div><b>${i+1}${MULTI?'回戦':'番手'}</b></div>${pick('order',`${i+1}${MULTI?'回戦':'番手'}の${LOOK}`,fix(b.order[i],b.view),b.view,` data-i="${i}"`)}</div>`).join(''):''}
+        ${['random','rest'].includes(b.by)?`<div class="tvs-row">${seg('pool',`ランダムに出す${LOOK}`,[['all','全部出す'],['pick','選択する']],b.pool)}</div>${b.pool==='pick'?DESIGNS.flatMap(([d,t,l])=>dims(d).filter(n=>b.view==='all'||n===b.view).map(n=>`<div class="tvs-row"><div><b>${t}</b>${b.view==='all'?`<small>${DIM[n]}</small>`:''}</div><div class="tvb-picks" role="group" aria-label="${t} ${DIM[n]}">${l.map(([k,x])=>`<label><input type="checkbox" name="tvb-picks" value="${d}:${k}:${n}"${chosen(b).includes(`${d}:${k}:${n}`)?' checked':''}><span>${x}</span></label>`).join('')}</div></div>`)).join(''):''}`:''}</section>
       <section><h3>登場演出${tip('intro')}</h3><div class="tvs-row">${seg('intro','登場演出',TVBattleFx.LIST,b.intro)}</div></section>
       <section><h3>ランキング${tip('brank')}</h3><div class="tvs-row">${seg('rank','ランキングの表示',[['each',MULTI?'1回戦ごと':'一人終わるごと'],['last','最後に全員'],['none','なし']],b.rank)}</div></section>
       </div><div>
       <section><h3>人${tip('people')}</h3>
         ${list.map((p,i)=>`<div class="tvs-row tvb-p" data-u="${esc(p.id)}"><span class="tvb-photo"><label>${p.photo?`<img src="${esc(p.photo)}" alt="">`:cam+'<span>写真</span>'}<input type="file" name="tvb-photo" accept="image/*" aria-label="${esc(p.name)}の写真"></label>${p.photo?`<button type="button" data-act="nophoto" aria-label="${esc(p.name)}の写真を消す">×</button>`:''}</span>
           ${MULTI?`<b>${esc(p.name)}</b></div>`:`<input type="text" name="tvb-name" maxlength="12" value="${esc(p.name)}" aria-label="名前">
-          ${b.by==='person'?pick('person',p.name+'のデザイン',fix(b.person[p.id])):''}
+          ${b.by==='person'?pick('person',p.name+'のデザイン',fix(b.person[p.id],b.view),b.view):''}
           ${b.turn==='fixed'?`<button type="button" class="tvs-btn" data-act="up" aria-label="${esc(p.name)}を1つ前へ"${i?'':' disabled'}>↑</button>`:''}
           <button type="button" class="tvs-btn" data-act="del">削除</button></div>`}`).join('')}
         ${MULTI?'<div class="tvs-row"><button type="button" class="tvs-btn" data-act="members">名前と人数を変える</button></div>':list.length<USERS?'<div class="tvs-row"><input type="text" id="tvb-add" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
@@ -338,13 +359,19 @@ window.TVBattle=(function(){
     }
     if(k==='picks'||k==='nums'){
       const l=[...el.querySelectorAll(`[name=${t.name}]:checked`)].map(e=>k==='nums'?+e.value:e.value);
-      if(l.length)edit(b=>{b[k]=l;});else t.checked=true; // 1つは残す
+      if(l.length)edit(b=>{b[k]=k==='picks'?[...b.picks.filter(s=>!usable(b.view).includes(s)),...l]:l;});else t.checked=true; // 1つは残す
       if(k==='nums'&&load().by==='order'){draw();el.querySelector(`[name=tvb-nums][value="${t.value}"]`).focus({preventScroll:true});}
       return;
     }
     if(k==='sec'){edit(b=>{b.sec=+t.value;});t.value=load().sec;return;}
-    edit(b=>{if(k==='person')b.person[id]=t.value;else if(k==='order')b.order[t.dataset.i]=t.value;else b[k]=t.value;});
-    if(['turn','by','pool'].includes(k)){draw();el.querySelector(`[name="${t.name}"][value="${t.value}"]`).focus({preventScroll:true});}
+    const at=/^(person|order)(dim)?$/.exec(k);
+    if(at){ // デザインと次元を合わせて覚える。「二次元のみ」などのときに変えても、次元は選んであったほうを残す
+      const [,name,isDim]=at,i=name==='person'?id:t.dataset.i;
+      edit(b=>{const old=fix(b[name][i],'all'),n=isDim?t.value:old.split(':')[2],s=isDim?bare(old):t.value;b[name][i]=fix(s+':'+n,'all');});
+      draw();el.querySelector((name==='person'?`[data-u="${CSS.escape(id)}"] [name="${t.name}"]`:`[name="${t.name}"][data-i="${i}"]`)).focus({preventScroll:true});return;
+    }
+    edit(b=>{b[k]=t.value;});
+    if(['turn','by','pool','view'].includes(k)){draw();el.querySelector(`[name="${t.name}"][value="${t.value}"]`).focus({preventScroll:true});}
   }
   function mount(box){
     el=box;el.classList.add('tvs','tvb');draw();

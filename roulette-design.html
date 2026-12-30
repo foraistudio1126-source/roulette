@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
 <script src="design.js"></script>
 <script>
-/* ポップだけ、二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる。初めは二次元 */
-if(TVDesign.get()==='m3'){const K='tvmagnet-dim',q=new URLSearchParams(location.search).get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(ok(q))localStorage.setItem(K,q);else v=localStorage.getItem(K);}catch{}
+/* ポップだけ、二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる。初めは二次元。バトルで決めた分は覚えない */
+if(TVDesign.get()==='m3'){const K='tvmagnet-dim',p=new URLSearchParams(location.search),q=p.get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(!ok(q))v=localStorage.getItem(K);else if(!p.has('battle'))localStorage.setItem(K,q);}catch{}
 document.documentElement.dataset.dim=v==='3'?3:2;}
 </script>
 <script src="bg.js"></script>

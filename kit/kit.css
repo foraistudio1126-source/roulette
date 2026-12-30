@@ -263,3 +263,4 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 /* 全体表示で、札が広がるときに後ろを覆う面 */
 #veil{opacity:0;pointer-events:none;}
 .k-mag.run{visibility:hidden;}
+[data-view="2d"] #hits .k-mag.k-mag>span{top:0;bottom:auto;right:50%;transform:translate(50%,-32%);font-size:clamp(9px,17cqw,1.5vw);} /* 名札に重ならないように、磁石の上のふちに付ける */
