@@ -62,7 +62,7 @@ export function scale(e,t){
 export function step(s){
   const n=s.players.length,k=f=>s.players.filter(p=>p[f]).length;
   switch(s.phase){
-    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:c===1?'この1つで始める':n===2?'お題を選ぶ':'投票へ進む',ok:n>1&&c>0,all:n>1&&c===n,
+    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:n>1&&c&&c<n?`${n-c}人を待たずに進む`:n===2?'お題を選ぶ':'投票へ進む',ok:n>1&&c>0,all:n>1&&c===n,
       note:n<2?`あと${2-n}人入ると始められます`:c<n?`あと${n-c}人がお題を書いています`:'全員のお題がそろいました'};}
     case 'vote':{const c=k('voted');return {head:s.final?'同数！ 決戦投票':'どのお題で遊ぶ？',t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,note:`あと${n-c}人が投票しています`};}
     case 'pick':return {head:s.final?'また同数！ 親が決める':'親がお題を決める',note:s.host?'遊びたいお題を押してください':'親が選んでいます'};
