@@ -1,5 +1,5 @@
 /* みんなで見る画面。合い言葉を持つブラウザだけが操作でき、ほかから開くと見るだけになる（配信に重ねるときはこちら） */
-import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance} from './base.js';
+import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,decided,ending} from './base.js';
 
 let s=null,cards=new Map(),shown=-1,settled=false,timers=[],armed=0;
 const body=document.body,line=$('line'),tall=matchMedia('(max-aspect-ratio:1/1)');
@@ -17,7 +17,7 @@ $('room').onclick=()=>$('d-room').showModal();
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();}));
 
 const net=connect(()=>({role:'table',key:store.get('host')?.[code]}),{
-  state:m=>{s=m;render();},
+  state:m=>{const was=s?.phase;s=m;render();if(was&&was!=='write'&&m.phase==='write')decided(m);},
   error:m=>note(m.text,true),
   gone:c=>{body.dataset.phase='gone';$('topic').textContent=c===4004?'この部屋はもうありません':'この部屋には、これ以上つなげません';$('home').style.visibility='visible';for(const id of ['setup','line','result'])$(id).hidden=true;document.querySelector('footer').hidden=true;}
 });
@@ -72,6 +72,7 @@ function render(){
   if(draft){cards.clear();line.replaceChildren();}
   if(write)seats();
   if(row)rowCards();
+  hearts();
   // 下の段
   if(at!==phase+s.turn){at=phase+s.turn;go.off();}
   $('redo').hidden=!(write||poll||phase==='guess'||phase==='choose');if($('redo').hidden)disarm();
@@ -124,16 +125,18 @@ function rowCards(){
   for(let i=start;i<opened;i++){const p=s.line[i];timers.push(setTimeout(()=>turn(i,p),calm?0:(i-start)*step));}
   if(s.phase==='done'&&opened>start)timers.push(setTimeout(finish,calm?0:(opened-start-1)*step+1100));
 }
+/* ライフは、札が裏返って当たり外れが見えてから減らす */
+function hearts(){$('life').hidden=!s.topic.text;life($('life'),s,s.line.filter(p=>cards.get(p.id)?.classList.contains('miss')).length);}
 function turn(i,p,quiet){
   const c=cards.get(p.id);if(!c)return;
   c.turn(true);if(!quiet)se('snap',.8);
-  const mark=()=>{c.classList.toggle('miss',p.miss);c.classList.toggle('hit',!p.miss);if(!quiet&&p.miss)se('judge_ng',.6);};
+  const mark=()=>{c.classList.toggle('miss',p.miss);c.classList.toggle('hit',!p.miss);if(quiet)return;hearts();if(s.phase!=='done'||i<s.line.length-1)se(p.miss?'judge_ng':'judge_ok',.6);}; // 最後の1枚は、結果の音だけにする
   if(quiet||calm)mark();else timers.push(setTimeout(mark,430));
 }
 function finish(quiet){
   const bad=s.line.filter(p=>p.miss).length,r=$('result');
   r.textContent=bad?`おしい！ ${bad}枚が順番ちがい`:'成功！ 全部そろいました';r.classList.toggle('win',!bad);r.hidden=false;
-  if(quiet!==true)se(bad?'last':'judge_crit',.8);
+  if(quiet!==true)ending(bad);
   settled=true;$('go').disabled=false;
 }
 /* 並びが変わるときに、前の場所から滑らせる。先に呼んで場所を覚え、返ってきた関数を並べたあとに呼ぶ */

@@ -10,7 +10,8 @@
 [hidden]{display:none!important;} /* base.css が届く前に、準備のできていない欄を見せない */
 body{min-height:100dvh;background:var(--felt) url(art/felt.webp) center/cover fixed;font-size:17px;line-height:1.5;}
 main{max-width:480px;min-height:100dvh;margin:auto;padding:14px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;}
-.bar{display:flex;justify-content:space-between;color:var(--dim);font-size:15px;}
+#sound{padding:2px 12px 4px;margin:-3px 0;border:1px solid var(--line);border-radius:99px;background:none;font-size:14px;}#life{align-self:center;font-size:17px;}
+.bar{align-items:center;display:flex;justify-content:space-between;color:var(--dim);font-size:15px;}
 #topic{font-size:27px;line-height:1.3;text-align:center;color:#fff3da;text-wrap:balance;word-break:auto-phrase;}
 #scale{font-size:16px;}
 section{flex:1;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;}
@@ -43,9 +44,10 @@ form{display:grid;gap:12px;text-align:left;}label{font-weight:700;}
 <body>
 <div id="net" hidden></div>
 <main>
-  <div class="bar"><span>百札</span><a id="host" hidden>みんなの画面へ</a><span id="who"></span></div>
+  <div class="bar"><button type="button" id="sound"></button><a id="host" hidden>みんなの画面へ</a><span id="who"></span></div>
   <h1 id="topic" hidden></h1>
   <div id="scale" class="scale" hidden></div>
+  <div id="life" class="life" role="img" hidden></div>
   <section id="s-join" hidden><form id="join"><label for="name">名前</label><input id="name" class="field" maxlength="10" autocomplete="nickname" enterkeyhint="go"><button class="btn main plate">部屋に入る</button></form></section>
   <section id="s-wait" hidden><p id="wait"></p><div id="people"></div>
     <form id="theme" autocomplete="off"><label for="t-text">あなたのお題</label><input id="t-text" class="field" maxlength="40" placeholder="例：真夜中に食べたくなるもの"><div class="ends"><label><b class="latin">1</b> は<input id="t-lo" class="field" maxlength="16" placeholder="小さい"></label><label><b class="latin">100</b> は<input id="t-hi" class="field" maxlength="16" placeholder="大きい"></label></div><button class="btn main plate">このお題を出す</button></form>

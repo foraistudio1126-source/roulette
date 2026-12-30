@@ -1,5 +1,5 @@
 /* 参加者の画面（スマホ）：名前を入れる → お題を出して投票 → カードを引く → 答えを送る → めくる投票 → 結果。親もこの画面で遊ぶ */
-import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance} from './base.js';
+import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,decided,ending} from './base.js';
 if(!code)location.replace('index.html');
 
 const token=store.get('token')??crypto.randomUUID?.()??[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -11,15 +11,28 @@ const say=t=>{clearTimeout(timer);$('msg').textContent=t;if(t)timer=setTimeout((
 for(let i=0;i<3;i++)$('pull').append(makeCard());
 const mine=makeCard();$('hold').append(mine);
 
+// ── 音 ──
+const mute=()=>{const m=!!store.get('mute');$('sound').textContent=m?'音なし':'音あり';$('sound').setAttribute('aria-pressed',!m);};
+$('sound').onclick=()=>{store.set('mute',!store.get('mute'));mute();};mute();
+/* めくられたときの音。最後の1枚は、結果の文字と一緒に鳴らす */
+let told=true;
+function heard(was,m){
+  if(m.phase!=='done')told=false;else if(!was?.me)told=true; // 開き直したときは鳴らさない
+  if(!was?.me)return;
+  const up=l=>l.filter(p=>p.number!=null),old=new Set(up(was.line).map(p=>p.id)),now=up(m.line).filter(p=>!old.has(p.id)),end=m.phase==='done'&&!told;
+  if(was.topic.text)now.forEach((p,k)=>{se('snap',.6,k*620);if(!end||k<now.length-1)se(p.miss?'judge_ng':'judge_ok',.6,k*620+430);});
+  if(end)setTimeout(()=>{if(s?.phase!=='done'||told)return;told=true;ending(s.line.filter(p=>p.miss).length);render();},Math.max(0,now.length-1)*620+1100);
+}
+
 // ── 入る ──
 function enter(){
   net=connect(()=>({role:'player',token,name,key:store.get('host')?.[code]}),{
-    state:m=>{s=m;if(m.me){store.set('in',code);render();}},
+    state:m=>{const was=s;s=m;if(!m.me)return;store.set('in',code);heard(was,m);render();if(was?.me&&was.phase!=='write'&&m.phase==='write')decided(m);},
     error:m=>{if(m.join)ask();say(m.text);},
-    gone:c=>{store.set('in',null);for(const k of ['topic','scale','theme','themed','invite','lead'])$(k).hidden=true;show('s-wait');$('people').replaceChildren();$('wait').textContent=c===4004?'この部屋はもうありません。番号を確かめてください。':c===4001?'部屋から外れました。もう一度入るには、QRコードを読み取ってください。':'この部屋には、これ以上つなげません。';}
+    gone:c=>{store.set('in',null);for(const k of ['topic','scale','life','theme','themed','invite','lead'])$(k).hidden=true;show('s-wait');$('people').replaceChildren();$('wait').textContent=c===4004?'この部屋はもうありません。番号を確かめてください。':c===4001?'部屋から外れました。もう一度入るには、QRコードを読み取ってください。':'この部屋には、これ以上つなげません。';}
   });
 }
-function ask(){net=null;$('topic').hidden=$('scale').hidden=$('lead').hidden=true;$('name').value||=name;show('s-join');}
+function ask(){net=null;$('topic').hidden=$('scale').hidden=$('life').hidden=$('lead').hidden=true;$('name').value||=name;show('s-join');}
 $('join').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(!v){say('名前を入れてください');$('name').focus();return;}if(net)return;name=v;store.set('name',v);enter();};
 if(store.get('in')===code&&name)enter();else ask();
 
@@ -60,6 +73,7 @@ function render(){
   $('who').textContent=`部屋 ${code}　${me.name}`;
   const g=step(s);lead();
   $('topic').hidden=false;$('scale').hidden=!topic.text;$('topic').textContent=topic.text||g.head;scale($('scale'),topic);
+  $('life').hidden=!topic.text;life($('life'),s,s.line.filter(p=>p.miss).length);
   if(phase!=='topic')fixing=false;
   if(phase==='topic'){
     if(seen!==-1||!me.theme&&!$('theme').dataset.on){$('theme').reset();$('theme').dataset.on=1;} // 新しい回は、白紙から
@@ -88,7 +102,7 @@ function render(){
 function lineup(){
   const {me,phase,line}=s,g=step(s),done=phase==='done',bad=line.filter(p=>p.miss).length;
   show('s-line');
-  $('win').hidden=!done;$('win').textContent=bad?`おしい！ ${bad}枚が順番ちがい`:'成功！ 小さい順にめくれました';
+  $('win').hidden=!done||!told;$('win').textContent=bad?`おしい！ ${bad}枚が順番ちがい`:'成功！ 全部そろいました';
   $('ask').hidden=done;$('ask').textContent=phase==='guess'?(me.vote==null?g.ask:`${g.note}（変えられます）`):g.note;
   $('order').style.visibility=line.some(p=>p.number!=null)?'':'hidden';
   $('hint').textContent=done||!me.number?'':`あなたの数字は ${me.number}`;

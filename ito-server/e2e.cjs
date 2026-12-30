@@ -30,6 +30,9 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await tie();await me.waitForSelector('button.cand:not(.on)');await P[0].waitForSelector('div.cand');assert.equal(await P[0].locator('button.cand').count(),0);
   await until(me,()=>document.querySelector('#topic').textContent.includes('親が決める'));await vote(me,'真夜中');
 
+  await all(p=>p.waitForSelector('.fate h2'));await me.waitForTimeout(1300);await Promise.all([shot(P[0],'1-fate').then(()=>P[0].click('.fate')),shot(host,'1-fate-host')]); // 押すと飛ばせる。ほかは自動で閉じる
+  await all(p=>p.waitForSelector('.fate',{state:'detached'}));assert.match(await P[0].getAttribute('#life','aria-label'),/ 2$/);
+
   // 引く・書く。1人は直して送り直す
   await all(async p=>{await p.click('#pull');await p.waitForSelector('#write:not([hidden])');});
   const nums=await all(async p=>+(await p.textContent('#hold .num')));
@@ -56,6 +59,7 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await all(p=>row(p,by[2]));await all(p=>p.waitForSelector('#win:not([hidden])'));
   await host.waitForSelector('#result:not([hidden])');await host.waitForTimeout(500);await shot(host,'5-done');
   assert.match(await host.textContent('#result'),/1枚/);assert.equal(await host.locator('.card.miss').count(),1);
+  for(const p of [host,...P])assert.match(await p.getAttribute('#life','aria-label'),/ 1$/);await shot(P[0],'5-phone');
   assert.deepEqual(await host.$$eval('#line .front .num',l=>l.map(e=>+e.textContent)),[by[1],by[0],by[2],by[3]].map(i=>nums[i]));
 
   // 2回目：1人外して3人。全部そろえる

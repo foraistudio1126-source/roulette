@@ -74,6 +74,10 @@ test('めくる投票も、同数なら決戦、決戦も同数なら親。2人�
   say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);assert.equal(g.phase,'choose');assert.ok(pick(g,3).error);pick(g,1);assert.deepEqual(g.line,['p1']);assert.equal(g.phase,'guess');assert.equal(g.final,false);
   const h=ready(2,[80,20]);run(h,{t:'reveal'});assert.equal(h.phase,'guess');say(h,0,0);say(h,1,1);assert.equal(h.phase,'choose');pick(h,0);assert.equal(h.phase,'done');assert.deepEqual(view(h).line.map(c=>c.miss),[false,true]);
 });
+test('ライフは人数−2。めくり始めたら変わらない。次のお題で戻る',()=>{
+  const g=ready(5,[1,2,3,4,5]);assert.equal(view(g).life,3);run(g,{t:'reveal'});run(g,{t:'kick',id:'p4'});assert.equal(view(g).life,3);run(g,{t:'next'});assert.equal(view(g).life,2);
+  assert.equal(view(ready(2,[1,2])).life,0);
+});
 test('結果：前に大きい数がある札だけが外れ',()=>{
   assert.deepEqual(misses([1,5,9]),[false,false,false]);
   assert.deepEqual(misses([10,50,20,30,60]),[false,false,true,true,false]);

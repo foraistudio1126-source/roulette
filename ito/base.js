@@ -157,8 +157,44 @@ export function connect(who,{state,error,gone}){
   return {send};
 }
 
-const sounds={};
-export function se(name,vol=.7){
-  const a=sounds[name]??=Object.assign(new Audio(`se/${name}.mp3`),{preload:'auto'});
-  const b=a.cloneNode();b.volume=vol;b.play().catch(()=>{}); // 一度も画面を押していないと鳴らせない
+/* 効果音。スマホでは、1度でも画面を押したあとなら、押していないときにも鳴らせる */
+let ctx=null;const sounds={};
+const load=name=>sounds[name]??=fetch(`se/${name}.mp3`).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{delete sounds[name];});
+function wake(){
+  try{ctx??=new (window.AudioContext||window.webkitAudioContext)();}catch{return;}
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  ['snap','start','reveal','judge_ok','judge_ng','judge_crit','judge_fumble'].forEach(load);
+}
+for(const t of ['pointerup','keydown'])addEventListener(t,wake,true);
+export async function se(name,vol=.7,after=0){
+  if(after)await new Promise(r=>setTimeout(r,after));
+  if(document.hidden||store.get('mute')||ctx?.state!=='running')return;
+  const b=await load(name);if(!b)return;
+  const a=ctx.createBufferSource(),g=ctx.createGain();a.buffer=b;g.gain.value=vol;a.connect(g).connect(ctx.destination);a.start();
+}
+/* 最後の結果の音：全部そろう・1枚ちがい・2枚以上ちがい */
+export const ending=bad=>se(bad>1?'judge_fumble':bad?'judge_ng':'judge_crit',.8);
+
+/* ライフ（人数−2）。missed: 順番ちがいの枚数。足りなくなったらマイナスで出す */
+export function life(e,s,missed){
+  const left=s.life-missed,was=+(e.dataset.left??left);e.dataset.left=left;
+  const box=el('span','hearts');
+  if(s.life>8){box.innerHTML=`<i>${suit(1)}</i>`;box.append(el('b','latin',Math.max(0,left)+' / '+s.life));}
+  else for(let k=0;k<s.life;k++){const h=el('i',k<left?'':k<was?'off now':'off');h.innerHTML=suit(1);box.append(h);}
+  e.replaceChildren(el('small','','ライフ'),box);
+  if(left<0||!s.life)e.append(el('b','latin'+(left<0?' minus':'')+(left<was?' now':''),left<0?'−'+-left:'0'));
+  e.setAttribute('aria-label','ライフ '+left);
+}
+
+/* お題が決まったときの演出。札が裏返って、お題が出る。押すと飛ばせる */
+export function decided(s){
+  document.querySelector('.fate')?.remove();
+  const f=el('div','fate'),c=el('div','fcard'),back=el('div','fback'),front=el('div','ffront plate'),m=el('div','sc scale'),n=[...s.topic.text].length;
+  back.innerHTML=`<span>${suit(0)}</span>`;scale(m,s.topic);
+  const h=el('h2',n>24?'xl':n>12?'l':'',s.topic.text);
+  front.append(el('p','','お題決定！'),h,m);if(s.topic.by)front.append(el('p','by',s.topic.by+'さんのお題'));
+  c.append(back,front);f.append(el('div','rays'),c);f.setAttribute('role','status');document.body.append(f);
+  const end=()=>{f.classList.add('out');setTimeout(()=>f.remove(),300);};
+  const t=setTimeout(end,calm?1800:3200);f.onclick=()=>{clearTimeout(t);end();};
+  se('snap',.7,calm?0:450);se('start',.8,calm?0:750);
 }

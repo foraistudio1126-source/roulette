@@ -13,8 +13,9 @@ function shuffle(a){for(let i=a.length;i>1;i--){const j=roll(i)-1;[a[i-1],a[j]]=
 export const PLAYS=new Set(['theme','vote','draw','send','unsend']);
 
 /* cands: いまの投票の候補、votes: {参加者: 候補の番号}、final: 決戦か、turn: 候補が変わるたびに増える番号
-   line: めくった人（めくった順）、rest: まだめくっていない人 */
-const fresh=()=>({phase:'topic',topic:{text:'',lo:'',hi:'',by:''},cands:[],votes:{},final:false,line:[],rest:[]});
+   line: めくった人（めくった順）、rest: まだめくっていない人
+   life: ライフ（人数−2）。めくり始めるときに決まる。見せるだけで、なくなっても続く */
+const fresh=()=>({phase:'topic',topic:{text:'',lo:'',hi:'',by:''},cands:[],votes:{},final:false,line:[],rest:[],life:null});
 export const newRoom=()=>({...fresh(),round:0,turn:0,players:[]});
 
 const find=(g,id)=>g.players.find(p=>p.id===id);
@@ -111,7 +112,7 @@ export function run(g,m){
       if(g.phase!=='write')return no('できない操作です');
       const ids=g.players.filter(p=>p.sent).map(p=>p.id);
       if(ids.length<MIN_CARDS)return no(`${MIN_CARDS}枚の答えが届くと始められます`);
-      g.rest=ids;g.line=[];return nextGuess(g);
+      g.rest=ids;g.line=[];g.life=g.players.length-2;return nextGuess(g);
     }
     case 'next':
       Object.assign(g,fresh(),{turn:g.turn+1});
@@ -137,7 +138,7 @@ export function misses(numbers){let top=0;return numbers.map(n=>{const bad=n<top
 export function view(g,{id=null,host=false}={}){
   const bad=misses(g.line.map(q=>find(g,q).number)),me=id&&find(g,id),guess=g.phase==='guess'||g.phase==='choose';
   return {
-    phase:g.phase,round:g.round,final:g.final,turn:g.turn,topic:g.topic,host,
+    phase:g.phase,round:g.round,final:g.final,turn:g.turn,topic:g.topic,host,life:g.life??Math.max(0,g.players.length-2),
     players:g.players.map(p=>({id:p.id,name:p.name,themed:!!p.theme,voted:p.id in g.votes,drew:!!p.number,sent:p.sent})),
     // お題の候補。だれが出したかは、決まるまで知らせない
     cands:guess?[]:g.cands.map(({text,lo,hi,by})=>({text,lo,hi,mine:!!id&&by===id})),
