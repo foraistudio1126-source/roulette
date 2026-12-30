@@ -15,6 +15,7 @@
 .tvb-photo .ic{width:28px;height:28px;}
 .tvb-photo button{position:absolute;right:-10px;top:-10px;width:32px;height:32px;border:0;border-radius:50%;font:700 20px/1 sans-serif;color:#fff;background:#3a3a46;box-shadow:0 0 0 2px var(--card,#0d0d1c);cursor:pointer;}
 .tvb p[hidden]{display:none;}
+.tvb .tvb-p select:not(.tvb-dim){flex:1 1 170px;width:0;min-width:0;text-overflow:ellipsis;}.tvb .tvb-p:has(.tvb-dim) input[type=text]{flex-basis:110px;}.tvb .tvb-p:has(.tvb-dim):has([data-act=up]) input[type=text]{flex-basis:calc(100% - 100px);}.tvb .tvb-dim{flex:0 0 auto;width:auto;}.tvb .tvb-dim:disabled{opacity:.6;}.tvb .tvs-row small{display:block;color:var(--fg2);}
 .tvb-picks{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 300px;}
 .tvb .tvs-row:has(.tvb-picks)>div:first-child{flex:0 0 96px;}
 .tvb-picks label{position:relative;cursor:pointer;}
@@ -108,7 +109,7 @@
 [data-game=float][data-battle] #pick{display:none!important;}
 [data-battle] #btn-act[data-do=rank]{display:none!important;}
 @media (max-width:959px) and (orientation:portrait){
-  [data-game][data-battle] #battle-next{left:12px;right:12px;width:auto;top:calc(100% + 16px);}[data-game=stage][data-battle] #battle-next{left:auto;width:calc(44% - 18px);}
+  [data-game][data-battle] #battle-next{font-size:16px;left:12px;right:12px;width:auto;top:calc(100% + 16px);}[data-game=stage][data-battle] #battle-next{left:auto;width:calc(44% - 18px);}
 }
 
 @media (orientation:portrait){

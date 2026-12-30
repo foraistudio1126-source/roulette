@@ -31,6 +31,7 @@
    1枚目はプレート1、2枚目はプレート2のお題。だれが何を拾うかは、並べた時点で決めておく。
    ここにあるのは、抽選・進み方・動き。箱・磁石・札・ライト・背景の見た目は stage/ のデザインごとのファイル（決まりは stage/parts.js） */
 import {T,run,draw,settings,spinSec,telop,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TYPES,TAU,cl,mix,io,out,back,rnd,facing,calm} from './kit/kit.js';
+import {dimOpt} from './kit/look.js';
 const {default:make}=await import(`./stage/${window.TVDesign.get()}.js`);
 const K=make(),{S,cam,box,waves,LIGHT,DIM,tone}=K,W=14,TIP=-1.13; // W: 箱の幅 / TIP: 磁石の先の高さ
 let L=[],house=.6;
@@ -52,7 +53,7 @@ const LONG=e=>(e.t==='flip'&&e.drop?2.7:e.t==='drop'?2:1.9)/QUICK;
 const fall=e=>(e.item?2.1:1.4)/QUICK;
 /* 抽選のライトで見せる種別。設定した確率で選ぶ（結果とは関係ない） */
 function chance(){const p=settings().probability,l=TYPES.filter(t=>p[t].pct>0);let r=Math.random()*l.reduce((n,t)=>n+p[t].pct,0);return l.find(t=>(r-=p[t].pct)<0)||'futsuu';}
-const g={S:K.out||S,cam,look:()=>K.look?.(),dress:k=>K.dress(k),turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
+const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
   lay(){
     P.forEach(p=>p.o.free());M.forEach(m=>m.o.free());waves.forEach(w=>{w.visible=false});
     N=people();R=rows.length;const n=N.length,used=new Set();K.deck(rows.map(p=>p.items[0].genre));
