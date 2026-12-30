@@ -1,19 +1,21 @@
-/* 演出の設定。4つのデザインで共通（デザインは見た目だけを変える）。
+/* 演出の設定。同じルーレットのデザインどうしで共通（デザインは見た目だけを変える）。
+   磁砲と磁台は同じ画面。1人に1つだけ決める磁浮・磁遊では、反発と離脱は起きない。磁遊には磁石乗っ取りがある。
    ホームの「設定 → 演出」で編集し、ルーレットはどのデザインもここの値を読む。
-   localStorage の tvmagnet-show に
-   {view, count, spin, clear:{mode,by,need,needPt,pts,own}, repel|flip|drop:{on,pct,max}, by:{solo,chain}} の形で入る。
+   localStorage の tvmagnet-show（磁砲のほかは tvmagnet-show@stage など）に
+   {view, count, spin, clear:{mode,by,need,needPt,pts,own}, repel|flip|drop|steal:{on,pct,max}, by:{solo,chain}} の形で入る。
      view  : full=全体表示 / part=部分表示
      count : 残り何秒からカウント音を鳴らすか（0=鳴らさない、3600=毎秒）
      spin  : SPIN から吸着までの秒数（0=標準。枚数に合わせて変わる）
      clear : mode none=なし・goal=達成型・point=ポイント型 / by count=お題の数・pt=ポイント / own=お題ごとの点
              flow false=固定型（need・needPt・pts を使う）・true=流動型（per[プレートの枚数] の need・needPt・pts を使う）。読むときは goal(枚数)
-     repel=反発 / flip=磁力反転 / drop=離脱。on=使う、pct=確率、max=1回の SPIN で起きる上限（反発にはない）
+     repel=反発 / flip=磁力反転 / drop=離脱 / steal=磁石乗っ取り（磁遊だけ）。on=使う、pct=確率、max=1回の SPIN で起きる上限（反発と乗っ取りにはない）
      by    : 離脱の抽選方法 solo=個別に抽選・chain=磁力反転の後に抽選。どちらか1つは選ぶ
              抽選のしかたは fx-plan.js、説明の文は help.js にある */
 window.TVShow=(function(){
-  const KEY='tvmagnet-show',RANK='tvmagnet-ranking',KINDS=['repel','flip','drop'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
+  const G=window.TVGame,name=n=>G?G.key(n):n,single=!!G?.single,multi=!!G?.multi;
+  const KEY=name('tvmagnet-show'),RANK=name('tvmagnet-ranking'),SET=name('tvmagnet'),KINDS=['repel','flip','drop','steal'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
   const LABEL={clear:'達成',limit:'条件'}; // お題の画面に出す、型の名前（クリア型・制限型）
-  const COUNT=[1,2,3,4,5,6]; // プレートの枚数
+  const COUNT=G?.id==='stage'?[1,2,3,4]:[1,2,3,4,5,6]; // プレートの枚数（磁台は1人の条件の数）
   const SPIN=[3,60]; // 回転の長さで選べる秒数
   const COUNTS=[[0,'なし'],[3,'最後の3秒'],[5,'最後の5秒'],[10,'最後の10秒'],[3600,'毎秒']];
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
@@ -24,18 +26,19 @@ window.TVShow=(function(){
     p=p||{};const c=p.clear||{},
       rule=(v,d,max)=>({need:num(v?.need,d.need,1,max),needPt:num(v?.needPt,d.needPt,1,9999),pts:Object.fromEntries(TYPES.map(([t])=>[t,num(v?.pts?.[t],d.pts[t],0,9999)]))}),
       base=rule(c,{need:2,needPt:5,pts:{atari:3,futsuu:2,hazure:1}},6),
-      one=(k,pct)=>({on:p[k]?.on!==false,pct:num(p[k]?.pct,pct,1,100),...(k==='repel'?{}:{max:num(p[k]?.max,2,1,4)})}),
+      one=(k,pct)=>({on:p[k]?.on!==false,pct:num(p[k]?.pct,pct,1,100),...(k==='repel'||k==='steal'?{}:{max:num(p[k]?.max,2,1,4)})}),
       by={solo:p.by?.solo!==false,chain:p.by?.chain!==false};if(!by.solo&&!by.chain)by.solo=true;
     return {
       view:p.view==='part'?'part':'full',count:num(p.count,5,0,3600),spin:num(p.spin,0,0,60)&&num(p.spin,0,...SPIN),
       clear:{mode:['none','point'].includes(c.mode)?c.mode:'goal',by:c.by==='pt'?'pt':'count',flow:c.flow===true,...base,
         per:c.per?Object.fromEntries(COUNT.map(k=>[k,rule(c.per[k],{...base,need:Math.min(base.need,k)},k)])):null,
         own:Object.fromEntries(Object.entries(c.own||{}).map(([t,v])=>[t,num(v,0,0,9999)]))},
-      repel:one('repel',20),flip:one('flip',20),drop:one('drop',10),by
+      repel:one('repel',20),flip:one('flip',20),drop:one('drop',10),steal:one('steal',20),by
     };
   }
   /* 以前はデザインごとに保存していた。最後に使っていたデザインの値を引き継ぐ */
   function inherit(){
+    if(G?.id&&G.id!=='jihou')return null;
     let d='hig';try{d=localStorage.getItem('tvmagnet-design')||d;}catch(e){}
     const beep=b=>({all:3600,last:5,off:0})[b];
     if(d==='m3'){
@@ -75,11 +78,12 @@ window.TVShow=(function(){
 
   // ══ ホームの「演出」ページ ══
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-  const plates=()=>(read('tvmagnet')?.plates||[]).slice(0,6);
+  const plates=()=>(read(SET)?.plates||[]).slice(0,6);
   const lines=l=>(l||[]).map(t=>typeof t==='string'?t:t?.text||'').map(t=>t.split(/\s*[>＞]\s*/)[0].trim()).filter(Boolean);
   function ownItems(){
     const ps=plates(),seen=new Set();
-    return ps.filter(p=>!p.timerMode&&['clear','limit'].includes(p.genreType)).flatMap(p=>{const q=p.shareWith!=null&&ps[p.shareWith]||p;return TYPES.flatMap(([t])=>lines(q[t]).map(text=>({text,type:t})));})
+    const times=single?ps.flatMap(p=>(p.timerEntries||[]).map(e=>({text:`${e.seconds}秒`,type:e.type||'futsuu'}))):[]; // 磁浮・磁遊では、時間も判定する
+    return [...ps.filter(p=>!p.timerMode&&['clear','limit'].includes(p.genreType)).flatMap(p=>{const q=p.shareWith!=null&&ps[p.shareWith]||p;return TYPES.flatMap(([t])=>lines(q[t]).map(text=>({text,type:t})));}),...times]
       .filter(i=>!seen.has(i.text)&&seen.add(i.text));
   }
   const seg=(name,label,list,v)=>`<div class="tvs-seg" role="radiogroup" aria-label="${label}">${list.map(([k,t])=>`<label><input type="radio" name="tvs-${name}" value="${k}"${k===v?' checked':''}><span>${t}</span></label>`).join('')}</div>`;
@@ -97,22 +101,21 @@ window.TVShow=(function(){
   let el=null,ownOpen=false;
   function draw(){
     if(!el)return;
-    const c=now.clear,own=ownItems(),pt=c.mode==='point'||(c.mode==='goal'&&c.by==='pt'),st=read('tvmagnet')||{};
-    const typed=plates().some(p=>!p.timerMode&&['clear','limit'].includes(p.genreType)),set=own.filter(i=>Object.hasOwn(c.own,i.text)).length;
+    const c=now.clear,own=ownItems(),pt=c.mode==='point'||(c.mode==='goal'&&c.by==='pt'),typed=single||plates().some(p=>!p.timerMode&&['clear','limit'].includes(p.genreType)),set=own.filter(i=>Object.hasOwn(c.own,i.text)).length;
     const d=ranking(),ok=byOk(d),last=d.log.at(-1);
     const off=k=>now[k].on?'':' disabled';
-    const fx=(k,t,warn)=>row(t,k,field(k+'-pct',now[k].pct,'%',t+'が出る確率',1,100,off(k))+(now[k].max?`<select name="tvs-${k}-max" aria-label="${t}が1回の SPIN で起きる最大の数"${off(k)}>${[1,2,3,4].map(m=>`<option value="${m}"${m===now[k].max?' selected':''}>最大${m}回</option>`).join('')}</select>`:'')+sw(k,t,now[k].on),now[k].on&&warn);
+    const fx=(k,t,warn)=>row(t,k,field(k+'-pct',now[k].pct,'%',t+'が出る確率',1,100,off(k))+(now[k].max&&!single?`<select name="tvs-${k}-max" aria-label="${t}が1回の SPIN で起きる最大の数"${off(k)}>${[1,2,3,4].map(m=>`<option value="${m}"${m===now[k].max?' selected':''}>最大${m}回</option>`).join('')}</select>`:'')+sw(k,t,now[k].on),now[k].on&&warn);
     const by=(k,t)=>`<label class="tvs-check"><input type="checkbox" name="tvs-by-${k}"${now.by[k]?' checked':''}><span>${t}</span></label>`;
     el.innerHTML=`
       <div>
       <section><h3>結果表示</h3>
-        ${row('お題の出し方','view',seg('view','お題の出し方',[['full','全体表示'],['part','部分表示']],now.view))}
+        ${single?'':row('お題の出し方','view',seg('view','お題の出し方',[['full','全体表示'],['part','部分表示']],now.view))}
         ${row('カウント音','count',`<select name="tvs-count" aria-label="カウント音">${(COUNTS.some(([v])=>v===now.count)?COUNTS:[...COUNTS,[now.count,`最後の${now.count}秒`]]).map(([v,t])=>`<option value="${v}"${v===now.count?' selected':''}>${t}</option>`).join('')}</select>`)}
       </section>
       <section><h3>お題クリア</h3>
         ${row('形','clear',seg('mode','お題クリアの形',[['none','なし'],['goal','達成型'],['point','ポイント型']],c.mode))}
-        ${c.mode!=='none'?row('決め方','flow',seg('flow','目標とポイントの決め方',[['fix','固定型'],['flow','流動型']],c.flow?'flow':'fix')):''}
-        ${c.mode==='goal'?row('達成の目標','goal',`<select name="tvs-by" aria-label="目標の決め方"><option value="count">お題の数</option><option value="pt"${c.by==='pt'?' selected':''}>ポイント</option></select>`+(c.flow?'':c.by==='pt'?field('needPt',c.needPt,'点以上','目標のポイント',1,9999):field('need',c.need,'つ以上','目標の数',1,6))):''}
+        ${c.mode!=='none'&&!single?row('決め方','flow',seg('flow','目標とポイントの決め方',[['fix','固定型'],['flow','流動型']],c.flow?'flow':'fix')):''}
+        ${c.mode==='goal'&&!single?row('達成の目標','goal',`<select name="tvs-by" aria-label="目標の決め方"><option value="count">お題の数</option><option value="pt"${c.by==='pt'?' selected':''}>ポイント</option></select>`+(c.flow?'':c.by==='pt'?field('needPt',c.needPt,'点以上','目標のポイント',1,9999):field('need',c.need,'つ以上','目標の数',1,6))):''}
         ${c.flow&&c.mode!=='none'?perTable(c,pt):''}
         ${pt&&!c.flow?TYPES.map(([t,n])=>row(n+'のお題','pts',field('pts-'+t,c.pts[t],'点',n+'のポイント',0,9999))).join(''):''}
         ${pt&&own.length?`<details${ownOpen?' open':''}><summary>お題ごとに点を変える<small>${set?set+'つ変更中':''}</small></summary>${own.map(i=>row(esc(i.text),'',field('own',Object.hasOwn(c.own,i.text)?c.own[i.text]:'','点',esc(i.text)+'のポイント',0,9999,` data-t="${esc(i.text)}" placeholder="${c.flow?'':c.pts[i.type]}"`))).join('')}</details>`:''}
@@ -122,28 +125,32 @@ window.TVShow=(function(){
       <section><h3>ルーレット中の演出</h3>
         ${row('回転の長さ','spin',seg('spinby','回転の長さ',[['std','標準'],['sec','秒数で決める']],now.spin?'sec':'std'))}
         ${now.spin?row('回す秒数','',field('spin',now.spin,'秒','回す秒数',...SPIN)):''}
-        ${fx('repel','反発')}
-        ${row('抽選方法','draw',`<div class="tvs-checks" role="group" aria-label="磁力反転と離脱の抽選方法">${by('solo','個別に抽選する')}${by('chain','磁力反転の後に離脱を抽選する')}</div>`)}
+        ${single?'':fx('repel','反発')+row('抽選方法','draw',`<div class="tvs-checks" role="group" aria-label="磁力反転と離脱の抽選方法">${by('solo','個別に抽選する')}${by('chain','磁力反転の後に離脱を抽選する')}</div>`)}
         ${fx('flip','磁力反転')}
-        ${fx('drop','離脱',!now.by.solo&&!now.flip.on?'磁力反転がオフなので起きません':'')}
+        ${G?.id==='play'?fx('steal','磁石乗っ取り'):''}
+        ${single?'':fx('drop','離脱',!now.by.solo&&!now.flip.on?'磁力反転がオフなので起きません':'')}
       </section>
       <section><h3>ランキング${q('rank','ランキング')}</h3>
         ${c.mode==='none'?'<p>お題クリアが「なし」の間は、記録されません。</p>':''}
-        ${d.users.length?row('今の話す人','',`<select name="tvs-talker" aria-label="今の話す人"><option value="">選ばない</option>${d.users.map(u=>`<option value="${esc(u.id)}"${u.id===d.now?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`):''}
-        ${d.users.map(u=>`<div class="tvs-row" data-u="${esc(u.id)}"><input type="text" name="tvs-uname" maxlength="12" value="${esc(u.name)}" aria-label="名前"><span class="tvs-pt">${total(d,u.id)}${ok?'回':'点'}</span><button type="button" class="tvs-btn" data-act="del">削除</button>${sw('show',u.name+'をランキングに出す',u.show!==false)}</div>`).join('')}
-        ${d.users.length<USERS?'<div class="tvs-row"><input type="text" id="tvs-name" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
+        ${d.users.length&&!multi?row('今の話す人','',`<select name="tvs-talker" aria-label="今の話す人"><option value="">選ばない</option>${d.users.map(u=>`<option value="${esc(u.id)}"${u.id===d.now?' selected':''}>${esc(u.name)}</option>`).join('')}</select>`):''}
+        ${multi?d.users.map(u=>row(esc(u.name),'',`<span class="tvs-pt">${total(d,u.id)}${ok?'回':'点'}</span>`)).join(''):d.users.map(u=>`<div class="tvs-row" data-u="${esc(u.id)}"><input type="text" name="tvs-uname" maxlength="12" value="${esc(u.name)}" aria-label="名前"><span class="tvs-pt">${total(d,u.id)}${ok?'回':'点'}</span><button type="button" class="tvs-btn" data-act="del">削除</button>${sw('show',u.name+'をランキングに出す',u.show!==false)}</div>`).join('')}
+        ${d.users.length<USERS&&!multi?'<div class="tvs-row"><input type="text" id="tvs-name" maxlength="12" placeholder="名前を入力" aria-label="追加する人の名前"><button type="button" class="tvs-btn" data-act="add">追加</button></div>':''}
         ${c.mode==='goal'?row('順位の決め方','rankby',seg('rankby','順位の決め方',[['ok','達成した回数'],['pt','ポイント合計']],ok?'ok':'pt')):''}
-        ${last?row('直前の記録',`${esc(d.users.find(u=>u.id===last.u)?.name||'名前なし')}　${last.pts}点${last.ok==null?'':last.ok?'・達成':'・未達成'}`,'<button type="button" class="tvs-btn" data-act="undo">取り消す</button><button type="button" class="tvs-btn" data-act="wipe">すべて消す</button>'):''}
+        ${last?row('直前の記録',`${multi?`${d.log.filter(l=>l.id===last.id).length}人分`:`${esc(d.users.find(u=>u.id===last.u)?.name||'名前なし')}　${last.pts}点${last.ok==null?'':last.ok?'・達成':'・未達成'}`}`,'<button type="button" class="tvs-btn" data-act="undo">取り消す</button><button type="button" class="tvs-btn" data-act="wipe">すべて消す</button>'):''}
         ${d.users.length>=USERS?`<p>登録できるのは${USERS}人までです。</p>`:''}
       </section>
       </div>`;
   }
-  const ranking=()=>Object.assign({users:[],now:null,by:null,log:[]},read(RANK));
+  /* 磁遊・磁台では、参加者がそのままランキングに並ぶ。同じ名前があれば番号を付けて分ける */
+  function members(){const n={};return (read(SET)?.people||G.PEOPLE).map(x=>{n[x]=(n[x]||0)+1;return {id:n[x]>1?`${x}#${n[x]}`:x,name:x,show:true};});}
+  const ranking=()=>{const d=Object.assign({users:[],now:null,by:null,log:[]},read(RANK));if(multi)d.users=members();return d;};
   const USERS=16;
   /* 順位の決め方。ポイント型は、いつもポイントの合計 */
   const byOk=d=>now.clear.mode==='goal'&&d.by!=='pt';
   const total=(d,id)=>d.log.filter(l=>l.u===id).reduce((s,l)=>s+(byOk(d)?+(l.ok===true):l.pts),0);
-  const editRank=f=>{const d=ranking();f(d);write(RANK,d);};
+  const editRank=f=>{const d=ranking();f(d);if(multi)d.users=[];write(RANK,d);};
+  /* 参加者の名前を変えたときに、記録も引き継ぐ */
+  const rename=(a,b)=>editRank(d=>{if(!d.log.some(l=>l.u===b))d.log.forEach(l=>{if(l.u===a)l.u=b;});});
   function add(){
     const i=el.querySelector('#tvs-name');if(!i)return;const name=i.value.trim();if(!name){i.focus();return;}
     editRank(d=>{const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);d.users.push({id,name,show:true});if(!d.now)d.now=id;});
@@ -197,12 +204,13 @@ window.TVShow=(function(){
       if(!b.dataset.sure){const old=b.textContent;b.dataset.sure=1;b.textContent=act==='del'?'記録ごと削除':'もう一度押す';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=old;}},3000);return;}
       const id=b.closest('[data-u]')?.dataset.u;
       editRank(d=>{
-        if(act==='undo')d.log.pop();
+        if(act==='undo'){const id=d.log.at(-1)?.id;d.log=multi?d.log.filter(l=>l.id!==id):d.log.slice(0,-1);}
         else if(act==='wipe')d.log=[];
         else{d.users=d.users.filter(u=>u.id!==id);d.log=d.log.filter(l=>l.u!==id);if(d.now===id)d.now=d.users[0]?.id||null;}
       });
       draw();
     });
   }
-  return {LABEL,now,save,pace,goal,lastSec,mount,draw,HOME:'home.html#settings-show'};
+  return {LABEL,now,save,pace,goal,lastSec,mount,draw,HOME:`home.html?r=${G?.id||'jihou'}#settings-show`,
+    KEY,refresh,rank:{KEY:RANK,data:ranking,edit:editRank,byOk,total,rename}};
 })();

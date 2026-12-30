@@ -1,0 +1,135 @@
+"""ビンゴの絵を描く。先に bingo_sim.py で玉の動きを計算しておく。
+使い方: python bingo.py <作業フォルダ> <bg|full|spin|ball> [draft] [from to]
+  bg   空の番号盤と、止まっているカゴ → bg.png と rects.json（番号の穴の位置）    full 玉が全部入った番号盤 → full.png
+  spin カゴが回るところ → spin_000〜.png     ball 大きく見せる玉。文字は bingo.html が書く → ball_B〜O.png"""
+import json
+import numpy as np
+from common import *
+from mathutils import Quaternion
+from bpy_extras.object_utils import world_to_camera_view
+CAGE=[148,116,784,624]                    # 動画にする範囲（bingo.html と同じ値）
+JOB=ARGS[0];SPAN=[int(a) for a in ARGS if a.isdigit()]
+s=reset(110);cam=camera(50,540,-7);bpy.context.view_layer.update()
+def P3(px,py,z):
+    """画面の px,py に写る、奥行き z の点"""
+    k=36/50/1920;d=cam.matrix_world.to_3x3()@Vector(((px-960)*k,-(py-540)*k,-1));o=cam.matrix_world.translation;return o+d*((z-o.z)/d.z)
+def scr(v):q=world_to_camera_view(s,cam,Vector(v));return q.x*1920,(1-q.y)*1080
+COL=dict(B=(.010,.075,.46),I=(.50,.010,.014),N=(.27,.27,.29),G=(.010,.19,.060),O=(.80,.27,.008));WH=(.86,.82,.72);INK=(.012,.011,.012)
+def label(n):
+    """玉の文字：上に B・I・N・G・O、下に数字"""
+    k='BINGO'[(n-1)//15]
+    def fn(d,q,im):
+        d.ellipse([6*q,6*q,94*q,94*q],fill=110)
+    return tex(f'n{n}',100,100,[(k,MP,24,50,24),(str(n),MP,46,50,59)],3,fn)
+def ballmat(k,mask=None):
+    m=M('ball'+k);c=COL[k]
+    if mask: # z の向きの両面に丸い白地と数字
+        x=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],x.inputs[0]);X,Y,Z=x.outputs
+        sg=m.math('SUBTRACT',m.math('MULTIPLY',m.math('GREATER_THAN',Z,0.),2.,False),1.,False);v=m.new('CombineXYZ');sc=.5/.70
+        m.lk(m.math('ADD',m.math('MULTIPLY',m.math('MULTIPLY',X,sg,False),sc,False),.5,False),v.inputs[0]);m.lk(m.math('ADD',m.math('MULTIPLY',Y,sc,False),.5,False),v.inputs[1])
+        t=m.img(mask,v.outputs[0]);c=m.mix(m.ramp(t,.25,.40),c,WH);c=m.mix(m.ramp(t,.60,.80),c,INK)
+    elif mask is not None:
+        x=m.new('SeparateXYZ');m.lk(m.tc.outputs['Object'],x.inputs[0]);r2=m.math('ADD',m.math('MULTIPLY',x.outputs[0],x.outputs[0],False),m.math('MULTIPLY',x.outputs[1],x.outputs[1],False),False)
+        c=m.mix(m.ramp(r2,.375,.392),WH,c)
+    m.set(col=c,rough=.20,coat=.8,coatr=.04,spec=.45);return m.m
+def sphere(name,mat,r=1.,n=48):
+    v=[];f=[];k=n//2
+    for i in range(k+1):
+        for j in range(n):a=math.pi*i/k;b=2*math.pi*j/n;v.append((math.sin(a)*math.cos(b),math.sin(a)*math.sin(b),math.cos(a)))
+    for i in range(k):
+        for j in range(n):f.append((i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n))
+    o=mesh(name,v,f,mat);o.scale=(r,)*3;return o
+
+if JOB=='ball':
+    world(.35,60);area((-5,6,9),(0,0,0),2.4,900,(1.,.88,.70));area((6,3,8),(0,0,0),1.2,260,(1.,.76,.52));area((0,-7,5),(0,0,0),4,160,(1.,.55,.42));rm(cam);camera(50,540,0)
+    o=sphere('b',None,2.5,160);o.data.materials.clear();o.data.materials.append(ballmat('B',False))
+    for k in 'BINGO':o.data.materials[0]=ballmat(k,False);shot('ball_'+k,[704,284,512,512],True)
+    sys.exit()
+
+world(.10,60,(1.,.82,.66))
+br=brass();walnut=wood('wal',(.040,.014,.006),(.155,.060,.024),.9);mah=wood('mah',(.060,.014,.006),(.215,.060,.022));mahv=wood('mahv',(.060,.014,.006),(.215,.060,.022),vertical=True)
+# ══ 幕と台 ══
+vel=M('velvet');n=vel.noise(2.,5,.6);vel.set(col=vel.mix(n,(.095,.004,.008),(.21,.010,.018)),rough=.85,sheen=.55,spec=.15);vel.b.inputs['Sheen Tint'].default_value=(1,.35,.30,1)
+v=[];f=[];NX=900
+for i in range(NX+1):
+    x=-14+28*i/NX;z=-6.6+.42*math.sin(x*2.35+.7*math.sin(x*.9))+.13*math.sin(x*5.3+1.3)
+    for y in(-9,10):v.append((x,y,z+(.12*math.sin(x*1.7) if y<0 else 0)))
+for i in range(NX):f.append((2*i,2*i+2,2*i+3,2*i+1))
+mesh('curtain',v,f,vel.m)
+TY=P3(960,893,0).y
+def slab(name,w,h,d,c,mat,bv=.04,corner=0):
+    """横に寝かせた板。c は上の面の中心"""
+    o=box(name,w,d,h,(c[0],c[1]-h,c[2]),mat,bv,5,corner);o.rotation_euler=(-math.pi/2,0,0);return o
+slab('table',40,.5,16,(0,TY,2.4),walnut,.06)
+# ══ カゴ ══
+C=P3(478,430,0);RC=3.0;cage=link(bpy.data.objects.new('cageroot',None));cage.location=C
+def onc(o):o.parent=cage;return o
+wire=M('wire').set(col=(.88,.62,.26),metal=1.,rough=.14).m
+for i in range(36):
+    a=i*math.pi/18;onc(tube('cage',[(-RC*math.cos(t),RC*math.sin(t)*math.cos(a),RC*math.sin(t)*math.sin(a)) for t in[.13+(math.pi-.26)*k/44 for k in range(45)]],.017,wire))
+for k in range(1,10):
+    t=math.pi*k/10;rr=RC*math.sin(t);onc(tube('cage',[(-RC*math.cos(t),rr*math.cos(b),rr*math.sin(b)) for b in[2*math.pi*j/96 for j in range(96)]],.032 if k in(3,7) else .017,wire,True))
+for sx in(-1,1):
+    o=onc(lathe('cage',[(.0001,.16),(.18,.14),(.30,.05),(.44,-.02),(.45,-.07),(.40,-.10),(.16,-.12),(.13,-.2),(.13,-.75),(.0001,-.75)],(sx*(RC+.02),0,0),br,64));o.rotation_euler=(0,-sx*math.pi/2,0)
+# 取っ手
+hx=RC+.72;onc(tube('cage',[(hx,0,0),(hx,-1.05,0)],.07,br));k=onc(lathe('cage',[(.0001,-.02),(.10,0),(.12,.06),(.09,.16),(.15,.36),(.16,.50),(.11,.62),(.0001,.66)],(hx,-1.05,0),mah,40));k.rotation_euler=(0,math.pi/2,0)
+onc(sphere('cage',br,.13,32)).location=(hx,0,0)
+# 支柱と台座
+base=(C.x,TY,0)
+slab('base',7.7,.30,2.7,(C.x,TY+.30,0),mah,.07,.3);slab('base2',7.1,.16,2.1,(C.x,TY+.46,0),mah,.05,.25)
+for sx in(-1,1):
+    x=C.x+sx*(RC+.42);h=C.y-TY-.46;o=lathe('post',[(.36,0),(.36,.07),(.24,.13),(.13,.28),(.115,.6),(.15,.72),(.115,.84),(.095,h*.5),(.13,h*.5+.09),(.095,h*.5+.18),(.09,h-.42),(.13,h-.32),(.10,h-.22),(.0001,h-.2)],(x,TY+.46,0),br,64);o.rotation_euler=(-math.pi/2,0,0)
+    q=lathe('ringp',[(.24,-.11),(.27,-.08),(.27,.08),(.24,.11),(.16,.11),(.16,-.11),(.24,-.11)],(x,C.y,0),br,64);q.rotation_euler=(0,math.pi/2,0)
+# ══ 玉の出口と、玉の転がるレール ══
+BR=.40;Z=.95;m0=P3(596,806,Z);m1=P3(1000,856,Z)       # 筒の口 / 受け皿
+tb=lathe('tube',[(.44,-2.2),(.44,0),(.47,.0),(.53,-.01),(.54,-.05),(.54,-.13),(.50,-.16),(.50,-2.2)],m0,br,72);ang=math.atan2(m1.y-m0.y,m1.x-m0.x);tb.rotation_mode='QUATERNION';dr=(m1-m0).normalized();tb.rotation_quaternion=dr.to_track_quat('Z','Y')
+fn=lathe('funnel',[(.44,-.1),(.50,.1),(1.05,.62),(1.10,.62),(.56,.05),(.52,-.1)],(m0.x-1.35,m0.y+.55,Z-.45),br,72);fn.rotation_euler=(-math.pi/2+.25,0,0)
+for dz in(-.23,.23):
+    e=[m0+dr*(-.05)+Vector((0,-.36,dz)),m1+Vector((-.05,-.36,dz)),m1+Vector((.30,-.33,dz)),m1+Vector((.46,-.05,dz*.8)),m1+Vector((.49,.22,dz*.5))];tube('rail',e,.038,br)
+for u in(.18,.62,1.):
+    q=m0.lerp(m1,u);y0=q.y-.36;o=lathe('leg',[(.17,0),(.17,.05),(.07,.10),(.05,.2),(.05,y0-TY)],(q.x,TY,Z),br,40);o.rotation_euler=(-math.pi/2,0,0);tube('leg2',[(q.x,y0-.02,Z-.25),(q.x,y0-.02,Z+.25)],.045,br)
+# ══ 番号盤 ══
+BZ=.4;tl=P3(1090,122,BZ);bb=P3(1846,866,BZ);W,H=bb.x-tl.x,tl.y-bb.y;bc=((tl.x+bb.x)/2,(tl.y+bb.y)/2,BZ)
+box('panel',W,H,.22,(bc[0],bc[1],BZ-.22),wood('pn',(.050,.018,.008),(.19,.078,.030),.8),.05,5,.12)
+for sx in(-1,1):box('pf',.24,H-.24,.42,(bc[0]+sx*W/2,bc[1],BZ-.24),mahv,.05,5)
+for sy in(-1,1):box('pf',W+.24,.24,.42,(bc[0],bc[1]+sy*H/2,BZ-.24),mah,.05,5)
+for sx in(-1,1):slab('foot',.5,bc[1]-H/2-TY+.1,1.3,(bc[0]+sx*(W/2-.9),bc[1]-H/2+.1,BZ-.1),mah,.05)
+gx=(W-.24)/9;gy=(H-.24)/10;x0=bc[0]-W/2+.12;y0=bc[1]+H/2-.12;cells={};r0=min(gx,gy)*.435
+dish=[]
+def dishmat(n):
+    m=M('dish');k=m.ramp(m.img(tex(f'd{n}',100,100,[(str(n),MP,54,50,51)],3)),.3,.6);m.set(col=m.mix(k,(.022,.009,.006),(.74,.56,.30)),rough=.85,spec=.2);return m.m
+for i,L in enumerate('BINGO'):
+    cy=y0-(2*i+1)*gy;mk=M('L'+L);t=mk.ramp(mk.img(tex('L'+L,100,200,[(L,PLAY,84,50,100)],3)),.3,.6);mk.set(col=mk.mix(t,tuple(c*.8 for c in COL[L]),(.90,.72,.40) ),rough=.25,coat=1.,coatr=.05)
+    box('lz',gx*.90,2*gy*.94,.05,(x0+gx*.5,cy,BZ),br,.02,4,.1);box('lp',gx*.80,2*gy*.88,.07,(x0+gx*.5,cy,BZ),mk.m,.02,4,.08)
+    for j in range(15):
+        n=i*15+j+1;c=j%8;q=j//8;x=x0+gx*(1.5+c+(.5 if q else 0)*0);y=y0-gy*(2*i+q+.5)
+        cyl('dish',r0*.99,.012,(x,y,BZ),dishmat(n),0,64);lathe('rim',[(r0*.96,.0),(r0*.955,.15),(r0*.97,.18),(r0*1.02,.19),(r0*1.07,.17),(r0*1.09,.0)],(x,y,BZ),br,64)
+        a,b=scr((x,y,BZ+.05)),scr((x+r0*1.12,y,BZ+.05));cells[n]=[round(a[0],1),round(a[1],1),round(b[0]-a[0],1)]
+json.dump(dict(cells=cells,mouth=scr(m0),cup=scr(m1),r=scr(m0+Vector((BR,0,0)))[0]-scr(m0)[0]),open(OUT+'rects.json','w'))
+if JOB=='full':
+    for n,(a,b,_) in cells.items():p=P3(a,b,BZ+.05);o=sphere('mb',ballmat('BINGO'[(n-1)//15],label(n)),r0*.90,48);o.location=(p.x,p.y,BZ+.22);o.rotation_euler=(rng.uniform(-.08,.08),rng.uniform(-.08,.08),rng.uniform(-.22,.22))
+# ══ カゴの中の玉 ══
+sim=np.load(ROOT+'sim.npz');SP,SQ,SA=sim['p'],sim['q'],sim['a'];B=[]
+for n in range(1,76):o=sphere('cb',ballmat('BINGO'[(n-1)//15],label(n)),BR,40);o.rotation_mode='QUATERNION';o.parent=cage;B.append(o)
+def pose(f,key=None):
+    a=float(SA[f]);cage.rotation_euler=(a,0,0);inv=Quaternion((1,0,0),-a)
+    for o,p,q in zip(B,SP[f],SQ[f]):
+        o.location=inv@Vector(p);k=inv@Quaternion(q)
+        if key is not None and o.rotation_quaternion.dot(k)<0:k=-k
+        o.rotation_quaternion=k
+        if key is not None:o.keyframe_insert('location',frame=key);o.keyframe_insert('rotation_quaternion',frame=key)
+    if key is not None:cage.keyframe_insert('rotation_euler',frame=key)
+# ══ 照明 ══
+area((-7,8,8),(C.x,C.y,0),1.8,1900,(1.,.80,.54));area((9,7,8),(5,0,0),1.6,900,(1.,.78,.52));area((0,-3,12),(0,0,0),6,300,(1.,.70,.52));spot((-1,9,7),(C.x,C.y-1,0),1500,(1.,.86,.64),50,.8,.5);spot((5,10,9),(bc[0],bc[1],BZ),2300,(1.,.84,.60),46,.8,.6)
+for x in(-8,-2.5,3,8.5):spot((x,8.5,-3.6),(x*1.02,-2,-6.6),380,(1.,.42,.30),70,.9,.4)
+if JOB in('bg','full'):
+    pose(0);shot(JOB,None if JOB=='bg' else [1070,100,832,832])
+if JOB=='spin':
+    F=len(SP);s.cycles.adaptive_threshold=.08;s.render.use_motion_blur=True;s.render.motion_blur_shutter=.6
+    a,b=(SPAN or [0,F])
+    for f in range(max(0,a-1),min(F,b+1)):pose(f,f)
+    for f in range(a,b):
+        s.frame_set(f);sharp=f<2 or f>F-12;s.cycles.samples=14 if DRAFT else 40 if sharp else 16 # 速く動いているコマは、ぶれるので粗く描いて速く済ませる
+        if not DRAFT:s.render.resolution_percentage=100 if sharp else 78
+        shot(f'spin_{f:03d}',CAGE);p=OUT+f'spin_{f:03d}.png';im=Image.open(p)
+        if im.size!=tuple(CAGE[2:]):im.resize(CAGE[2:],Image.LANCZOS).save(p)

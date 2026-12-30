@@ -4,7 +4,7 @@
 (function(){
   if(document.getElementById('small-bar'))return; // HIG と Material 3 は controls.js が出す
   const a=document.createElement('a');
-  a.id='back-small';a.href='home.html';
+  a.id='back-small';a.href='home.html?r=jihou';
   a.style.cssText='position:fixed;z-index:300;display:none;align-items:center;height:52px;padding:0 22px;white-space:nowrap;text-decoration:none;'+
     'font:600 16px var(--font,Arial,sans-serif);color:var(--fg,#e0e0e0);background:var(--soft,#17233f);border:1px solid var(--ctl-line,#3388ff);border-radius:var(--r-btn,4px);';
   document.documentElement.appendChild(a);

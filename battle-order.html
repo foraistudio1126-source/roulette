@@ -54,36 +54,57 @@ body { position:fixed; inset:0; font-family:'Casino Mincho','Hiragino Mincho Pro
 :is(#spin,#next):active { filter:brightness(.8); } :is(#spin,#next,#home):focus-visible { outline:4px solid #ffd98a; outline-offset:10px; }
 #spin:disabled { opacity:0; pointer-events:none; }
 #home { position:fixed; left:4px; top:0; padding:8px 14px; font-size:16px; color:#f0dfb8; text-decoration:none; text-shadow:0 1px 4px #000; } .away #home { display:none; }
+/* 同時に回すとき：左半分は iframe の盤 */
+#left { position:fixed; border:0; background:#04120b; transition:opacity .4s; } #left.out { opacity:0; }
+.both #gl { clip-path:inset(0 0 0 50%); } .both #stage { pointer-events:none; } .both #stage button { pointer-events:auto; }
+.both.under #gl { clip-path:none; }
+.seat.low { gap:10px; padding:0 14px 0 68px; border-radius:16px; } .seat.low::before { left:14px; width:42px; height:42px; margin-top:-21px; } .seat.low img { height:calc(100% - 12px); border-radius:8px; }
+/* 何回戦かの板 */
+#total { position:absolute; left:50%; top:26px; translate:-50% 0; display:flex; align-items:baseline; padding:4px 60px 12px; border:7px solid; border-image:linear-gradient(160deg,#f6dc98,#9c6a22 22%,#e9c573 45%,#7c5118 68%,#d9ae58) 7; background:radial-gradient(120% 150% at 30% 0,#c41e24,#7d0a10 60%,#56060a); color:#fbe6bd; font-size:58px; line-height:1.25; white-space:nowrap; box-shadow:0 16px 28px rgba(0,0,0,.5); animation:rule .4s cubic-bezier(.2,1.5,.4,1); }
+#total i { font:800 1.35em/1 'Casino Latin',serif; margin-right:.12em; }
+#total.big { top:270px; padding:10px 130px 40px; font-size:190px; }
 #nogl { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:40px; background:#04120b; }
 [hidden] { display:none!important; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-@media (prefers-reduced-motion:reduce) { .row.on,#rule { animation:none; } #seats,#spin,#tags { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .row.on,#rule,#total { animation:none; } #seats,#spin,#tags { transition:none; } }
 </style>
 </head>
 <body>
+<iframe id="left" title="何回戦かを決めるルーレット" tabindex="-1" hidden></iframe>
 <main id="stage">
-  <h1 class="sr">手番を決めるルーレット</h1>
+  <h1 class="sr" id="h1">手番を決めるルーレット</h1>
   <canvas id="gl" aria-hidden="true"></canvas>
   <div id="seats"></div>
   <div id="tags" aria-hidden="true"><svg viewBox="0 0 1920 1080"></svg></div>
   <div id="coin" hidden aria-hidden="true"><div class="sh"></div><div class="c3"></div></div>
   <p id="rule" hidden></p>
+  <p id="total" hidden></p>
   <div id="list"></div>
   <button id="spin" aria-label="SPIN" disabled></button>
   <button id="next" hidden>開始</button>
   <p class="sr" id="live" aria-live="polite"></p>
   <div id="nogl" hidden>このブラウザでは3D表示（WebGL2）が使えません</div>
 </main>
-<a id="home" href="home.html#settings-battle">← HOME</a>
+<a id="home" href="home.html?r=jihou#settings-battle">← HOME</a>
+<script src="game.js"></script>
 <script src="show.js"></script>
 <script src="battle-fx.js"></script>
 <script src="battle.js"></script>
 <script>
-/* バトルの手番決め。1人に1つずつ玉を投げ、落ちた目の数字で出る順を決める。
+/* バトルの前に回す盤。?r= でルーレットを選ぶ（なければ磁砲）
+     part なし  … 手番（磁台では順番）を決める。磁台では ?n= に、先に決まった回戦数が入る
+     part=rounds … 磁遊・磁台の、何回戦するかを決める。玉は1つで、目には「設定 → バトル」で選んだ数だけが並ぶ
+     part=both   … 磁台で両方を同時に回す。右半分がこのページの盤、左半分は part=rounds&half=1 を iframe で開いたもの
+   手番決めは、1人に1つずつ玉を投げ、落ちた目の数字で出る順を決める。
    小さい方が若いか、大きい方が若いかは「設定 → バトル」で選ぶ。「最後に決める」なら、玉が落ちたあとのコイントスで決める。
    盤・玉・音の処理は、カジノルーレットの試作（PR #13）から取り込んだもの。画像と書体は casino/ */
-const people=TVBattle.people(),n=people.length;
-if(n<2)location.replace(TVBattle.HOME);
+const Q=new URLSearchParams(location.search),PART=Q.get('part'),ROUNDS=PART==='rounds',BOTH=PART==='both',HALF=Q.has('half'),CONF=TVBattle.conf();
+const people=ROUNDS?[{name:'何回戦'}]:TVBattle.people(),n=people.length;
+let rounds=[1,2,3,4,5,6,7,8,9].includes(+Q.get('n'))?+Q.get('n'):0; // 何回戦か（磁遊・磁台）
+document.getElementById('home').href=TVBattle.HOME;if(HALF)document.getElementById('home').hidden=true;
+if(BOTH)document.body.classList.add('both');
+if(TVGame.multi)document.getElementById('h1').textContent=ROUNDS?'何回戦かを決めるルーレット':BOTH?'何回戦かと順番を決めるルーレット':'順番を決めるルーレット';
+if(TVGame.multi&&!ROUNDS&&!BOTH&&!rounds||n<2&&!ROUNDS)location.replace(TVBattle.HOME);
 const randomOf=l=>l[Math.floor(Math.random()*l.length)];
 
 /* ══════════════════════════════════════════════════
@@ -114,10 +135,11 @@ function toPx(x,y,z=0){
 }
 
 /* ── 目 ── 色は本物の盤と同じ並び（0 だけ緑、あとは赤と黒が交互） */
-const WHEEL_NO=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const WHEEL_NO=ROUNDS?Array.from({length:37},(_,i)=>CONF.nums[i%CONF.nums.length]):[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const pockets=WHEEL_NO.map((_,i)=>i?(i%2?0:1):2);
 /* n 個の、重ならない目。なるべく隣どうしを避ける */
 function pickPockets(){
+  if(ROUNDS){const x=randomOf(CONF.nums);return [randomOf(WHEEL_NO.map((v,i)=>v===x?i:-1).filter(i=>i>=0))];} // 目の数の差で偏らないように、先に数を選ぶ
   const out=[];
   while(out.length<n){
     const free=pockets.map((_,i)=>i).filter(i=>!out.includes(i)),far=free.filter(i=>!out.some(u=>[1,POCKETS-1].includes(Math.abs(u-i))));
@@ -229,8 +251,10 @@ function drawGlyphs(){
 }
 /* ── 人の並び ── 盤の左右に分け、上から順に置く */
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
-const SEAT_W=500,ROWS=Math.ceil(n/2),SEAT_H=Math.min(132,Math.floor(880/ROWS)-16);
-const seatAt=i=>{const right=i>=ROWS,k=right?i-ROWS:i,rows=right?n-ROWS:ROWS;return[right?1920-50-SEAT_W:50,590-(rows*(SEAT_H+16)-16)/2+k*(SEAT_H+16)];};
+/* SX: 同時に回すとき、盤を画面の右半分へずらす量。LX・RX2: 札を出してよい左右の端 */
+const SX=BOTH?480:0,LX=BOTH?960:HALF?480:0,RX2=HALF?1440:1920,LOW=BOTH||ROUNDS; // LOW: 名前を盤の下に置く
+const SEAT_W=ROUNDS?330:BOTH?256:500,ROWS=Math.ceil(n/2),SEAT_H=ROUNDS?68:BOTH?62:Math.min(132,Math.floor(880/ROWS)-16);
+const seatAt=i=>{if(ROUNDS)return[960-SEAT_W/2,866];if(BOTH)return[1112+i%3*(SEAT_W+12),n>3?866+(i/3|0)*(SEAT_H+12):900];const right=i>=ROWS,k=right?i-ROWS:i,rows=right?n-ROWS:ROWS;return[right?1920-50-SEAT_W:50,590-(rows*(SEAT_H+16)-16)/2+k*(SEAT_H+16)];};
 /* 画面の位置 → 台の上の点（高さ z） */
 function fromPx(x,y,z){const a=(x-960)/960*TANH,b=(540-y)/960*TANH,s=Math.sin(TILT),c=Math.cos(TILT),t=(z-CAM[2])/(b*s-c);return[a*t,CAM[1]+(s+b*c)*t,z];}
 const photo=p=>{const i=el('img');i.src=p.photo;i.alt='';return i;};
@@ -239,7 +263,7 @@ function fitName(e,px){e.style.fontSize=px+'px';if(e.scrollWidth>e.clientWidth)e
 function drawSeats(){
   people.forEach((p,i)=>{
     const[x,y]=seatAt(i),s=el('div','seat'),nm=el('div','nm',p.name);Object.assign(s.style,{left:x+'px',top:y+'px',width:SEAT_W+'px',height:SEAT_H+'px'});
-    if(p.photo)s.append(photo(p));s.append(nm);$('seats').append(s);fitName(nm,Math.min(54,SEAT_H*.5));
+    if(p.photo)s.append(photo(p));s.append(nm);$('seats').append(s);if(LOW)s.classList.add('low');fitName(nm,LOW?38:Math.min(54,SEAT_H*.5));
   });
 }
 
@@ -265,7 +289,7 @@ function moveTags(dt){
     if(g.x==null){g.x=tx;g.y=ty;}else{g.x+=(tx-g.x)*k;g.y+=(ty-g.y)*k;}
     g.b=b;g.cx=b[0]+g.x;g.cy=b[1]+g.y;
   });
-  const keep=g=>{g.cx=clamp(g.cx,g.w/2+M,1920-g.w/2-M);g.cy=clamp(g.cy,g.h/2+M,1080-g.h/2-M);};
+  const keep=g=>{g.cx=clamp(g.cx,LX+g.w/2+M,RX2-g.w/2-M);g.cy=clamp(g.cy,g.h/2+M,1080-g.h/2-M);};
   for(let q=0;q<24;q++){
     let hit=false;
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
@@ -331,7 +355,7 @@ function throwBall(b,k,r,start,end,tease){
   b.marks=[[start+dur*.9,()=>SE.chip(0,.10)],[t0+fall*.45,()=>SE.clack(.5)],...pts.slice(0,-1).filter(p=>!p.tip).map((p,i)=>[p.t,()=>SE.clack(.75-.13*i)]),[end,()=>{SE.seat();b.lit=performance.now();}]];
   b.hit=k;b.lit=0;b.roll=[start+dur*.6,t1];
 }
-const restAt=i=>{const[x,y]=seatAt(i);return fromPx(x+55,y+SEAT_H/2,BALL);}; // 枠の線の太さ3px＋丸の中心
+const restAt=i=>{const[x,y]=seatAt(i);return fromPx(x+(LOW?37:55)-SX,y+SEAT_H/2,BALL);}; // 枠の線の太さ3px＋丸の中心
 function resetBalls(){balls.length=0;for(let i=0;i<n;i++){const p=restAt(i);balls.push({path:()=>p,now:p,marks:[],roll:null,hit:-1,lit:0});}}
 
 /* ── 時計と描画 ── 途中でやり直したら、待っている処理をまとめて止める ── */
@@ -342,9 +366,9 @@ function tw(dur,fn,ease=E.io,delay=0,real=false){
 }
 const wait=ms=>tw(1,()=>{},E.lin,ms,true),until=s=>wait(Math.max(0,(s-clock())*1000));
 const go=f=>f().catch(e=>{if(e!==STOP)throw e;});
-const view={x:960,y:540,z:1,dim:0,dark:0};
+const view={x:960-SX,y:540,z:1,dim:0,dark:0};
 const viewTo=(to,ms,ease=E.io)=>{const a={...view};return tw(ms,u=>{for(const k in to)view[k]=mix(a[k],to[k],u);},ease);};
-const HUB=toPx(0,CY,.2),WIDE={x:960,y:540,z:1,dim:0,dark:0},CLOSE={x:HUB[0],y:HUB[1]+6,z:1.5,dim:1,dark:0},UNDER={x:960,y:540,z:1,dim:1,dark:.62};
+const HUB=toPx(0,CY,.2),ZOOM=BOTH||HALF?[1.26,1.36]:[1.5,1.72],close=z=>({x:HUB[0]-SX/z,y:HUB[1]+6,z}),CLOSE={...close(ZOOM[0]),dim:1,dark:0},UNDER={x:960,y:540,z:1,dim:1,dark:.62};
 let shake=0,quality=1,slow=0,last=0,tick=0;const jolt=v=>{if(!REDUCE.matches)shake=Math.max(shake,v);};
 function frame(now){
   requestAnimationFrame(frame);
@@ -468,38 +492,52 @@ async function spinWheel(seats){
   const order=balls.map((_,i)=>i).sort(()=>Math.random()-.5),end=k=>total-(k===n-1?0:(tease?PACE.TEASE:0)+(n-1-k)*gap);
   order.forEach((i,k)=>throwBall(balls[i],seats[i],SEAT,k*Math.min(.09,.7/n),end(k),tease&&k===n-1));
   rollSound(total-1.1);viewTo(CLOSE,1500,E.io);
-  if(tease){await until(total-.3-PACE.TEASE);viewTo({z:1.72},PACE.TEASE*1000,E.out);SE.drum(PACE.TEASE*1000);}
+  if(tease){await until(total-.3-PACE.TEASE);viewTo(close(ZOOM[1]),PACE.TEASE*1000,E.out);SE.drum(PACE.TEASE*1000);}
   await until(total);jolt(6);await wait(1200+n*90); // 吹き出しを読む間
 }
 async function showList(seats,big){
-  const two=n>7,rows=two?Math.ceil(n/2):n,h=Math.min(150,Math.floor((890-16*(rows-1))/rows)),fs=Math.min(60,h*.46),list=$('list');
+  const two=n>7,rows=two?Math.ceil(n/2):n,H=rounds?760:890,h=Math.min(150,Math.floor((H-16*(rows-1))/rows)),fs=Math.min(60,h*.46),list=$('list');
+  if(rounds){list.style.top='156px';list.style.height=H+'px';}
   list.style.gridTemplateRows=`repeat(${rows},${h}px)`;list.style.gridAutoColumns=(two?880:1240)+'px';list.style.setProperty('--w',n>9?'3.7em':'2.9em');
   const cards=people.map((p,i)=>({p,i,no:WHEEL_NO[seats[i]]})).sort((a,b)=>big?b.no-a.no:a.no-b.no).map(({p,i,no},k)=>{
     const r=el('div','row'),b=el('b','','番手'),nm=el('div','nm',p.name),ball=el('span','bl');b.prepend(el('i','',k+1));b.style.fontSize=fs*.62+'px';r.style.fontSize=fs+'px';ball.style.setProperty('--c',TINT[i]);
     r.append(b);if(p.photo)r.append(photo(p));r.append(nm,ball,el('span','no',no));list.append(r);fitName(nm,fs);return r;
   });
-  $('tags').classList.remove('on');$('coin').hidden=$('rule').hidden=true;await viewTo(UNDER,560);
+  $('tags').classList.remove('on');$('coin').hidden=$('rule').hidden=true;$('left').classList.add('out');document.body.classList.add('under');await viewTo(UNDER,560);
+  if(rounds){showTotal();await wait(500);}
   for(const r of cards){r.classList.add('on');SE.flip();await wait(n>8?230:360);}
   SE.good();jolt(8);
 }
+/* 何回戦かの板。big: 盤1つで決めたときは、大きく出す */
+function showTotal(big){const t=$('total');t.innerHTML=`<i>${rounds}</i>回戦`;t.className=big?'big':'';t.hidden=false;SE.fair();}
+/* 何回戦かを決める。同時に回すときは、結果を右の盤（親のページ）に渡す */
+async function spinRounds(){
+  busy=true;$('spin').disabled=true;const [k]=pickPockets();await spinWheel([k]);return WHEEL_NO[k];
+}
 function spin(){
+  if(ROUNDS){if(!busy)go(async()=>{
+    rounds=await spinRounds();$('tags').classList.remove('on');await viewTo(UNDER,560);showTotal(true);SE.good();jolt(8);
+    $('live').textContent=rounds+'回戦';$('next').textContent=CONF.turn==='sep'?'順番へ':'開始';$('next').hidden=false;$('next').focus({preventScroll:true});});
+    return;}
   if(busy)return;busy=true;$('spin').disabled=true;
   const seats=pickPockets(),first=TVBattle.first();
   go(async()=>{
-    await spinWheel(seats);const big=first==='toss'?await toss():first==='big';
+    const [,r]=await Promise.all([spinWheel(seats),BOTH?$('left').contentWindow.TVRounds():0]);if(BOTH)rounds=r;const big=first==='toss'?await toss():first==='big';
     const ids=people.map((p,i)=>[WHEEL_NO[seats[i]],p]).sort((a,b)=>big?b[0]-a[0]:a[0]-b[0]).map(a=>a[1]);
-    TVBattle.line(ids.map(p=>p.id));await showList(seats,big);
-    $('live').textContent=ids.map((p,i)=>`${i+1}番手 ${p.name}`).join('、');$('next').hidden=false;$('next').focus({preventScroll:true});
+    TVGame.multi?TVBattle.setup(rounds,ids.map(p=>p.id),true):TVBattle.line(ids.map(p=>p.id));await showList(seats,big);
+    $('live').textContent=(rounds?rounds+'回戦。':'')+ids.map((p,i)=>`${i+1}番手 ${p.name}`).join('、');$('next').hidden=false;$('next').focus({preventScroll:true});
   });
 }
-$('spin').onclick=spin;$('next').onclick=()=>TVBattle.go(0);
+$('spin').onclick=spin;$('next').onclick=()=>ROUNDS?TVBattle.decided(rounds):TVBattle.go(0);
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('a'))return;
   if(e.code==='Space'){e.preventDefault();$('next').hidden?spin():$('next').click();}else if(e.code==='KeyN'&&!$('next').hidden)$('next').click();
 });
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 function fit(){
-  const k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;
+  const k=Math.min(innerWidth/(HALF?960:1920),innerHeight/1080);
+  if(BOTH)Object.assign($('left').style,{left:innerWidth/2-960*k+'px',top:(innerHeight-1080*k)/2+'px',width:960*k+'px',height:1080*k+'px'});
+  $('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`;
   const w=Math.round(clamp(1920*k*Math.min(devicePixelRatio||1,2.5),960,2560)*quality);if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*9/16);}
 }
 addEventListener('resize',fit);
@@ -507,10 +545,13 @@ addEventListener('resize',fit);
 /* ── 起動 ── */
 (async()=>{
   const img=src=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error(src));i.src=src;});
-  const fonts=Promise.all([document.fonts.load(MIN(40),people.map(p=>p.name).join('')+'番手大小数がきいさ方若い'),document.fonts.load(LAT(40),'0')]).catch(()=>{});
+  const fonts=Promise.all([document.fonts.load(MIN(40),people.map(p=>p.name).join('')+'番手大小数がきいさ方若い何回戦'),document.fonts.load(LAT(40),'0')]).catch(()=>{});
   const pics=await Promise.all(['bg','ring_red','ring_black','ring_green','ring_ivory','inner'].map(f=>img('casino/'+f+'.webp')));await fonts;
-  program();pics.forEach((p,i)=>upload(i,p));gl.uniform3fv(U['uTint[0]'],new Float32Array(TINT.flatMap(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)))));
-  drawGlyphs();sendPockets();drawSeats();resetBalls();drawTags();makeCoin();fit();requestAnimationFrame(frame);$('stage').classList.add('ready');busy=false;$('spin').disabled=false;
+  program();pics.forEach((p,i)=>upload(i,p));gl.uniform3fv(U['uTint[0]'],new Float32Array(TINT.flatMap(c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)))));if(ROUNDS)gl.uniform3fv(U['uTint[0]'],[1,.72,.12]);
+  drawGlyphs();sendPockets();drawSeats();resetBalls();drawTags();makeCoin();fit();requestAnimationFrame(frame);
+  if(BOTH){const f=$('left');f.src=TVBattle.WHEEL+'part=rounds&half=1';f.hidden=false;await new Promise(ok=>{const t=setInterval(()=>{if(f.contentWindow?.TVRounds){clearInterval(t);ok();}},50);});} // 左の盤の準備ができるまで、SPIN は押せない
+  $('stage').classList.add('ready');busy=false;$('spin').disabled=false;
+  if(HALF){$('spin').hidden=true;window.TVRounds=()=>{AC.resume();return spinRounds();};}
 })().catch(e=>{$('nogl').textContent='画像を読み込めませんでした。ページを開き直してください';$('nogl').hidden=false;$('stage').classList.add('ready');console.error(e);});
 </script>
 </body>

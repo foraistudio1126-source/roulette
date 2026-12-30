@@ -23,6 +23,9 @@
 #fx .picks.two .ic{grid-area:2/2;margin-right:calc(12*var(--u));}
 #fx .picks.two b{grid-area:2/1;}
 #fx .picks.two small{grid-column:1/-1;}
+#fx .dim h3{margin-top:0;}#fx .dim .seg{margin-top:calc(10*var(--u));}
+/* 「見た目」を足しても、背景の5つがスクロールなしで並ぶ高さ */
+[data-design=m3]:not([data-small]) #pane-bg .picks label{padding-block:calc(4*var(--u));}[data-design=m3]:not([data-small]) #fx #pane-bg .picks canvas{width:calc(94*var(--u));border-radius:calc(14*var(--u));}#pane-bg{gap:calc(10*var(--u));}#pane-bg h3{margin-top:0;}
 #fx small{font-size:.84em;line-height:1.4;}
 #fx h3{display:flex;align-items:center;gap:calc(14*var(--u));font-size:1.12em;margin-top:calc(8*var(--u));}
 #fx h3 span{font-size:.8em;padding:calc(4*var(--u)) calc(16*var(--u));border-radius:calc(20*var(--u));background:#ffd3cd;}

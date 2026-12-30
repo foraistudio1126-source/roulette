@@ -476,7 +476,7 @@ body.chrome-off #score-chip { right:40px; }
   <div id="full-head"><span id="full-icon" style="display:flex"></span><span id="full-word"></span></div>
   <div id="full-cards"></div>
 </div>
-<a href="home.html" id="back">← HOME</a>
+<a href="home.html?r=jihou" id="back">← HOME</a>
 <button class="corner-btn" id="btn-settings" aria-controls="fx-panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>設定</button>
 <section id="fx-panel" aria-label="設定">
   <h2>設定</h2>
@@ -486,7 +486,7 @@ body.chrome-off #score-chip { right:40px; }
   <p>「自動」は、1回終わるごとに次の背景へ切り替わります。</p>
   <h3>演出とランキング</h3>
   <p style="margin-top:0">お題クリア・ルーレット中の演出・ランキングは、どのデザインでも共通です。ホームの設定でまとめて変えます。</p>
-  <a class="fx-btn" id="fx-all" href="home.html#settings-show">ホームの設定を開く</a>
+  <a class="fx-btn" id="fx-all" href="home.html?r=jihou#settings-show">ホームの設定を開く</a>
 </section>
 <button class="corner-btn" id="btn-hide">非表示</button>
 <button id="btn-show">表示</button>
@@ -769,7 +769,7 @@ function build(){
     const wrap=document.createElement('div');wrap.className='plate-wrap';
     wrap.style.left=ox+'px';wrap.style.top=oy+'px';
     const box=document.createElement('div');box.className='plate-box';
-    box.innerHTML=`<div class="p-genre">${cfg.genre||`プレート${i+1}`}</div>`+
+    box.innerHTML=`<div class="p-genre">${String(cfg.genre||`プレート${i+1}`).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`)}</div>`+
       `<div class="p-text"></div>`+
       `<div class="p-type">—</div><div class="p-flash"></div>`;
     wrap.insertAdjacentHTML('beforeend','<div class="stamp"></div>');
