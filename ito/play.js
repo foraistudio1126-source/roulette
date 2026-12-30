@@ -1,5 +1,5 @@
 /* 参加者の画面（スマホ）：名前を入れる → お題を出して投票 → カードを引く → 答えを送る → めくる投票 → 結果。親もこの画面で遊ぶ */
-import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,decided,ending} from './base.js';
+import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,chips,stage,ending} from './base.js';
 if(!code)location.replace('index.html');
 
 const token=store.get('token')??crypto.randomUUID?.()??[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -20,16 +20,19 @@ function heard(was,m){
   if(m.phase!=='done')told=false;else if(!was?.me)told=true; // 開き直したときは鳴らさない
   if(!was?.me)return;
   const up=l=>l.filter(p=>p.number!=null),old=new Set(up(was.line).map(p=>p.id)),now=up(m.line).filter(p=>!old.has(p.id)),end=m.phase==='done'&&!told;
-  if(was.topic.text)now.forEach((p,k)=>{se('snap',.6,k*620);if(!end||k<now.length-1)se(p.miss?'judge_ng':'judge_ok',.6,k*620+430);});
+  if(was.topic.text)now.forEach((p,k)=>{se('snap',.6,k*620);if((!end||k<now.length-1)&&(p.miss||!now[k+1]?.miss))se(p.miss?'judge_ng':'judge_ok',.6,k*620+430);});
+  const skip=now.filter(p=>p.miss).map(p=>p.id===m.me?.id?'あなた':p.name+'さん');
+  if(skip.length&&!end)say(`まちがい！ ${skip.join('、')}のほうが小さい数字でした`);
   if(end)setTimeout(()=>{if(s?.phase!=='done'||told)return;told=true;ending(s.line.filter(p=>p.miss).length);render();},Math.max(0,now.length-1)*620+1100);
 }
 
 // ── 入る ──
 function enter(){
+  const view=stage((m,was)=>{s=m;if(!m.me)return;store.set('in',code);heard(was,m);render();});
   net=connect(()=>({role:'player',token,name,key:store.get('host')?.[code]}),{
-    state:m=>{const was=s;s=m;if(!m.me)return;store.set('in',code);heard(was,m);render();if(was?.me&&was.phase!=='write'&&m.phase==='write')decided(m);},
-    error:m=>{if(m.join)ask();say(m.text);},
-    gone:c=>{store.set('in',null);for(const k of ['topic','scale','life','theme','themed','invite','lead'])$(k).hidden=true;show('s-wait');$('people').replaceChildren();$('wait').textContent=c===4004?'この部屋はもうありません。番号を確かめてください。':c===4001?'部屋から外れました。もう一度入るには、QRコードを読み取ってください。':'この部屋には、これ以上つなげません。';}
+    state:view,
+    error:m=>{if(m.join){view.stop();ask();}say(m.text);},
+    gone:c=>{view.stop();store.set('in',null);for(const k of ['topic','scale','life','theme','themed','invite','lead'])$(k).hidden=true;show('s-wait');$('people').replaceChildren();$('wait').textContent=c===4004?'この部屋はもうありません。番号を確かめてください。':c===4001?'部屋から外れました。もう一度入るには、QRコードを読み取ってください。':'この部屋には、これ以上つなげません。';}
   });
 }
 function ask(){net=null;$('topic').hidden=$('scale').hidden=$('life').hidden=$('lead').hidden=true;$('name').value||=name;show('s-join');}
@@ -112,6 +115,7 @@ function lineup(){
     const li=el('li'),r=el(can?'button':'div','row '+[open&&'open',p.miss&&'miss',p.id===me.id&&'mine',on&&'on',s.final&&!open&&p.i==null&&'dim'].filter(Boolean).join(' ')),t=el('div');
     t.append(el('b','',p.text),el('small','',p.id===me.id?p.name+'（あなた）':p.name));r.append(el('div','n latin',p.number??''),t);
     if(on)r.append(el('em','','投票'));
+    if(p.votes?.length)r.append(chips(p.votes));
     if(can){r.type='button';r.dataset.i=p.i;r.setAttribute('aria-pressed',on);r.onclick=()=>phase==='guess'?net.send({t:'vote',i:p.i,turn:s.turn}):once({t:'pick',i:p.i,turn:s.turn});}
     li.append(r);return li;
   }));

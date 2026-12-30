@@ -71,8 +71,22 @@ test('めくる投票：多かった人をめくる。自分にも入れられ�
 test('めくる投票も、同数なら決戦、決戦も同数なら親。2人なら割れたら親',()=>{
   const g=ready(4,[1,2,3,4]);run(g,{t:'reveal'});say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);
   assert.equal(g.final,true);assert.equal(g.phase,'guess');assert.deepEqual(view(g).line.map(c=>c.i),[0,1,null,null]);
-  say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);assert.equal(g.phase,'choose');assert.ok(pick(g,3).error);pick(g,1);assert.deepEqual(g.line,['p1']);assert.equal(g.phase,'guess');assert.equal(g.final,false);
+  say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);assert.equal(g.phase,'choose');assert.ok(pick(g,3).error);pick(g,1);assert.deepEqual(g.line,['p1','p0']);assert.equal(g.phase,'guess');assert.equal(g.final,false);assert.equal(g.last.how,'host');
   const h=ready(2,[80,20]);run(h,{t:'reveal'});assert.equal(h.phase,'guess');say(h,0,0);say(h,1,1);assert.equal(h.phase,'choose');pick(h,0);assert.equal(h.phase,'done');assert.deepEqual(view(h).line.map(c=>c.miss),[false,true]);
+});
+test('まちがえたら、飛ばされた小さい数字の人をその場でめくる',()=>{
+  const g=ready(5,[60,10,90,30,80]);run(g,{t:'reveal'});const all=i=>{for(let w=0;w<5;w++)say(g,w,i);};
+  all(0);assert.deepEqual(g.line,['p0','p1','p3']);assert.equal(g.phase,'guess');assert.deepEqual(view(g).line.map(c=>c.miss),[false,true,true,false,false]);assert.deepEqual(g.cands.map(c=>c.by),['p2','p4']);
+  assert.deepEqual(view(g).line.map(c=>c.number),[60,10,30,null,null]);
+  all(4);assert.deepEqual(g.line,['p0','p1','p3','p4','p2']);assert.equal(g.phase,'done');assert.equal(view(g).line.filter(c=>c.miss).length,2);
+});
+test('だれがどれに投票したかと、決まったことを全員に知らせる',()=>{
+  const g=poll(4),n=()=>view(g).last?.n;assert.equal(view(g).last,null);vote(g,0,1);
+  assert.deepEqual(view(g,{id:'p3'}).cands.find(c=>c.text==='お題1').votes,['人0']);
+  vote(g,1,0);vote(g,2,1);vote(g,3,0);assert.equal(view(g).last.kind,'tie');assert.equal(view(g).last.how,'vote');assert.equal(view(g).last.board.length,2);const a=n();
+  vote(g,0,1);vote(g,1,0);vote(g,2,1);vote(g,3,1);let l=view(g).last;assert.equal(l.kind,'topic');assert.notEqual(l.n,a);assert.deepEqual(l.board,[{label:'お題1',names:['人0','人2','人3']},{label:'お題0',names:['人1']}]);
+  const h=ready(3,[50,10,90]);assert.equal(view(h).last.how,'only');run(h,{t:'reveal'});say(h,0,1);assert.deepEqual(view(h).line.map(c=>c.votes),[[],['人0'],[]]);
+  say(h,1,1);say(h,2,2);l=view(h).last;assert.equal(l.kind,'flip');assert.equal(l.name,'人1');assert.deepEqual(l.board.map(b=>b.label),['人1','人2']);assert.ok(!/90|50/.test(JSON.stringify(view(h))));
 });
 test('ライフは人数−2。めくり始めたら変わらない。次のお題で戻る',()=>{
   const g=ready(5,[1,2,3,4,5]);assert.equal(view(g).life,3);run(g,{t:'reveal'});run(g,{t:'kick',id:'p4'});assert.equal(view(g).life,3);run(g,{t:'next'});assert.equal(view(g).life,2);

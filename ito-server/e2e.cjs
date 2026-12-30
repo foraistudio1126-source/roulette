@@ -26,7 +26,9 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await host.click('#go');await all(p=>p.waitForSelector('#s-vote:not([hidden])'));
   assert.equal(await P[0].locator('.cand:disabled').count(),1); // 自分のお題には入れられない
   const tie=async()=>{await vote(P[0],'強そう');await vote(P[1],'強そう');await vote(P[2],'真夜中');await vote(me,'真夜中');};
-  await tie();await all(p=>until(p,()=>document.querySelectorAll('.cand').length===2&&!document.querySelector('.cand.on')));
+  await vote(P[0],'強そう');await all(p=>until(p,()=>document.querySelector('.cand .chips')?.textContent==='あかり'));await shot(host,'1-vote-host');await shot(P[1],'1-vote'); // だれが投票したか、みんなに見える
+  await tie();await host.waitForSelector('.fate.tie .tally');await host.waitForTimeout(600);await shot(host,'1-tie-host');
+  await all(p=>until(p,()=>!document.querySelector('.fate')&&document.querySelectorAll('.cand').length===2&&!document.querySelector('.cand.on')));
   await tie();await me.waitForSelector('button.cand:not(.on)');await P[0].waitForSelector('div.cand');assert.equal(await P[0].locator('button.cand').count(),0);
   await until(me,()=>document.querySelector('#topic').textContent.includes('親が決める'));await vote(me,'真夜中');
 
@@ -48,15 +50,16 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await all(p=>p.waitForSelector('button.row'));assert.equal(await host.locator('#line .num').count(),0); // めくる前の数字は、みんなの画面に無い
   const row=(p,i)=>p.click(`button.row:has-text("${say[i]}")`),by=nums.map((n,i)=>[n,i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); // 小さい順
   await row(P[0],by[0]);await P[0].waitForSelector('.row.on');await shot(P[0],'3-guess');await shot(host,'3-guess-host');
-  await row(P[1],by[0]);await row(P[2],by[1]);await row(me,by[1]);
-  await all(p=>until(p,()=>document.querySelectorAll('button.row').length===2&&!document.querySelector('.row.on')));await shot(P[1],'3-final');
+  await row(P[1],by[0]);await row(P[2],by[1]);await until(host,()=>document.querySelectorAll('#line .chips span').length===3);await shot(host,'3-votes-host');await shot(P[1],'3-votes');await row(me,by[1]);
+  await all(p=>until(p,()=>!document.querySelector('.fate')&&document.querySelectorAll('button.row').length===2&&!document.querySelector('.row.on')));await shot(P[1],'3-final');
   await row(P[0],by[0]);await row(P[1],by[0]);await row(P[2],by[1]);await row(me,by[1]);
   await host.waitForSelector('#line .card[role=button]');await shot(host,'3-choose');await until(P[0],()=>document.querySelector('div.row.dim')&&!document.querySelector('button.row'));
-  await host.click(`#line .card[role=button]:has-text("${say[by[1]]}")`); // わざと、2番目に小さい人をめくる
-  await all(p=>until(p,()=>document.querySelectorAll('.row.open').length===1&&document.querySelectorAll('button.row').length===3));await host.waitForTimeout(900);await shot(host,'4-opened');await shot(P[2],'4-phone');
-  await host.reload();await host.waitForSelector('#line .card.up');assert.equal(await host.locator('#line .up').count(),1); // 開き直しても続きから
-  await all(p=>row(p,by[0]));await all(p=>until(p,()=>document.querySelectorAll('.row.open').length===2));
-  await all(p=>row(p,by[2]));await all(p=>p.waitForSelector('#win:not([hidden])'));
+  await host.click(`#line .card[role=button]:has-text("${say[by[1]]}")`); // わざと、2番目に小さい人をめくる。飛ばされた人も、その場でめくられる
+  await all(p=>until(p,()=>document.querySelectorAll('.row.open').length===2&&document.querySelectorAll('button.row').length===2));await until(P[0],()=>document.querySelector('#msg').textContent.includes('まちがい'));await shot(P[2],'4-phone');await host.waitForTimeout(1700);await shot(host,'4-opened');
+  await host.reload();await host.waitForSelector('#line .card.up');assert.equal(await host.locator('#line .up').count(),2); // 開き直しても続きから
+  await row(P[0],by[2]);await row(P[1],by[2]);await row(P[2],by[2]);await row(me,by[3]);
+  await all(p=>p.waitForSelector('.fate.flip .won'));assert.match(await P[0].textContent('.fate .won'),/^3票/);assert.equal(await P[0].locator('.row.open').count(),2);await me.waitForTimeout(700);await Promise.all([shot(host,'5-flip-host'),shot(P[0],'5-flip')]); // 演出が終わるまで、めくらない
+await all(p=>p.waitForSelector('#win:not([hidden])'));
   await host.waitForSelector('#result:not([hidden])');await host.waitForTimeout(500);await shot(host,'5-done');
   assert.match(await host.textContent('#result'),/1枚/);assert.equal(await host.locator('.card.miss').count(),1);
   for(const p of [host,...P])assert.match(await p.getAttribute('#life','aria-label'),/ 1$/);await shot(P[0],'5-phone');

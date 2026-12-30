@@ -98,6 +98,7 @@ export function ballot(e,s,press){
     const own=c.mine&&s.phase==='vote'&&s.players.length>2,on=s.phase==='vote'&&s.me?.vote===i,b=el(press?'button':'div','cand plate'+(on?' on':''));
     b.append(el('b','',c.text));if(c.lo||c.hi)b.append(el('small','',`1 ${c.lo||'小さい'}　→　100 ${c.hi||'大きい'}`));
     if(on)b.append(el('em','','投票しました'));else if(c.mine)b.append(el('em','','自分のお題'));
+    if(c.votes.length)b.append(chips(c.votes));
     if(press){b.type='button';b.dataset.i=i;b.disabled=own;b.setAttribute('aria-pressed',on);b.onclick=()=>press(i);}
     return b;
   }));
@@ -186,15 +187,46 @@ export function life(e,s,missed){
   e.setAttribute('aria-label','ライフ '+left);
 }
 
-/* お題が決まったときの演出。札が裏返って、お題が出る。押すと飛ばせる */
-export function decided(s){
+/* 名前の札を並べる（だれが投票したか） */
+export function chips(names,cls=''){const e=el('div','chips '+cls);e.append(...names.map(n=>el('span','',n)));return e;}
+
+/* 決まったときの演出。お題は札が裏返って出る。押すと飛ばせる。閉じたら、返した Promise が終わる */
+function verdict(s){
   document.querySelector('.fate')?.remove();
-  const f=el('div','fate'),c=el('div','fcard'),back=el('div','fback'),front=el('div','ffront plate'),m=el('div','sc scale'),n=[...s.topic.text].length;
-  back.innerHTML=`<span>${suit(0)}</span>`;scale(m,s.topic);
-  const h=el('h2',n>24?'xl':n>12?'l':'',s.topic.text);
-  front.append(el('p','','お題決定！'),h,m);if(s.topic.by)front.append(el('p','by',s.topic.by+'さんのお題'));
-  c.append(back,front);f.append(el('div','rays'),c);f.setAttribute('role','status');document.body.append(f);
-  const end=()=>{f.classList.add('out');setTimeout(()=>f.remove(),300);};
-  const t=setTimeout(end,calm?1800:3200);f.onclick=()=>{clearTimeout(t);end();};
-  se('snap',.7,calm?0:450);se('start',.8,calm?0:750);
+  const {kind,how,board}=s.last,tie=kind==='tie',flip=kind==='flip',f=el('div','fate '+kind+(board.reduce((k,b)=>k+b.names.length,0)>9?' big':'')),c=el('div','fcard'),front=el('div','ffront plate');
+  const text=flip?s.last.name+'さん':s.topic.text,n=[...text].length,win=!tie&&how==='vote'?board[0]:null;
+  if(tie)front.append(el('p','',how==='host'?'親が決めます':'決戦投票へ'),el('h2','','同数！'));
+  else{
+    front.append(el('p','',(flip?'めくる人':'お題')+(how==='host'?'を親が決定！':'決定！')),el('h2',n>24?'xl':n>12?'l':'',text));
+    if(flip)front.append(el('p','say',s.last.text));
+    else{const m=el('div','sc scale');scale(m,s.topic);front.append(m);if(s.topic.by)front.append(el('p','by',s.topic.by+'さんのお題'));}
+  }
+  if(win){const d=el('div','won');d.append(el('b','',win.names.length+'票'),chips(win.names));front.append(d);}
+  const others=win?board.slice(1):board;
+  if(others.length){
+    const l=el('ul','tally'+(others.length>4?' many':''));
+    for(const o of others){const li=el('li');li.append(el('b','',o.label),el('i','',o.names.length+'票'),chips(o.names));l.append(li);}
+    front.append(l);
+  }
+  if(kind==='topic'){const back=el('div','fback');back.innerHTML=`<span>${suit(0)}</span>`;c.append(back);}
+  c.append(front);if(!tie)f.append(el('div','rays'));f.append(c);f.setAttribute('role','status');document.body.append(f);
+  if(kind==='topic'){se('snap',.7,calm?0:450);se('start',.8,calm?0:750);}else if(flip)se('start',.7,calm?0:200);else se('snap',.7);
+  return new Promise(done=>{
+    const end=()=>{clearTimeout(t);f.onclick=null;f.classList.add('out');setTimeout(()=>f.remove(),300);done();};
+    const t=setTimeout(end,(kind==='topic'?3400:2800)+Math.min(1600,others.length*400));f.onclick=end;
+  });
+}
+/* 届いた部屋の様子を draw(いま, 前) に渡す。何かが決まったときは、演出が終わるまで次の画面を待たせる */
+export function stage(draw){
+  let last=null,held=null,busy=false,over=false;
+  const push=async m=>{
+    if(over)return;
+    if(busy){held=m;return;}
+    const was=last;last=m;
+    if(was&&m.last&&m.last.n!==was.last?.n){busy=true;await verdict(m);busy=false;if(over)return;}
+    draw(m,was);
+    if(held){const h=held;held=null;push(h);}
+  };
+  push.stop=()=>{over=true;document.querySelector('.fate')?.remove();};
+  return push;
 }

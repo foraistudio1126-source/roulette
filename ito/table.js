@@ -1,5 +1,5 @@
 /* みんなで見る画面。合い言葉を持つブラウザだけが操作でき、ほかから開くと見るだけになる（配信に重ねるときはこちら） */
-import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,decided,ending} from './base.js';
+import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,chips,stage,ending} from './base.js';
 
 let s=null,cards=new Map(),shown=-1,settled=false,timers=[],armed=0;
 const body=document.body,line=$('line'),tall=matchMedia('(max-aspect-ratio:1/1)');
@@ -16,10 +16,11 @@ $('mine').href=link;
 $('room').onclick=()=>$('d-room').showModal();
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();}));
 
+const view=stage(m=>{s=m;render();});
 const net=connect(()=>({role:'table',key:store.get('host')?.[code]}),{
-  state:m=>{const was=s?.phase;s=m;render();if(was&&was!=='write'&&m.phase==='write')decided(m);},
+  state:view,
   error:m=>note(m.text,true),
-  gone:c=>{body.dataset.phase='gone';$('topic').textContent=c===4004?'この部屋はもうありません':'この部屋には、これ以上つなげません';$('home').style.visibility='visible';for(const id of ['setup','line','result'])$(id).hidden=true;document.querySelector('footer').hidden=true;}
+  gone:c=>{view.stop();body.dataset.phase='gone';$('topic').textContent=c===4004?'この部屋はもうありません':'この部屋には、これ以上つなげません';$('home').style.visibility='visible';for(const id of ['setup','line','result'])$(id).hidden=true;document.querySelector('footer').hidden=true;}
 });
 const send=net.send;
 /* 返事が来るまで、同じボタンを2回は受けない */
@@ -108,6 +109,8 @@ function rowCards(){
     let c=cards.get(p.id);if(!c){c=makeCard();cards.set(p.id,c);}
     c.querySelector('.seal')?.remove();c.dataset.id=p.id;
     c.write(p.text,p.name);if(p.number!=null)c.face(p.number);
+    const old=c.querySelector(':scope>.chips'),v=p.votes??[];
+    if(old?.textContent!==v.join('')){old?.remove();if(v.length)c.append(chips(v,v.length>9||v.length>2&&s.line.length>8?'full':v.length>4?'many':''));}
     c.dataset.i=p.i;c.classList.toggle('dim',s.final&&p.number==null&&p.i==null); // 決戦に残らなかった人
     if(s.host&&s.phase==='choose'&&p.i!=null){c.tabIndex=0;c.setAttribute('role','button');}else{c.removeAttribute('tabindex');c.removeAttribute('role');}
     return c;
@@ -130,7 +133,7 @@ function hearts(){$('life').hidden=!s.topic.text;life($('life'),s,s.line.filter(
 function turn(i,p,quiet){
   const c=cards.get(p.id);if(!c)return;
   c.turn(true);if(!quiet)se('snap',.8);
-  const mark=()=>{c.classList.toggle('miss',p.miss);c.classList.toggle('hit',!p.miss);if(quiet)return;hearts();if(s.phase!=='done'||i<s.line.length-1)se(p.miss?'judge_ng':'judge_ok',.6);}; // 最後の1枚は、結果の音だけにする
+  const mark=()=>{c.classList.toggle('miss',p.miss);c.classList.toggle('hit',!p.miss);if(quiet)return;hearts();if((s.phase!=='done'||i<s.line.length-1)&&(p.miss||!s.line[i+1]?.miss))se(p.miss?'judge_ng':'judge_ok',.6);}; // 小さい人を飛ばした札では、成功の音を鳴らさない。 // 最後の1枚は、結果の音だけにする
   if(quiet||calm)mark();else timers.push(setTimeout(mark,430));
 }
 function finish(quiet){

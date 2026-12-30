@@ -82,3 +82,17 @@ b,h1,h2{font-weight:700;}
 .ffront .sc{width:100%;font-size:.85em;}.ffront .by{font-size:.85em;letter-spacing:0;color:var(--dim);}
 .fback{transform:rotateY(180deg);display:grid;place-items:center;border-radius:.7em;border:.45em solid var(--ivory);background:repeating-linear-gradient(45deg,transparent 0 .7em,var(--gold) .7em .78em),repeating-linear-gradient(-45deg,transparent 0 .7em,var(--gold) .7em .78em),var(--red);}
 .fback span{width:4.4em;height:4.4em;display:grid;place-items:center;border:.16em solid var(--gold);border-radius:50%;background:var(--red);color:var(--gold);}.fback svg{width:58%;}
+
+/* だれが投票したか */
+.chips{display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;font-size:.78em;}.chips span{padding:.08em .7em .2em;border-radius:99px;background:#ffe3a3;color:#1d130c;font-weight:700;line-height:1.4;max-width:100%;overflow-wrap:anywhere;animation:chip .25s cubic-bezier(.2,1.6,.4,1);}
+@keyframes chip{from{transform:scale(.4);opacity:0;}}
+/* 投票で決まったときの演出 */
+.fate:is(.flip,.tie) .fcard{animation:slam .5s cubic-bezier(.2,1.3,.4,1) backwards;}@keyframes slam{from{transform:scale(1.7);opacity:0;}}
+.flip .rays{animation:rays 26s linear infinite,show .3s .3s backwards;}.tie .ffront h2{color:#ffce3a;font-size:3em;}
+.fcard{max-height:92dvh;}.ffront{max-height:92dvh;overflow:auto;}
+.ffront .say{font-size:1.25em;letter-spacing:0;color:#f6f1e4;overflow-wrap:anywhere;}
+.won{display:grid;gap:.4em;justify-items:center;}.won>b{font-size:1.5em;line-height:1.1;color:#ffd98a;}
+.tally{list-style:none;width:100%;display:grid;gap:.45em;padding-top:.7em;border-top:1px solid var(--line);font-size:.85em;}
+.tally li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr);gap:.7em;align-items:center;text-align:left;}.tally li b{overflow-wrap:anywhere;line-height:1.3;}.tally i{font-style:normal;font-weight:700;color:#ffd98a;}.tally .chips{justify-content:flex-start;}
+.tally .chips span{background:rgba(255,227,163,.2);color:#ffe9b8;}.tally.many{font-size:.68em;gap:.25em;}
+.ffront{align-content:safe center;}.fate.big{font-size:clamp(14px,1.45vw,28px);}.fate.big .fcard{width:min(92vw,38em);}

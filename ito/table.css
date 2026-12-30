@@ -37,6 +37,8 @@ main{position:relative;min-height:0;display:grid;place-items:center;padding:.1re
 #line .seat{width:var(--cw);aspect-ratio:5/7;position:relative;display:grid;place-items:center;border:.03rem dashed var(--line);border-radius:.18rem;text-align:center;font-weight:700;background:rgba(6,22,12,.35);overflow-wrap:anywhere;word-break:auto-phrase;}
 #line .seat small{display:block;font-weight:400;font-size:.22rem;color:var(--dim);}
 .card .seal{position:absolute;z-index:2;right:-6cqw;top:-6cqw;padding:2cqw 6cqw 3cqw;border-radius:99px;background:#fbf4e4;color:var(--ink);font-size:9cqw;font-weight:700;box-shadow:0 1cqw 3cqw rgba(0,0,0,.5);animation:pop .3s cubic-bezier(.2,1.6,.4,1);}
+/* めくる投票の、投票した人 */
+#line .card>.chips{position:absolute;z-index:2;left:2cqw;right:2cqw;top:-5cqw;font-size:8.5cqw;gap:1.5cqw;}#line .card>.chips.many{font-size:6.6cqw;}#line .card>.chips.full{font-size:5.4cqw;gap:1cqw;}#line .card>.chips span{box-shadow:0 .6cqw 2cqw rgba(0,0,0,.6);}
 .card.deal{animation:deal .45s cubic-bezier(.2,.8,.25,1);}
 @keyframes deal{from{opacity:0;transform:translateY(-3rem) rotate(24deg);}}@keyframes pop{from{transform:scale(0);}}
 
