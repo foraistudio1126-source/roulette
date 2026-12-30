@@ -13,6 +13,7 @@ export const LIST={
   'steel-2':[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']],
   steel:[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]
 }[D];
+if(G.id==='play'&&G.flat&&D==='original')LIST.unshift(LIST.pop()); // 磁遊の二次元・レガシーは、オーロラが初期値（battle.js の skinOf も同じ）
 const KEYS=[['スペース','SPIN・もう一度'],['T','タイマー開始・停止'],['Enter','結果発表'],['R','ランキング'],['N','次の人'],['Esc','閉じる'],['H','ボタンの非表示・表示']],B=window.TVBattle;
 if(B?.on){KEYS.splice(3,2,...(B.group?[['1〜6',G.id==='play'?'順位を付ける・取り消す':'タイマーを始める']]:[]),['N',B.group?'次の回戦':'次の人']);}
 
@@ -22,6 +23,10 @@ export function drop(x,base){
   if(typeof x==='function'){const c=document.createElement('canvas');c.width=1920;c.height=1080;x(c.getContext('2d'));e.append(c);}
   document.documentElement.style.setProperty('--bg',base||''); // 空にすると、デザインの元の色に戻る
 }
+
+/* 「設定」の「見た目」。二次元と三次元を持つ磁浮・磁遊で、読み込み直して切り替える */
+export const dimOpt=()=>({title:'見た目',name:'dim',items:[[2,'二次元','<rect x="3.500" y="6" width="17" height="12" rx="2"/>'],[3,'三次元','<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>']],
+  get:()=>document.documentElement.dataset.dim,set:v=>location.replace(`?design=${window.TVDesign.get()}&dim=${v}#look`)});
 
 /* paint(name): 背景を変える
    opts: 背景の上に足す項目。{title, name, items:[[値,名前,印（24×24 の SVG の中身）]], get()＝いまの値, set(値), note＝説明}。items が無ければ説明だけ。回している間は選べない */

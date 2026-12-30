@@ -12,8 +12,8 @@
 <script src="help.js"></script>
 <script src="show.js"></script>
 <script>
-/* 磁台のホーム：三次元（stage.html）か二次元（stage-2d.html）か。選んだほうを覚える。初めは三次元 */
-if(TVGame.id==='stage'){let v;try{v=localStorage.getItem('tvmagnet-dim@stage');}catch{}document.documentElement.dataset.dim=v==='2'?'2':'3';}
+/* 磁遊と磁台のホーム：三次元か二次元か。選んだほうを覚える。初めは三次元。磁台は stage.html と stage-2d.html、磁遊は play.html の ?dim= で分かれる */
+if(TVGame.id==='play'||TVGame.id==='stage'){let v;try{v=localStorage.getItem(TVGame.key('tvmagnet-dim'));}catch{}document.documentElement.dataset.dim=v==='2'?'2':'3';}
 </script>
 <link rel="stylesheet" href="show.css">
 <link rel="stylesheet" href="help.css">
@@ -28,7 +28,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;}
 
 /* ─── ホーム（ルーレットを選ぶ → それぞれのホームでデザインを選ぶ。設定はそれぞれのホームにだけある） ─── */
 #to-machines{display:flex;align-items:center;gap:12px;height:72px;padding:0 30px 0 22px;border-radius:var(--r-btn);background:var(--soft);font-size:24px;font-weight:600;white-space:nowrap;}
-[data-game=none] #home-head,html:not([data-game=none]) #pick,html:not([data-game=stage]) #dim-seg,.designs,html[data-dim='3'] .designs[data-dim='2'],html[data-dim='2'] .designs[data-dim='3']{display:none!important;}
+[data-game=none] #home-head,html:not([data-game=none]) #pick,html:not([data-game=play],[data-game=stage]) #dim-seg,.designs,html[data-dim='3'] .designs[data-dim='2'],html[data-dim='2'] .designs[data-dim='3']{display:none!important;}
 [data-game=jihou] [data-for=jihou],[data-game=float] [data-for=float],[data-game=play] [data-for=play],[data-game=stage] [data-for=stage]{display:flex!important;}
 #pick{flex:1;min-height:0;display:flex;flex-direction:column;}
 #pages{flex:1;min-height:0;overflow:hidden;}
@@ -65,7 +65,7 @@ a.machine:is(:hover,:focus-visible) img{transform:translateX(-50%) scale(1.05);}
 #home-head{height:136px;flex:none;display:flex;align-items:center;gap:28px;padding:0 60px;}
 #home-title{font-size:56px;line-height:1.2;font-weight:800;}
 #home-sub{font-size:24px;color:var(--fg2);}
-#dim-seg{margin-left:auto;display:flex;height:72px;padding:6px;border-radius:var(--r-btn);background:var(--soft);}#dim-seg+#gear-btn{margin-left:0;}html:not([data-game=stage]) #dim-seg+#gear-btn{margin-left:auto;}
+#dim-seg{margin-left:auto;display:flex;height:72px;padding:6px;border-radius:var(--r-btn);background:var(--soft);}#dim-seg+#gear-btn{margin-left:0;}html:not([data-game=play],[data-game=stage]) #dim-seg+#gear-btn{margin-left:auto;}
 #dim-seg button{padding:0 26px;border:0;border-radius:calc(var(--r-btn) - 4px);background:none;font-size:22px;font-weight:600;}#dim-seg [aria-pressed=true]{background:var(--on);color:var(--on-accent,#fff);}
 #gear-btn{margin-left:auto;height:72px;padding:0 32px;border:0;border-radius:var(--r-btn);background:var(--soft);display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;}
 .designs{flex:1;min-height:0;display:flex;gap:20px;padding:0 60px 60px;}
@@ -468,33 +468,63 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>
-  <div class="designs" data-for="play">
-    <a class="design-card d-original" href="play.html?design=original">
+  <div class="designs" data-for="play" data-dim="3">
+    <a class="design-card d-original" href="play.html?dim=3&amp;design=original">
       <span class="card-last">前回の選択</span>
       <span class="art shot" style="background-image:url(home-art/play-original.webp)"></span>
       <h2>レガシー</h2>
       <p>名前の磁石が、札に吸い付く</p>
       <span class="card-start"><i data-ic="play"></i>START</span>
     </a>
-    <a class="design-card d-hig" href="play.html?design=hig">
+    <a class="design-card d-hig" href="play.html?dim=3&amp;design=hig">
       <span class="card-last">前回の選択</span>
       <span class="art shot" style="background-image:url(home-art/play-hig.webp)"></span>
       <h2>シンプル</h2>
       <p>磁石に合わせて向きを変える針</p>
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
-    <a class="design-card d-m3" href="play.html?design=m3">
+    <a class="design-card d-m3" href="play.html?dim=3&amp;design=m3">
       <span class="card-last">前回の選択</span>
       <span class="art shot" style="background-image:url(home-art/play-m3.webp)"></span>
       <h2>ポップ</h2>
       <p>つぶれて伸びて、跳ね回る</p>
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
-    <a class="design-card d-steel" href="play.html?design=steel">
+    <a class="design-card d-steel" href="play.html?dim=3&amp;design=steel">
       <span class="card-last">前回の選択</span>
       <span class="art shot" style="background-image:url(home-art/play-steel.webp)"></span>
       <h2>写実</h2>
       <p>火花が散る、鉄の作業台</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+  </div>
+  <div class="designs" data-for="play" data-dim="2">
+    <a class="design-card d-original" href="play.html?dim=2&amp;design=original">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/play-2d-original.webp)"></span>
+      <h2>レガシー</h2>
+      <p>光る磁石が、盤を走り回る</p>
+      <span class="card-start"><i data-ic="play"></i>START</span>
+    </a>
+    <a class="design-card d-hig" href="play.html?dim=2&amp;design=hig">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/play-2d-hig.webp)"></span>
+      <h2>シンプル</h2>
+      <p>針を敷き詰めた、平らな盤</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-m3" href="play.html?dim=2&amp;design=m3">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/play-2d-m3.webp)"></span>
+      <h2>ポップ</h2>
+      <p>形のちがう磁石と、紙吹雪</p>
+      <span class="card-start"><i data-ic="play"></i>はじめる</span>
+    </a>
+    <a class="design-card d-steel" href="play.html?dim=2&amp;design=steel">
+      <span class="card-last">前回の選択</span>
+      <span class="art shot" style="background-image:url(home-art/play-2d-steel.webp)"></span>
+      <h2>写実</h2>
+      <p>壁に据えた、鉄の盤</p>
       <span class="card-start"><i data-ic="play"></i>はじめる</span>
     </a>
   </div>
@@ -850,9 +880,9 @@ document.getElementById('nav-title').textContent=TVGame.name+'の設定';
 document.querySelector(`#set-tabs [data-g="${TVGame.id}"]`)?.setAttribute('aria-current','page');
 if(TVGame.name) document.title=TVGame.name+' — TV MAGNET';
 
-// ─── 磁台：三次元・二次元 ───
+// ─── 磁遊・磁台：三次元・二次元 ───
 {const seg=document.getElementById('dim-seg'),root=document.documentElement,paint=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===root.dataset.dim));paint();
-seg.onclick=e=>{const v=e.target.dataset.v;if(!v)return;root.dataset.dim=v;try{localStorage.setItem('tvmagnet-dim@stage',v);}catch{}paint();};}
+seg.onclick=e=>{const v=e.target.dataset.v;if(!v)return;root.dataset.dim=v;try{localStorage.setItem(TVGame.key('tvmagnet-dim'),v);}catch{}paint();};}
 
 // ─── 参加者（磁遊・磁台） ───
 function drawPeople(focus){
