@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>百札 — みんなの画面</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="table.css">
+</head>
+<body data-phase="">
+<div id="net" hidden></div>
+<header>
+  <a id="home" class="ctl" href="index.html">百札</a>
+  <div id="title"><h1 id="topic"></h1><div id="scale" class="scale"></div></div>
+  <button type="button" id="room" class="ctl btn plate" aria-haspopup="dialog">参加 <b class="latin"></b></button>
+</header>
+<main>
+  <section id="setup" hidden>
+    <form id="form" class="plate" autocomplete="off">
+      <div class="top"><h2>お題を決める</h2><p>スマホからも書けます</p></div>
+      <input id="f-text" class="field" maxlength="40" placeholder="例：真夜中に食べたくなるもの" aria-label="お題">
+      <div class="ends">
+        <label><span><b class="latin">1</b> は</span><input id="f-lo" class="field" maxlength="16" placeholder="小さい"></label>
+        <label><span><b class="latin">100</b> は</span><input id="f-hi" class="field" maxlength="16" placeholder="大きい"></label>
+      </div>
+      <div class="acts"><button id="start" class="btn main plate">このお題で始める</button></div>
+    </form>
+    <aside id="enter">
+      <div class="qr"></div>
+      <div><p>スマホで読み取って参加</p><p class="no latin"></p><p class="url"></p></div>
+    </aside>
+    <div id="people"></div>
+  </section>
+  <section id="line" hidden></section>
+  <p id="result" role="status" hidden></p>
+</main>
+<footer class="ctl">
+  <button type="button" id="hide" class="btn plate">非表示</button>
+  <a id="mine" class="btn plate">自分のカード</a>
+  <p id="note" role="status"></p>
+  <button type="button" id="redo" class="btn plate" hidden>お題からやり直す</button>
+  <button type="button" id="flip-all" class="btn plate" hidden>全部めくる</button>
+  <button type="button" id="go" class="btn main plate" hidden></button>
+</footer>
+<button type="button" id="show" class="btn plate" hidden>表示</button>
+<dialog id="d-room" class="plate" aria-label="参加のしかた"><div class="qr"></div><p class="no latin"></p><p class="url"></p><button type="button" class="btn plate" data-close>閉じる</button></dialog>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="table.js"></script>
+</body>
+</html>

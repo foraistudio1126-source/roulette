@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>百札 — カードを引く</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="base.css">
+<style>
+body{min-height:100dvh;background:var(--felt) url(art/felt.webp) center/cover fixed;font-size:17px;line-height:1.5;}
+main{max-width:480px;min-height:100dvh;margin:auto;padding:14px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;}
+.bar{display:flex;justify-content:space-between;color:var(--dim);font-size:15px;}
+#topic{font-size:27px;line-height:1.3;text-align:center;color:#fff3da;text-wrap:balance;word-break:auto-phrase;}
+#scale{font-size:16px;}
+section{flex:1;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;}
+section>.btn,form,form .btn{width:100%;}.btn{font-size:20px;}
+form{display:grid;gap:12px;text-align:left;}label{font-weight:700;}
+.field{font-size:22px;}textarea.field{display:block;resize:none;line-height:1.35;}
+#s-card{justify-content:flex-start;}
+#hold{--cw:min(44vw,21dvh,210px);border-radius:14px;background:none;}
+#pull{--cw:min(62vw,40dvh,270px);position:relative;background:none;border-radius:14px;}
+#pull .card+.card{position:absolute;left:0;top:0;}#pull .card:nth-child(1){transform:translate(7px,8px);}#pull .card:nth-child(2){transform:translate(3px,4px);}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:12px;}.ends .field{font-size:18px;margin-top:4px;}#theme{margin-top:14px;}#host{color:#ffd98a;}
+.tip{color:var(--dim);font-size:15px;}
+#sent{width:100%;display:grid;gap:12px;}#sent .plate{--bw:3px;--br:12px;padding:14px 18px 18px;}#sent b{display:block;font-size:25px;line-height:1.3;overflow-wrap:anywhere;}
+#msg{min-height:1.5em;text-align:center;font-weight:700;color:#ffd98a;}
+#people{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}#people span{padding:4px 14px 6px;border:2px solid var(--line);border-radius:10px;font-weight:700;}
+#s-line{justify-content:flex-start;}#rows{width:100%;display:grid;gap:8px;list-style:none;}
+#rows li{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:12px;min-height:70px;padding:7px 12px 7px 8px;border-radius:12px;background:#f6f1e4;color:var(--ink);text-align:left;}
+#rows .n{align-self:stretch;min-height:54px;display:grid;place-items:center;border-radius:7px;font-size:25px;background:repeating-linear-gradient(45deg,transparent 0 6px,var(--gold) 6px 7px),repeating-linear-gradient(-45deg,transparent 0 6px,var(--gold) 6px 7px),var(--red);box-shadow:inset 0 0 0 2px var(--gold);}
+#rows .open .n{background:#fff;box-shadow:inset 0 0 0 2px #c79a3e;}#rows .miss .n{color:#fff;background:#b3161f;box-shadow:none;}
+#rows b{display:block;font-size:19px;line-height:1.3;overflow-wrap:anywhere;}#rows small{font-size:14px;color:#5d4c3c;}
+#rows .mine{box-shadow:0 0 0 4px #ffce3a;}
+#rows .mv{display:flex;gap:6px;}#rows .mv button{width:46px;height:46px;border-radius:10px;background:#1d130c;color:#fbe6bd;font-size:20px;}#rows .mv button:disabled{opacity:.3;}
+.end{width:100%;display:flex;justify-content:space-between;color:var(--dim);font-size:15px;}
+#win{font-size:25px;font-weight:700;color:#ffe9b8;}
+</style>
+</head>
+<body>
+<div id="net" hidden></div>
+<main>
+  <div class="bar"><span>百札</span><a id="host" hidden>みんなの画面へ</a><span id="who"></span></div>
+  <h1 id="topic" hidden></h1>
+  <div id="scale" class="scale" hidden></div>
+  <section id="s-join" hidden><form id="join"><label for="name">名前</label><input id="name" class="field" maxlength="10" autocomplete="nickname" enterkeyhint="go"><button class="btn main plate">部屋に入る</button></form></section>
+  <section id="s-wait" hidden><p id="wait"></p><div id="people"></div>
+    <form id="theme" autocomplete="off"><label for="t-text">お題を書く（だれが書いてもOK）</label><input id="t-text" class="field" maxlength="40" placeholder="例：真夜中に食べたくなるもの"><div class="ends"><label><b class="latin">1</b> は<input id="t-lo" class="field" maxlength="16" placeholder="小さい"></label><label><b class="latin">100</b> は<input id="t-hi" class="field" maxlength="16" placeholder="大きい"></label></div><button class="btn plate">このお題にする</button></form></section>
+  <section id="s-pull" hidden><button type="button" id="pull" aria-label="カードを引く"></button><p>山札を押して、1枚引いてください</p></section>
+  <section id="s-card" hidden>
+    <button type="button" id="hold"></button><p id="tip" class="tip"></p>
+    <form id="write"><label for="text">この数字の大きさを、お題に合う言葉で</label><textarea id="text" class="field" rows="2" maxlength="30" enterkeyhint="send" placeholder="数字そのものは書かない"></textarea><button class="btn main plate">送信する</button></form>
+    <div id="sent"><div class="plate"><span>送信しました</span><b></b></div><button type="button" id="fix" class="btn plate">書き直す</button></div>
+  </section>
+  <section id="s-line" hidden><p id="win" role="status"></p><p class="end"><span>↑ 小さい</span><span id="hint"></span></p><ol id="rows"></ol><p class="end"><span>↓ 大きい</span></p></section>
+  <p id="msg" role="status"></p>
+</main>
+<script type="module" src="play.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* 百札 — 共通の見た目。緑の台・漆の板に真ちゅうの縁・象牙色のカードは、ルーレットのカジノの画面から引き継いだもの */
+@font-face{font-family:'Casino Mincho';src:url(font/mincho.woff2) format('woff2');font-display:swap;}
+@font-face{font-family:'Casino Latin';src:url(font/playfair.woff2) format('woff2');font-weight:800;font-display:swap;}
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{color-scheme:dark;--felt:#0a2415;--fg:#f3e3bd;--dim:#cdbb90;--line:#e8cd90;--ink:#1d130c;--ivory:#f6f1e4;--red:#8e1620;--gold:#d9b36c;
+  --brass:linear-gradient(160deg,#f6dc98,#9c6a22 22%,#e9c573 45%,#7c5118 68%,#d9ae58);--lacquer:radial-gradient(120% 150% at 30% 0,#37302c,#15110f 60%,#0a0807);--lacquer-red:radial-gradient(120% 150% at 30% 0,#c41e24,#7d0a10 60%,#56060a);
+  --font:'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif;}
+html,body{min-height:100%;background:var(--felt);color:var(--fg);font-family:var(--font);-webkit-text-size-adjust:100%;}
+button,input,textarea{font:inherit;color:inherit;border:0;}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+:focus-visible{outline:3px solid #ffd98a;outline-offset:3px;}
+[hidden]{display:none!important;}
+b,h1,h2{font-weight:700;}
+.latin{font-family:'Casino Latin',var(--font);font-weight:800;font-variant-numeric:lining-nums;}
+
+/* 漆の板 */
+.plate{border:solid transparent;border-width:var(--bw,.07rem);background:var(--face,var(--lacquer)) padding-box,var(--brass) border-box;border-radius:var(--br,.14rem);box-shadow:0 .1em .8em rgba(0,0,0,.45);color:#fbe6bd;}
+.btn{--bw:2px;--br:.5em;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:2.7em;padding:.35em 1.3em .45em;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;}
+.btn.main{--face:var(--lacquer-red);color:#fff3da;}
+.btn:hover:not(:disabled){filter:brightness(1.18);}.btn:active:not(:disabled){transform:translateY(1px);}
+.btn:disabled{cursor:not-allowed;filter:saturate(.3) brightness(.72);}
+.field{width:100%;padding:.45em .7em .55em;border-radius:.4em;background:#fbf4e4;color:var(--ink);box-shadow:inset 0 2px 5px rgba(60,30,0,.3);}
+.field::placeholder{color:#7a6a58;opacity:1;}
+
+/* カード。幅は --cw、中の寸法は cqw なので、どの大きさでも同じ形になる */
+.card{position:relative;flex:none;width:var(--cw);aspect-ratio:5/7;container-type:inline-size;perspective:1200px;color:var(--ink);}
+.card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1);}
+.card.up .in{transform:rotateY(180deg);}
+.card .face{position:absolute;inset:0;border-radius:7.4cqw;background:var(--ivory);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 2cqw 5cqw rgba(0,0,0,.45);overflow:hidden;}
+.card .front{transform:rotateY(180deg);}
+.card .back::before{content:'';position:absolute;inset:5.5cqw;border:1.5cqw solid var(--gold);border-radius:4cqw;background:repeating-linear-gradient(45deg,transparent 0 6.4cqw,var(--gold) 6.4cqw 7.1cqw),repeating-linear-gradient(-45deg,transparent 0 6.4cqw,var(--gold) 6.4cqw 7.1cqw),var(--red);}
+.card .mark{position:absolute;left:50%;top:50%;width:42cqw;height:42cqw;transform:translate(-50%,-50%);display:grid;place-items:center;border:1.5cqw solid var(--gold);border-radius:50%;background:var(--red);color:var(--gold);}
+.card .mark svg{width:58%;height:58%;}
+.card .say{position:absolute;left:11cqw;right:11cqw;top:18cqw;bottom:36cqw;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:3cqw;border:1.2cqw solid var(--gold);border-radius:3cqw;background:var(--ivory);}
+.card .who{position:absolute;left:11cqw;right:11cqw;bottom:14cqw;height:15cqw;display:grid;place-items:center;border-radius:3cqw;background:#1d130c;color:#fbe6bd;font-size:9cqw;font-weight:700;white-space:nowrap;overflow:hidden;}
+.card .fit{width:100%;max-height:100%;text-align:center;font-weight:700;line-height:1.22;overflow-wrap:anywhere;word-break:auto-phrase;line-break:strict;}
+.card .ix{position:absolute;left:4.5cqw;top:3cqw;width:21cqw;text-align:center;font-size:17cqw;line-height:1.05;}
+.card .ix.wide{font-size:12.5cqw;line-height:1.25;}
+.card .ix svg{display:block;width:10cqw;height:10cqw;margin:0 auto;}
+.card .ix.r{left:auto;right:4.5cqw;top:auto;bottom:3cqw;transform:rotate(180deg);}
+.card .num{position:absolute;left:0;right:0;top:19cqw;text-align:center;font-size:52cqw;line-height:1;letter-spacing:-.02em;}
+.card .num.wide{font-size:42cqw;top:24cqw;}
+.card .front .say{top:74cqw;bottom:33cqw;left:7cqw;right:7cqw;padding:0;border:0;border-radius:0;background:none;}
+.card .front .who{bottom:7.5cqw;height:14cqw;left:27cqw;right:27cqw;font-size:8cqw;}
+.card.red :is(.ix,.num){color:#b3161f;}
+.card.plain .num{top:38cqw;font-size:62cqw;}.card.plain .num.wide{font-size:50cqw;top:45cqw;}
+.card.miss .front{box-shadow:inset 0 0 0 3cqw #c41e24,0 2cqw 5cqw rgba(0,0,0,.45);}
+.card.hit .front{box-shadow:inset 0 0 0 3cqw #c79a3e,0 2cqw 5cqw rgba(0,0,0,.45);}
+
+/* ものさし：1 と 100 が何を表すか */
+.scale{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.7em;line-height:1.25;}
+.scale span{display:flex;align-items:baseline;gap:.45em;min-width:0;}
+.scale .latin{font-size:1.35em;color:#ffd98a;}
+.scale i{height:0;min-width:1.4em;border-top:2px solid var(--line);position:relative;}
+.scale i::after{content:'';position:absolute;right:0;top:-.36em;width:.55em;height:.55em;border:solid var(--line);border-width:2px 2px 0 0;transform:rotate(45deg);}
+
+#net{position:fixed;left:50%;top:12px;z-index:50;transform:translateX(-50%);padding:.5em 1.2em .6em;border-radius:99px;background:#fbf4e4;color:var(--ink);font-size:16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;}}
