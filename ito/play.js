@@ -19,7 +19,7 @@ function enter(){
     gone:c=>{store.set('in',null);for(const k of ['topic','scale','theme','themed','invite','lead'])$(k).hidden=true;show('s-wait');$('people').replaceChildren();$('wait').textContent=c===4004?'この部屋はもうありません。番号を確かめてください。':c===4001?'部屋から外れました。もう一度入るには、QRコードを読み取ってください。':'この部屋には、これ以上つなげません。';}
   });
 }
-function ask(){net=null;$('topic').hidden=$('scale').hidden=$('lead').hidden=true;$('name').value=name;show('s-join');}
+function ask(){net=null;$('topic').hidden=$('scale').hidden=$('lead').hidden=true;$('name').value||=name;show('s-join');}
 $('join').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(!v){say('名前を入れてください');$('name').focus();return;}if(net)return;name=v;store.set('name',v);enter();};
 if(store.get('in')===code&&name)enter();else ask();
 

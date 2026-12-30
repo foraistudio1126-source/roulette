@@ -75,7 +75,7 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await shot(host,'7-done');await shot(view,'7-view');await shot(P[1],'7-phone');
   assert.deepEqual(await host.$$eval('#line .front .num',l=>l.map(e=>+e.textContent)),miss.map(t=>nums[say.indexOf(t)]));
   // 次のお題
-  await host.click('#go');await P[3].waitForSelector('#s-wait:not([hidden])');assert.equal(await P[0].inputValue('#t-text'),'');assert.equal(await host.isDisabled('#go'),true);
+  await host.click('#go');await P[3].waitForSelector('#s-wait:not([hidden])');await P[0].waitForSelector('#theme:not([hidden])');assert.equal(await P[0].inputValue('#t-text'),'');await host.waitForSelector('#form');assert.equal(await host.isDisabled('#go'),true);
   // 外す
   await host.click('[aria-label="ジョーを部屋から外す"]');await P[3].waitForFunction(()=>document.querySelector('#wait').textContent.includes('外れました'));
   // 2回目は成功させる。書きかけのままスマホを開き直しても、カードは同じ
