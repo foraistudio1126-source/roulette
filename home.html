@@ -12,8 +12,8 @@
 <script src="help.js"></script>
 <script src="show.js"></script>
 <script>
-/* 磁遊と磁台のホーム：三次元か二次元か。選んだほうを覚える。初めは三次元。磁台は stage.html と stage-2d.html、磁遊は play.html の ?dim= で分かれる */
-if(TVGame.id==='play'||TVGame.id==='stage'){let v;try{v=localStorage.getItem(TVGame.key('tvmagnet-dim'));}catch{}document.documentElement.dataset.dim=v==='2'?'2':'3';}
+/* 磁遊と磁台のホーム：三次元か二次元か。選んだほうを覚える。初めは、磁遊が二次元、磁台が三次元。磁台は stage.html と stage-2d.html、磁遊は play.html の ?dim= で分かれる */
+if(TVGame.id==='play'||TVGame.id==='stage'){let v;try{v=localStorage.getItem(TVGame.key('tvmagnet-dim'));}catch{}document.documentElement.dataset.dim=v==='2'||v==='3'?v:TVGame.id==='play'?'2':'3';}
 </script>
 <link rel="stylesheet" href="show.css">
 <link rel="stylesheet" href="help.css">
