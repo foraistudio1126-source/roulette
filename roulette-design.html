@@ -7,6 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
 <script src="design.js"></script>
+<script>
+/* ポップだけ、二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる。初めは二次元 */
+if(TVDesign.get()==='m3'){const K='tvmagnet-dim',q=new URLSearchParams(location.search).get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(ok(q))localStorage.setItem(K,q);else v=localStorage.getItem(K);}catch{}
+document.documentElement.dataset.dim=v==='3'?3:2;}
+</script>
 <script src="bg.js"></script>
 <script src="bg-m3.js"></script>
 <script src="show.js"></script>
@@ -336,6 +341,10 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 @keyframes popIn{from{opacity:0;transform:scale(.8)}}
 [data-design=m3] .visible .ri{animation:popIn .45s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i)*80ms);}
 
+/* 三次元（jihou/m3.js）：元のプレートは見せず、位置と状態だけを使う */
+#gl3{z-index:10;width:1920px;height:1080px;}
+[data-dim='3'] .plate-wrap{opacity:0!important;}
+[data-dim='3'] .plate-box{animation:none!important;transition:none!important;}
 @media (prefers-reduced-motion:reduce){
   .plate-box,.plate-box.locked,.plate-box.snap-anim,#result-area .ri{animation:none!important;}
   .plate-wrap,.plate-box,#result-area{transition:none!important;}
@@ -438,7 +447,8 @@ const DESIGN={
     n:'145,75,67',s:'72,94,146',atari:'223,195,140',futsuu:'146,168,225',hazure:'216,194,190',wave:'253,164,153',
     spark:['253,164,153','250,220,163','173,195,254','145,75,67'],sparkN:5}
 };
-const G=DESIGN[D],CX=G.CX,CY=G.CY,CORE_R=G.R;
+const G=DESIGN[D],CX=G.CX,CY=G.CY;let CORE_R=G.R;
+let V3=null; // ポップの三次元（jihou/m3.js）。読み込めたときだけ入る
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)');
 const PLATE_COLORS=[['#fda499','#3b0906','sunny'],['#fadca3','#261a00','clover'],['#adc3fe','#001946','pentagon'],['#f1dedc','#231918','circle'],['#ffd3cd','#2c1512','square'],['#d9dff6','#151b2c','gem']];
 const TYPE_SHAPE={atari:'sunny',futsuu:'circle',hazure:'square'};
@@ -678,6 +688,7 @@ function build(){
     plateData.push({wrap,box,ox,oy,ix,iy,angle:ang,cfg,allItems,isN,cycleIdx:0,state:'idle',locked:false,lockedType:null,assignedItem:null,isTimer,timerEntry:null,timerEntries:rawCfg.timerEntries||[],cfgIdx:i});
     setWaiting(plateData.at(-1));
   });
+  V3?.build(plateData);
   coreGlow=0;
   const _reh=loadSettings().rehearsal;
   document.getElementById('rehearsal-badge').className=(_reh?.enabled && _reh?.showBadge!==false)?'active':'';
@@ -738,7 +749,7 @@ function drawFrame(){
   drawBackdrop(ang);
 
   // 反発の稲妻
-  if(repelBolt){
+  if(repelBolt&&!V3){
     const [[ax,ay],[bx,by]]=repelBolt,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
     ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay);
     for(let i=1;i<10;i++){const o=(i%2?1:-1)*(REDUCED.matches?20:16+Math.random()*18);ctx.lineTo(ax+dx*i/10-dy/len*o,ay+dy*i/10+dx/len*o);}
@@ -747,7 +758,7 @@ function drawFrame(){
   }
 
   // 波紋
-  const ring=(x,y,sw,lw)=>{ctx.save();ctx.translate(x,y);outline(sw.r,`rgba(${sw.col},${sw.a})`,lw);ctx.restore();};
+  const ring=(x,y,sw,lw)=>{if(V3)return;ctx.save();ctx.translate(x,y);outline(sw.r,`rgba(${sw.col},${sw.a})`,lw);ctx.restore();};
   pShocks=pShocks.filter(sw=>{sw.r+=10;sw.a-=.042;if(sw.a<=0)return false;ring(sw.x,sw.y,sw,3);return true;});
   shockwaves=shockwaves.filter(sw=>{sw.r+=9;sw.a-=.025;if(sw.a<=0)return false;ring(CX,CY,sw,D==='m3'?8:3);return true;});
 
@@ -755,6 +766,7 @@ function drawFrame(){
   sparks=sparks.filter(s=>{
     s.x+=s.vx;s.y+=s.vy;s.vy+=.12;s.vx*=.99;s.life-=s.decay;
     if(s.life<=0)return false;
+    if(V3)return true;
     const sz=s.size*s.life;
     ctx.fillStyle=`rgba(${s.col},${s.life})`;
     if(SPARK_SHAPES){
@@ -796,7 +808,9 @@ function drawFrame(){
   else if(coreTween) tweenFrame();
   else if(turn) turnFrame();
 
-  drawCore(REDUCED.matches?0:coreAngle);
+  if(V3)V3.frame({plates:plateData,ang:REDUCED.matches?0:coreAngle,glow:coreGlow,tween:coreTween,turn,shockwaves,pShocks,sparks,bolt:repelBolt,state:document.documentElement.dataset.state,
+    covered:!!document.querySelector('#result-area.visible')&&getComputedStyle(document.getElementById('result-area')).opacity==='1'});
+  else drawCore(REDUCED.matches?0:coreAngle);
 
   coreGlow=Math.max(0,coreGlow-.012);
   globalT++;requestAnimationFrame(drawFrame);
@@ -1074,7 +1088,7 @@ function setDim(keep){plateData.forEach(pd=>pd.box.classList.toggle('dim',!!keep
 /* 2枚が互いに近づける位置。相手・磁石・ほかのプレートに触れる直前で止める */
 function clashPoints(a,b){
   const hitPlate=(p,q)=>Math.abs(p[0]-q[0])<G.W+4&&Math.abs(p[1]-q[1])<G.H+4;
-  const hitCore=p=>Math.hypot(Math.max(0,Math.abs(p[0]-CX)-G.W/2),Math.max(0,Math.abs(p[1]-CY)-G.H/2))<CORE_R+4;
+  const hitCore=p=>!V3&&Math.hypot(Math.max(0,Math.abs(p[0]-CX)-G.W/2),Math.max(0,Math.abs(p[1]-CY)-G.H/2))<CORE_R+4;
   const rest=plateData.filter(pd=>pd!==a&&pd!==b).map(at),A=at(a),B=at(b),go=(p,q,u)=>[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u];
   let pa=A,pb=B;
   for(let u=.01;u<=.5;u+=.01){
@@ -1119,6 +1133,7 @@ function endRepel(){
 }
 /* 弾き飛ばす先。傾いても、画面の端・となりのプレート・テロップに掛からない所 */
 function flyTo(pd){
+  if(V3)return V3.fly(pd);
   const c=Math.cos(pd.angle);
   if(Math.abs(c)<.01)return [CX,pd.oy<CY?134:930];
   return [CX+Math.sign(c)*620,pd.oy<CY-1?Math.min(pd.oy,370):Math.min(pd.oy,796)];
@@ -1139,7 +1154,7 @@ function endTwist(){const e=document.getElementById('twist');e.className='';e.te
 async function playFlip(tw,settings){
   const pd=plateData[tw.i],top=isBottom(tw.i);
   coreTween={from:coreAngle,to:coreAngle+Math.PI,t0:performance.now(),dur:450};
-  await wait(120);
+  await wait(V3?V3.SLAM:120); // 三次元は、磁石が裏返って戻ってきた勢いで弾く
   coreGlow=1;playSE('snap',.9,.7);wave([[10,.9],[50,.6],[100,.4]],G.n);
   pd.box.classList.remove('snap-anim');pd.box.classList.add('fly');
   burstAt(pd.ix,pd.iy,G.n);confetti(pd.ix,pd.iy,26);
@@ -1361,7 +1376,14 @@ if(document.fonts)document.fonts.ready.then(()=>{if(!busy&&!showingResult)build(
 </script>
 <script src="hig-score.js"></script>
 <script src="hig-fx.js"></script>
-<script>drawFrame();
+<script>
+if(document.documentElement.dataset.dim==='3'){
+  busy=true; // 読み込みが終わるまで回せないようにする
+  import('./jihou/m3.js').then(m=>{const v=m.default({font:G.font,calm:()=>REDUCED.matches});Object.assign(G,v.G);CORE_R=G.R;V3=v;})
+    .catch(e=>{console.warn('三次元を表示できないため、二次元で表示します',e);document.documentElement.dataset.dim=2;})
+    .then(()=>{busy=false;build();});
+}
+drawFrame();
 </script>
 <script>(function(){function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);document.body.style.transform="scale("+s+")";document.body.style.transformOrigin="top left";document.documentElement.style.overflow="hidden";}fit();window.addEventListener("resize",fit);})();</script>
 <script src="controls.js"></script>

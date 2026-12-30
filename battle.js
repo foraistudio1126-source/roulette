@@ -50,9 +50,9 @@ window.TVBattle=(function(){
   const raw=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
   /* デザイン d の、いま使っている背景 */
   function skinOf(d){
-    if(ID!=='jihou'){ // 磁浮の二次元は、背景を別に覚えている（-2）。初期値は kit/look.js と同じ
-      const flat=ID==='float'&&raw(named('tvmagnet-dim'))!=='3',s=d+':'+read(named('tvmagnet-look'))?.[d+(flat?'-2':'')]?.v;
-      return SKINS.includes(s)?s:d+':'+{original:flat?'sand':'plain',hig:flat?'aurora':'none',m3:flat?'cookie':'shapes',steel:'iron'}[d];
+    if(ID!=='jihou'){ // 磁浮（-2）と磁遊（2d）の二次元は、背景を別に覚えている。初期値は kit/look.js と同じ
+      const dim=raw(named('tvmagnet-dim')),flat=ID==='float'&&dim!=='3',p2=ID==='play'&&dim!=='3',s=d+':'+read(named('tvmagnet-look'))?.[p2?d==='original'?'2d':'2d-'+d:d+(flat?'-2':'')]?.v;
+      return SKINS.includes(s)?s:d+':'+{original:flat?'sand':p2?'aurora':'plain',hig:flat?'aurora':'none',m3:flat?'cookie':'shapes',steel:'iron'}[d];
     }
     const v={original:raw('tvmagnet_bg'),hig:raw('tvmagnet-bg')||'aurora',m3:raw('tvmagnet-bg-m3')||'cookie',steel:read('tvmagnet-steel')?.wall}[d],s=d+':'+v;
     return SKINS.includes(s)?s:SKINS.find(x=>kind(x)===d);
