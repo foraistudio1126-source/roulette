@@ -33,7 +33,7 @@
   const fx=document.createElement('section');fx.id='fx';fx.hidden=true;fx.setAttribute('role','dialog');fx.setAttribute('aria-labelledby','fx-title');
   if(M3)FXM3.mount(fx);
   else fx.innerHTML=`<header><h2 id="fx-title">設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
-    <div class="body"><fieldset><legend>背景</legend><div class="bgs">${BGS.map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><input type="radio" name="bg" value="${v}">${t}</label>`).join('')}</div></fieldset>
+    <div class="body">${HigFx.looks()}<fieldset><legend>背景</legend><div class="bgs">${BGS.map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><input type="radio" name="bg" value="${v}">${t}</label>`).join('')}</div></fieldset>
     ${HigFx.html()}</div>`;
   root.append(fx);
   let opener=null;
@@ -50,10 +50,12 @@
   }
   $('settings-link').onclick=$('small-set').onclick=e=>fx.hidden?openFx(e.currentTarget):closeFx();
   $('fx-close').onclick=()=>closeFx(true);
+  if(location.hash==='#look'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>$('settings-link').click());}
   addEventListener('keydown',e=>{if(e.key==='Escape')closeFx(true);});
   document.addEventListener('pointerdown',e=>{if(!fx.contains(e.target)&&!e.target.closest('#settings-link,#small-set'))closeFx();});
   // 選ぶとすぐ反映して保存する
   fx.addEventListener('change',e=>{
+    if(e.target.name==='dim'){const u=new URL(location.href);u.searchParams.set('dim',e.target.value);u.hash='look';location.replace(u);return;} // 読み込み直して、「設定」を開いたままにする
     if(e.target.name!=='bg')return;
     auto=e.target.value==='auto';try{localStorage.setItem(AUTO,auto?'1':'0');}catch(e){}
     if(!auto)setBack(e.target.value);

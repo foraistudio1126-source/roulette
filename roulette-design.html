@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&family=Roboto:wght@400;500;700;900&display=swap">
 <script src="design.js"></script>
 <script>
-/* ポップだけ、二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる。初めは二次元 */
-if(TVDesign.get()==='m3'){const K='tvmagnet-dim',q=new URLSearchParams(location.search).get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(ok(q))localStorage.setItem(K,q);else v=localStorage.getItem(K);}catch{}
+/* 二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる（磁砲の4デザインで共通）。初めは二次元 */
+{const K='tvmagnet-dim',q=new URLSearchParams(location.search).get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(ok(q))localStorage.setItem(K,q);else v=localStorage.getItem(K);}catch{}
 document.documentElement.dataset.dim=v==='3'?3:2;}
 </script>
 <script src="bg.js"></script>
@@ -153,6 +153,10 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 [data-design=hig][data-small] #fx:not([hidden]){max-height:94dvh;}
 [data-design=hig] #fx header{padding-right:calc(32px*var(--s));}
 [data-design=hig] #fx .body{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 calc(32px*var(--s)) calc(32px*var(--s)) calc(8px*var(--s));margin-left:calc(-8px*var(--s));scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent;}
+[data-design=hig] #fx .seg{display:flex;padding:calc(5px*var(--s));border-radius:calc(34px*var(--s));background:rgba(120,120,128,.36);}
+[data-design=hig] #fx .seg label{flex:1;display:grid;place-items:center;min-height:max(40px,calc(58px*var(--s)));border-radius:calc(29px*var(--s));font-weight:600;background:none;}
+[data-design=hig] #fx .seg label:has(:checked){background:#fff;color:#0a0b12;}
+[data-design=hig] #fx .seg label:has(:focus-visible){border-radius:calc(29px*var(--s));}
 [data-design=hig] #fx fieldset+fieldset{margin-top:calc(16px*var(--s));}
 [data-design=hig] #fx .views{display:grid;grid-template-columns:1fr 1fr;gap:calc(20px*var(--s));}
 [data-design=hig] #fx .views label{text-align:center;font-weight:600;}
@@ -341,7 +345,7 @@ canvas{position:absolute;inset:0;z-index:0;pointer-events:none;}
 @keyframes popIn{from{opacity:0;transform:scale(.8)}}
 [data-design=m3] .visible .ri{animation:popIn .45s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i)*80ms);}
 
-/* 三次元（jihou/m3.js）：元のプレートは見せず、位置と状態だけを使う */
+/* 三次元（jihou/）：元のプレートは見せず、位置と状態だけを使う */
 #gl3{z-index:10;width:1920px;height:1080px;}
 [data-dim='3'] .plate-wrap{opacity:0!important;}
 [data-dim='3'] .plate-box{animation:none!important;transition:none!important;}
@@ -448,7 +452,7 @@ const DESIGN={
     spark:['253,164,153','250,220,163','173,195,254','145,75,67'],sparkN:5}
 };
 const G=DESIGN[D],CX=G.CX,CY=G.CY;let CORE_R=G.R;
-let V3=null; // ポップの三次元（jihou/m3.js）。読み込めたときだけ入る
+let V3=null; // 三次元（jihou/m3.js か hig.js）。読み込めたときだけ入る
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)');
 const PLATE_COLORS=[['#fda499','#3b0906','sunny'],['#fadca3','#261a00','clover'],['#adc3fe','#001946','pentagon'],['#f1dedc','#231918','circle'],['#ffd3cd','#2c1512','square'],['#d9dff6','#151b2c','gem']];
 const TYPE_SHAPE={atari:'sunny',futsuu:'circle',hazure:'square'};
@@ -712,6 +716,7 @@ function outline(r,color,lw){
   else{ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.lineWidth=lw;ctx.stroke();}
 }
 function backdrop(ctx,ang){
+  if(V3&&D==='hig')return; // 磁力線と砂鉄は、三次元の中に置く
   if(TVBack.draw(ctx,ang,coreGlow,n))return;
   ctx.save();ctx.translate(CX,CY);
   ctx.rotate(ang);ctx.globalAlpha=Math.min(1,.55+coreGlow*.4);ctx.strokeStyle=fieldGrad;ctx.lineWidth=2.5+coreGlow*1.5;ctx.stroke(FIELD);
@@ -808,8 +813,12 @@ function drawFrame(){
   else if(coreTween) tweenFrame();
   else if(turn) turnFrame();
 
-  if(V3)V3.frame({plates:plateData,ang:REDUCED.matches?0:coreAngle,glow:coreGlow,tween:coreTween,turn,shockwaves,pShocks,sparks,bolt:repelBolt,state:document.documentElement.dataset.state,
-    covered:!!document.querySelector('#result-area.visible')&&getComputedStyle(document.getElementById('result-area')).opacity==='1'});
+  if(V3){
+    const r=document.documentElement.dataset,part=HigFx?HigFx.part():r.telop!==undefined&&'telop';
+    V3.frame({plates:plateData,ang,glow:coreGlow,tween:HigFx?HigFx.roll():coreTween,turn:HigFx?HigFx.slow():turn,shockwaves,pShocks,sparks,bolt:repelBolt,idle:r.state==='idle',
+      view:part||(plateData.some(p=>p.state==='locked')?'front':r.twist!==undefined||r.fx!==undefined?'clash':r.state==='spinning'?'spin':'idle'),
+      covered:!!document.querySelector('#result-area.visible')&&(D==='hig'?HigFx.covered():getComputedStyle(document.getElementById('result-area')).opacity==='1')});
+  }
   else drawCore(REDUCED.matches?0:coreAngle);
 
   coreGlow=Math.max(0,coreGlow-.012);
@@ -1379,7 +1388,7 @@ if(document.fonts)document.fonts.ready.then(()=>{if(!busy&&!showingResult)build(
 <script>
 if(document.documentElement.dataset.dim==='3'){
   busy=true; // 読み込みが終わるまで回せないようにする
-  import('./jihou/m3.js').then(m=>{const v=m.default({font:G.font,calm:()=>REDUCED.matches});Object.assign(G,v.G);CORE_R=G.R;V3=v;})
+  import(`./jihou/${D}.js`).then(m=>{const v=m.default({font:G.font,calm:()=>REDUCED.matches});Object.assign(G,v.G);CORE_R=G.R;V3=v;})
     .catch(e=>{console.warn('三次元を表示できないため、二次元で表示します',e);document.documentElement.dataset.dim=2;})
     .then(()=>{busy=false;build();});
 }
