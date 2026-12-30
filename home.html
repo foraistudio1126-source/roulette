@@ -40,6 +40,11 @@ html,body{width:1920px;height:1080px;overflow:hidden;}
 #pick #turn{grid-column:2;background:#fff;color:#0a0b12;}#turn svg{width:34px;height:34px;transition:transform .4s;}[data-at='1'] #turn svg{transform:rotate(180deg);}
 #topics-btn{grid-column:3;justify-self:end;}#pick [hidden]{display:none;}
 #pick :focus-visible{outline:4px solid #5cb8ff;outline-offset:4px;}#pick .machine:focus-visible{outline-offset:-8px;}
+/* 右上の「情報」。押すと、規約などの一覧が開く */
+#info{position:absolute;right:60px;top:32px;z-index:5;}#pages header{padding-right:260px;}
+#info-btn{display:flex;align-items:center;gap:12px;height:72px;padding:0 32px 0 26px;border:0;border-radius:var(--r-btn);background:var(--soft);color:inherit;font:inherit;font-size:24px;font-weight:600;white-space:nowrap;cursor:pointer;}#info-btn svg{width:32px;height:32px;}
+#info nav{position:absolute;right:0;top:calc(100% + 12px);width:360px;padding:12px;border-radius:24px;background:#fff;color:#0a0b12;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+#info nav a{display:flex;align-items:center;min-height:68px;padding:0 24px;border-radius:14px;color:inherit;font-size:24px;font-weight:700;text-decoration:none;}#info nav a:hover{background:#e8eaf0;}#info nav a:focus-visible{outline-offset:-4px;outline-color:#0a5fd0;}
 .machines{flex:1;min-height:0;display:flex;gap:20px;padding:0 60px;}
 .machine{position:relative;flex:1 1 80px;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:36px;border-radius:32px;color:#fff;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1);}
 a.machine:is(:hover,:focus-visible){flex-grow:1.2;}
@@ -257,7 +262,8 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
   #gear-btn{height:48px;padding:0 20px;font-size:16px;}
   #dim-seg{height:48px;padding:4px;order:2;}#dim-seg button{padding:0 14px;font-size:15px;}
   #pick{height:100vh;height:100dvh;flex:none;}#pages section{overflow:auto;}
-  #pages header{height:auto;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:20px;}#pages h1{font-size:24px;}#pages header span{font-size:14px;}
+  #info{right:14px;top:14px;}#info-btn{height:44px;padding:0 16px;font-size:15px;}#info-btn svg{display:none;}#info nav{width:240px;top:calc(100% + 8px);padding:8px;border-radius:18px;}#info nav a{min-height:50px;padding:0 16px;font-size:16px;}
+  #pages header{height:auto;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:20px 88px 20px 20px;}#pages h1{font-size:min(24px,6vw);}#pages header span{font-size:14px;}
   #pick footer{display:flex;justify-content:center;gap:10px;padding:10px 20px 14px;}#pick footer button{height:48px;padding:0 20px;font-size:16px;gap:8px;}#turn svg{width:22px;height:22px;}
   #to-machines{height:48px;padding:0 18px 0 12px;font-size:16px;}
   .machines{flex:none;flex-direction:column-reverse;gap:14px;padding:0 20px 16px;}#more .machines{flex-direction:column;}
@@ -336,6 +342,8 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
   </header>
   <!-- ルーレットを選ぶ画面。1ページ目が磁石の4つ、2ページ目が汎用の5つ。下のボタンで上下に移る（動きは最後の script） -->
   <div id="pick">
+    <div id="info"><button type="button" id="info-btn" aria-expanded="false" aria-controls="info-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.4v.1"/></svg>情報</button>
+      <nav id="info-list" aria-label="情報" hidden><a href="info.html#terms">利用規約</a><a href="info.html#privacy">プライバシーポリシー</a><a href="info.html#help">ヘルプ</a><a href="info.html#tutorial">チュートリアル</a></nav></div>
     <div id="pages">
     <section id="magnet" aria-labelledby="t-magnet">
       <header><h1 id="t-magnet">磁石でルーレットーク!!</h1><span>ルーレットを選ぶ</span></header>
@@ -1295,6 +1303,11 @@ const move=i=>{if(i===at)return;P[i].scrollTop=0;history.replaceState(null,'',i?
 const fromHash=()=>show(location.hash==='#more'?1:0),long=()=>P[at].scrollHeight>P[at].clientHeight+1;
 fromHash();addEventListener('hashchange',fromHash);requestAnimationFrame(()=>requestAnimationFrame(()=>root.dataset.ready=''));
 $('turn').onclick=()=>move(1-at);
+// 右上の「情報」
+{const b=$('info-btn'),n=$('info-list'),set=on=>{n.hidden=!on;b.setAttribute('aria-expanded',on);};b.onclick=()=>set(n.hidden);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#info'))set(false);});$('info').addEventListener('focusout',e=>{if(e.relatedTarget&&!$('info').contains(e.relatedTarget))set(false);});
+$('info').addEventListener('keydown',e=>{if(e.key==='Escape'&&!n.hidden){set(false);b.focus();return;}const l=[...n.children],d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();if(n.hidden)set(true);const i=l.indexOf(document.activeElement);l[i<0?(d>0?0:l.length-1):(i+d+l.length)%l.length].focus();});
+addEventListener('pageshow',()=>set(false));}
 addEventListener('keydown',e=>{if($('tp').open)return;const d={ArrowDown:1,PageDown:1,ArrowUp:0,PageUp:0}[e.key];if(d===undefined||long())return;e.preventDefault();move(d);});
 addEventListener('wheel',e=>{if($('tp').open||e.ctrlKey||long()||Math.abs(e.deltaY)<8||e.timeStamp<lock)return;lock=e.timeStamp+700;move(e.deltaY>0?1:0);},{passive:true});
 // ── 共有するお題 ──（書いたそばから覚える。ほかで作った一覧も、ここに貼れば読み込める）

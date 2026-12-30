@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>情報 — 磁石でルーレットーク!!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;700;900&family=Roboto:wght@400;700&display=swap">
+<script src="game.js"></script>
+<script src="design.js"></script>
+<link rel="stylesheet" href="design.css">
+<script src="help.js"></script>
+<style>
+/* ホームの右上「情報」から開くページ。1ページの中で、#terms #privacy #help #tutorial を切り替える */
+html{font-size:clamp(16px,.95vw,20px);scroll-behavior:smooth;}
+body{min-height:100vh;line-height:1.85;}
+#top{display:flex;align-items:center;gap:1.2rem;max-width:84rem;margin:auto;padding:1.4rem 2rem 1rem;}
+#top a{display:flex;align-items:center;min-height:3rem;padding:0 1.4rem;border-radius:var(--r-btn);background:var(--soft);font-weight:700;}
+#top b{font-size:1.5rem;font-weight:800;}
+#wrap{display:grid;grid-template-columns:16rem minmax(0,1fr);gap:3rem;max-width:84rem;margin:auto;padding:1rem 2rem 5rem;align-items:start;}
+#menu{position:sticky;top:1.4rem;display:flex;flex-direction:column;gap:.3rem;}
+#menu a{display:flex;align-items:center;min-height:3.2rem;padding:0 1.2rem;border-radius:var(--r-field);font-weight:700;color:var(--fg2);}
+#menu a:hover{background:var(--soft);}#menu a[aria-current]{background:var(--soft);color:var(--fg);}
+main section{max-width:50rem;}main section[hidden]{display:none;}
+main h1{font-size:2.2rem;line-height:1.3;font-weight:800;margin-bottom:.6rem;}main h1:focus{outline:0;}
+main h2{font-size:1.3rem;line-height:1.5;font-weight:700;margin:2.4rem 0 .5rem;}
+main p+p{margin-top:.7rem;}main .lead{color:var(--fg2);}main ul,main ol{padding-left:1.4em;}main li+li{margin-top:.3rem;}
+main :is(p,li,td,dd) a{color:inherit;text-decoration:underline;text-underline-offset:.2em;}
+main table{width:100%;border-collapse:collapse;margin:.6rem 0;}main :is(th,td){padding:.7rem .9rem .7rem 0;border-top:1px solid var(--line);text-align:left;vertical-align:top;}main th{font-weight:700;width:11rem;}
+kbd{display:inline-block;min-width:2.2em;padding:.05em .6em;border-radius:6px;background:var(--soft);font:inherit;font-weight:700;text-align:center;}
+.date{margin-top:2.6rem;color:var(--fg2);}
+/* ヘルプ */
+#games{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0 .9rem;}#games a{display:flex;align-items:center;min-height:2.8rem;padding:0 1.3rem;border-radius:var(--r-btn);background:var(--soft);font-weight:700;text-decoration:none;}
+#games a[aria-current]{background:var(--accent);color:var(--on-accent);}
+#find{width:100%;min-height:3.2rem;padding:0 1.2rem;border:1px solid var(--ctl-line);border-radius:var(--r-field);background:var(--field);}
+#none{margin-top:1.4rem;}
+details{border-top:1px solid var(--line);}details:last-child{border-bottom:1px solid var(--line);}
+summary{display:flex;align-items:center;gap:.8rem;min-height:3.4rem;padding:.5rem .3rem;font-weight:700;cursor:pointer;list-style:none;}summary::-webkit-details-marker{display:none;}
+summary::after{content:'';flex:none;width:.6rem;height:.6rem;margin:0 .5rem 0 auto;border:solid currentColor;border-width:0 .16rem .16rem 0;transform:translateY(-.15rem) rotate(45deg);transition:transform .2s;}details[open]>summary::after{transform:translateY(.1rem) rotate(225deg);}
+.in{padding:0 .3rem 1.6rem;}.in>*+*{margin-top:.9rem;}.in h3{font-size:1rem;}.in h3+ul{margin-top:.3rem;}
+.tvh-shots{display:grid;gap:1rem;}.tvh-shots:is(.n2,.n3,.n4,.n5){grid-template-columns:repeat(2,minmax(0,1fr));}
+.tvh-shots img,.step img{display:block;width:100%;height:auto;border-radius:min(var(--r-field),12px);background:#000;}.tvh-shots figcaption{margin-top:.3rem;font-size:.9rem;line-height:1.6;}
+/* チュートリアル */
+.step{display:grid;grid-template-columns:2.8rem minmax(0,1fr);gap:0 1.1rem;margin-top:2.8rem;}
+.step>b{display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:1.3rem;line-height:1;}
+.step h2{margin:.25rem 0 .4rem;}.step img{margin-top:1rem;}
+#go{display:inline-flex;align-items:center;min-height:3.4rem;margin-top:1rem;padding:0 2rem;border-radius:var(--r-btn);background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none;}
+@media (max-width:959px){
+  #top{padding:1rem 1.2rem .6rem;}#top b{font-size:1.2rem;}
+  #wrap{display:block;padding:.4rem 1.2rem 4rem;}
+  #menu{position:static;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.8rem;}#menu a{padding:0 .7rem;background:var(--soft);font-size:min(.88rem,3.6vw);line-height:1.3;white-space:nowrap;}#menu a[aria-current]{background:var(--accent);color:var(--on-accent);}
+  main h1{font-size:1.7rem;}main th{width:7.5rem;}.tvh-shots{grid-template-columns:minmax(0,1fr)!important;}
+  .step{grid-template-columns:2.2rem minmax(0,1fr);gap:0 .8rem;}.step>b{width:2.2rem;height:2.2rem;font-size:1.05rem;}.step img{grid-column:1/-1;}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}summary::after{transition:none;}}
+</style>
+</head>
+<body>
+<header id="top"><a href="home.html">戻る</a><b>情報</b></header>
+<div id="wrap">
+<nav id="menu" aria-label="情報"><a href="#terms">利用規約</a><a href="#privacy">プライバシーポリシー</a><a href="#help">ヘルプ</a><a href="#tutorial">チュートリアル</a></nav>
+<main>
+
+<!-- ─── 利用規約 ─── 内容を変えたら、いちばん下の日付も直す -->
+<section id="terms" hidden>
+  <h1 tabindex="-1">利用規約</h1>
+  <p class="lead">「磁石でルーレットーク!!」（TV MAGNET。以下「本サイト」）を使うときの決まりです。本サイトを使った時点で、この規約に同意したものとします。</p>
+  <h2>1. 使い方</h2>
+  <ul><li>会員登録はありません。ブラウザで開いて使えます。</li><li>番組、動画、配信、イベントなどで画面を映して使えます。</li><li>効果音が入った動画や配信を公開するときは、「5. 権利と素材」の表示をお願いします。</li></ul>
+  <h2>2. お題・名前・写真</h2>
+  <ul><li>登録したお題、名前、写真の内容は、登録した人が責任を持つものとします。</li><li>ほかの人の名前や写真は、本人の了解を得てから使ってください。</li><li>ルーレットで出たお題を、無理にやらせないでください。危険なこと、体や心を傷つけることを、お題にしないでください。</li></ul>
+  <h2>3. してはいけないこと</h2>
+  <ul><li>法律や公の秩序に反すること</li><li>ほかの人の著作権、肖像権、プライバシーなどを侵すこと</li><li>いやがらせ、差別、脅しに使うこと</li><li>お金や物を賭けること</li><li>本サイトの運営をさまたげること</li><li>本サイトの画面やプログラムを、自分が作ったものとして配ること</li></ul>
+  <h2>4. 設定の保存と抽選</h2>
+  <ul><li>設定と記録は、使っているブラウザの中だけに保存されます。ブラウザのデータを消すなどして失われたものは、こちらでは元に戻せません。大切な設定は「インポート」の「キーを作成する」で控えを取ってください。</li><li>結果は抽選で決まります。「確率」や「固定」の設定で、出方を変えられます。公平さが求められる抽選（懸賞の当選者を決めるなど）に使うことは想定していません。</li></ul>
+  <h2>5. 権利と素材</h2>
+  <ul><li>本サイトのプログラム、画像、文章の権利は、次の素材を除いて運営者にあります。</li><li>効果音：<a href="https://otologic.jp" target="_blank" rel="noopener">OtoLogic</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>）。音が入ったものを公開するときの表示の例：「効果音：OtoLogic」</li><li>文字：M PLUS 1p、Shippori Mincho、Playfair Display、Noto Sans JP、Inter、Dela Gothic One、Yusei Magic、M PLUS Rounded 1c、Roboto。それぞれの配布元のライセンスで使っています。</li><li>立体の表示：<a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>（MIT License）</li></ul>
+  <h2>6. 保証と責任</h2>
+  <ul><li>本サイトは、いまある状態のまま提供します。いつも正しく動くこと、目的に合うことは保証しません。本番で使う前に、使う端末で動きを確かめてください。</li><li>本サイトを使って生じた損害について、運営者は責任を負いません。ただし、運営者の故意または重大な過失による場合など、法律で責任を免れない場合を除きます。</li></ul>
+  <h2>7. 変更と終了</h2>
+  <ul><li>本サイトの内容は、予告なく変えたり、止めたりすることがあります。</li><li>この規約も変えることがあります。変えたときは、このページに載せた時から新しい内容になります。</li></ul>
+  <h2>8. 法律</h2>
+  <p>この規約は、日本の法律にしたがって解釈します。</p>
+  <p class="date">2026年12月30日 制定</p>
+</section>
+
+<!-- ─── プライバシーポリシー ─── 保存するものや外部のサービスを増やしたら、ここも直す -->
+<section id="privacy" hidden>
+  <h1 tabindex="-1">プライバシーポリシー</h1>
+  <p class="lead">登録したお題、名前、写真、記録は、使っているブラウザの中だけに保存されます。運営者には送られず、見ることもできません。</p>
+  <h2>1. ブラウザに保存するもの</h2>
+  <table>
+    <tr><th scope="row">お題と設定</th><td>お題、ジャンル、確率、固定、演出、バトルの設定、選んだデザインと背景</td></tr>
+    <tr><th scope="row">人の名前</th><td>参加者、話す人、バトルに出る人として登録した名前</td></tr>
+    <tr><th scope="row">写真</th><td>バトルで登録した写真。小さくしてから保存します</td></tr>
+    <tr><th scope="row">記録</th><td>ランキングの点数と回数、バトルの途中経過、ビンゴで出た番号など</td></tr>
+  </table>
+  <p>保存するのは、次に開いたときに同じ設定で使えるようにするためです。</p>
+  <h2>2. 消し方</h2>
+  <ul><li>1つずつ消すときは、それぞれの設定の画面で消せます。</li><li>すべて消すときは、ブラウザの設定で、本サイトの「サイトデータ」を削除します。元には戻せません。</li><li>人と一緒に使う端末では、使い終わったら消すことをおすすめします。</li></ul>
+  <h2>3. 外部のサービス</h2>
+  <p>ページを表示するとき、次の会社のサービスに、IPアドレス、ブラウザの種類、開いたページなどの通信の情報が送られます。お題、名前、写真は含まれません。</p>
+  <table>
+    <tr><th scope="row">Cloudflare</th><td>本サイトの配信。運営者は、不具合や不正なアクセスを調べるために、アクセスの記録や件数を見ることがあります。<br><a href="https://www.cloudflare.com/ja-jp/privacypolicy/" target="_blank" rel="noopener">Cloudflare のプライバシーポリシー</a></td></tr>
+    <tr><th scope="row">Google Fonts</th><td>画面の文字の読み込み。<br><a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener">Google のプライバシーポリシー</a></td></tr>
+  </table>
+  <h2>4. 使っていないもの</h2>
+  <p>本サイトは、会員登録、広告、アクセス解析のための Cookie を使っていません。</p>
+  <h2>5. 自分で渡すとき</h2>
+  <ul><li>「インポート」で作ったキーには、登録したお題がそのまま文字で入ります。人に渡したり、AIに貼り付けたりする前に、見られて困るものが無いか確かめてください。人の名前と写真は入りません。</li><li>AIへの貼り付けは、使う人が自分で行います。本サイトからAIに送ることはありません。</li></ul>
+  <h2>6. 変更</h2>
+  <p>保存するものや使うサービスが変わったときは、このページを書きかえます。</p>
+  <p class="date">2026年12月30日 制定</p>
+</section>
+
+<!-- ─── ヘルプ ─── 解説は help.js。ここは、どの順で並べるかだけを決める -->
+<section id="help" hidden>
+  <h1 tabindex="-1">ヘルプ</h1>
+  <p class="lead">設定の画面の「？」と同じ解説を、まとめて読めます。ルーレットを選んでください。</p>
+  <nav id="games" aria-label="ルーレット"></nav>
+  <input type="search" id="find" aria-label="ヘルプの中を探す" placeholder="ことばで探す（例：タイマー）" autocomplete="off">
+  <div id="list"></div>
+  <p id="none" role="status" hidden>見つかりませんでした。別のことばか、ほかのルーレットで探してください。</p>
+</section>
+
+<!-- ─── チュートリアル ─── 画像は help/（tools/help-shots.js と同じ画面） -->
+<section id="tutorial" hidden>
+  <h1 tabindex="-1">チュートリアル</h1>
+  <p class="lead">「磁砲」を例に、お題を入れて、回して、結果を発表するまでを順に進めます。ボタンの名前は、デザインによって少し変わります。</p>
+  <div class="step"><b>1</b><div><h2>ルーレットを選ぶ</h2><p>回す人数と、決めたいお題の数で選びます。迷ったら「磁砲」がおすすめです。</p></div><img src="help/t-home.webp" alt="ルーレットを選ぶ画面。左から磁台、磁遊、磁浮、磁砲" loading="lazy" width="1280" height="720"></div>
+  <div class="step"><b>2</b><div><h2>お題を入れる</h2><p>次の画面の右上の「設定」を押し、「内容」を開きます。プレートごとにジャンルの名前を付けて、お題を1行に1つずつ書き、「登録」を押します。</p><p>お題は「あたり」「普通」「外れ」に分けます。</p></div><img src="help/items.webp" alt="あたり・普通・外れに、お題のカードが並んだ画面" loading="lazy"></div>
+  <div class="step"><b>3</b><div><h2>お題の型を選ぶ</h2><p>やりきれば終わるお題は「クリア型」、ずっと守るお題は「制限型」にします。あとで、できたかどうかを判定できます。</p><p>プレート1を「時間固定」にすると、制限時間も決められます。</p></div><img src="help/timer.webp" alt="ジャンルの型と、制限時間の候補を決める画面" loading="lazy"></div>
+  <div class="step"><b>4</b><div><h2>デザインを選んで開く</h2><p>設定を閉じて、4つのデザインから1つ押します。お題と設定は、どのデザインでも同じです。</p></div><img src="help/t-design.webp" alt="デザインを選ぶ画面" loading="lazy" width="1280" height="720"></div>
+  <div class="step"><b>5</b><div><h2>「SPIN」を押す</h2><p>「プレート数」の「−」と「＋」で使う枚数を決めて、「SPIN」を押します。磁石が回り、お題が決まります。</p></div><img src="help/view-full.webp" alt="4つのお題が決まった画面" loading="lazy"></div>
+  <div class="step"><b>6</b><div><h2>タイマーを始める</h2><p>時間のお題が出たときは「タイマー開始」を押します。残りの秒数が、時間の札に出ます。途中で止めるときは、同じボタンをもう一度押します。</p></div><img src="help/timer-run.webp" alt="制限時間を数えている画面" loading="lazy"></div>
+  <div class="step"><b>7</b><div><h2>できたお題を押す</h2><p>クリア型は、できたら押すと「達成」になります。制限型は、守れなかったら押すと「違反」になります。押し間違えたら、もう一度押すと戻ります。</p></div><img src="help/gtype.webp" alt="達成と違反の印が付いた画面" loading="lazy"></div>
+  <div class="step"><b>8</b><div><h2>結果を発表する</h2><p>「結果発表」（シンプルは「判定する」）を押すと、達成か未達成かが出ます。「演出」のランキングで話す人を登録しておくと、その人の記録になります。</p></div><img src="help/final.webp" alt="達成と出た結果発表の画面" loading="lazy"></div>
+  <div class="step"><b>9</b><div><h2>本番では、ボタンを隠す</h2><p>左下の「非表示」を押すと、ボタンがすべて消えます。マウスを動かすと、その間だけ操作のボタンが戻ります。隠したままでも、キーで進められます。</p>
+    <table><tr><th scope="row"><kbd>スペース</kbd></th><td>SPIN・もう一度</td></tr><tr><th scope="row"><kbd>T</kbd></th><td>タイマーを始める・止める</td></tr><tr><th scope="row"><kbd>Enter</kbd></th><td>結果発表</td></tr><tr><th scope="row"><kbd>R</kbd></th><td>ランキング</td></tr><tr><th scope="row"><kbd>N</kbd></th><td>次の人</td></tr><tr><th scope="row"><kbd>H</kbd></th><td>ボタンを隠す・戻す</td></tr></table></div></div>
+  <h2>ほかの磁石のルーレット</h2>
+  <table><tr><th scope="row">磁浮</th><td>1人が、1つのお題を決めます。お題は制限型・クリア型・時間型の3つに分けて入れます。</td></tr><tr><th scope="row">磁遊</th><td>2〜6人が、1つずつお題を決めます。先に設定の「参加者」で名前を入れます。</td></tr><tr><th scope="row">磁台</th><td>2〜6人が、それぞれ1〜4つのお題を決めます。先に設定の「参加者」で名前を入れます。</td></tr></table>
+  <p>くわしい説明は<a href="#help">ヘルプ</a>にあります。</p>
+  <a id="go" href="home.html?r=jihou">磁砲をはじめる</a>
+</section>
+</main>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),SEC=['terms','privacy','help','tutorial'],q=new URLSearchParams(location.search).get('r'),G=window.TVGame,g=q==='more'?'more':G.id||'jihou',one=G.single;
+// ── ヘルプの並び。解説が無いものと、そのルーレットで使わないものは出さない ──
+const SKIP=one?['genre','share','gtype','noun','links','priority','view','flow','goal','repel','draw','drop']:[];
+const GROUP=[['内容',['plates','genre','share','gtype','noun','timer','items','links']],['参加者',g==='play'||g==='stage'?['members']:[]],['確率',['prob','priority']],['固定',['rehearsal']],
+  ['演出',['show','view','count','clear','flow','goal','pts','spin','repel','draw','flip','steal','drop','rank','rankby']],['インポート',['import','prompt','keyin','keyout']],['バトル',[...(g==='play'?[]:['turn']),'battle','rounds','bsec','by','intro','brank','people'].sort((a,b)=>(b==='battle')-(a==='battle'))],['デザイン',['design']]];
+const FAQ=[
+  ['設定が消えてしまった','設定は、使っているブラウザの中だけに保存されます。別の端末や別のブラウザ、プライベートウィンドウでは出てきません。ブラウザのデータを消したときも消えます。控えは「インポート」の「キーを作成する」で取れます。'],
+  ['別の端末でも同じ設定を使いたい','「インポート」の「キーを作成する」でコピーした文字を、別の端末の「キーを入力する」に貼り付けます。ランキング、バトル、写真は移りません。'],
+  ['音が出ない','ブラウザは、画面を一度押すまで音を出しません。「SPIN」を押したあとも出ないときは、端末の音量と、ブラウザのタブが消音になっていないかを確かめてください。'],
+  ['本番でボタンを映したくない','左下の「非表示」か H キーで隠せます。スペースで SPIN、T でタイマー、Enter で結果発表ができます。'],
+  ['ルーレットごとに設定が違う','磁砲・磁浮・磁遊・磁台の設定は、別々に保存されます。同じルーレットなら、4つのデザインで同じ設定を使います。'],
+];
+const MORE=[
+  ['お題を決める',['ホームの2ページ目の、右下の「設定」で決めます。1行に1つ、2〜20個まで書けます。','ダーツ、ビアポン、シンプル、サイコロで使います。決めていないときは、見本のお題が出ます。']],
+  ['ダーツ・ビアポン',['「THROW」を押すと投げて、当たったところの項目に決まります。','ダーツとビアポンは、右上の「設定」で切り替えます。1回に投げる数も、1〜6から選べます。']],
+  ['カジノ',['人ごとに玉を1つ投げて、落ちた数字を見ます。人の名前は、磁石のルーレットで登録したものを使います。']],
+  ['シンプル',['円盤を回して、止まったところの項目に決まります。','右上の「デザイン」で、10の見た目と背景を選べます。']],
+  ['ビンゴ',['「SPIN」を押すと、1〜75の玉が1つ出ます。出た番号は、「はじめから」を押すまで出ません。','盤の穴を押すと番号が埋まり、もう一度押すと戻ります。押し間違えても、はじめからやり直さずに直せます。スマホの縦画面では「番号を直す」を使います。']],
+  ['サイコロ',['「デフォルト」では、面の数と書いてあるもの（お題か数字）を選んで投げます。','「卓」では、名前と式の組を15個まで作っておき、選んで投げます。式の例：2d6+3、1d100<=65、(2d6+3)*2。割り算の端数は切り捨てます。']],
+];
+const item=(t,html)=>`<details><summary>${t}</summary><div class="in">${html}</div></details>`,ps=l=>l.map(x=>`<p>${x}</p>`).join('').replace(/<=/g,'&lt;=');
+$('games').innerHTML=[['stage','磁台'],['play','磁遊'],['float','磁浮'],['jihou','磁砲'],['more','汎用ルーレット']].map(([k,n])=>`<a href="info.html?r=${k}#help"${k===g?' aria-current="page"':''}>${n}</a>`).join('');
+$('list').innerHTML=g==='more'?`<h2>汎用ルーレット</h2><div>${MORE.map(([t,l])=>item(t,ps(l))).join('')}</div>`
+  :`<h2>よくある質問</h2><div>${FAQ.map(([t,a])=>item(t,ps([a]))).join('')}</div>`+GROUP.map(([n,l])=>{const k=l.filter(i=>TVHelp.title(i)&&!SKIP.includes(i));return k.length?`<h2>${n}</h2><div>${k.map(i=>item(TVHelp.title(i),TVHelp.body(i))).join('')}</div>`:'';}).join('');
+$('find').oninput=()=>{
+  const w=$('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let n=0;
+  document.querySelectorAll('#list>div').forEach(d=>{let k=0;for(const e of d.children){const s=e.textContent.toLowerCase(),ok=w.every(x=>s.includes(x));e.hidden=!ok;k+=ok;}d.hidden=d.previousElementSibling.hidden=!k;n+=k;});$('none').hidden=n>0;
+};
+// ── どれを出すか ──
+let first=true;
+function show(){
+  const id=SEC.includes(location.hash.slice(1))?location.hash.slice(1):'terms';SEC.forEach(s=>{$(s).hidden=s!==id;});
+  document.querySelectorAll('#menu a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const h=$(id).querySelector('h1');document.title=h.textContent+' — 磁石でルーレットーク!!';scrollTo({top:0,behavior:'instant'});if(!first)h.focus({preventScroll:true});first=false;
+}
+addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>

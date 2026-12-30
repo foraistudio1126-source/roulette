@@ -160,10 +160,10 @@ window.TVHelp=(function(){
       set('genre',['プレートの名前です。入力して「保存」を押すと、札の表に大きく出ます。拾われてお題が見えたあとは、札の下に種別といっしょに出ます。'],['20文字までです。空にすると「プレート1」のような名前になります。']);
       set('share',null,['元のプレートのお題を直すと、共有しているプレートにも反映されます。','1人の札に、同じお題は2つ出ません。お題の数が足りないときだけ重なります。','ジャンルの名前と型は、共有していても別々に決められます。','時間固定のプレートとは共有できません。']);H.share.s=null;
       set('noun',['プレート2のお題が、いつも最後に拾われるようになります。'],['プレート2だけの設定です。順番は 1→3→4→2 になります。','ほかのプレートと共有しているときは、設定に出ません。']);
-      set('timer',['制限時間の候補です。1人につき1つ選ばれます。'],['「〇〇のタイマー」を押すか、時間の札を押すと数え始めます。','節目は、始まってからの秒数で数えます。20なら、20秒・40秒・60秒…で知らせます。','時間は1〜3600秒の間で決められます。1つも登録しないと、時間のプレートとして働きません。','反発の相手になることはありますが、時間が変わったり外れたりすることはありません。']);
+      set('timer',['制限時間の候補です。1人につき1つ選ばれます。'],['結果が出たら、画面の下の「話す人」で人を選んで「タイマー開始」（レガシーと写実は「TIMER START」）を押すか、時間の札を押すと数え始めます。','その人の磁石が、制限時間でちょうど1周します。節目では、時間の札が光って音が鳴ります。','節目は、始まってからの秒数で数えます。20なら、20秒・40秒・60秒…で知らせます。','時間は1〜3600秒の間で決められます。1つも登録しないと、時間のプレートとして働きません。','反発の相手になることはありますが、時間が変わったり外れたりすることはありません。']);
       set('prob',null,['1人の、プレート1枚ごとに抽選します。札を拾う前に、上のライトがこの割合で あたり（黄）・普通（白）・外れ（暗い青）に変わります。結果の予告ではありません。','お題が無い種別は除いて、残りの割合の比で計算します。合計が100%でないときも、比で計算します。','同じお題が2人に出ないようにするので、お題が残り少ない種別は、設定した割合より出にくくなります。','磁力反転を多くすると、最後に残るあたりは設定した割合より増えます。','「固定」で種別を決めた所は、割合を使いません。']);
       set('priority',['全員のお題が決まった瞬間の、音と光を決めるときに使います。お題の出やすさは変わりません。'],['出たお題のうち、いちばん数の多い種別の演出になります。','数が並んだときに、優先度の高い種別を選びます。離脱したお題は数えません。']);
-      set('view',['全部拾って台を引いたあとの、結果の見せ方です。全体表示は札を手前に大きく並べ、部分表示は磁石に付けたままにします。'],['タイマーも変わります。全体表示は画面の中央に大きく、部分表示はその人の時間の札に重ねて数えます。']);
+      set('view',['全部拾って台を引いたあとの、結果の見せ方です。全体表示は札を手前に大きく並べ、部分表示は磁石に付けたままにします。'],['タイマーは、どちらでも同じです。その人の磁石が回り、時間の札の中で数えます。']);
       set('count',null,['途中のお知らせは別の設定で、「内容」のプレート1の「節目」で決めます。']);
       H.clear={...H.clear,p:['お題ができたかどうかを、どう判定して記録するかを決めます。結果のお題を押すと、印が付きます。'],d:['1人ごとに判定します。クリア型は押すと達成、制限型は押すと違反です（押さなければ守れた扱い）。','型が未選択のジャンル、時間のプレート、離脱したお題は数えません。','目標が、出ているお題の数や点の合計より大きいときは、全部できれば達成です。','「結果発表」を押すと記録されます。記録は SPIN 1回につき1人1件です。発表したあとに印を直すと、記録も直ります。']};
       H.flow={...H.flow,p:['目標と点を、1人の条件の数によって変えるかを選びます。'],tb:[['固定型','条件がいくつでも、同じ目標と点'],['流動型','1〜4つのそれぞれで、目標と点を決める']],d:['離脱でお題が減っても、目標は変わりません。','初めて流動型にすると、固定型の値から始まります。']};
@@ -202,13 +202,17 @@ window.TVHelp=(function(){
       const fit=()=>dlg.style.setProperty('--u',(innerWidth<960?16:Math.max(13,22*Math.min(innerWidth/1920,innerHeight/1080)))+'px');fit();addEventListener('resize',fit);
       dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('.tvh-x'))dlg.close();});
     }
-    const shots=h.s?`<div class="tvh-shots n${h.s.length}">${h.s.map(([f,c])=>`<figure><img src="help/${f}.webp" alt="" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`:'';
-    const table=h.tb?`<table><tbody>${h.tb.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table>`:'';
     dlg.innerHTML=`<header><h2 id="tvh-title">${h.t}</h2><button type="button" class="tvh-x" aria-label="閉じる">✕</button></header>
-      <div class="tvh-body" tabindex="0">${(h.p||[]).map(t=>`<p>${t}</p>`).join('')}${shots}${table}${h.d?`<h3>くわしい仕様</h3><ul>${h.d.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</div>`;
+      <div class="tvh-body" tabindex="0">${body(id)}</div>`;
     dlg.showModal();dlg.querySelector('.tvh-body').scrollTop=0;dlg.querySelector('.tvh-x').focus({preventScroll:true});
+  }
+  /* 解説の中身。「情報 → ヘルプ」（info.html）でも同じものを並べる */
+  function body(id){
+    const h=H[id],shots=h.s?`<div class="tvh-shots n${h.s.length}">${h.s.map(([f,c])=>`<figure><img src="help/${f}.webp" alt="" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`:'';
+    const table=h.tb?`<table><tbody>${h.tb.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table>`:'';
+    return `${(h.p||[]).map(t=>`<p>${t}</p>`).join('')}${shots}${table}${h.d?`<h3>くわしい仕様</h3><ul>${h.d.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}`;
   }
   document.addEventListener('click',e=>{const b=e.target.closest?.('.tvh');if(b){e.preventDefault();e.stopPropagation();open(b.dataset.help);}},true);
   addEventListener('DOMContentLoaded',()=>document.querySelectorAll('[data-h]').forEach(e=>e.insertAdjacentHTML(e.tagName==='LABEL'?'afterend':'beforeend',btn(e.dataset.h,e.textContent.trim()))));
-  return {btn,open,ids:Object.keys(H),shots:[...new Set(Object.values(H).flatMap(h=>(h.s||[]).map(([f])=>f)))]};
+  return {btn,open,body,title:id=>H[id]?.t,ids:Object.keys(H),shots:[...new Set(Object.values(H).flatMap(h=>(h.s||[]).map(([f])=>f)))]};
 })();
