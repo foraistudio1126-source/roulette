@@ -62,6 +62,7 @@ addEventListener('keydown',e=>{
 // ── 画面 ──
 function render(){
   const {phase,players,topic}=s,write=phase==='write',row=['order','open','done'].includes(phase);
+  $('mine').textContent=phase==='topic'?'自分も参加する':'自分のカード';
   body.dataset.phase=phase;body.classList.toggle('host',s.host);body.classList.toggle('can',s.host&&phase==='order');
   if(!s.host)clean(false);
   const draft=phase==='topic';
