@@ -87,7 +87,7 @@ summary::after{content:'';flex:none;width:.6rem;height:.6rem;margin:0 .5rem 0 au
 <!-- ─── プライバシーポリシー ─── 保存するものや外部のサービスを増やしたら、ここも直す -->
 <section id="privacy" hidden>
   <h1 tabindex="-1">プライバシーポリシー</h1>
-  <p class="lead">登録したお題、名前、写真、記録は、使っているブラウザの中だけに保存されます。運営者には送られず、見ることもできません。</p>
+  <p class="lead">登録したお題、名前、写真、記録は、使っているブラウザの中だけに保存されます。運営者には送られず、見ることもできません。ただし、みんなのスマホで遊ぶ「百札」だけは、画面をそろえるためにサーバーを使います（3.）。</p>
   <h2>1. ブラウザに保存するもの</h2>
   <table>
     <tr><th scope="row">お題と設定</th><td>お題、ジャンル、確率、固定、演出、バトルの設定、選んだデザインと背景</td></tr>
@@ -99,11 +99,12 @@ summary::after{content:'';flex:none;width:.6rem;height:.6rem;margin:0 .5rem 0 au
   <h2>2. 消し方</h2>
   <ul><li>1つずつ消すときは、それぞれの設定の画面で消せます。</li><li>すべて消すときは、ブラウザの設定で、本サイトの「サイトデータ」を削除します。元には戻せません。</li><li>人と一緒に使う端末では、使い終わったら消すことをおすすめします。</li></ul>
   <h2>3. 外部のサービス</h2>
-  <p>ページを表示するとき、次の会社のサービスに、IPアドレス、ブラウザの種類、開いたページなどの通信の情報が送られます。お題、名前、写真は含まれません。</p>
+  <p>ページを表示するとき、次の会社のサービスに、IPアドレス、ブラウザの種類、開いたページなどの通信の情報が送られます。「百札」を除いて、お題、名前、写真は含まれません。</p>
   <table>
     <tr><th scope="row">Cloudflare</th><td>本サイトの配信。運営者は、不具合や不正なアクセスを調べるために、アクセスの記録や件数を見ることがあります。<br><a href="https://www.cloudflare.com/ja-jp/privacypolicy/" target="_blank" rel="noopener">Cloudflare のプライバシーポリシー</a></td></tr>
     <tr><th scope="row">Google Fonts</th><td>画面の文字の読み込み。<br><a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener">Google のプライバシーポリシー</a></td></tr>
   </table>
+  <p>「百札」では、入れた名前・お題・答えと、引いた数字を、Cloudflare 上のサーバーに送ります。名前・お題・答えは、同じ部屋の番号を知っている人に見えます。部屋の内容は、全員が画面を閉じてから長くても12時間で消えます。名前は、次に入るときのために、使ったブラウザにも残ります。</p>
   <h2>4. 使っていないもの</h2>
   <p>本サイトは、会員登録、広告、アクセス解析のための Cookie を使っていません。</p>
   <h2>5. 自分で渡すとき</h2>
@@ -165,10 +166,11 @@ const MORE=[
   ['シンプル',['円盤を回して、止まったところの項目に決まります。','右上の「デザイン」で、10の見た目と背景を選べます。']],
   ['ビンゴ',['「SPIN」を押すと、1〜75の玉が1つ出ます。出た番号は、「はじめから」を押すまで出ません。','盤の穴を押すと番号が埋まり、もう一度押すと戻ります。押し間違えても、はじめからやり直さずに直せます。スマホの縦画面では「番号を直す」を使います。']],
   ['サイコロ',['「デフォルト」では、面の数と書いてあるもの（お題か数字）を選んで投げます。','「卓」では、名前と式の組を15個まで作っておき、選んで投げます。式の例：2d6+3、1d100<=65、(2d6+3)*2。割り算の端数は切り捨てます。']],
+  ['百札（ゲーム）',['ホームの3ページ目から始めます。みんなで見る画面で「部屋をつくる」を押し、参加する人はスマホでQRコードを読み取ります。2〜18人で遊べます。','お題を決めたら、各自が1枚引き、数字の大きさを、お題に合う言葉にして送ります。相談して小さい順に並べ、1枚ずつめくって答え合わせをします。']],
 ];
 const item=(t,html)=>`<details><summary>${t}</summary><div class="in">${html}</div></details>`,ps=l=>l.map(x=>`<p>${x}</p>`).join('').replace(/<=/g,'&lt;=');
-$('games').innerHTML=[['stage','磁台'],['play','磁遊'],['float','磁浮'],['jihou','磁砲'],['more','汎用ルーレット']].map(([k,n])=>`<a href="info.html?r=${k}#help"${k===g?' aria-current="page"':''}>${n}</a>`).join('');
-$('list').innerHTML=g==='more'?`<h2>汎用ルーレット</h2><div>${MORE.map(([t,l])=>item(t,ps(l))).join('')}</div>`
+$('games').innerHTML=[['stage','磁台'],['play','磁遊'],['float','磁浮'],['jihou','磁砲'],['more','汎用・ゲーム']].map(([k,n])=>`<a href="info.html?r=${k}#help"${k===g?' aria-current="page"':''}>${n}</a>`).join('');
+$('list').innerHTML=g==='more'?`<h2>汎用ルーレット・ゲーム</h2><div>${MORE.map(([t,l])=>item(t,ps(l))).join('')}</div>`
   :`<h2>よくある質問</h2><div>${FAQ.map(([t,a])=>item(t,ps([a]))).join('')}</div>`+GROUP.map(([n,l])=>{const k=l.filter(i=>TVHelp.title(i)&&!SKIP.includes(i));return k.length?`<h2>${n}</h2><div>${k.map(i=>item(TVHelp.title(i),TVHelp.body(i))).join('')}</div>`:'';}).join('');
 $('find').oninput=()=>{
   const w=$('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let n=0;
