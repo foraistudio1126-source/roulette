@@ -258,7 +258,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
 
   // ══ 設定パネル ══ 演出とランキングの設定は4デザイン共通なので、ホームにある
   const html=()=>'<a class="pill" id="fx-all" href="'+TVShow.HOME+'">演出・ランキングの設定（ホーム）</a>';
-  const looks=()=>`<fieldset><legend>見た目</legend><div class="seg">${[['2','二次元'],['3','三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"${root.dataset.dim===v?' checked':''}>${t}</label>`).join('')}</div></fieldset>`;
+  const looks=()=>window.TVBattle?.on?'':`<fieldset><legend>見た目</legend><div class="seg">${[['2','二次元'],['3','三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"${root.dataset.dim===v?' checked':''}>${t}</label>`).join('')}</div></fieldset>`;
   function clearWord(){word.className='';plateData.forEach(p=>p.box.classList.remove('fx-under'));}
   const clear=clearWord;
   return {TAIL:BRAKE+PULL,run,turn,roll:()=>roll,slow:()=>spin&&performance.now()>spin.t0+spin.b?{t0:spin.t0+spin.b,dur:BRAKE}:null,

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
 <title>TV MAGNET — 鉄工所の電磁石</title>
 <script>
-/* 二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる（磁砲の4デザインで共通）。初めは二次元 */
-{const K='tvmagnet-dim',q=new URLSearchParams(location.search).get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(ok(q))localStorage.setItem(K,q);else v=localStorage.getItem(K);}catch{}
+/* 二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる（磁砲の4デザインで共通）。初めは二次元。バトルで決めた分は覚えない */
+{const K='tvmagnet-dim',p=new URLSearchParams(location.search),q=p.get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(!ok(q))v=localStorage.getItem(K);else if(!p.has('battle'))localStorage.setItem(K,q);}catch{}
 document.documentElement.dataset.dim=v==='3'?3:2;}
 </script>
 <link rel="stylesheet" href="battle.css">
@@ -1272,7 +1272,7 @@ function tickFull(){
 const fxEl=$('fx');
 (function(){
   fxEl.querySelector('.body').innerHTML=`
-    <fieldset><legend>見た目</legend><div class="rows"><div class="segs two">${[[2,'二次元'],[3,'三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"><span>${t}</span></label>`).join('')}</div></div></fieldset>
+    ${window.TVBattle?.on?'':`<fieldset><legend>見た目</legend><div class="rows"><div class="segs two">${[[2,'二次元'],[3,'三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"><span>${t}</span></label>`).join('')}</div></div></fieldset>`}
     <fieldset><legend>背景</legend><div class="walls"><label class="auto"><input type="radio" name="wall" value="auto"><i>${WALLS.map(([v],i)=>`<b style="background:url(steel/th_${v}.webp) ${i*100/3}% 0/400% 100%"></b>`).join('')}</i><span>自動</span></label>${WALLS.map(([v,t])=>`<label><input type="radio" name="wall" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
     <a class="b" id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
   let opener=null;
@@ -1292,7 +1292,7 @@ const fxEl=$('fx');
 })();
 function syncFx(){
   fxEl.querySelectorAll('[name=wall]').forEach(r=>{r.checked=r.value===(wallAuto?'auto':wall);});
-  fxEl.querySelector(`[name=dim][value="${document.documentElement.dataset.dim}"]`).checked=true;
+  const dim=fxEl.querySelector(`[name=dim][value="${document.documentElement.dataset.dim}"]`);if(dim)dim.checked=true;
 }
 
 /* ══════════════════════════════════════════════════

@@ -259,6 +259,8 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 @media not all and (max-width:959px) and (orientation:portrait){[data-view="2d"] #telop#telop{top:2cqw;white-space:nowrap;}}
 [data-view="2d"] #hits :not(.on)>span{top:0;right:0;transform:translate(3%,-22%);}
 [data-view="2d"]:not([data-full]) #hits :not(.on)>span{top:auto;bottom:0;transform:none;}
+[data-game=play][data-view="2d"] #hits :not(.on)>span{transform:translate(4%,-50%);} /* 磁遊は札いっぱいに文字が入るので、ふちに半分だけ掛ける */
 /* 全体表示で、札が広がるときに後ろを覆う面 */
 #veil{opacity:0;pointer-events:none;}
 .k-mag.run{visibility:hidden;}
+[data-view="2d"] #hits .k-mag.k-mag>span{top:0;bottom:auto;right:50%;transform:translate(50%,-32%);font-size:clamp(9px,17cqw,1.5vw);} /* 名札に重ならないように、磁石の上のふちに付ける */

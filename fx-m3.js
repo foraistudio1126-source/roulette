@@ -7,7 +7,7 @@ window.FXM3=(function(){
 
   // ── 画面 ──
   const html=()=>`<header><h2 id="fx-title">設定</h2><button type="button" id="fx-close" aria-label="閉じる">${icon('close')}</button></header>
-    <div class="pane" id="pane-bg"><div class="dim" role="radiogroup" aria-labelledby="dim-t"><h3 id="dim-t">見た目</h3><div class="seg">${[['2','二次元'],['3','三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"${document.documentElement.dataset.dim===v?' checked':''}>${t}</label>`).join('')}</div></div><h3>背景</h3><div class="picks" role="radiogroup" aria-label="背景">${[['auto','自動'],...TVBack.names].map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><b>${t}</b><input type="radio" name="bg" value="${v}">${icon('check')}</label>`).join('')}</div></div>
+    <div class="pane" id="pane-bg">${window.TVBattle?.on?'':`<div class="dim" role="radiogroup" aria-labelledby="dim-t"><h3 id="dim-t">見た目</h3><div class="seg">${[['2','二次元'],['3','三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"${document.documentElement.dataset.dim===v?' checked':''}>${t}</label>`).join('')}</div></div>`}<h3>背景</h3><div class="picks" role="radiogroup" aria-label="背景">${[['auto','自動'],...TVBack.names].map(([v,t])=>`<label><canvas data-bg="${v}"></canvas><b>${t}</b><input type="radio" name="bg" value="${v}">${icon('check')}</label>`).join('')}</div></div>
     <a id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
 
   // ── お題クリア ──

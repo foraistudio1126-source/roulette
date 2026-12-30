@@ -21,7 +21,7 @@ const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):nul
 export function fit(g,text,w,h,max,font,weight=700){
   const size=(l,m)=>{g.font=`${weight} 100px ${font}`;return Math.min(m,w/Math.max(...l.map(s=>g.measureText(s).width))*100,h/l.length/1.2);};
   let L=[text],s=size(L,max);
-  if(s<max*.72){const c=seg?[...seg.segment(text)].map(x=>x.index):[...text].map((_,i)=>i);
+  if(s<max*.72){const c=seg?[...seg.segment(text)].filter(x=>!x.index||!/^[もをはがにのでとへや]$/.test(x.segment)).map(x=>x.index):[...text].map((_,i)=>i);
     for(const i of c.slice(1)){if(/^[ぁぃぅぇぉっゃゅょァィゥェォッャュョー、。！？!?」』）)]/.test(text.slice(i))||/[「『（(]$/.test(text.slice(0,i)))continue;const l=[text.slice(0,i),text.slice(i)],z=size(l,max*.8);if(z>s*1.12){s=z;L=l;}}}
   return {s,L};
 }
