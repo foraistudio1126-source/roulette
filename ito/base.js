@@ -61,13 +61,16 @@ export function scale(e,t){
 /* いまの場面の見出しと、親が次に押すボタン。t: 送る操作、ok: 押せるか、note: 待っているもの・押せない理由 */
 export function step(s){
   const n=s.players.length,k=f=>s.players.filter(p=>p[f]).length;
+  const wait=()=>{const l=s.players.filter(p=>!p.voted);return l.length>3?`あと${l.length}人の投票を待っています`:l.map(p=>p.name+'さん').join('、')+'の投票を待っています';};
+  const poll=()=>{const c=k('voted');return {t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,note:wait()};};
   switch(s.phase){
-    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:n>1&&c&&c<n?`${n-c}人を待たずに進む`:n===2?'お題を選ぶ':'投票へ進む',ok:n>1&&c>0,all:n>1&&c===n,
+    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:n>1&&c&&c<n?`${n-c}人を待たずに進む`:n===2?'お題を選ぶ':'投票へ進む',ok:n>1&&c>0,
       note:n<2?`あと${2-n}人入ると始められます`:c<n?`あと${n-c}人がお題を書いています`:'全員のお題がそろいました'};}
-    case 'vote':{const c=k('voted');return {head:s.final?'同数！ 決戦投票':'どのお題で遊ぶ？',t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,note:`あと${n-c}人が投票しています`};}
+    case 'vote':return {head:s.final?'同数！ 決戦投票':'どのお題で遊ぶ？',ask:s.final?'同じ票数だったお題から、もう一度選んでください':'遊びたいお題を1つ押してください',...poll()};
     case 'pick':return {head:s.final?'また同数！ 親が決める':'親がお題を決める',note:s.host?'遊びたいお題を押してください':'親が選んでいます'};
-    case 'write':{const c=k('sent');return {t:'arrange',label:c<n&&c>1?`${n-c}人を待たずに並べる`:'カードを並べる',ok:c>1,all:c===n,note:c<n?`あと${n-c}人`:'全員の答えが届きました'};}
-    case 'order':case 'open':return {t:'open',label:'1枚めくる',ok:true,note:''};
+    case 'write':{const c=k('sent');return {t:'reveal',label:c<n&&c>1?`${n-c}人を待たずにめくる`:'めくる投票へ',ok:c>1,note:c<n?`あと${n-c}人`:'全員の答えが届きました'};}
+    case 'guess':return {ask:s.final?'同数！ 決戦投票':'いちばん小さいと思う人に投票',...poll()};
+    case 'choose':return {note:(s.final?'また同数！ ':'')+(s.host?'次にめくる人を押してください':'親がめくる人を選んでいます')};
     default:return {t:'next',label:'次のお題へ',ok:true,note:''};
   }
 }

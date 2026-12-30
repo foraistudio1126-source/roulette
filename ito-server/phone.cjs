@@ -15,7 +15,7 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await shot(h,'p2');assert.equal(await g.isVisible('#op'),false);
   await go(h,'お題を選ぶ');await h.waitForSelector('button.cand');await g.waitForSelector('div.cand');await shot(h,'p3');await h.click('.cand:has-text("こわい")'); // 2人なら投票せず、親が決める
   for(const p of [g,h]){await p.click('#pull');await p.waitForSelector('#write:not([hidden])');await p.fill('#text','こたえ');await p.click('#write .btn');await p.waitForSelector('#sent:not([hidden])');}
-  await shot(h,'p4');await go(h,'カードを並べる');await go(h,'1枚めくる');await h.waitForSelector('#rows .open');await go(h,'1枚めくる');
+  await shot(h,'p4');await go(h,'めくる投票へ');await h.waitForSelector('button.row');await g.waitForSelector('#s-line:not([hidden])');assert.equal(await g.locator('button.row').count(),0);await shot(h,'p4b');await h.click('button.row >> nth=1');
   await g.waitForSelector('#win:not([hidden])');await shot(h,'p5');await go(h,'次のお題へ');await g.waitForSelector('#theme:not([hidden])');assert.equal(await g.inputValue('#t-text'),'');
   assert.deepEqual(errors,[]);console.log('OK スマホだけ',c);await b.close();
 })().catch(e=>{console.error(e);process.exit(1);});

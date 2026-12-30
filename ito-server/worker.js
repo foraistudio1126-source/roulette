@@ -42,8 +42,8 @@ async function create(db){
 
 const load=(db,code)=>db.prepare('SELECT v,data FROM ito_rooms WHERE code=?').bind(code).first();
 
-/* お題の投票ができる前に作られた部屋も読めるようにする */
-function read(row){const s=JSON.parse(row.data);s.g.cands??=[];s.g.votes??={};s.g.final??=false;return s;}
+/* めくる投票ができる前に作られた部屋は、お題からやり直す */
+function read(row){const s=JSON.parse(row.data);if(s.g.turn==null){s.g.turn=0;run(s.g,{t:'next'});}return s;}
 
 /* q: {role, token, key, v: 手元の版, m: 操作（無ければ、変わるまで待つ）, peek: 部屋があるかだけ見る} */
 async function sync(db,code,q){

@@ -1,4 +1,4 @@
-/* 参加者の画面（スマホ）：名前を入れる → カードを引く → 答えを送る → 並べる → 結果 */
+/* 参加者の画面（スマホ）：名前を入れる → お題を出して投票 → カードを引く → 答えを送る → めくる投票 → 結果。親もこの画面で遊ぶ */
 import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot} from './base.js';
 if(!code)location.replace('index.html');
 
@@ -25,7 +25,8 @@ if(store.get('in')===code&&name)enter();else ask();
 
 // ── お題 ──
 const key=store.get('host')?.[code]; // 部屋を作ったスマホ。進行のボタンも出す
-if(key){$('host').href='table.html?r='+code;$('host').hidden=false;qr($('invite').querySelector('.qr'),location.origin+location.pathname+'?r='+code);}
+if(key){$('host').href='table.html?r='+code;$('host').hidden=false;if(!matchMedia('(max-aspect-ratio:1/1)').matches)$('host').target='_blank'; // パソコンでは、自分の画面と並べて開く
+  qr($('invite').querySelector('.qr'),location.origin+location.pathname+'?r='+code);}
 let fixing=false;
 $('theme').onsubmit=async e=>{
   e.preventDefault();const [text,lo,hi]=['t-text','t-lo','t-hi'].map(k=>$(k).value.trim());
@@ -69,8 +70,8 @@ function render(){
   }else if(phase==='vote'||phase==='pick'){
     show('s-vote');
     const mayPick=phase==='pick'&&s.host;
-    $('v-tip').textContent=phase==='pick'?g.note:me.vote==null?(s.final?'同じ票数だったお題から、もう一度選んでください':'遊びたいお題を1つ押してください'):`${g.note}（変えられます）`;
-    ballot($('cands'),s,phase==='vote'?i=>net.send({t:'vote',i,final:s.final}):mayPick?i=>once({t:'pick',i}):null);
+    $('v-tip').textContent=phase==='pick'?g.note:me.vote==null?g.ask:`${g.note}（変えられます）`;
+    ballot($('cands'),s,phase==='vote'?i=>net.send({t:'vote',i,turn:s.turn}):mayPick?i=>once({t:'pick',i,turn:s.turn}):null);
   }else if(phase==='write'){
     if(!me.number){show('s-pull');return;}
     const fresh=!$('s-pull').hidden||seen!==me.number;
@@ -83,20 +84,20 @@ function render(){
   }else lineup();
 }
 function lineup(){
-  const {me,phase,line}=s,at=line.findIndex(p=>p.id===me.id),order=phase==='order',bad=line.filter(p=>p.miss).length;
+  const {me,phase,line}=s,g=step(s),done=phase==='done',bad=line.filter(p=>p.miss).length;
   show('s-line');
-  $('win').hidden=order||phase==='open';$('win').textContent=bad?`おしい！ ${bad}枚が順番ちがい`:'成功！ 全部そろいました';
-  $('hint').textContent=order?(at<0?'':`あなたの数字は ${me.number}`):'';
-  const had=document.activeElement?.dataset?.d;
-  $('rows').replaceChildren(...line.map((p,i)=>{
-    const li=el('li',[p.number!=null&&'open',p.miss&&'miss',i===at&&'mine'].filter(Boolean).join(' ')),t=el('div');
-    t.append(el('b','',p.text),el('small','',p.name));li.append(el('div','n latin',p.number??''),t);
-    if(order&&i===at){
-      const mv=el('div','mv');
-      for(const [d,c,l] of [[-1,'↑','小さいほうへ'],[1,'↓','大きいほうへ']]){const b=el('button','',c);b.type='button';b.dataset.d=d;b.setAttribute('aria-label',l);b.disabled=i+d<0||i+d>=line.length;b.onclick=()=>{line.splice(i+d,0,line.splice(i,1)[0]);render();net.send({t:'move',id:me.id,to:i+d});};mv.append(b);}
-      li.append(mv);
-    }
-    return li;
+  $('win').hidden=!done;$('win').textContent=bad?`おしい！ ${bad}枚が順番ちがい`:'成功！ 小さい順にめくれました';
+  $('ask').hidden=done;$('ask').textContent=phase==='guess'?(me.vote==null?g.ask:`${g.note}（変えられます）`):g.note;
+  $('order').style.visibility=line.some(p=>p.number!=null)?'':'hidden';
+  $('hint').textContent=done||!me.number?'':`あなたの数字は ${me.number}`;
+  const had=document.activeElement?.dataset?.i;
+  $('rows').replaceChildren(...line.map(p=>{
+    const open=p.number!=null,can=p.i!=null&&(phase==='guess'||s.host),on=phase==='guess'&&p.i!=null&&me.vote===p.i;
+    const li=el('li'),r=el(can?'button':'div','row '+[open&&'open',p.miss&&'miss',p.id===me.id&&'mine',on&&'on',s.final&&!open&&p.i==null&&'dim'].filter(Boolean).join(' ')),t=el('div');
+    t.append(el('b','',p.text),el('small','',p.id===me.id?p.name+'（あなた）':p.name));r.append(el('div','n latin',p.number??''),t);
+    if(on)r.append(el('em','','投票'));
+    if(can){r.type='button';r.dataset.i=p.i;r.setAttribute('aria-pressed',on);r.onclick=()=>phase==='guess'?net.send({t:'vote',i:p.i,turn:s.turn}):once({t:'pick',i:p.i,turn:s.turn});}
+    li.append(r);return li;
   }));
-  if(had)$('rows').querySelector(`[data-d="${had}"]`)?.focus();
+  if(had)$('rows').querySelector(`[data-i="${had}"]`)?.focus();
 }

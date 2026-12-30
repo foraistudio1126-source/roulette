@@ -1,7 +1,7 @@
 /* みんなで見る画面。合い言葉を持つブラウザだけが操作でき、ほかから開くと見るだけになる（配信に重ねるときはこちら） */
 import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot} from './base.js';
 
-let s=null,cards=new Map(),shown=-1,settled=false,timers=[],drag=null,armed=0;
+let s=null,cards=new Map(),shown=-1,settled=false,timers=[],armed=0;
 const body=document.body,line=$('line'),tall=matchMedia('(max-aspect-ratio:1/1)');
 if(!code)location.replace('index.html');
 
@@ -17,7 +17,7 @@ $('room').onclick=()=>$('d-room').showModal();
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();}));
 
 const net=connect(()=>({role:'table',key:store.get('host')?.[code]}),{
-  state:m=>{s=m;if(!drag)render();},
+  state:m=>{s=m;render();},
   error:m=>note(m.text,true),
   gone:c=>{body.dataset.phase='gone';$('topic').textContent=c===4004?'この部屋はもうありません':'この部屋には、これ以上つなげません';$('home').style.visibility='visible';for(const id of ['setup','line','result'])$(id).hidden=true;document.querySelector('footer').hidden=true;}
 });
@@ -32,7 +32,6 @@ function note(t,hold){if(!hold&&Date.now()<flash)return;if(hold)flash=Date.now()
 $('go').onclick=()=>{
   const g=s&&step(s);if(g?.t&&g.ok)once(()=>send({t:g.t}));
 };
-$('flip-all').onclick=()=>once(()=>send({t:'open',all:true}));
 /* 途中で捨てる操作は、2回押して確かめる */
 $('redo').onclick=()=>{
   if(armed){disarm();send({t:'next'});return;}
@@ -44,14 +43,13 @@ $('hide').onclick=()=>{clean(true);};$('show').onclick=()=>clean(false);
 addEventListener('keydown',e=>{
   if(!s?.host||e.target.closest?.('input,textarea,dialog')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='h'||e.key==='H')clean(!body.classList.contains('clean'));
-  if(e.key===' '&&!e.target.closest?.('button,a')&&['order','open'].includes(s.phase)){e.preventDefault();$('go').click();}
 });
 
 // ── 画面 ──
 function render(){
-  const {phase,players,topic}=s,write=phase==='write',row=['order','open','done'].includes(phase);
-  $('mine').textContent=phase==='topic'?'自分も参加する':'自分のカード';
-  body.dataset.phase=phase;body.classList.toggle('host',s.host);body.classList.toggle('can',s.host&&phase==='order');
+  const {phase,players,topic}=s,write=phase==='write',row=['guess','choose','done'].includes(phase);
+  $('mine').textContent=['write','guess','choose'].includes(phase)?'自分のカード':'自分の画面';
+  body.dataset.phase=phase;body.classList.toggle('host',s.host);
   if(!s.host)clean(false);
   const poll=phase==='vote'||phase==='pick',draft=phase==='topic'||poll,g=step(s);
   $('topic').textContent=draft?g.head:topic.text;$('topic').classList.toggle('long',[...topic.text].length>20);
@@ -67,7 +65,7 @@ function render(){
   }
   if(poll){
     const n=s.cands.length,box=$('cands');box.style.setProperty('--c',n>9?4:n>4?3:2);box.style.setProperty('--f',n>12?'.23rem':n>9?'.26rem':n>6?'.32rem':'.42rem');
-    ballot(box,s,s.host&&phase==='pick'?i=>once(()=>send({t:'pick',i})):null);
+    ballot(box,s,s.host&&phase==='pick'?i=>once(()=>send({t:'pick',i,turn:s.turn})):null);
     $('ballot').classList.toggle('full',players.length>12);
     $('voters').replaceChildren(...(phase==='vote'?players.map(p=>el('div','man'+(p.voted?' ok':''),(p.voted?'✓ ':'')+p.name)):[]));
   }
@@ -77,10 +75,9 @@ function render(){
   if(row)rowCards();
   // 下の段
   const go=$('go');
-  $('redo').hidden=!(write||poll||phase==='order');if($('redo').hidden)disarm();
-  $('flip-all').hidden=!(phase==='order'||phase==='open');
+  $('redo').hidden=!(write||poll||phase==='guess'||phase==='choose');if($('redo').hidden)disarm();
   go.hidden=!g.t;go.disabled=!g.ok||(phase==='done'&&!settled);go.textContent=g.label??'';
-  note(phase==='order'?(tall.matches?'つかんで、小さい順に並べる':'つかんで、左から小さい順に'):write&&topic.by?`${topic.by}さんのお題　${g.note}`:g.note);
+  note(phase==='guess'?`${g.ask}\n${g.note}`:write&&topic.by?`${topic.by}さんのお題　${g.note}`:g.note);
 }
 /* カードの大きさと1行の枚数 */
 function size(n){
@@ -111,7 +108,8 @@ function rowCards(){
     let c=cards.get(p.id);if(!c){c=makeCard();cards.set(p.id,c);}
     c.querySelector('.seal')?.remove();c.dataset.id=p.id;
     c.write(p.text,p.name);if(p.number!=null)c.face(p.number);
-    if(s.host&&s.phase==='order'){c.tabIndex=0;c.setAttribute('role','button');}else{c.removeAttribute('tabindex');c.removeAttribute('role');}
+    c.dataset.i=p.i;c.classList.toggle('dim',s.final&&p.number==null&&p.i==null); // 決戦に残らなかった人
+    if(s.host&&s.phase==='choose'&&p.i!=null){c.tabIndex=0;c.setAttribute('role','button');}else{c.removeAttribute('tabindex');c.removeAttribute('role');}
     return c;
   });
   const focus=line.contains(document.activeElement)?document.activeElement:null;
@@ -142,58 +140,13 @@ function finish(quiet){
 /* 並びが変わるときに、前の場所から滑らせる。先に呼んで場所を覚え、返ってきた関数を並べたあとに呼ぶ */
 function glide(){
   const was=new Map([...line.children].map(c=>[c,[c.offsetLeft,c.offsetTop]]));
-  return ()=>{if(calm)return;for(const [c,[x,y]] of was){if(!c.isConnected||c===drag?.c)continue;const dx=x-c.offsetLeft,dy=y-c.offsetTop;if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.25,1)'});}};
+  return ()=>{if(calm)return;for(const [c,[x,y]] of was){if(!c.isConnected)continue;const dx=x-c.offsetLeft,dy=y-c.offsetTop;if(dx||dy)c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.25,1)'});}};
 }
 
-// ── つかんで並べ替える ──
-line.addEventListener('pointerdown',e=>{
-  const c=e.target.closest('.card');if(!c||drag||e.button||!body.classList.contains('can'))return;
-  const b=line.getBoundingClientRect();
-  drag={c,id:c.dataset.id,pid:e.pointerId,x:e.clientX,y:e.clientY,gx:e.clientX-b.left-(c.offsetLeft-line.offsetLeft),gy:e.clientY-b.top-(c.offsetTop-line.offsetTop),on:false};
-  c.setPointerCapture(e.pointerId);
-});
-line.addEventListener('pointermove',e=>{
-  if(!drag||e.pointerId!==drag.pid)return;
-  drag.at={clientX:e.clientX,clientY:e.clientY};follow(drag.at);
-});
-/* 縦長の画面では、つかんだまま上下の端に寄せると送る */
-function edge(){
-  if(!drag?.on)return;
-  const y=drag.at.clientY,low=document.querySelector('footer').getBoundingClientRect().top,v=y>low-40?1:y<70?-1:0,was=scrollY;
-  if(v&&tall.matches){scrollBy(0,v*7);if(scrollY!==was)follow(drag.at);}
-  requestAnimationFrame(edge);
-}
-function follow(e){
-  const {c}=drag;
-  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true;c.classList.add('held');requestAnimationFrame(edge);}
-  const b=line.getBoundingClientRect(),px=e.clientX-b.left+line.offsetLeft,py=e.clientY-b.top+line.offsetTop;
-  let to=0,best=1e9;[...line.children].forEach((k,i)=>{const d=Math.hypot(k.offsetLeft+k.offsetWidth/2-px,k.offsetTop+k.offsetHeight/2-py);if(d<best){best=d;to=i;}});
-  const now=[...line.children].indexOf(c);
-  if(to!==now){ // つかんでいるカードは動かさず、まわりのカードを移す（動かすと、つかんだ状態が切れる）
-    const from=glide(),rest=[...line.children];
-    if(to>now)c.before(...rest.slice(now+1,to+1));else c.after(...rest.slice(to,now));
-    from();
-  }
-  c.style.transform=`translate(${px-drag.gx-c.offsetLeft}px,${py-drag.gy-c.offsetTop}px)`;
-}
-function drop(e){
-  if(!drag||e.pointerId!==drag.pid)return;
-  const {c,id,on}=drag,to=[...line.children].indexOf(c),at=c.style.transform;drag=null;
-  c.classList.remove('held');c.style.transform='';
-  if(on){
-    if(!calm)c.animate([{transform:at},{transform:'none'}],{duration:180,easing:'ease-out'});
-    const now=s.line.findIndex(p=>p.id===id);
-    if(e.type==='pointerup'&&s.phase==='order'&&now>=0&&now!==to&&send({t:'move',id,to})){s.line.splice(to,0,s.line.splice(now,1)[0]);se('snap',.3);}
-  }
-  render();
-}
-line.addEventListener('pointerup',drop);line.addEventListener('pointercancel',drop);
-/* キーボード：カードを選んで ← → */
-line.addEventListener('keydown',e=>{
-  const c=e.target.closest('.card');if(!c||!body.classList.contains('can')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-  e.preventDefault();const to=[...line.children].indexOf(c)+(e.key==='ArrowLeft'?-1:1);
-  if(to>=0&&to<line.children.length)send({t:'move',id:c.dataset.id,to});
-});
+// ── 親がめくる人を選ぶ ──
+const press=e=>{const c=e.target.closest('.card[role=button]');if(c)once(()=>send({t:'pick',i:+c.dataset.i,turn:s.turn}));};
+line.addEventListener('click',press);
+line.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press(e);}});
 
 let rs=0;const refit=()=>{cancelAnimationFrame(rs);rs=requestAnimationFrame(()=>{if(s&&!line.hidden){size(line.children.length);fitAll();}});};
 addEventListener('resize',refit);document.fonts?.addEventListener('loadingdone',refit);

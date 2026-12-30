@@ -30,9 +30,8 @@ main{position:relative;min-height:0;display:grid;place-items:center;padding:.1re
 /* 並べる列。--n: 1行の枚数、--cw: カードの幅（どちらも table.js が決める） */
 #line{display:grid;grid-template-columns:repeat(var(--n),var(--cw));gap:.42rem var(--gap,.4rem);justify-content:center;}
 #line .card{z-index:0;border-radius:.18rem;}
-body.can #line .card{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}
-#line .card.held{z-index:5;cursor:grabbing;}#line .card.held .in{transform:rotate(-2deg) scale(1.05);}
-body:is([data-phase=order],[data-phase=open],[data-phase=done]) #line .card:not(:last-child)::after{content:'';position:absolute;left:calc(100% + var(--gap,.4rem)/2 - .1rem);top:50%;width:.15rem;height:.15rem;border:solid var(--line);border-width:.035rem .035rem 0 0;transform:translateY(-50%) rotate(45deg);}
+#line .card[role=button]{cursor:pointer;outline:.05rem solid #ffce3a;outline-offset:.05rem;}#line .card[role=button]:hover{filter:brightness(1.12);}#line .card.dim{opacity:.4;}
+#line .card.up:has(+ .card.up)::after{content:'';position:absolute;left:calc(100% + var(--gap,.4rem)/2 - .1rem);top:50%;width:.15rem;height:.15rem;border:solid var(--line);border-width:.035rem .035rem 0 0;transform:translateY(-50%) rotate(45deg);}
 /* 書いている間：席 → 裏のカード → 送信ずみの印 */
 #line .seat{width:var(--cw);aspect-ratio:5/7;position:relative;display:grid;place-items:center;border:.03rem dashed var(--line);border-radius:.18rem;text-align:center;font-weight:700;background:rgba(6,22,12,.35);overflow-wrap:anywhere;word-break:auto-phrase;}
 #line .seat small{display:block;font-weight:400;font-size:.22rem;color:var(--dim);}
@@ -45,11 +44,10 @@ body:is([data-phase=order],[data-phase=open],[data-phase=done]) #line .card:not(
 
 footer{display:flex;align-items:center;gap:.24rem;padding:.12rem .5rem .36rem;min-height:1.34rem;}
 footer .btn{font-size:.3rem;}#go{font-size:.38rem;min-width:4rem;}
-#note{flex:1;text-align:right;color:#ffe9b8;}
-#mine{display:none;}
+#note{flex:1;white-space:pre-line;text-align:right;color:#ffe9b8;}
 #show{position:fixed;left:.5rem;bottom:.36rem;font-size:.24rem;opacity:.35;}#show:is(:hover,:focus-visible){opacity:1;}
 body.clean .ctl{visibility:hidden;}
-body:not(.host) :is(footer,.man button){display:none;}
+body:not(.host) :is(footer .btn,.man button){display:none;}body:not(.host) #note{text-align:center;}
 
 dialog{margin:auto;border-radius:.2rem;}dialog::backdrop{background:rgba(0,0,0,.66);}
 dialog[open]{display:grid;gap:.24rem;justify-items:center;padding:.5rem;}
@@ -64,7 +62,6 @@ dialog[open]{display:grid;gap:.24rem;justify-items:center;padding:.5rem;}
   main{padding:.1rem .3rem;place-items:start center;}
   #setup{grid-template-columns:1fr;}#cands{grid-template-columns:1fr;font-size:.34rem;}.url{font-size:.26rem;}
   footer{flex-wrap:wrap;position:sticky;bottom:0;z-index:6;background:linear-gradient(transparent,#06170d 30%);padding:.4rem .3rem .3rem;}
-  #note{order:-1;flex:1 0 100%;text-align:center;}#go{flex:1 0 100%;min-width:0;}#redo,#flip-all{flex:1;}[data-phase=done] main{padding-bottom:1rem;}#result{bottom:1.6rem;font-size:.44rem;padding-inline:.5rem;z-index:7;}
+  #note{order:-1;flex:1 0 100%;text-align:center;}#go{flex:1 0 100%;min-width:0;}#redo{flex:1;}[data-phase=done] main{padding-bottom:1rem;}#result{bottom:1.6rem;font-size:.44rem;padding-inline:.5rem;z-index:7;}
   #people.full{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:.12rem;}#people.full .man{height:.7rem;font-size:.32rem;}#people.full button{width:.6rem;height:.6rem;font-size:.28rem;}
-  #hide{display:none;}#mine{display:inline-flex;flex:1;}[data-phase=done] #mine{display:none;}
-}
+  #hide{display:none;}#mine{flex:1;}[data-phase=done] }

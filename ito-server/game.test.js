@@ -9,7 +9,10 @@ function ready(n,nums){
   return g;
 }
 function poll(n,themes=n){const g=newRoom();for(let i=0;i<n;i++)join(g,{id:'p'+i,name:'人'+i});for(let i=0;i<themes;i++)play(g,'p'+i,{t:'theme',text:'お題'+i});assert.ok(!run(g,{t:'ballot'}).error);return g;}
-const vote=(g,who,theme)=>play(g,'p'+who,{t:'vote',i:g.cands.findIndex(c=>c.text==='お題'+theme),final:g.final});
+const vote=(g,who,theme)=>play(g,'p'+who,{t:'vote',i:g.cands.findIndex(c=>c.text==='お題'+theme),turn:g.turn});
+/* だれが、だれのカードに投票するか */
+const say=(g,who,whose)=>play(g,'p'+who,{t:'vote',i:g.cands.findIndex(c=>c.by==='p'+whose),turn:g.turn});
+const pick=(g,whose)=>run(g,{t:'pick',i:g.cands.findIndex(c=>c.by==='p'+whose),turn:g.turn});
 test('お題と2人がそろうまで始まらない。お題が1つならそれに決まる',()=>{
   const g=newRoom();join(g,{id:'a',name:'A'});play(g,'a',{t:'theme',text:'お題'});assert.ok(run(g,{t:'ballot'}).error);
   join(g,{id:'b',name:'B'});assert.ok(!run(g,{t:'ballot'}).error);assert.equal(g.phase,'write');assert.equal(g.topic.by,'A');
@@ -23,11 +26,11 @@ test('全員が投票したら、いちばん多いお題に決まる。自分�
 test('同数なら、そのお題だけで決戦。決戦も同数なら親が決める',()=>{
   const g=poll(4);vote(g,0,1);vote(g,1,0);vote(g,2,1);vote(g,3,0);
   assert.equal(g.phase,'vote');assert.deepEqual(g.cands.map(c=>c.text).sort(),['お題0','お題1']);assert.deepEqual(g.votes,{});
-  assert.ok(play(g,'p2',{t:'vote',i:0,final:false}).error); // 決戦に変わる前の画面から届いた票
+  assert.ok(play(g,'p2',{t:'vote',i:0,turn:g.turn-1}).error); // 決戦に変わる前の画面から届いた票
   vote(g,0,1);vote(g,1,0);vote(g,2,1);vote(g,3,0);assert.equal(g.phase,'pick');
-  assert.ok(run(g,{t:'pick',i:5}).error);run(g,{t:'pick',i:1});assert.equal(g.phase,'write');
+  assert.ok(run(g,{t:'pick',i:5,turn:g.turn}).error);assert.ok(run(g,{t:'pick',i:1,turn:g.turn-1}).error);run(g,{t:'pick',i:1,turn:g.turn});assert.equal(g.phase,'write');
 });
-test('2人のときは、投票せずに親が決める',()=>{const g=poll(2);assert.equal(g.phase,'pick');const t=g.cands[0].text;run(g,{t:'pick',i:0});assert.equal(g.topic.text,t);});
+test('2人のときは、投票せずに親が決める',()=>{const g=poll(2);assert.equal(g.phase,'pick');const t=g.cands[0].text;run(g,{t:'pick',i:0,turn:g.turn});assert.equal(g.topic.text,t);});
 test('待たずにしめ切れる。1票も無ければしめ切れない',()=>{const g=poll(5);assert.ok(run(g,{t:'close'}).error);vote(g,0,3);run(g,{t:'close'});assert.equal(g.topic.text,'お題3');});
 test('投票中は、だれのお題かを知らせない。外した人の票は数えない',()=>{
   const g=poll(4);assert.ok(!/"by":"[^"]/.test(JSON.stringify(view(g,{id:'p0'}))));assert.equal(view(g,{id:'p0'}).cands.filter(c=>c.mine).length,1);
@@ -53,31 +56,34 @@ test('めくる前の数字は、本人にしか届かない',()=>{
   const leak=(v,ns)=>ns.filter(n=>new RegExp(`:${n}\\b`).test(JSON.stringify(v)));
   assert.deepEqual(leak(view(g,{host:true}),[11,22,33]),[]);
   assert.deepEqual(leak(view(g,{id:'p1'}),[11,22,33]),[22]);
-  run(g,{t:'arrange'});run(g,{t:'open'});
+  run(g,{t:'reveal'});assert.deepEqual(leak(view(g,{id:'p1',host:true}),[11,22,33]),[22]);
+  for(const w of [0,1,2])say(g,w,0);
   assert.deepEqual(leak(view(g,{host:true}),[11,22,33]),[11]);
 });
-test('並べ替え：親はどれでも、参加者は自分の札だけ。めくり始めたら動かない',()=>{
-  const g=ready(3,[50,10,90]);run(g,{t:'arrange'});
-  assert.ok(play(g,'p0',{t:'move',id:'p1',to:0}).error);
-  assert.ok(!play(g,'p0',{t:'move',id:'p0',to:1}).error);assert.deepEqual(g.line,['p1','p0','p2']);
-  run(g,{t:'move',id:'p2',to:-5});assert.deepEqual(g.line,['p2','p1','p0']);
-  run(g,{t:'move',id:'p2',to:99});assert.deepEqual(g.line,['p1','p0','p2']);
-  run(g,{t:'open'});assert.ok(run(g,{t:'move',id:'p2',to:0}).error);
+test('めくる投票：多かった人をめくる。自分にも入れられる。最後の1枚は自動でめくる',()=>{
+  const g=ready(3,[50,10,90]);run(g,{t:'reveal'});assert.equal(g.phase,'guess');
+  say(g,0,1);assert.ok(!say(g,1,1).error);say(g,2,0);assert.deepEqual(g.line,['p1']);assert.equal(g.phase,'guess');assert.deepEqual(g.votes,{});
+  assert.ok(say(g,0,1).error); // もうめくった人
+  say(g,0,0);say(g,1,0);say(g,2,2);assert.deepEqual(g.line,['p1','p0','p2']);assert.equal(g.phase,'done');assert.ok(view(g).line.every(c=>c.number&&!c.miss));
+});
+test('めくる投票も、同数なら決戦、決戦も同数なら親。2人なら初めから親',()=>{
+  const g=ready(4,[1,2,3,4]);run(g,{t:'reveal'});say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);
+  assert.equal(g.final,true);assert.equal(g.phase,'guess');assert.deepEqual(view(g).line.map(c=>c.i),[0,1,null,null]);
+  say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);assert.equal(g.phase,'choose');assert.ok(pick(g,3).error);pick(g,1);assert.deepEqual(g.line,['p1']);assert.equal(g.phase,'guess');assert.equal(g.final,false);
+  const h=ready(2,[80,20]);run(h,{t:'reveal'});assert.equal(h.phase,'choose');pick(h,0);assert.equal(h.phase,'done');assert.deepEqual(view(h).line.map(c=>c.miss),[false,true]);
 });
 test('結果：前に大きい数がある札だけが外れ',()=>{
   assert.deepEqual(misses([1,5,9]),[false,false,false]);
   assert.deepEqual(misses([10,50,20,30,60]),[false,false,true,true,false]);
-  const g=ready(3,[50,10,90]);run(g,{t:'arrange'});run(g,{t:'open',all:true});
-  assert.equal(g.phase,'done');assert.deepEqual(view(g).line.map(c=>c.miss),[false,true,false]);
 });
 test('次のお題で、人だけが残る',()=>{
-  const g=ready(2,[1,2]);run(g,{t:'arrange'});run(g,{t:'open',all:true});run(g,{t:'next'});
+  const g=ready(2,[1,2]);run(g,{t:'reveal'});pick(g,0);run(g,{t:'next'});
   assert.equal(g.phase,'topic');assert.equal(g.topic.text,'');assert.ok(g.players.every(p=>p.number===null&&!p.sent&&!p.text));
 });
-test('外した人の札は列からも消える。1枚になったらお題に戻る',()=>{
-  const g=ready(3,[1,2,3]);run(g,{t:'arrange'});run(g,{t:'kick',id:'p1'});assert.deepEqual(g.line,['p0','p2']);
-  run(g,{t:'kick',id:'p0'});assert.equal(g.phase,'topic');assert.doesNotThrow(()=>view(g));
-  const d=ready(3,[1,2,3]);run(d,{t:'arrange'});run(d,{t:'open',all:true});run(d,{t:'kick',id:'p1'});assert.doesNotThrow(()=>view(d));
+test('外した人の札は消える。めくる候補が減ったら投票し直す',()=>{
+  const g=ready(4,[1,2,3,4]);run(g,{t:'reveal'});say(g,0,3);run(g,{t:'kick',id:'p3'});assert.deepEqual(g.rest,['p0','p1','p2']);assert.deepEqual(g.votes,{});
+  run(g,{t:'kick',id:'p2'});assert.equal(g.phase,'choose');run(g,{t:'kick',id:'p0'});assert.equal(g.phase,'topic');assert.doesNotThrow(()=>view(g));
+  const d=ready(3,[1,2,3]);run(d,{t:'reveal'});for(const w of [0,1,2])say(d,w,0);for(const w of [0,1,2])say(d,w,1);assert.equal(d.phase,'done');run(d,{t:'kick',id:'p1'});assert.equal(view(d).line.length,2);
 });
 test('人数の上限、名前の長さ、制御文字',()=>{
   const g=newRoom();for(let i=0;i<MAX_PLAYERS;i++)join(g,{id:'p'+i,name:'あ'.repeat(30)});
