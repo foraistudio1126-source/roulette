@@ -14,12 +14,23 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   const phone=async n=>{const p=watch(await(await b.newContext({...devices['iPhone 13']})).newPage(),n);p.setDefaultTimeout(12000);await p.goto(BASE+'play.html?r='+code);await p.fill('#name',n);await p.click('#join button');await p.waitForSelector('#s-wait:not([hidden])');return p;};
   const names=['あかり','けんた','みどり丸','ジョー'],P=await Promise.all(names.map(phone));
   await host.waitForFunction(()=>document.querySelectorAll('.man').length===4);
-  // お題はスマホからも書ける。みんなの画面で直しても、全員に届く
-  await P[1].fill('#t-text','食べたいもの');await P[1].fill('#t-lo','いらない');await P[1].fill('#t-hi','今すぐ');await shot(P[1],'1-theme');await P[1].click('#theme .btn');
-  await host.waitForFunction(()=>document.querySelector('#f-text').value==='食べたいもの'&&document.querySelector('#f-hi').value==='今すぐ');
-  await host.fill('#f-text','真夜中に食べたいもの');await P[0].waitForFunction(()=>document.querySelector('#topic').textContent==='真夜中に食べたいもの');
-  await host.waitForTimeout(500);assert.equal(await host.inputValue('#f-text'),'真夜中に食べたいもの');await shot(host,'1-topic');
-  await host.click('#start');
+  // 全員がお題を出す → 同数で決戦 → また同数で、親が決める
+  assert.equal(await host.isDisabled('#go'),true);
+  const theme=async(p,t,lo='',hi='')=>{await p.fill('#t-text',t);await p.fill('#t-lo',lo);await p.fill('#t-hi',hi);await p.click('#theme .btn');await p.waitForSelector('#themed:not([hidden])');};
+  const vote=async(p,t)=>{await p.click(`.cand:has-text("${t}")`);};
+  await shot(P[0],'1-theme');await theme(P[0],'かき直す前');
+  await P[0].click('#t-fix');assert.equal(await P[0].inputValue('#t-text'),'かき直す前');await theme(P[0],'真夜中に食べたいもの','いらない','今すぐ');
+  await theme(P[1],'もらってうれしい誕生日プレゼント');await theme(P[2],'強そうな名前','弱い','強い');
+  await host.waitForFunction(()=>document.querySelectorAll('.man.ok').length===3);await shot(host,'1-topic');await shot(P[0],'1-themed');
+  await theme(P[3],'無人島に持っていきたいもの');await host.waitForFunction(()=>document.querySelector('#note').textContent.includes('そろいました'));
+  await host.click('#go');await P[0].waitForSelector('#s-vote:not([hidden])');
+  assert.equal(await P[0].locator('.cand:disabled').count(),1); // 自分のお題には入れられない
+  await vote(P[0],'強そう');await P[0].waitForSelector('.cand.on');await shot(P[0],'1-vote');await shot(host,'1-vote-host');
+  await vote(P[1],'強そう');await vote(P[2],'真夜中');await vote(P[3],'真夜中');
+  await host.waitForFunction(()=>document.querySelector('#topic').textContent.includes('決戦投票'));await P[1].waitForFunction(()=>document.querySelectorAll('.cand').length===2&&!document.querySelector('.cand.on'));await shot(P[1],'1-final');
+  await vote(P[0],'強そう');await vote(P[1],'強そう');await vote(P[2],'真夜中');await vote(P[3],'真夜中');
+  await host.waitForSelector('button.cand');await shot(host,'1-pick');assert.equal(await P[0].locator('button.cand').count(),0);
+  await host.click('.cand:has-text("真夜中")');
   // 引く
   await P[0].waitForSelector('#pull');await shot(P[0],'2-pull');
   for(const p of P){await p.click('#pull');await p.waitForSelector('#write');}
@@ -64,11 +75,12 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await shot(host,'7-done');await shot(view,'7-view');await shot(P[1],'7-phone');
   assert.deepEqual(await host.$$eval('#line .front .num',l=>l.map(e=>+e.textContent)),miss.map(t=>nums[say.indexOf(t)]));
   // 次のお題
-  await host.click('#go');await P[3].waitForSelector('#s-wait:not([hidden])');await host.waitForSelector('#form');assert.equal(await host.inputValue('#f-text'),'');
+  await host.click('#go');await P[3].waitForSelector('#s-wait:not([hidden])');assert.equal(await P[0].inputValue('#t-text'),'');assert.equal(await host.isDisabled('#go'),true);
   // 外す
   await host.click('[aria-label="ジョーを部屋から外す"]');await P[3].waitForFunction(()=>document.querySelector('#wait').textContent.includes('外れました'));
   // 2回目は成功させる。書きかけのままスマホを開き直しても、カードは同じ
-  await host.fill('#f-text','自分で決めたお題');await host.click('#start');
+  await theme(P[0],'いちばん');await theme(P[1],'にばん');await host.waitForFunction(()=>document.querySelectorAll('.man.ok').length===2);await host.click('#go');
+  await P[2].waitForSelector('.cand');await vote(P[2],'いちばん');await vote(P[1],'いちばん');await vote(P[0],'にばん'); // 2対1で、投票だけで決まる
   for(const p of P.slice(0,3)){await p.click('#pull');await p.waitForSelector('#write:not([hidden])');}
   const n2=await Promise.all(P.slice(0,3).map(async p=>+(await p.textContent('#hold .num'))));
   await P[0].reload();await P[0].waitForSelector('#hold .num',{state:'attached'});assert.equal(+(await P[0].textContent('#hold .num')),n2[0]);

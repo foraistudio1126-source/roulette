@@ -20,9 +20,11 @@ form{display:grid;gap:12px;text-align:left;}label{font-weight:700;}
 #hold{--cw:min(44vw,21dvh,210px);border-radius:14px;background:none;}
 #pull{--cw:min(62vw,40dvh,270px);position:relative;background:none;border-radius:14px;}
 #pull .card+.card{position:absolute;left:0;top:0;}#pull .card:nth-child(1){transform:translate(7px,8px);}#pull .card:nth-child(2){transform:translate(3px,4px);}
-.ends{display:grid;grid-template-columns:1fr 1fr;gap:12px;}.ends .field{font-size:18px;margin-top:4px;}#theme{margin-top:14px;}#host{color:#ffd98a;}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:12px;}.ends .field{font-size:18px;margin-top:4px;}#cands{width:100%;display:grid;gap:12px;font-size:18px;}#people .ok{border-color:#ffd98a;background:var(--red);}
+#invite .qr{width:150px;margin:0 auto 6px;padding:8px;border-radius:8px;background:#fff;}#invite svg{display:block;width:100%;}
+#lead{display:grid;gap:8px;text-align:center;padding-top:14px;border-top:2px solid rgba(232,205,144,.35);}#host{color:#ffd98a;}
 .tip{color:var(--dim);font-size:15px;}
-#sent{width:100%;display:grid;gap:12px;}#sent .plate{--bw:3px;--br:12px;padding:14px 18px 18px;}#sent b{display:block;font-size:25px;line-height:1.3;overflow-wrap:anywhere;}
+#sent,#themed{width:100%;display:grid;gap:12px;}:is(#sent,#themed) .plate:not(.btn){--bw:3px;--br:12px;padding:14px 18px 18px;}#sent b,#themed b{display:block;font-size:25px;line-height:1.3;overflow-wrap:anywhere;}
 #msg{min-height:1.5em;text-align:center;font-weight:700;color:#ffd98a;}
 #people{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}#people span{padding:4px 14px 6px;border:2px solid var(--line);border-radius:10px;font-weight:700;}
 #s-line{justify-content:flex-start;}#rows{width:100%;display:grid;gap:8px;list-style:none;}
@@ -44,7 +46,10 @@ form{display:grid;gap:12px;text-align:left;}label{font-weight:700;}
   <div id="scale" class="scale" hidden></div>
   <section id="s-join" hidden><form id="join"><label for="name">名前</label><input id="name" class="field" maxlength="10" autocomplete="nickname" enterkeyhint="go"><button class="btn main plate">部屋に入る</button></form></section>
   <section id="s-wait" hidden><p id="wait"></p><div id="people"></div>
-    <form id="theme" autocomplete="off"><label for="t-text">お題を書く（だれが書いてもOK）</label><input id="t-text" class="field" maxlength="40" placeholder="例：真夜中に食べたくなるもの"><div class="ends"><label><b class="latin">1</b> は<input id="t-lo" class="field" maxlength="16" placeholder="小さい"></label><label><b class="latin">100</b> は<input id="t-hi" class="field" maxlength="16" placeholder="大きい"></label></div><button class="btn plate">このお題にする</button></form></section>
+    <form id="theme" autocomplete="off"><label for="t-text">あなたのお題</label><input id="t-text" class="field" maxlength="40" placeholder="例：真夜中に食べたくなるもの"><div class="ends"><label><b class="latin">1</b> は<input id="t-lo" class="field" maxlength="16" placeholder="小さい"></label><label><b class="latin">100</b> は<input id="t-hi" class="field" maxlength="16" placeholder="大きい"></label></div><button class="btn main plate">このお題を出す</button></form>
+    <div id="themed"><div class="plate"><span>お題を出しました</span><b></b></div><button type="button" id="t-fix" class="btn plate">お題を書き直す</button></div>
+    <div id="invite" hidden><div class="qr"></div><p>ほかの人は、これを読み取って参加</p></div></section>
+  <section id="s-vote" hidden><p id="v-tip"></p><div id="cands"></div></section>
   <section id="s-pull" hidden><button type="button" id="pull" aria-label="カードを引く"></button><p>山札を押して、1枚引いてください</p></section>
   <section id="s-card" hidden>
     <button type="button" id="hold"></button><p id="tip" class="tip"></p>
@@ -52,8 +57,10 @@ form{display:grid;gap:12px;text-align:left;}label{font-weight:700;}
     <div id="sent"><div class="plate"><span>送信しました</span><b></b></div><button type="button" id="fix" class="btn plate">書き直す</button></div>
   </section>
   <section id="s-line" hidden><p id="win" role="status"></p><p class="end"><span>↑ 小さい</span><span id="hint"></span></p><ol id="rows"></ol><p class="end"><span>↓ 大きい</span></p></section>
+  <div id="lead" hidden><p id="op-note"></p><button type="button" id="op" class="btn main plate"></button></div>
   <p id="msg" role="status"></p>
 </main>
+<script src="vendor/qrcode.js"></script>
 <script type="module" src="play.js"></script>
 </body>
 </html>

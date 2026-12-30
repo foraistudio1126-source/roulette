@@ -58,6 +58,38 @@ export function scale(e,t){
   e.replaceChildren(side(1,t.lo),el('i'),side(100,t.hi));
 }
 
+/* いまの場面の見出しと、親が次に押すボタン。t: 送る操作、ok: 押せるか、note: 待っているもの・押せない理由 */
+export function step(s){
+  const n=s.players.length,k=f=>s.players.filter(p=>p[f]).length;
+  switch(s.phase){
+    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:c===1?'この1つで始める':n===2?'お題を選ぶ':'投票へ進む',ok:n>1&&c>0,all:n>1&&c===n,
+      note:n<2?`あと${2-n}人入ると始められます`:c<n?`あと${n-c}人がお題を書いています`:'全員のお題がそろいました'};}
+    case 'vote':{const c=k('voted');return {head:s.final?'同数！ 決戦投票':'どのお題で遊ぶ？',t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,note:`あと${n-c}人が投票しています`};}
+    case 'pick':return {head:s.final?'また同数！ 親が決める':'親がお題を決める',note:s.host?'遊びたいお題を押してください':'親が選んでいます'};
+    case 'write':{const c=k('sent');return {t:'arrange',label:c<n&&c>1?`${n-c}人を待たずに並べる`:'カードを並べる',ok:c>1,all:c===n,note:c<n?`あと${n-c}人`:'全員の答えが届きました'};}
+    case 'order':case 'open':return {t:'open',label:'1枚めくる',ok:true,note:''};
+    default:return {t:'next',label:'次のお題へ',ok:true,note:''};
+  }
+}
+/* 参加用のQRコード */
+export function qr(e,link){
+  const q=qrcode(0,'M');q.addData(link);q.make();
+  const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;
+  e.innerHTML=`<svg viewBox="-1 -1 ${n+2} ${n+2}" shape-rendering="crispEdges" role="img" aria-label="参加用のQRコード"><path d="${d}"/></svg>`;
+}
+/* お題の候補を並べる。press を渡すと押せる */
+export function ballot(e,s,press){
+  const at=document.activeElement?.dataset?.i;
+  e.replaceChildren(...s.cands.map((c,i)=>{
+    const own=c.mine&&s.phase==='vote',on=s.phase==='vote'&&s.me?.vote===i,b=el(press?'button':'div','cand plate'+(on?' on':''));
+    b.append(el('b','',c.text));if(c.lo||c.hi)b.append(el('small','',`1 ${c.lo||'小さい'}　→　100 ${c.hi||'大きい'}`));
+    if(own)b.append(el('em','','自分のお題'));else if(on)b.append(el('em','','投票しました'));
+    if(press){b.type='button';b.dataset.i=i;b.disabled=own;b.setAttribute('aria-pressed',on);b.onclick=()=>press(i);}
+    return b;
+  }));
+  if(at!=null)e.querySelector(`[data-i="${at}"]`)?.focus();
+}
+
 /* 部屋につなぐ。変わるまで返事を待つ通信をくり返す。切れたら自動でつなぎ直す
    send は順番に1つずつ送る。返すのは、通ったかどうか（Promise） */
 export function connect(who,{state,error,gone}){

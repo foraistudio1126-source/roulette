@@ -17,21 +17,14 @@
 </header>
 <main>
   <section id="setup" hidden>
-    <form id="form" class="plate" autocomplete="off">
-      <div class="top"><h2>お題を決める</h2><p>スマホからも書けます</p></div>
-      <input id="f-text" class="field" maxlength="40" placeholder="例：真夜中に食べたくなるもの" aria-label="お題">
-      <div class="ends">
-        <label><span><b class="latin">1</b> は</span><input id="f-lo" class="field" maxlength="16" placeholder="小さい"></label>
-        <label><span><b class="latin">100</b> は</span><input id="f-hi" class="field" maxlength="16" placeholder="大きい"></label>
-      </div>
-      <div class="acts"><button id="start" class="btn main plate">このお題で始める</button></div>
-    </form>
+    <div id="form" class="plate"><h2>スマホで、お題を1人1つずつ書いてください</h2><p class="how">1 と 100 が何を表すかも書けます。そろったら投票で決めます。</p><p id="got"><b class="latin"></b><span></span></p></div>
     <aside id="enter">
       <div class="qr"></div>
       <div><p>スマホで読み取って参加</p><p class="no latin"></p><p class="url"></p></div>
     </aside>
     <div id="people"></div>
   </section>
+  <section id="ballot" hidden><div id="cands"></div><div id="voters"></div></section>
   <section id="line" hidden></section>
   <p id="result" role="status" hidden></p>
 </main>

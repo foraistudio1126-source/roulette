@@ -1,5 +1,5 @@
 /* みんなで見る画面。合い言葉を持つブラウザだけが操作でき、ほかから開くと見るだけになる（配信に重ねるときはこちら） */
-import {$,calm,code,store,el,makeCard,scale,connect,se} from './base.js';
+import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot} from './base.js';
 
 let s=null,cards=new Map(),shown=-1,settled=false,timers=[],drag=null,armed=0;
 const body=document.body,line=$('line'),tall=matchMedia('(max-aspect-ratio:1/1)');
@@ -9,9 +9,7 @@ if(!code)location.replace('index.html');
 const link=`${location.origin}${location.pathname.replace(/[^/]*$/,'')}play.html?r=${code}`;
 $('mine').href=link;
 {
-  const q=qrcode(0,'M');q.addData(link);q.make();
-  const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;
-  document.querySelectorAll('.qr').forEach(e=>{e.innerHTML=`<svg viewBox="-1 -1 ${n+2} ${n+2}" shape-rendering="crispEdges" role="img" aria-label="参加用のQRコード"><path d="${d}"/></svg>`;});
+  document.querySelectorAll('.qr').forEach(e=>qr(e,link));
   document.querySelectorAll('.no').forEach(e=>{e.textContent=code;});document.querySelectorAll('.url').forEach(e=>{e.textContent=link.replace(/^https?:\/\//,'');});
   $('room').lastElementChild.textContent=code;
 }
@@ -30,19 +28,9 @@ const once=async f=>{if(busy)return;busy=true;try{await f();}finally{busy=false;
 let flash=0;
 function note(t,hold){if(!hold&&Date.now()<flash)return;if(hold)flash=Date.now()+2500;$('note').textContent=t;if(hold)setTimeout(()=>s&&render(),2600);}
 
-// ── お題 ──
-const form={text:$('f-text'),lo:$('f-lo'),hi:$('f-hi')};
-let wait=0,typed=false; // typed: この画面で書いている途中。その間は、スマホから届いたお題で上書きしない
-const read=()=>({t:'topic',text:form.text.value,lo:form.lo.value,hi:form.hi.value});
-const push=()=>{clearTimeout(wait);wait=0;return send(read());};
-$('form').oninput=()=>{typed=true;clearTimeout(wait);wait=setTimeout(push,350);};
-$('form').addEventListener('focusout',async()=>{if(!typed)return;if(wait)push();await send.idle();if(!$('form').contains(document.activeElement)&&!wait){typed=false;if(s)render();}});
-$('form').onsubmit=e=>{e.preventDefault();if(!form.text.value.trim()){note('お題を入れてください',true);form.text.focus();return;}once(()=>{if(typed)push();typed=false;return send({t:'start'});});};
-
 // ── 操作 ──
 $('go').onclick=()=>{
-  const t={write:'arrange',order:'open',open:'open',done:'next'}[s?.phase];
-  if(t)once(()=>send({t}));
+  const g=s&&step(s);if(g?.t&&g.ok)once(()=>send({t:g.t}));
 };
 $('flip-all').onclick=()=>once(()=>send({t:'open',all:true}));
 /* 途中で捨てる操作は、2回押して確かめる */
@@ -65,29 +53,34 @@ function render(){
   $('mine').textContent=phase==='topic'?'自分も参加する':'自分のカード';
   body.dataset.phase=phase;body.classList.toggle('host',s.host);body.classList.toggle('can',s.host&&phase==='order');
   if(!s.host)clean(false);
-  const draft=phase==='topic';
-  $('topic').textContent=draft&&s.host?'':topic.text||(draft?'お題を決めています':'');$('topic').classList.toggle('long',[...topic.text].length>20);
-  $('scale').hidden=draft&&(s.host||!topic.text);scale($('scale'),topic);
-  $('setup').hidden=!draft;line.hidden=draft;
-  if(draft){
-    if(!typed)for(const k in form)if(form[k].value!==topic[k])form[k].value=topic[k];
+  const poll=phase==='vote'||phase==='pick',draft=phase==='topic'||poll,g=step(s);
+  $('topic').textContent=draft?g.head:topic.text;$('topic').classList.toggle('long',[...topic.text].length>20);
+  $('scale').hidden=!topic.text;scale($('scale'),topic);
+  $('setup').hidden=phase!=='topic';$('ballot').hidden=!poll;line.hidden=draft;
+  if(phase==='topic'){
+    $('got').firstElementChild.textContent=players.filter(p=>p.themed).length;$('got').lastElementChild.textContent=`/ ${players.length}人が書きました`;
     $('people').replaceChildren(...players.map(p=>{
-      const m=el('div','man');m.append(el('span','',p.name));
+      const m=el('div','man'+(p.themed?' ok':''));m.append(el('span','',(p.themed?'✓ ':'')+p.name));
       const x=el('button','','✕');x.type='button';x.setAttribute('aria-label',p.name+'を部屋から外す');x.onclick=()=>send({t:'kick',id:p.id});m.append(x);return m;
     }));
-    $('people').classList.toggle('many',players.length>8&&players.length<=12);$('people').classList.toggle('full',players.length>12);$('start').disabled=players.length<2;
+    $('people').classList.toggle('many',players.length>8&&players.length<=12);$('people').classList.toggle('full',players.length>12);
+  }
+  if(poll){
+    const n=s.cands.length,box=$('cands');box.style.setProperty('--c',n>9?4:n>4?3:2);box.style.setProperty('--f',n>12?'.23rem':n>9?'.26rem':n>6?'.32rem':'.42rem');
+    ballot(box,s,s.host&&phase==='pick'?i=>once(()=>send({t:'pick',i})):null);
+    $('ballot').classList.toggle('full',players.length>12);
+    $('voters').replaceChildren(...(phase==='vote'?players.map(p=>el('div','man'+(p.voted?' ok':''),(p.voted?'✓ ':'')+p.name)):[]));
   }
   if(!row){timers.forEach(clearTimeout);timers=[];shown=-1;settled=false;$('result').hidden=true;}
   if(draft){cards.clear();line.replaceChildren();}
   if(write)seats();
   if(row)rowCards();
   // 下の段
-  const left=players.filter(p=>!p.sent).length,sent=players.length-left,go=$('go');
-  $('redo').hidden=!(write||phase==='order');if($('redo').hidden)disarm();
+  const go=$('go');
+  $('redo').hidden=!(write||poll||phase==='order');if($('redo').hidden)disarm();
   $('flip-all').hidden=!(phase==='order'||phase==='open');
-  go.hidden=draft;go.disabled=(write&&sent<2)||(phase==='done'&&!settled);
-  go.textContent=write?(left&&sent>=2?`${left}人を待たずに並べる`:'カードを並べる'):phase==='done'?'次のお題へ':'1枚めくる';
-  note(draft?(players.length<2?'2人から始められます':`${players.length}人が参加中`):write?(left?`あと${left}人`:'全員の答えが届きました'):phase==='order'?(tall.matches?'つかんで、小さい順に並べる':'つかんで、左から小さい順に'):'');
+  go.hidden=!g.t;go.disabled=!g.ok||(phase==='done'&&!settled);go.textContent=g.label??'';
+  note(phase==='order'?(tall.matches?'つかんで、小さい順に並べる':'つかんで、左から小さい順に'):write&&topic.by?`${topic.by}さんのお題　${g.note}`:g.note);
 }
 /* カードの大きさと1行の枚数 */
 function size(n){

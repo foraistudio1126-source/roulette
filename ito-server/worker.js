@@ -1,6 +1,6 @@
 /* 百札の部屋。確認用 URL（ブランチごとのプレビュー）でも動くように、Durable Object ではなく D1 を使う。
    変化は、返事を最大20秒待たせる通信（ロングポーリング）で全員に届ける */
-import {newRoom,join,play,run,view} from './game.js';
+import {PLAYS,newRoom,join,play,run,view} from './game.js';
 
 const KEEP=12*60*60*1000; // 最後に動いてから、部屋を消してよくなるまで
 const WAITS=20,EVERY=1000,MAX_BYTES=2000;
@@ -42,7 +42,10 @@ async function create(db){
 
 const load=(db,code)=>db.prepare('SELECT v,data FROM ito_rooms WHERE code=?').bind(code).first();
 
-/* q: {role, token|key, v: 手元の版, m: 操作（無ければ、変わるまで待つ）, peek: 部屋があるかだけ見る} */
+/* お題の投票ができる前に作られた部屋も読めるようにする */
+function read(row){const s=JSON.parse(row.data);s.g.cands??=[];s.g.votes??={};s.g.final??=false;return s;}
+
+/* q: {role, token, key, v: 手元の版, m: 操作（無ければ、変わるまで待つ）, peek: 部屋があるかだけ見る} */
 async function sync(db,code,q){
   if(q.m&&typeof q.m==='object')return act(db,code,q);
   let row=await load(db,code);
@@ -54,7 +57,7 @@ async function sync(db,code,q){
   }
   if(!row)return json({gone:4004});
   if(row.v===q.v)return json({same:true});
-  const s=JSON.parse(row.data),who=whois(s,q);
+  const s=read(row),who=whois(s,q);
   return who?json({v:row.v,state:view(s.g,who)}):json({gone:4001});
 }
 
@@ -62,11 +65,11 @@ async function sync(db,code,q){
 async function act(db,code,q){
   for(let i=0;i<20;i++){
     const row=await load(db,code);if(!row)return json({gone:4004});
-    const s=JSON.parse(row.data),{m}=q;let who,r;
+    const s=read(row),{m}=q;let who,r;
     if(m.t==='hello'&&q.role==='player')({who,...r}=hello(s,q));
     else if(!(who=whois(s,q)))return json({gone:4001});
+    else if(who.id&&PLAYS.has(m.t))r=play(s.g,who.id,m);
     else if(who.host)r=run(s.g,m);
-    else if(who.id)r=play(s.g,who.id,m);
     else return json({error:'できない操作です'});
     if(r.error)return json({error:r.error,join:m.t==='hello'});
     if(m.t==='kick')for(const [t,id] of Object.entries(s.tokens))if(id===m.id)delete s.tokens[t];
@@ -79,12 +82,13 @@ async function act(db,code,q){
   return json({error:'混み合っています。もう一度お試しください'},503);
 }
 function whois(s,{role,token,key}){
-  if(role!=='player')return {host:key===s.key};
-  const id=typeof token==='string'&&Object.hasOwn(s.tokens,token)&&s.tokens[token];return id?{id}:null;
+  const host=key===s.key; // 親が自分のスマホで遊ぶときは、参加者でもあり親でもある
+  if(role!=='player')return {host};
+  const id=typeof token==='string'&&Object.hasOwn(s.tokens,token)&&s.tokens[token];return id?{id,host}:null;
 }
-function hello(s,{token,m}){
+function hello(s,{token,key,m}){
   if(typeof token!=='string'||!/^[\w-]{16,64}$/.test(token))return {error:'入り直してください'};
   const id=Object.hasOwn(s.tokens,token)?s.tokens[token]:crypto.randomUUID().slice(0,8),r=join(s.g,{id,name:m.name});
   if(!r.error)s.tokens[token]=id;
-  return {who:{id},...r};
+  return {who:{id,host:key===s.key},...r};
 }

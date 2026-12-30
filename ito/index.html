@@ -33,13 +33,13 @@ footer{font-size:14px;color:var(--dim);text-align:center;}footer a{color:inherit
 <main>
   <div class="top"><div class="hand" id="hand" aria-hidden="true"></div><div><h1>百札</h1><p>数字を言わずに、言葉だけで並べる。</p></div></div>
   <div class="ways">
-    <section class="way plate"><h2>部屋をつくる</h2><p>みんなで見る画面で開きます。スマホだけでも遊べます。</p><button type="button" id="make" class="btn main plate">部屋をつくる</button></section>
+    <section class="way plate"><h2>部屋をつくる</h2><p>パソコンならみんなで見る画面、スマホなら自分も遊ぶ画面が開きます。</p><button type="button" id="make" class="btn main plate">部屋をつくる</button></section>
     <section class="way join plate"><h2>部屋に入る</h2><p>画面に出ている5けたの番号を入れます。</p>
       <form id="join"><input id="code" class="field latin" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="12345" aria-label="部屋の番号"><button class="btn plate">入る</button></form></section>
   </div>
   <p id="msg" role="status"></p>
   <ol>
-    <li><b>お題を決める</b>自分たちで書きます。1と100が何を表すかも決めます。</li>
+    <li><b>お題を決める</b>1人1つずつ書いて、投票で決めます。同数なら決戦投票。</li>
     <li><b>カードを引く</b>1〜100のどれか。自分だけが見ます。</li>
     <li><b>答えを送る</b>数字の大きさを、お題に合う言葉で表します。</li>
     <li><b>並べてめくる</b>相談して小さい順に。そろえば成功です。</li>
@@ -54,7 +54,7 @@ $('make').onclick=async()=>{
   $('make').disabled=true;say('');
   try{
     const r=await fetch('api/rooms',{method:'POST'}),d=await r.json();if(!r.ok)throw new Error(d.error);
-    store.set('host',{...store.get('host'),[d.code]:d.key});location.href='table.html?r='+d.code;
+    store.set('host',{...store.get('host'),[d.code]:d.key});location.href=(matchMedia('(max-aspect-ratio:1/1)').matches?'play':'table')+'.html?r='+d.code; // スマホで作った人は、そのまま自分も遊ぶ
   }catch(e){say(e instanceof TypeError||e instanceof SyntaxError?'つながりませんでした。もう一度お試しください。':e.message);$('make').disabled=false;}
 };
 addEventListener('pageshow',()=>{$('make').disabled=false;});

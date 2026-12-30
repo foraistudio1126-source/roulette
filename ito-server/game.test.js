@@ -4,14 +4,35 @@ import {newRoom,join,play,run,view,misses,MAX_PLAYERS} from './game.js';
 
 function ready(n,nums){
   const g=newRoom();for(let i=0;i<n;i++)assert.ok(!join(g,{id:'p'+i,name:'人'+i}).error);
-  run(g,{t:'topic',text:'お題',lo:'小',hi:'大'});assert.ok(!run(g,{t:'start'}).error);
+  play(g,'p0',{t:'theme',text:'お題',lo:'小',hi:'大'});assert.ok(!run(g,{t:'ballot'}).error);
   if(nums)nums.forEach((v,i)=>{play(g,'p'+i,{t:'draw'},()=>v);play(g,'p'+i,{t:'send',text:'答え'+i});});
   return g;
 }
-test('お題と2人がそろうまで始まらない',()=>{
-  const g=newRoom();assert.ok(run(g,{t:'start'}).error);
-  run(g,{t:'topic',text:'お題'});join(g,{id:'a',name:'A'});assert.ok(run(g,{t:'start'}).error);
-  join(g,{id:'b',name:'B'});assert.ok(!run(g,{t:'start'}).error);assert.equal(g.phase,'write');
+function poll(n,themes=n){const g=newRoom();for(let i=0;i<n;i++)join(g,{id:'p'+i,name:'人'+i});for(let i=0;i<themes;i++)play(g,'p'+i,{t:'theme',text:'お題'+i});assert.ok(!run(g,{t:'ballot'}).error);return g;}
+const vote=(g,who,theme)=>play(g,'p'+who,{t:'vote',i:g.cands.findIndex(c=>c.text==='お題'+theme),final:g.final});
+test('お題と2人がそろうまで始まらない。お題が1つならそれに決まる',()=>{
+  const g=newRoom();join(g,{id:'a',name:'A'});play(g,'a',{t:'theme',text:'お題'});assert.ok(run(g,{t:'ballot'}).error);
+  join(g,{id:'b',name:'B'});assert.ok(!run(g,{t:'ballot'}).error);assert.equal(g.phase,'write');assert.equal(g.topic.by,'A');
+  const h=newRoom();join(h,{id:'a',name:'A'});join(h,{id:'b',name:'B'});assert.ok(run(h,{t:'ballot'}).error);
+});
+test('全員が投票したら、いちばん多いお題に決まる。自分のお題には入れられない',()=>{
+  const g=poll(4);assert.equal(g.phase,'vote');assert.ok(vote(g,0,0).error);
+  vote(g,0,1);vote(g,2,1);vote(g,3,0);assert.equal(g.phase,'vote');vote(g,1,0);assert.equal(g.final,true); // 2対2
+  const h=poll(4);vote(h,0,1);vote(h,2,1);vote(h,3,1);vote(h,1,0);assert.equal(h.phase,'write');assert.equal(h.topic.text,'お題1');assert.equal(h.topic.by,'人1');
+});
+test('同数なら、そのお題だけで決戦。決戦も同数なら親が決める',()=>{
+  const g=poll(4);vote(g,0,1);vote(g,1,0);vote(g,2,1);vote(g,3,0);
+  assert.equal(g.phase,'vote');assert.deepEqual(g.cands.map(c=>c.text).sort(),['お題0','お題1']);assert.deepEqual(g.votes,{});
+  assert.ok(play(g,'p2',{t:'vote',i:0,final:false}).error); // 決戦に変わる前の画面から届いた票
+  vote(g,0,1);vote(g,1,0);vote(g,2,1);vote(g,3,0);assert.equal(g.phase,'pick');
+  assert.ok(run(g,{t:'pick',i:5}).error);run(g,{t:'pick',i:1});assert.equal(g.phase,'write');
+});
+test('2人のときは、投票せずに親が決める',()=>{const g=poll(2);assert.equal(g.phase,'pick');const t=g.cands[0].text;run(g,{t:'pick',i:0});assert.equal(g.topic.text,t);});
+test('待たずにしめ切れる。1票も無ければしめ切れない',()=>{const g=poll(5);assert.ok(run(g,{t:'close'}).error);vote(g,0,3);run(g,{t:'close'});assert.equal(g.topic.text,'お題3');});
+test('投票中は、だれのお題かを知らせない。外した人の票は数えない',()=>{
+  const g=poll(4);assert.ok(!/"by":"[^"]/.test(JSON.stringify(view(g,{id:'p0'}))));assert.equal(view(g,{id:'p0'}).cands.filter(c=>c.mine).length,1);
+  vote(g,0,1);vote(g,2,1);vote(g,1,2);run(g,{t:'kick',id:'p3'});assert.equal(g.topic.text,'お題1');
+  const h=poll(3);run(h,{t:'kick',id:'p2'});assert.equal(h.phase,'pick');run(h,{t:'kick',id:'p1'});assert.equal(h.phase,'topic');
 });
 test('カードは1〜100で、重ならない。引き直せない',()=>{
   const seen=new Set();
@@ -22,11 +43,6 @@ test('カードは1〜100で、重ならない。引き直せない',()=>{
     play(g,'p0',{t:'draw'});assert.equal(g.players[0].number,n[0]);
   }
   assert.equal(seen.size,100);
-});
-test('お題は参加者も書ける。始まったら変えられない',()=>{
-  const g=newRoom();join(g,{id:'a',name:'A'});join(g,{id:'b',name:'B'});
-  assert.ok(!play(g,'a',{t:'topic',text:'強い動物',lo:'弱い',hi:'強い'}).error);assert.equal(g.topic.text,'強い動物');
-  run(g,{t:'start'});assert.ok(play(g,'a',{t:'topic',text:'x'}).error);assert.ok(run(g,{t:'topic',text:'x'}).error);assert.equal(g.topic.text,'強い動物');
 });
 test('引く前には送れない。空の答えも送れない',()=>{
   const g=ready(2);assert.ok(play(g,'p0',{t:'send',text:'x'}).error);

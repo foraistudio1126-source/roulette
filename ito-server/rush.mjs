@@ -6,7 +6,10 @@ const {code,key}=await post('',{}),host=m=>post('/'+code,{role:'table',key,m});
 const P=Array.from({length:18},(_,i)=>({role:'player',token:crypto.randomUUID(),name:'人'+i}));
 const all=m=>Promise.all(P.map(p=>post('/'+code,{...p,m:{...m,name:p.name}})));
 for(const r of await all({t:'hello'}))assert.ok(r.state,JSON.stringify(r));
-await host({t:'topic',text:'お題'});assert.equal((await host({t:'start'})).state.phase,'write');
+await all({t:'theme',text:'お題'});const b=await host({t:'ballot'});assert.equal(b.state.cands.length,18);
+// 全員が同時に投票しても、数え落とさない
+await Promise.all(P.map(async p=>{const {state}=await post('/'+code,{...p,v:0});const i=state.cands.findIndex(c=>!c.mine);return post('/'+code,{...p,m:{t:'vote',i,final:false}});}));
+assert.equal((await post('/'+code,{role:'table',key,v:0})).state.phase,'write');
 const t=Date.now(),r=await all({t:'draw'}),n=r.map(x=>x.state?.me.number);
 assert.equal(new Set(n).size,18,JSON.stringify(r.filter(x=>x.error)));
 for(const x of await all({t:'send',text:'答え'}))assert.ok(x.state,JSON.stringify(x));
