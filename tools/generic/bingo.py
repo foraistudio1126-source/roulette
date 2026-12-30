@@ -1,13 +1,19 @@
 """ビンゴの絵を描く。先に bingo_sim.py で玉の動きを計算しておく。
-使い方: python bingo.py <作業フォルダ> <bg|full|spin|ball> [draft] [from to]
+使い方: python bingo.py <作業フォルダ> <bg|full|spin|ball|part|rects> [t30|t80|free] [draft] [from to]
   bg   空の番号盤と、止まっているカゴ → bg.png と rects.json（番号の穴の位置）    full 玉が全部入った番号盤 → full.png
-  spin カゴが回るところ → spin_000〜.png     ball 大きく見せる玉。文字は bingo.html が書く → ball_B〜O.png"""
+  spin カゴが回るところ → spin_000〜.png     ball 大きく見せる玉。文字は bingo.html が書く → ball_B〜O.png
+  rects 位置（rects.json）だけを書き出す
+  part 番号の数が変わる「自由」の盤のための、穴・ふた・玉 → part_穴の種類_場所.png（位置で見え方が変わるので、盤の9か所で描く。pack.py で part.webp にまとめる）
+種類を付けないと75ボール（5×5）。t30 は30ボール（3×3）、t80 は80ボール（4×4）、free は自由（穴のない盤と、数字のない玉）。付けたときのファイル名は bg_t30.png のようになり、bg は番号盤のまわりだけを描く"""
 import json
 import numpy as np
 from common import *
 from mathutils import Quaternion
 from bpy_extras.object_utils import world_to_camera_view
 CAGE=[148,116,784,624]                    # 動画にする範囲（bingo.html と同じ値）
+KIND=next((a for a in ARGS if a in('t30','t80','free')),'');END='_'+KIND if KIND else ''
+KEYS,PER,COLS=dict(t30=('BIG',10,5),t80=('BIGO',20,10)).get(KIND,('BINGO',15,8));NB=len(KEYS)*PER;key=lambda n:KEYS[(n-1)//PER] # 組の色、1組の数、横に並べる数
+BOARD=[1040,80,880,1000]                  # 種類ごとに差し替える、番号盤のまわり（bingo.html と同じ値）
 JOB=ARGS[0];SPAN=[int(a) for a in ARGS if a.isdigit()]
 s=reset(110);cam=camera(50,540,-7);bpy.context.view_layer.update()
 def P3(px,py,z):
@@ -17,10 +23,9 @@ def scr(v):q=world_to_camera_view(s,cam,Vector(v));return q.x*1920,(1-q.y)*1080
 COL=dict(B=(.010,.075,.46),I=(.50,.010,.014),N=(.27,.27,.29),G=(.010,.19,.060),O=(.80,.27,.008));WH=(.86,.82,.72);INK=(.012,.011,.012)
 def label(n):
     """玉の文字：上に B・I・N・G・O、下に数字"""
-    k='BINGO'[(n-1)//15]
     def fn(d,q,im):
         d.ellipse([6*q,6*q,94*q,94*q],fill=110)
-    return tex(f'n{n}',100,100,[(k,MP,24,50,24),(str(n),MP,46,50,59)],3,fn)
+    return tex(f'n{KIND}{n}',100,100,[(str(n),MP,56,50,50)] if KIND else [(key(n),MP,24,50,24),(str(n),MP,46,50,59)],3,fn)
 def ballmat(k,mask=None):
     m=M('ball'+k);c=COL[k]
     if mask: # z の向きの両面に丸い白地と数字
@@ -94,23 +99,32 @@ box('panel',W,H,.22,(bc[0],bc[1],BZ-.22),wood('pn',(.050,.018,.008),(.19,.078,.0
 for sx in(-1,1):box('pf',.24,H-.24,.42,(bc[0]+sx*W/2,bc[1],BZ-.24),mahv,.05,5)
 for sy in(-1,1):box('pf',W+.24,.24,.42,(bc[0],bc[1]+sy*H/2,BZ-.24),mah,.05,5)
 for sx in(-1,1):slab('foot',.5,bc[1]-H/2-TY+.1,1.3,(bc[0]+sx*(W/2-.9),bc[1]-H/2+.1,BZ-.1),mah,.05)
-gx=(W-.24)/9;gy=(H-.24)/10;x0=bc[0]-W/2+.12;y0=bc[1]+H/2-.12;cells={};r0=min(gx,gy)*.435
-dish=[]
+K=len(KEYS);ROWS=math.ceil(PER/COLS);pw=(W-.24)/9;gx=(W-.24-pw)/COLS;gy=(H-.24)/(K*ROWS);x0=bc[0]-W/2+.12;y0=bc[1]+H/2-.12;cells={};r0=min(gx,gy)*.435
 def dishmat(n):
-    m=M('dish');k=m.ramp(m.img(tex(f'd{n}',100,100,[(str(n),MP,54,50,51)],3)),.3,.6);m.set(col=m.mix(k,(.022,.009,.006),(.74,.56,.30)),rough=.85,spec=.2);return m.m
-for i,L in enumerate('BINGO'):
-    cy=y0-(2*i+1)*gy;mk=M('L'+L);t=mk.ramp(mk.img(tex('L'+L,100,200,[(L,PLAY,84,50,100)],3)),.3,.6);mk.set(col=mk.mix(t,tuple(c*.8 for c in COL[L]),(.90,.72,.40) ),rough=.25,coat=1.,coatr=.05)
-    box('lz',gx*.90,2*gy*.94,.05,(x0+gx*.5,cy,BZ),br,.02,4,.1);box('lp',gx*.80,2*gy*.88,.07,(x0+gx*.5,cy,BZ),mk.m,.02,4,.08)
-    for j in range(15):
-        n=i*15+j+1;c=j%8;q=j//8;x=x0+gx*(1.5+c+(.5 if q else 0)*0);y=y0-gy*(2*i+q+.5)
-        cyl('dish',r0*.99,.012,(x,y,BZ),dishmat(n),0,64);lathe('rim',[(r0*.96,.0),(r0*.955,.15),(r0*.97,.18),(r0*1.02,.19),(r0*1.07,.17),(r0*1.09,.0)],(x,y,BZ),br,64)
+    m=M('dish');k=m.ramp(m.img(tex(f'd{n}',100,100,[(str(n) if n else '',MP,54,50,51)],3)),.3,.6);m.set(col=m.mix(k,(.022,.009,.006),(.74,.56,.30)),rough=.85,spec=.2);return m.m
+def hole(n,x,y,r0):
+    cyl('dish',r0*.99,.012,(x,y,BZ),dishmat(n),0,64);lathe('rim',[(r0*.96,.0),(r0*.955,.15),(r0*.97,.18),(r0*1.02,.19),(r0*1.07,.17),(r0*1.09,.0)],(x,y,BZ),br,64)
+def span(a,b):
+    """札の文字：組の最初と最後の数"""
+    def fn(d,q,im):d.rectangle([49*q,84*q,51*q,116*q],fill=255)
+    return tex(f'S{a}-{b}',100,200,[(str(a),MP,46,50,52),(str(b),MP,46,50,148)],3,fn)
+for i,L in enumerate(KEYS):
+    gh=(H-.24)/K;cy=y0-(i+.5)*gh;mk=M('L'+L);t=mk.ramp(mk.img(tex('L'+L,100,200,[(L,PLAY,84,50,100)],3) if not KIND else tex('blank',100,200,[],3) if KIND=='free' else span(i*PER+1,(i+1)*PER)),.3,.6);mk.set(col=mk.mix(t,tuple(c*.8 for c in COL[L]),(.90,.72,.40) ),rough=.25,coat=1.,coatr=.05)
+    if JOB!='part':box('lz',pw*.90,gh*.94,.05,(x0+pw*.5,cy,BZ),br,.02,4,.1);box('lp',pw*.80,gh*.88,.07,(x0+pw*.5,cy,BZ),mk.m,.02,4,.08)
+    if KIND=='free' or JOB=='part':continue
+    for j in range(PER):
+        n=i*PER+j+1;x=x0+pw+gx*(j%COLS+.5);y=y0-gh*i-gy*(j//COLS+.5);hole(n,x,y,r0)
         a,b=scr((x,y,BZ+.05)),scr((x+r0*1.12,y,BZ+.05));cells[n]=[round(a[0],1),round(a[1],1),round(b[0]-a[0],1)]
-json.dump(dict(cells=cells,mouth=scr(m0),cup=scr(m1),r=scr(m0+Vector((BR,0,0)))[0]-scr(m0)[0]),open(OUT+'rects.json','w'))
+if KIND=='free': # 穴の数は画面の側で決めるので、穴を置ける範囲の四すみと大きさ、色の札の中心だけを書き出す
+    X,Y=x0+pw,y0;w,h=W-.24-pw,H-.24
+    cells=dict(quad=[scr((X+a*w,Y-b*h,BZ+.05)) for a,b in((0,0),(1,0),(1,1),(0,1))],size=[w,h],tags=[scr((x0+pw*.5,y0-(i+.5)*h/K,BZ+.07)) for i in range(K)])
+if JOB in('bg','full','rects'):json.dump(dict(**(cells if KIND=='free' else dict(cells=cells)),mouth=scr(m0),cup=scr(m1),r=scr(m0+Vector((BR,0,0)))[0]-scr(m0)[0]),open(OUT+f'rects{END}.json','w'))
 if JOB=='full':
-    for n,(a,b,_) in cells.items():p=P3(a,b,BZ+.05);o=sphere('mb',ballmat('BINGO'[(n-1)//15],label(n)),r0*.90,48);o.location=(p.x,p.y,BZ+.22);o.rotation_euler=(rng.uniform(-.08,.08),rng.uniform(-.08,.08),rng.uniform(-.22,.22))
+    for n,(a,b,_) in cells.items():p=P3(a,b,BZ+.05);o=sphere('mb',ballmat(key(n),label(n)),r0*.90,48);o.location=(p.x,p.y,BZ+.22);o.rotation_euler=(rng.uniform(-.08,.08),rng.uniform(-.08,.08),rng.uniform(-.22,.22))
+if JOB=='rects':sys.exit()
 # ══ カゴの中の玉 ══
-sim=np.load(ROOT+'sim.npz');SP,SQ,SA=sim['p'],sim['q'],sim['a'];B=[]
-for n in range(1,76):o=sphere('cb',ballmat('BINGO'[(n-1)//15],label(n)),BR,40);o.rotation_mode='QUATERNION';o.parent=cage;B.append(o)
+sim=np.load(ROOT+(f'sim{NB}.npz' if NB!=75 else 'sim.npz'));SP,SQ,SA=sim['p'],sim['q'],sim['a'];B=[]
+for n in range(1,NB+1):o=sphere('cb',ballmat(key(n),None if KIND=='free' else label(n)),BR,40);o.rotation_mode='QUATERNION';o.parent=cage;B.append(o)
 def pose(f,key=None):
     a=float(SA[f]);cage.rotation_euler=(a,0,0);inv=Quaternion((1,0,0),-a)
     for o,p,q in zip(B,SP[f],SQ[f]):
@@ -123,7 +137,22 @@ def pose(f,key=None):
 area((-7,8,8),(C.x,C.y,0),1.8,1900,(1.,.80,.54));area((9,7,8),(5,0,0),1.6,900,(1.,.78,.52));area((0,-3,12),(0,0,0),6,300,(1.,.70,.52));spot((-1,9,7),(C.x,C.y-1,0),1500,(1.,.86,.64),50,.8,.5);spot((5,10,9),(bc[0],bc[1],BZ),2300,(1.,.84,.60),46,.8,.6)
 for x in(-8,-2.5,3,8.5):spot((x,8.5,-3.6),(x*1.02,-2,-6.6),380,(1.,.42,.30),70,.9,.4)
 if JOB in('bg','full'):
-    pose(0);shot(JOB,None if JOB=='bg' else [1070,100,832,832])
+    pose(0);shot(JOB+END,[1070,100,832,832] if JOB=='full' else BOARD if KIND else None)
+if JOB=='part':
+    # 盤の9か所（左右3×上下3）に、半径 35px の穴を置く。盤の板は、影だけを受ける面にする。2倍の大きさで描く
+    pose(0);s.render.resolution_percentage=200;bpy.data.objects['panel'].is_shadow_catcher=True
+    for o in bpy.data.objects: # 枠やカゴの影は番号盤の絵のほうにあるので、ここでは落とさない
+        if o.type in('MESH','CURVE') and o.name!='panel':o.visible_shadow=False
+    pr=.35/1.12;Q=[];s.cycles.samples=min(s.cycles.samples,70);XY=[(x,y) for y in(172,494,812) for x in(1229,1510,1790)]
+    for u,v in XY:p=P3(u,v,BZ+.05);hole(0,p.x,p.y,pr);Q.append(p)
+    def put(make):
+        L=[make(p) for p in Q];hide('panel',*KEEP);[shot(f'part_{NAME_}_{i}',[x-70,y-70,140,140],True) for i,(x,y) in enumerate(XY)];[rm(o) for o in L]
+    KEEP=('dish','rim');NAME_='hole';put(lambda p:cyl('none',.001,.001,(p.x,p.y,-3),br,0,8))
+    KEEP=('dish','rim','lid');NAME_='lid';put(lambda p:lathe('lid',[(.0001,.13),(pr*.55,.125),(pr*.84,.10),(pr*.93,.06),(pr*.955,.0)],(p.x,p.y,BZ),mah,64))
+    KEEP=('dish','rim','mb')
+    for NAME_ in 'BINGO':
+        def mb(p,k=NAME_):o=sphere('mb',ballmat(k,False),pr*.90,64);o.location=(p.x,p.y,BZ+.22*pr/.32);return o
+        put(mb)
 if JOB=='spin':
     F=len(SP);s.cycles.adaptive_threshold=.08;s.render.use_motion_blur=True;s.render.motion_blur_shutter=.6
     a,b=(SPAN or [0,F])
@@ -131,5 +160,5 @@ if JOB=='spin':
     for f in range(a,b):
         s.frame_set(f);sharp=f<2 or f>F-12;s.cycles.samples=14 if DRAFT else 40 if sharp else 16 # 速く動いているコマは、ぶれるので粗く描いて速く済ませる
         if not DRAFT:s.render.resolution_percentage=100 if sharp else 78
-        shot(f'spin_{f:03d}',CAGE);p=OUT+f'spin_{f:03d}.png';im=Image.open(p)
+        shot(f'spin{END}_{f:03d}',CAGE);p=OUT+f'spin{END}_{f:03d}.png';im=Image.open(p)
         if im.size!=tuple(CAGE[2:]):im.resize(CAGE[2:],Image.LANCZOS).save(p)

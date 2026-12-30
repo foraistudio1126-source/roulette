@@ -32,15 +32,31 @@ for a,b in(('pong/cam.json','pong/cam.json'),('dice/cam.json','dice/cam.json'),(
 for f in('light','spec'):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',95)
 for f in('hub','pin','rail','spin_off',*(f'pegs_{i}' for i in range(6))):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',90,True)
 put('bingo/bg.png','bingo/bg.webp',90);put('bingo/full.png','bingo/full.webp',90)
+for k in('t30','t80'):put(f'bingo/bg_{k}.png',f'bingo/{k}/bg.webp',90);put(f'bingo/full_{k}.png',f'bingo/{k}/full.webp',90)
+put('bingo/bg_free.png','bingo/free/bg.webp',90)
+PART=[[W+f'bingo/part_{k}_{i}.png' for i in range(9)] for k in('hole','lid',*'BINGO')]
+if all(os.path.exists(f) for r in PART for f in r): # 穴・ふた・玉（自由の盤とふた）。横に盤の9か所、縦に種類で1枚に並べる。1つは 280px で、半径 35px の穴の2倍
+    import numpy as np
+    S=280;yy,xx=np.mgrid[0:S,0:S];d=np.hypot(xx-S/2+.5,yy-S/2+.5)/70;ring=(d>1.75)&(d<1.95);fade=np.clip((1.95-d)/.6,0,1);fade=fade*fade*(3-2*fade);sheet=Image.new('RGBA',(S*9,S*7));disc=[]
+    for j,row in enumerate(PART):
+        for i,f in enumerate(row):
+            c=np.array(Image.open(f).convert('RGBA')).astype(float)
+            a=c[...,3];base=np.median(a[ring]);c[...,3]=np.where(d<1.05,a,np.clip((a-base)/(255-base)*255,0,255)*fade) # まわりの影を、外へ向けて消す
+            if j==2:k=(c[...,:3].min(2)>150)&(d<.9);disc.append([round(float((xx[k].mean()+.5-S/2)/70),3),round(float((yy[k].mean()+.5-S/2)/70),3)]) # 玉の白い丸の中心（穴の半径を1とする）
+            sheet.paste(Image.fromarray(c.round().astype('uint8')),(i*S,j*S))
+    os.makedirs(ROOT+'bingo/free',exist_ok=True);sheet.save(ROOT+'bingo/free/part.webp','WEBP',quality=88,method=6)
+    q=json.load(open(W+'bingo/rects_free.json'));q['disc']=disc;json.dump(q,open(ROOT+'bingo/free/rects.json','w'));print('bingo/free/part.webp',sheet.size,disc)
 for k in 'BINGO':put(f'bingo/ball_{k}.png',f'bingo/ball_{k}.webp',90,True)
-for a,b in(('darts/lut.png','darts/lut.png'),('wheel/w_lut.png','wheel/lut.png'),('bingo/rects.json','bingo/rects.json')):
+for a,b in(('darts/lut.png','darts/lut.png'),('wheel/w_lut.png','wheel/lut.png'),('bingo/rects.json','bingo/rects.json'),('bingo/rects_t30.json','bingo/t30/rects.json'),('bingo/rects_t80.json','bingo/t80/rects.json')):
     if os.path.exists(W+a):shutil.copy(W+a,ROOT+b)
-if len(glob.glob(W+'bingo/spin_*.png'))>=130 and os.path.getmtime(ROOT+'bingo/spin.mp4')<os.path.getmtime(W+'bingo/spin_000.png'): # カゴの動画。色の範囲を絵とそろえる
+for e,d in(('',''),('_t30','t30/'),('_t80','t80/'),('_free','free/')): # カゴの動画。色の範囲を絵とそろえる
+    a,b=W+f'bingo/spin{e}_%03d.png',ROOT+f'bingo/{d}spin.'
+    if len(glob.glob(W+f'bingo/spin{e}_[0-9][0-9][0-9].png'))<130 or os.path.exists(b+'mp4') and os.path.getmtime(b+'mp4')>=os.path.getmtime(a%0):continue
     import imageio_ffmpeg
-    F=[imageio_ffmpeg.get_ffmpeg_exe(),'-y','-loglevel','error','-framerate','25','-i',W+'bingo/spin_%03d.png','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
-    subprocess.run(F+['-c:v','libx264','-crf','17','-preset','slow','-g','25','-movflags','+faststart',ROOT+'bingo/spin.mp4'],check=True)
-    subprocess.run(F+['-c:v','libvpx-vp9','-crf','26','-b:v','0','-g','25','-row-mt','1',ROOT+'bingo/spin.webm'],check=True)
-    for f in('mp4','webm'):print('spin.'+f,os.path.getsize(ROOT+'bingo/spin.'+f)//1024,'KB')
+    F=[imageio_ffmpeg.get_ffmpeg_exe(),'-y','-loglevel','error','-framerate','25','-i',a,'-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
+    subprocess.run(F+['-c:v','libx264','-crf','17','-preset','slow','-g','25','-movflags','+faststart',b+'mp4'],check=True)
+    subprocess.run(F+['-c:v','libvpx-vp9','-crf','26','-b:v','0','-g','25','-row-mt','1',b+'webm'],check=True)
+    for f in('mp4','webm'):print(d+'spin.'+f,os.path.getsize(b+f)//1024,'KB')
 for t in('day','dusk','night'): # 観覧車（写実）。ゴンドラは、横に場所16・縦に色6で1枚に並べる
     put(f'park/bg_{t}.png',f'wheel/park/bg-{t}.webp',88);put(f'park/pin_{t}.png',f'wheel/park/pin_{t}.webp',90,True)
     for k in range(6):put(f'park/frame_{t}_{k}.png',f'wheel/park/frame_{t}_{k}.webp',84,True)

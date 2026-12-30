@@ -1,6 +1,6 @@
-"""カゴの中の75個の玉の動きを計算する。結果は <作業フォルダ>/sim.npz（描く側で使う）。1 = 100px = 5cm くらい"""
+"""カゴの中の玉の動きを計算する。使い方: python bingo_sim.py <作業フォルダ> [玉の数]。数を付けないと75個。結果は <作業フォルダ>/sim.npz、数を付けると sim30.npz のようになる（描く側で使う）。1 = 100px = 5cm くらい"""
 import numpy as np,sys
-N,R,r=75,3.0,.40;G=np.array([0,-196.,0]);FPS=25;SUB=28;h=1/FPS/SUB;rng=np.random.default_rng(5)
+N=int(sys.argv[2]) if len(sys.argv)>2 else 75;R,r=3.0,.40;G=np.array([0,-196.,0]);FPS=25;SUB=28;h=1/FPS/SUB;rng=np.random.default_rng(5)
 W=lambda t:-7.6*np.clip(t/.9,0,1)*np.clip((3.6-t)/1.2,0,1)     # カゴの速さ（rad/s）。x 軸のまわり
 L=5.2;F=int(L*FPS)
 p=rng.normal(size=(N,3));p=p/np.linalg.norm(p,axis=1)[:,None]*(rng.random(N)[:,None]**(1/3))*2.3;v=np.zeros((N,3));w=np.zeros((N,3));q=rng.normal(size=(N,4));q/=np.linalg.norm(q,axis=1)[:,None]
@@ -34,5 +34,5 @@ for f in range(F):
     for k in range(SUB):
         o=W(t+k*h);a+=o*h;step(o)
         if t>3.9:c=min(1,(t-3.9)/.9);v*=1-.02*c;w*=1-.03*c # 最後は早めに落ち着かせる
-np.savez(sys.argv[1]+'/sim.npz',p=np.array(Pp),q=np.array(Q),a=np.array(A),fps=FPS)
+np.savez(sys.argv[1]+f'/sim{N if N!=75 else ""}.npz',p=np.array(Pp),q=np.array(Q),a=np.array(A),fps=FPS)
 Pp=np.array(Pp);print('frames',F,'high ball y',[round(Pp[f,:,1].max(),2) for f in range(0,F,12)],'end speed',np.abs(v).max(),'turn',a,'max r',np.linalg.norm(Pp,axis=2).max())
