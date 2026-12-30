@@ -1,5 +1,5 @@
 /* みんなで見る画面。合い言葉を持つブラウザだけが操作でき、ほかから開くと見るだけになる（配信に重ねるときはこちら） */
-import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,chips,stage,ending} from './base.js';
+import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance,life,dealer,chips,stage,ending} from './base.js';
 
 let s=null,cards=new Map(),shown=-1,settled=false,timers=[],armed=0;
 const body=document.body,line=$('line'),tall=matchMedia('(max-aspect-ratio:1/1)');
@@ -29,6 +29,8 @@ const once=async f=>{if(busy)return;busy=true;try{await f();}finally{busy=false;
 let flash=0;
 function note(t,hold){if(!hold&&Date.now()<flash)return;if(hold)flash=Date.now()+2500;$('note').textContent=t;if(hold)setTimeout(()=>s&&render(),2600);}
 
+const deal=dealer($('deal'),n=>send({t:'deal',n}));
+
 // ── 操作 ──
 const go=advance($('go'),()=>s&&step(s),t=>once(()=>send({t})));
 let at='';
@@ -56,6 +58,7 @@ function render(){
   $('scale').hidden=!topic.text;scale($('scale'),topic);
   $('setup').hidden=phase!=='topic';$('ballot').hidden=!poll;line.hidden=draft;
   if(phase==='topic'){
+    deal(s);
     $('got').firstElementChild.textContent=players.filter(p=>p.themed).length;$('got').lastElementChild.textContent=`/ ${players.length}人が書きました`;
     $('people').replaceChildren(...players.map(p=>{
       const m=el('div','man'+(p.themed?' ok':''));m.append(el('span','',(p.themed?'✓ ':'')+p.name));
@@ -82,8 +85,9 @@ function render(){
 }
 /* カードの大きさと1行の枚数 */
 function size(n){
-  let per,w,gap=n>12?.28:.4;
+  let per,w,gap=n>18?.22:n>12?.28:.4;
   if(tall.matches){per=n<=4?2:n<=12?3:4;w=[2.9,1.95,1.48][per-2];}
+  else if(n>18){per=Math.ceil(n/3);w=Math.min((17.8-gap*(per-1))/per,1.42);} // 3段
   else{per=n<=6?n:Math.ceil(n/2);w=Math.min((17.8-gap*(per-1))/per,n<=6?3.6:2.2);}
   line.style.setProperty('--gap',gap+'rem');
   line.style.setProperty('--n',per);line.style.setProperty('--cw',w+'rem');
@@ -95,7 +99,7 @@ function seats(){
     if(!p.drew){const e=el('div','seat');const t=el('div','',p.name);t.append(el('small','','これから'));e.append(t);return e;}
     let c=cards.get(p.id);
     if(!c){c=makeCard();cards.set(p.id,c);c.classList.add('deal');c.addEventListener('animationend',()=>c.classList.remove('deal'),{once:true});se('reveal',.5);}
-    c.write('',p.name);
+    c.write('',p.name);if(s.deal>1&&!c.querySelector('.count'))c.append(el('div','count',s.deal+'枚'));
     const old=c.querySelector('.seal');
     if(p.sent&&!old){c.append(el('div','seal','送信ずみ'));se('snap',.35);}else if(!p.sent)old?.remove();
     return c;
@@ -107,7 +111,7 @@ function rowCards(){
   size(s.line.length);
   const list=s.line.map(p=>{
     let c=cards.get(p.id);if(!c){c=makeCard();cards.set(p.id,c);}
-    c.querySelector('.seal')?.remove();c.dataset.id=p.id;
+    c.querySelector('.seal')?.remove();c.querySelector('.count')?.remove();c.dataset.id=p.id;
     c.write(p.text,p.name);if(p.number!=null)c.face(p.number);
     const old=c.querySelector(':scope>.chips'),v=p.votes??[];
     if(old?.textContent!==v.join('')){old?.remove();if(v.length)c.append(chips(v,v.length>9||v.length>2&&s.line.length>8?'full':v.length>4?'many':''));}

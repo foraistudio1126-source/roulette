@@ -14,6 +14,9 @@ main{position:relative;min-height:0;display:grid;place-items:center;padding:.1re
 #setup{width:min(100%,17rem);display:grid;grid-template-columns:1fr 5.4rem;gap:.4rem .5rem;}
 #form{padding:.42rem .5rem .5rem;display:grid;gap:.2rem;align-content:center;justify-items:center;text-align:center;}
 #form h2{font-size:.5rem;text-wrap:balance;word-break:auto-phrase;}.how{color:var(--dim);}#got{font-size:.36rem;}#got b{font-size:1.1rem;line-height:1.1;color:#ffd98a;margin-right:.14rem;}
+#deal{font-size:.34rem;}
+/* 引いた枚数の印 */
+.card .count{position:absolute;z-index:2;left:-5cqw;top:-6cqw;padding:2cqw 6cqw 3cqw;border-radius:99px;background:#1d130c;color:#ffe3a3;border:1cqw solid var(--gold);font-size:9cqw;font-weight:700;}
 .man.ok{border-color:#ffd98a;background:var(--red);}
 #ballot{width:min(100%,17rem);display:grid;gap:.4rem;}#cands{display:grid;grid-template-columns:repeat(var(--c,2),minmax(0,1fr));gap:.24rem;font-size:var(--f,.4rem);}
 #voters{display:flex;flex-wrap:wrap;gap:.12rem;justify-content:center;}#voters .man{height:.54rem;padding:0 .22rem;font-size:.28rem;}#ballot.full #voters .man{height:.42rem;font-size:.22rem;}

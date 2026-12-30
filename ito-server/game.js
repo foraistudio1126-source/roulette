@@ -2,7 +2,7 @@
    phase: topic（全員がお題を出す）→ vote（お題の投票）⇄ pick（親がお題を選ぶ）→ write（引く・書く）
           → guess（だれをめくるかの投票）⇄ choose（親がめくる人を選ぶ）を、カードがなくなるまで → done（結果）
    投票はどちらも同じ決まり：同数なら決戦をもう1回。決戦も同数なら、親が選ぶ。2人だけのときは決戦をせず、割れたら親が選ぶ */
-export const MAX_PLAYERS=18,TOP=100,MAX_TEXT=30,MAX_NAME=10,MIN_CARDS=2;
+export const MAX_PLAYERS=18,TOP=100,MAX_TEXT=30,MAX_NAME=10,MIN_CARDS=2,MAX_DEAL=5,MAX_TABLE=36;
 
 const clean=(s,n)=>[...String(s??'').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu,' ').trim()].slice(0,n).join('');
 /* 1〜max の偏りのない乱数 */
@@ -13,13 +13,20 @@ function shuffle(a){for(let i=a.length;i>1;i--){const j=roll(i)-1;[a[i-1],a[j]]=
 export const PLAYS=new Set(['theme','vote','draw','send','unsend']);
 
 /* cands: いまの投票の候補、votes: {参加者: 候補の番号}、final: 決戦か、turn: 候補が変わるたびに増える番号
-   line: めくった人（めくった順）、rest: まだめくっていない人
+   deal: 1人が引く枚数（親が決める）、per: この回の枚数（お題が決まったときに確定）
+   players[].cards: 引いたカード {id, number, text}。1枚目の id は、その人の id と同じ
+   line: めくったカードの id（めくった順）、rest: まだめくっていないカードの id
    last: 直前に決まったこと（決定の演出に使う）。n: 決まるたびに変わる番号、kind: topic・flip・tie、how: vote（投票）・host（親）・only（候補が1つ）、board: 票の内訳
    life: ライフ（人数−2）。めくり始めるときに決まる。見せるだけで、なくなっても続く */
 const fresh=()=>({phase:'topic',topic:{text:'',lo:'',hi:'',by:''},cands:[],votes:{},final:false,line:[],rest:[],life:null,last:null});
-export const newRoom=()=>({...fresh(),round:0,turn:0,players:[]});
+export const newRoom=()=>({...fresh(),round:0,turn:0,deal:1,per:1,players:[]});
 
 const find=(g,id)=>g.players.find(p=>p.id===id);
+/* カードと、その持ち主 p */
+const card=(g,id)=>{for(const p of g.players){const c=p.cards.find(c=>c.id===id);if(c)return {...c,p};}};
+/* 1人が引ける枚数の上限。みんなの画面に並べられる枚数で決まる */
+export const maxDeal=n=>Math.min(MAX_DEAL,Math.floor(MAX_TABLE/Math.max(1,n)));
+const dealt=g=>Math.min(g.deal,maxDeal(g.players.length));
 const no=m=>({error:m});
 const VOTING=['vote','guess'],CHOOSING=['pick','choose'];
 
@@ -29,7 +36,7 @@ export function join(g,{id,name}){
   if(old){if(name)old.name=name;return {};}
   if(!name)return no('名前を入れてください');
   if(g.players.length>=MAX_PLAYERS)return no(`この部屋は${MAX_PLAYERS}人でいっぱいです`);
-  g.players.push({id,name,number:null,text:'',sent:false,theme:null});
+  g.players.push({id,name,cards:[],sent:false,theme:null});
   return {};
 }
 
@@ -49,15 +56,17 @@ export function play(g,id,m,draw=roll){
   }
   if(m.t==='draw'){
     if(g.phase!=='write')return no('いまは引けません');
-    if(p.number)return {};
-    const used=new Set(g.players.map(q=>q.number));let n;do n=draw(TOP);while(used.has(n));
-    p.number=n;return {};
+    if(p.cards.length)return {};
+    const used=new Set(g.players.flatMap(q=>q.cards.map(c=>c.number)));
+    for(let k=0;k<g.per;k++){let n;do n=draw(TOP);while(used.has(n));used.add(n);p.cards.push({id:k?`${id}:${k}`:id,number:n,text:''});}
+    return {};
   }
   if(m.t==='send'){
     if(g.phase!=='write')return no('送信は締め切られました');
-    if(!p.number)return no('先にカードを引いてください');
-    const text=clean(m.text,MAX_TEXT);if(!text)return no('答えを入れてください');
-    p.text=text;p.sent=true;return {};
+    if(!p.cards.length)return no('先にカードを引いてください');
+    const texts=p.cards.map((_,k)=>clean((Array.isArray(m.texts)?m.texts:[m.text])[k],MAX_TEXT));
+    if(!texts.every(Boolean))return no(p.cards.length>1?'全部のカードに答えを入れてください':'答えを入れてください');
+    p.cards.forEach((c,k)=>{c.text=texts[k];});p.sent=true;return {};
   }
   if(m.t==='unsend'){
     if(g.phase!=='write')return no('もう直せません');
@@ -68,8 +77,9 @@ export function play(g,id,m,draw=roll){
 
 // ── 投票 ──
 const ask=(g,cands,final=false)=>Object.assign(g,{cands,votes:{},final,turn:g.turn+1});
+const label=(g,q)=>{const c=card(g,q);return g.per>1?`${c.text}（${c.p.name}）`:c.p.name;};
 const voters=(g,i)=>g.players.filter(p=>g.votes[p.id]===i).map(p=>p.name);
-const board=g=>g.cands.map((c,i)=>({label:g.phase==='guess'?find(g,c.by).name:c.text,names:voters(g,i)})).filter(b=>b.names.length).sort((a,b)=>b.names.length-a.names.length);
+const board=g=>g.cands.map((c,i)=>({label:g.phase==='guess'?label(g,c.by):c.text,names:voters(g,i)})).filter(b=>b.names.length).sort((a,b)=>b.names.length-a.names.length);
 function allVoted(g){if(g.players.every(p=>p.id in g.votes))tally(g);}
 /* いちばん多い候補に決める。同数なら、その候補だけで決戦。決戦も同数なら親が選ぶ */
 function tally(g){
@@ -83,14 +93,14 @@ const settle=(g,i,r={how:'host',board:[]})=>['vote','pick'].includes(g.phase)?de
 /* お題を決める */
 function decide(g,i,r){
   const {by,...t}=g.cands[i];
-  ask(g,[]);Object.assign(g,{topic:{...t,by:find(g,by)?.name??''},phase:'write',round:g.round+1});g.last={n:g.turn,kind:'topic',...r};return {};
+  ask(g,[]);Object.assign(g,{topic:{...t,by:find(g,by)?.name??''},phase:'write',round:g.round+1,per:dealt(g)});g.last={n:g.turn,kind:'topic',...r};return {};
 }
-/* 1枚めくって、次の投票へ。もっと小さい数字の人が残っていたら（まちがい）、その人たちも小さい順にその場でめくる。
+/* 1枚めくって、次の投票へ。もっと小さい数字のカードが残っていたら（まちがい）、それも小さい順にその場でめくる。
    最後の1枚は、選ぶまでもないのでそのままめくる */
 function open(g,id,r){
-  const num=q=>find(g,q).number,skipped=g.rest.filter(q=>num(q)<num(id)).sort((a,b)=>num(a)-num(b)),up=[id,...skipped];
+  const num=q=>card(g,q).number,skipped=g.rest.filter(q=>num(q)<num(id)).sort((a,b)=>num(a)-num(b)),up=[id,...skipped];
   g.rest=g.rest.filter(q=>!up.includes(q));g.line.push(...up);nextGuess(g);
-  g.last={n:g.turn,kind:'flip',name:find(g,id).name,text:find(g,id).text,...r};return {};
+  g.last={n:g.turn,kind:'flip',name:card(g,id).p.name,text:card(g,id).text,...r};return {};
 }
 function nextGuess(g){
   if(g.rest.length===1)g.line.push(g.rest.pop());
@@ -101,6 +111,10 @@ function nextGuess(g){
 /* 親の進行 */
 export function run(g,m){
   switch(m.t){
+    case 'deal':
+      if(g.phase!=='topic')return no('枚数は、お題を出し合うときに決めます');
+      if(!Number.isInteger(m.n)||m.n<1||m.n>maxDeal(g.players.length))return no('この人数では、その枚数にできません');
+      g.deal=m.n;return {};
     case 'ballot':{
       if(g.phase!=='topic')return no('お題はもうしめ切られています');
       if(g.players.length<MIN_CARDS)return no(`${MIN_CARDS}人から始められます`);
@@ -118,23 +132,24 @@ export function run(g,m){
       return settle(g,m.i);
     case 'reveal':{
       if(g.phase!=='write')return no('できない操作です');
-      const ids=g.players.filter(p=>p.sent).map(p=>p.id);
-      if(ids.length<MIN_CARDS)return no(`${MIN_CARDS}枚の答えが届くと始められます`);
-      g.rest=ids;g.line=[];g.life=g.players.length-2;return nextGuess(g);
+      const on=g.players.filter(p=>p.sent);
+      if(on.length<MIN_CARDS)return no(`${MIN_CARDS}人の答えが届くと始められます`);
+      g.rest=on.flatMap(p=>p.cards.map(c=>c.id));g.line=[];g.life=g.players.length-2;return nextGuess(g);
     }
     case 'next':
       Object.assign(g,fresh(),{turn:g.turn+1});
-      for(const p of g.players)Object.assign(p,{number:null,text:'',sent:false,theme:null});
+      for(const p of g.players)Object.assign(p,{cards:[],sent:false,theme:null});
       return {};
     case 'kick':return kick(g,m.id);
   }
   return no('できない操作です');
 }
 function kick(g,id){
-  g.players=g.players.filter(p=>p.id!==id);g.line=g.line.filter(q=>q!==id);g.rest=g.rest.filter(q=>q!==id);delete g.votes[id];
+  const own=new Set(find(g,id)?.cards.map(c=>c.id)); // その人のカードも外す
+  g.players=g.players.filter(p=>p.id!==id);g.line=g.line.filter(q=>!own.has(q));g.rest=g.rest.filter(q=>!own.has(q));delete g.votes[id];
   if(!VOTING.includes(g.phase)&&!CHOOSING.includes(g.phase))return {};
   if(g.players.length<MIN_CARDS)return run(g,{t:'next'});
-  if((g.phase==='guess'||g.phase==='choose')&&g.cands.some(c=>c.by===id))return nextGuess(g); // 候補が減ったので、投票し直す
+  if((g.phase==='guess'||g.phase==='choose')&&g.cands.some(c=>own.has(c.by)))return nextGuess(g); // 候補が減ったので、投票し直す
   if(VOTING.includes(g.phase))allVoted(g);
   return {};
 }
@@ -144,14 +159,14 @@ export function misses(numbers){let top=0;return numbers.map(n=>{const bad=n<top
 
 /* 1人の画面に送る内容。めくる前の数字は、本人にしか送らない（親にも送らない） */
 export function view(g,{id=null,host=false}={}){
-  const bad=misses(g.line.map(q=>find(g,q).number)),me=id&&find(g,id),guess=g.phase==='guess'||g.phase==='choose';
+  const bad=misses(g.line.map(q=>card(g,q).number)),me=id&&find(g,id),guess=g.phase==='guess'||g.phase==='choose';
   return {
-    phase:g.phase,round:g.round,final:g.final,turn:g.turn,topic:g.topic,host,last:g.last??null,life:g.life??Math.max(0,g.players.length-2),
-    players:g.players.map(p=>({id:p.id,name:p.name,themed:!!p.theme,voted:p.id in g.votes,drew:!!p.number,sent:p.sent})),
+    phase:g.phase,round:g.round,final:g.final,turn:g.turn,topic:g.topic,host,deal:g.phase==='topic'?dealt(g):g.per,maxDeal:maxDeal(g.players.length),last:g.last??null,life:g.life??Math.max(0,g.players.length-2),
+    players:g.players.map(p=>({id:p.id,name:p.name,themed:!!p.theme,voted:p.id in g.votes,drew:p.cards.length>0,sent:p.sent})),
     // お題の候補。だれが出したかは、決まるまで知らせない
     cands:guess?[]:g.cands.map(({text,lo,hi,by},i)=>({text,lo,hi,mine:!!id&&by===id,votes:voters(g,i)})),
-    // めくった人、まだの人の順。i: めくる投票の候補の番号、votes: 投票した人の名前
-    line:[...g.line,...g.rest].map((q,k)=>{const p=find(g,q),up=k<g.line.length,i=guess?g.cands.findIndex(c=>c.by===q):-1;return {id:q,name:p.name,text:p.text,number:up?p.number:null,miss:up&&bad[k],i:i<0?null:i,votes:i<0?[]:voters(g,i)};}),
-    me:me?{id:me.id,name:me.name,number:me.number,text:me.text,sent:me.sent,theme:me.theme??null,vote:g.votes[me.id]??null}:null
+    // めくったカード、まだのカードの順。by: 持ち主、i: めくる投票の候補の番号、votes: 投票した人の名前
+    line:[...g.line,...g.rest].map((q,k)=>{const {p,...c}=card(g,q),up=k<g.line.length,i=guess?g.cands.findIndex(c=>c.by===q):-1;return {id:q,by:p.id,name:p.name,text:c.text,number:up?c.number:null,miss:up&&bad[k],i:i<0?null:i,votes:i<0?[]:voters(g,i)};}),
+    me:me?{id:me.id,name:me.name,cards:me.cards,sent:me.sent,theme:me.theme??null,vote:g.votes[me.id]??null}:null
   };
 }

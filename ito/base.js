@@ -60,7 +60,7 @@ export function scale(e,t){
 
 /* いまの場面の見出しと、親が次に押すボタン。t: 送る操作、ok: 押せるか、note: 待っているもの・押せない理由、hurry: 待たずに進むので、2回押して確かめる */
 export function step(s){
-  const n=s.players.length,k=f=>s.players.filter(p=>p[f]).length;
+  const n=s.players.length,it=s.deal>1?'カード':'人',k=f=>s.players.filter(p=>p[f]).length;
   const wait=()=>{const l=s.players.filter(p=>!p.voted);return l.length>3?`あと${l.length}人の投票を待っています`:l.map(p=>p.name+'さん').join('、')+'の投票を待っています';};
   const poll=()=>{const c=k('voted');return {t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,hurry:true,note:wait()};};
   switch(s.phase){
@@ -69,8 +69,8 @@ export function step(s){
     case 'vote':return {head:s.final?'同数！ 決戦投票':'どのお題で遊ぶ？',ask:s.final?'同じ票数だったお題から、もう一度選んでください':'遊びたいお題を1つ押してください',...poll()};
     case 'pick':return {head:s.final?'また同数！ 親が決める':'同数！ 親が決める',note:s.host?'遊びたいお題を押してください':'親が選んでいます'};
     case 'write':{const c=k('sent');return {t:'reveal',label:c<n&&c>1?`${n-c}人を待たずにめくる`:'めくる投票へ',ok:c>1,hurry:c<n,note:c<n?`あと${n-c}人`:'全員の答えが届きました'};}
-    case 'guess':return {ask:s.final?'同数！ 決戦投票':'いちばん小さいと思う人に投票',...poll()};
-    case 'choose':return {note:(s.final?'また同数！ ':'同数！ ')+(s.host?'次にめくる人を押してください':'親がめくる人を選んでいます')};
+    case 'guess':return {ask:s.final?'同数！ 決戦投票':`いちばん小さいと思う${it}に投票`,...poll()};
+    case 'choose':return {note:(s.final?'また同数！ ':'同数！ ')+(s.host?`次にめくる${it}を押してください`:`親がめくる${it}を選んでいます`)};
     default:return {t:'next',label:'次のお題へ',ok:true,note:''};
   }
 }
@@ -84,6 +84,17 @@ export function advance(b,now,go){
     off();go(g.t);
   });
   return {label:g=>{if(armed&&!g.hurry)off();return armed?'もう一度押すと、待たずに進む':g.label??'';},off};
+}
+/* 1人が引く枚数。親だけが変えられる。返した関数に部屋の様子を渡すと、表示を合わせる */
+export function dealer(e,set){
+  const b=(t,l,d)=>{const x=el('button','btn plate',t);x.type='button';x.setAttribute('aria-label',l);x.onclick=()=>{n+=d;show();set(n);};return x;};
+  let n=1,s=null;const less=b('−','1枚減らす',-1),more=b('＋','1枚増やす',1),num=el('b','latin'),sum=el('small');num.setAttribute('aria-live','polite');
+  const box=el('div','step');box.append(less,num,more);e.append(el('span','','1人が引く枚数'),box,sum);
+  const show=()=>{
+    num.textContent=n;less.hidden=more.hidden=!s.host;less.disabled=n<=1;more.disabled=n>=s.maxDeal;
+    const p=s.players.length;sum.textContent=p>1?`全部で${n*p}枚`+(s.host&&n>=s.maxDeal&&n<5?'（この人数の上限）':''):'';
+  };
+  return m=>{s=m;n=m.deal;show();};
 }
 /* 参加用のQRコード */
 export function qr(e,link){
@@ -194,11 +205,11 @@ export function chips(names,cls=''){const e=el('div','chips '+cls);e.append(...n
 function verdict(s){
   document.querySelector('.fate')?.remove();
   const {kind,how,board}=s.last,tie=kind==='tie',flip=kind==='flip',f=el('div','fate '+kind+(board.reduce((k,b)=>k+b.names.length,0)>9?' big':'')),c=el('div','fcard'),front=el('div','ffront plate');
-  const text=flip?s.last.name+'さん':s.topic.text,n=[...text].length,win=!tie&&how==='vote'?board[0]:null;
+  const many=s.deal>1,text=flip?many?s.last.text:s.last.name+'さん':s.topic.text,n=[...text].length,win=!tie&&how==='vote'?board[0]:null;
   if(tie)front.append(el('p','',how==='host'?'親が決めます':'決戦投票へ'),el('h2','','同数！'));
   else{
-    front.append(el('p','',(flip?'めくる人':'お題')+(how==='host'?'を親が決定！':'決定！')),el('h2',n>24?'xl':n>12?'l':'',text));
-    if(flip)front.append(el('p','say',s.last.text));
+    front.append(el('p','',(flip?many?'めくるカード':'めくる人':'お題')+(how==='host'?'を親が決定！':'決定！')),el('h2',n>24?'xl':n>12?'l':'',text));
+    if(flip)front.append(el('p','say',many?s.last.name+'さん':s.last.text));
     else{const m=el('div','sc scale');scale(m,s.topic);front.append(m);if(s.topic.by)front.append(el('p','by',s.topic.by+'さんのお題'));}
   }
   if(win){const d=el('div','won');d.append(el('b','',win.names.length+'票'),chips(win.names));front.append(d);}

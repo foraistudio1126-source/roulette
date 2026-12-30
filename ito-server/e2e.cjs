@@ -37,12 +37,12 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
 
   // 引く・書く。1人は直して送り直す
   await all(async p=>{await p.click('#pull');await p.waitForSelector('#write:not([hidden])');});
-  const nums=await all(async p=>+(await p.textContent('#hold .num')));
+  const nums=await all(async p=>+(await p.textContent('#hand .num')));
   assert.equal(new Set(nums).size,4);nums.forEach(n=>assert.ok(n>=1&&n<=100));
   const say=['冷えたプリン','お茶づけ','夜中にしか売っていない屋台のラーメン大盛り','氷'];
-  const send=async(p,t)=>{await p.fill('#text',t);await p.click('#write .btn');await p.waitForSelector('#sent:not([hidden])');};
+  const send=async(p,t)=>{await p.fill('#hand textarea',t);await p.click('#write .btn');await p.waitForSelector('#sent:not([hidden])');};
   await Promise.all(P.slice(0,3).map((p,i)=>send(p,say[i])));
-  await P[1].click('#fix');await P[1].waitForSelector('#write:not([hidden])');assert.equal(await P[1].inputValue('#text'),say[1]);await send(P[1],say[1]='梅のお茶づけ');
+  await P[1].click('#fix');await P[1].waitForSelector('#write:not([hidden])');assert.equal(await P[1].inputValue('#hand textarea'),say[1]);await send(P[1],say[1]='梅のお茶づけ');
   await until(host,()=>document.querySelectorAll('.seal').length===3);await shot(host,'2-write');
   await send(me,say[3]);await until(me,()=>document.querySelector('#op').textContent==='めくる投票へ'&&document.querySelector('#op').offsetParent);await me.click('#op');
 
@@ -68,15 +68,20 @@ await all(p=>p.waitForSelector('#win:not([hidden])'));
   // 2回目：1人外して3人。全部そろえる
   await host.click('#go');await all(p=>p.waitForSelector('#theme:not([hidden])'));assert.equal(await P[0].inputValue('#t-text'),'');
   await host.click('[aria-label="みどり丸を部屋から外す"]');await until(P[2],()=>document.querySelector('#wait').textContent.includes('外れました'));P.splice(2,1);
+  await host.click('#deal [aria-label="1枚増やす"]');await until(P[0],()=>document.querySelector('#deal').textContent.includes('全部で6枚'));await until(me,()=>document.querySelector('#deal .step b').textContent==='2'); // 1人2枚にする
   await theme(P[0],'いちばん');await theme(P[1],'にばん');await until(host,()=>document.querySelectorAll('.man.ok').length===2);await host.click('#go');
   assert.match(await host.textContent('#go'),/もう一度/);assert.equal(await P[0].isVisible('#s-vote'),false);await host.click('#go'); // 全員がそろう前に進むときは、2回押す
   await vote(me,'いちばん');await vote(P[1],'いちばん');await vote(P[0],'にばん');
-  await all(async p=>{await p.click('#pull');await p.waitForSelector('#write:not([hidden])');});
-  const n2=await all(async p=>+(await p.textContent('#hold .num')));
-  await P[0].reload();await P[0].waitForSelector('#hold .num',{state:'attached'});assert.equal(+(await P[0].textContent('#hold .num')),n2[0]); // 開き直しても同じカード
-  await Promise.all(P.map((p,i)=>send(p,'こたえ'+'ABC'[i])));await until(host,()=>document.querySelector('#go').textContent==='めくる投票へ');await host.click('#go');
-  const o2=n2.map((n,i)=>[n,i]).sort((a,b)=>a[0]-b[0]).map(x=>'こたえ'+'ABC'[x[1]]);
-  for(let k=0;k<2;k++){await all(p=>until(p,k=>document.querySelectorAll('.row.open').length===k&&document.querySelector('button.row'),k));await all(p=>p.click(`button.row:has-text("${o2[k]}")`));}
+  assert.equal(await P[0].locator('#deal .btn:visible').count(),0);
+  await all(async p=>{await p.waitForSelector('#s-pull:not([hidden])');assert.match(await p.textContent('#pull-tip'),/2枚/);await p.click('#pull');await p.waitForSelector('#write:not([hidden])');});
+  const n2=await all(p=>p.$$eval('#hand .num',l=>l.map(e=>+e.textContent)));assert.equal(new Set(n2.flat()).size,6);
+  await P[0].reload();await P[0].waitForSelector('#hand .num',{state:'attached'});assert.deepEqual(await P[0].$$eval('#hand .num',l=>l.map(e=>+e.textContent)),n2[0]); // 開き直しても同じカード
+  const word=(i,k)=>'こたえ'+'ABC'[i]+(k+1);
+  await P[0].fill('#hand textarea >> nth=0',word(0,0));await P[0].click('#write .btn');await until(P[0],()=>document.querySelector('#msg').textContent.includes('全部のカード')); // 1枚でも空なら送れない
+  await Promise.all(P.map(async(p,i)=>{for(const k of [0,1])await p.fill(`#hand textarea >> nth=${k}`,word(i,k));if(!i){await p.waitForTimeout(700);assert.equal(await p.locator('#hand .card.up').count(),2);await shot(p,'6-write2');}await p.click('#write .btn');await p.waitForSelector('#sent:not([hidden])');}));
+  await until(host,()=>document.querySelector('#go').textContent==='めくる投票へ');await shot(host,'6-write2-host');await host.click('#go');
+  const o2=n2.flatMap((l,i)=>l.map((n,k)=>[n,word(i,k)])).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  for(let k=0;k<5;k++){await all(p=>until(p,k=>document.querySelectorAll('.row.open').length===k&&document.querySelector('button.row'),k));if(k===2){await P[0].waitForTimeout(500);await shot(P[0],'6-row2');await shot(host,'6-row2-host');}await all(p=>p.click(`button.row:has-text("${o2[k]}")`));await all(async p=>{await p.waitForSelector('.fate');await p.click('.fate').catch(()=>{});});}
   await host.waitForSelector('#result.win:not([hidden])');await host.waitForTimeout(500);await shot(host,'6-win');
   assert.deepEqual(errors,[]);console.log('OK',code);await b.close();
 })().catch(e=>{console.error(e);process.exit(1);});

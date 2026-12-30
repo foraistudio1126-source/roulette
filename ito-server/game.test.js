@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newRoom,join,play,run,view,misses,MAX_PLAYERS} from './game.js';
+import {newRoom,join,play,run,view,misses,maxDeal,MAX_PLAYERS} from './game.js';
 
 function ready(n,nums){
   const g=newRoom();for(let i=0;i<n;i++)assert.ok(!join(g,{id:'p'+i,name:'人'+i}).error);
@@ -43,9 +43,9 @@ test('カードは1〜100で、重ならない。引き直せない',()=>{
   const seen=new Set();
   for(let k=0;k<400;k++){
     const g=ready(MAX_PLAYERS);g.players.forEach(p=>play(g,p.id,{t:'draw'}));
-    const n=g.players.map(p=>p.number);assert.equal(new Set(n).size,MAX_PLAYERS);
+    const n=g.players.map(p=>p.cards[0].number);assert.equal(new Set(n).size,MAX_PLAYERS);
     n.forEach(v=>{assert.ok(Number.isInteger(v)&&v>=1&&v<=100);seen.add(v);});
-    play(g,'p0',{t:'draw'});assert.equal(g.players[0].number,n[0]);
+    play(g,'p0',{t:'draw'});assert.equal(g.players[0].cards[0].number,n[0]);assert.equal(g.players[0].cards.length,1);
   }
   assert.equal(seen.size,100);
 });
@@ -98,12 +98,32 @@ test('結果：前に大きい数がある札だけが外れ',()=>{
 });
 test('次のお題で、人だけが残る',()=>{
   const g=ready(2,[1,2]);run(g,{t:'reveal'});say(g,0,0);say(g,1,0);assert.equal(g.phase,'done');run(g,{t:'next'});
-  assert.equal(g.phase,'topic');assert.equal(g.topic.text,'');assert.ok(g.players.every(p=>p.number===null&&!p.sent&&!p.text));
+  assert.equal(g.phase,'topic');assert.equal(g.topic.text,'');assert.ok(g.players.every(p=>!p.cards.length&&!p.sent));
 });
 test('外した人の札は消える。めくる候補が減ったら投票し直す',()=>{
   const g=ready(4,[1,2,3,4]);run(g,{t:'reveal'});say(g,0,3);run(g,{t:'kick',id:'p3'});assert.deepEqual(g.rest,['p0','p1','p2']);assert.deepEqual(g.votes,{});
   run(g,{t:'kick',id:'p2'});assert.equal(g.phase,'guess');run(g,{t:'kick',id:'p0'});assert.equal(g.phase,'topic');assert.doesNotThrow(()=>view(g));
   const d=ready(3,[1,2,3]);run(d,{t:'reveal'});for(const w of [0,1,2])say(d,w,0);for(const w of [0,1,2])say(d,w,1);assert.equal(d.phase,'done');run(d,{t:'kick',id:'p1'});assert.equal(view(d).line.length,2);
+});
+test('1人が引く枚数を親が決める。カードごとに投票してめくる',()=>{
+  const g=newRoom();for(let i=0;i<3;i++){join(g,{id:'p'+i,name:'人'+i});play(g,'p'+i,{t:'theme',text:'お題'+i});}
+  assert.ok(run(g,{t:'deal',n:0}).error);assert.ok(run(g,{t:'deal',n:6}).error);assert.ok(run(g,{t:'deal',n:1.5}).error);assert.ok(!run(g,{t:'deal',n:2}).error);assert.equal(view(g).deal,2);
+  run(g,{t:'ballot'});assert.ok(run(g,{t:'deal',n:3}).error);for(let i=0;i<3;i++)vote(g,i,(i+1)%3===0?0:(i+1)%3);
+  if(g.phase==='vote')for(let i=0;i<3;i++)vote(g,i,(i+1)%3);if(g.phase==='pick')run(g,{t:'pick',i:0,turn:g.turn});assert.equal(g.phase,'write');
+  const N=[[40,5],[20,60],[80,10]];N.forEach((ns,i)=>{const q=[...ns];play(g,'p'+i,{t:'draw'},()=>q.shift());});
+  assert.ok(play(g,'p0',{t:'send',texts:['だけ']}).error);N.forEach((ns,i)=>assert.ok(!play(g,'p'+i,{t:'send',texts:ns.map(n=>'言'+n)}).error));
+  assert.deepEqual(view(g,{id:'p1'}).me.cards.map(c=>c.number),[20,60]);
+  run(g,{t:'reveal'});assert.equal(view(g).life,1);assert.equal(view(g).line.length,6);assert.ok(view(g).line.every(c=>c.number===null));
+  const all=t=>{const i=g.cands.findIndex(c=>view(g).line.find(l=>l.id===c.by).text===t);for(let w=0;w<3;w++)play(g,'p'+w,{t:'vote',i,turn:g.turn});};
+  all('言5');assert.deepEqual(view(g).line.filter(c=>c.number).map(c=>c.number),[5]);assert.equal(g.last.board[0].label,'言5（人0）');
+  all('言40');assert.deepEqual(view(g).line.filter(c=>c.number).map(c=>[c.number,c.miss]),[[5,false],[40,false],[10,true],[20,true]]);
+  run(g,{t:'kick',id:'p2'});assert.equal(g.phase,'done');assert.deepEqual(view(g).line.map(c=>c.number),[5,40,20,60]);run(g,{t:'next'});assert.equal(view(g).deal,2); // 枚数は次のお題でも同じ
+});
+test('枚数の上限は人数で変わる。増えた人数で多すぎるときは減らす',()=>{
+  assert.deepEqual([1,2,7,8,12,18].map(maxDeal),[5,5,5,4,3,2]);
+  const g=newRoom();const add=i=>{join(g,{id:'p'+i,name:'人'+i});play(g,'p'+i,{t:'theme',text:'お題'+i});};
+  add(0);run(g,{t:'deal',n:5});for(let i=1;i<18;i++)add(i);assert.equal(view(g).deal,2);
+  const h=ready(2);assert.equal(h.per,1);
 });
 test('人数の上限、名前の長さ、制御文字',()=>{
   const g=newRoom();for(let i=0;i<MAX_PLAYERS;i++)join(g,{id:'p'+i,name:'あ'.repeat(30)});
