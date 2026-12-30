@@ -10,6 +10,9 @@
 <script src="design.js"></script>
 <script src="plate-types.js"></script>
 <script src="show.js"></script>
+<script src="battle-fx.js"></script>
+<script src="battle.js"></script>
+<link rel="stylesheet" href="battle.css">
 <script src="fx-plan.js"></script>
 <script src="related.js"></script>
 <script src="bg.js"></script><!-- シンプルの背景の絵 -->
@@ -27,6 +30,7 @@
    → 磁石が下を向いて止まり、札が組ごと重なってくっつく → （磁力反転・離脱） → 全体表示なら大きく広がる。
    画面は 1920×1080 の Canvas 1枚。時刻 t だけで絵が決まるので、演出の時刻はすべて plan() で先に決めておく */
 import {$,run,draw,settings,telop,fanfare,rows,people,forced,shuffle,once,se,loop,say,put,mark,NAME,TYPES,FONT,TAU,cl,mix,io,out,back,rnd,calm} from './kit/kit.js';
+import {dimOpt} from './kit/look.js';
 const cv=$('gl'),c=cv.getContext('2d'),FX=window.TVShow.now,full=()=>FX.view!=='part';
 const TOP=112,LOW=944; // 上のボタンと下のボタンの間
 /* 時間（ミリ秒）。磁砲の TIMING と同じ値 */
@@ -80,6 +84,8 @@ const wide=(i,k)=>({x:M[i].x,y:B.ct+(k+.5)*(B.ch+10)});
 const low=t=>full()?0:(LOW-hung(0,R-1).y-B.h/2)*.5*io(cl((t-tm.end)/.5));
 /* タイマーの間の並び：磁石が1周できる広さを上に空け、その人の札を下に詰める。n: 残っている札の数 */
 const dialAt=n=>{const r=Math.min(B.col/2.95,[180,160,130,112][n-1]||112),y=TOP-8+r*1.46,y1=y+r*1.46+6,ph=(LOW-y1)/n,h=full()?B.ch:B.h,p=Math.min(ph,h+10);return {r,y,s:Math.min(1,(ph-10)/h),row:k=>y1+(k+.5)*p};};
+/* i番目の人のタイマーの並び。時間の札がない人（バトル）は、札の上に時計の分を1枚あける */
+const dialOf=(i,ex)=>{const d=dialAt((left[i]??R)+(ex?1:0));return {...d,slot:k=>d.row(k+(ex?1:0))};};
 /* 弾き飛ばされる先。組の下で、下のボタンに掛からない所 */
 const away=i=>({x:M[i].x,y:Math.min(hung(i,R-1).y+B.h*1.25,LOW-B.h*.62)});
 
@@ -92,7 +98,7 @@ function effects(t){for(const e of E){const u=t-e.at;if(u>=0&&u<1.2&&(!e.life||u
 /* 知らせる帯。人が多いときも1行に収める */
 const tell=(s,tone)=>{telop(s,tone);$('telop').style.fontSize=`min(2.1cqw,${(56/Math.max(1,[...s].length)).toFixed(2)}cqw)`;};
 const quiet=ms=>{hum?.(ms);hum=null;};
-const g={dress:k=>L.dress(k),
+const g={opts:[dimOpt()],dress:k=>L.dress(k),
   turns:()=>N.length,names:()=>N,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
   size(w){cv.width=Math.round(w*Math.min(2,devicePixelRatio));cv.height=Math.round(cv.width*9/16);Q=cv.width/1920;cache.clear();},
   lay(){
@@ -134,7 +140,7 @@ const g={dress:k=>L.dress(k),
   angle(t){const {stop,brake,speed}=tm,m=stop-brake,b=cl(t-m,0,brake);return t>=stop?0:speed*(Math.min(t,m)+b-b*b/(2*brake));},
   /* 節目：回っている磁石の両極から火花 */
   tock(i,u){
-    const d=dialAt(left[i]??R),a=u*TAU,t=g.t+.01;E=E.filter(e=>t-e.at<1.3);if(calm.matches)return;
+    const d=dialOf(i,g.dial(i)?.extra),a=u*TAU,t=g.t+.01;E=E.filter(e=>t-e.at<1.3);if(calm.matches)return;
     [['255,130,100',-1],['100,190,255',1]].forEach(([rgb,s])=>{const x=s*.72*d.r,y=1.02*d.r,X=M[i].x+x*Math.cos(a)-y*Math.sin(a),Y=d.y+x*Math.sin(a)+y*Math.cos(a);spray(t,X,Y,rgb,18,.7);ring(t,X,Y,rgb,2,.7);});
   },
   step({t,clock,state}){
@@ -151,7 +157,8 @@ const g={dress:k=>L.dress(k),
     const line=on?1-cl((t-tm.stop)/.2):1,all=M.map((m,i)=>{
       let turn=0;if(on)P.forEach(p=>p.who===i&&p.ev.forEach(e=>{if(e.t==='flip')turn+=io(cl((t-e.at)/.42));}));
       return {...m,i,k:mix(1,B.hr/B.r,fin),y:mix(B.cy-sink*.6+down,B.hy,fin),turn,flip:Math.round(turn)%2===1,name:1,sx:Math.abs(Math.cos(turn*Math.PI)),rot:spin,line,on,t,clock,pulse,fin,glow:on&&t<tm.stop?.5:.25+.15*pulse};});
-    all.forEach(m=>{const q=g.dial?.(m.i);if(!q)return;const d=dialAt(m.i in left?left[m.i]:R);m.k=mix(m.k,d.r/B.r,q.k)*(1+.07*q.beat);m.y=mix(m.y,d.y,q.k);m.rot=(q.u%1)*TAU*q.k;m.dial=q.k;m.name=mix(1,Math.min(1,1.9*d.r/B.nw),q.k);m.glow+=.35*q.beat;});
+    all.forEach(m=>{const q=g.dial?.(m.i);if(!q)return;const d=dialOf(m.i,q.extra);m.k=mix(m.k,d.r/B.r,q.k)*(1+.07*q.beat);m.y=mix(m.y,d.y,q.k);m.rot=(q.u%1)*TAU*q.k;m.dial=q.k;m.name=mix(1,Math.min(1,1.9*d.r/B.nw),q.k);m.glow+=.35*q.beat;});
+    all.forEach(m=>{M[m.i].r=B.r*m.k;M[m.i].y=m.y;});
     L.back(all,{t,clock,on,fin,spin});
     all.forEach(m=>{L.halo?.(m);if(L.hang)return L.hang(m);const o={s:m.k,sx:m.sx,rot:m.rot};if(L.shade)stamp(L.shade(B.r),m.x+B.r*.07*m.k,m.y+B.r*.12*m.k,B.r*3,B.r*3,o);stamp(L.magnet(B.r,m.flip),m.x,m.y,B.r*3,B.r*3,o);});
     /* 組の中は、上の札ほど手前。動いている札はいちばん手前 */
@@ -166,6 +173,9 @@ const g={dress:k=>L.dress(k),
     if(on){bolts(t);effects(t);}
   },
   hits:()=>P.filter(p=>!p.gone).map(p=>({x:p.now,who:p.who,box(){const z=p.size||1,[w,h]=(full()?[B.cw,B.ch]:[B.w,p.k===p.top||p.dial>.5?B.h:B.over]).map(v=>v*z),y=full()?p.y:p.y+(B.h*z-h)/2;return `left:${(p.x0-w/2)/19.2}%;top:${(y-h/2)/10.8}%;width:${w/19.2}%;height:${h/10.8}%`;}})),
+  /* バトルで押す、人ごとの磁石。row は、時間の札がない人の時計を出す場所 */
+  magnets:()=>M.map((m,i)=>({box(){const r=m.r*1.08;return `left:${(m.x-r)/19.2}%;top:${(m.y-r)/10.8}%;width:${2*r/19.2}%;height:${2*r/10.8}%`;},
+    row:{box(){const d=dialOf(i,true),w=(full()?B.cw:B.w)*d.s,h=(full()?B.ch:B.h)*d.s;return `left:${(m.x-w/2)/19.2}%;top:${(d.row(0)-h/2)/10.8}%;width:${w/19.2}%;height:${h/10.8}%`;}}})),
   done(){say(N.map((x,i)=>`${x}：${g.sets[i].map(y=>`${NAME[y.type]} ${y.text}`).join('、')}`).join('。'));}
 };
 /* 札1枚の、いまの場所と見た目 */
@@ -183,7 +193,7 @@ function place(p,t,on,fin,sink){
   if(tm.rep&&t>tm.clash&&t<tm.clash+REPEL&&mine.some(q=>q.ev[0]?.t==='repel')){const k=t-tm.clash;if(!p.ev.some(e=>e.t==='repel')||(k>1.3&&!p.ev[0].item))o.dim=true;}
   p.ev.forEach(e=>{const w=t-e.at;if(w<=0)return;if(e.t==='repel')repel(o,p,e,w);else if(w<e.end+.01||e.drop)flip(o,p,e,w,t);else if(e.item)o.now=e.item,o.look='atari';});
   if(fin>0&&!p.gone){const d=wide(p.who,slot),f=cl((t-tm.wide-p.k*.06)/.5);o.wideU=f;const q=out(f);o.x=mix(o.x,d.x,q);o.y=mix(o.y,d.y,q);o.rot*=1-q;}
-  o.y+=low(t);const q=g.dial?.(p.who);if(q&&!p.gone){const d=dialAt(left[p.who]??R);o.y=mix(o.y,d.row(slot),q.k);o.s*=mix(1,d.s,q.k);o.rot*=1-q.k;}
+  o.y+=low(t);const q=g.dial?.(p.who);if(q&&!p.gone){const d=dialOf(p.who,q.extra);o.y=mix(o.y,d.slot(slot),q.k);o.s*=mix(1,d.s,q.k);o.rot*=1-q.k;}
   p.dial=q?.k||0;p.size=o.s;p.x0=o.x;p.y=o.y;p.now=o.now;p.top=Math.min(...mine.filter(q=>!q.gone).map(q=>q.k));
   return o;
 }
