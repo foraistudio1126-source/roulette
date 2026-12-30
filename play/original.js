@@ -17,7 +17,7 @@ export default function(){
     const f=new T.Mesh(topG,flat('#fff',{map:tex(384,384,g=>{g.fillStyle=c;g.fillRect(0,0,384,384);g.translate(192,196);put(g,name,300,230,150,dark?'#11131c':'#fff',true)})}));f.rotation.x=-TAU/4;f.position.y=.175;S.add(o);
     o.add(b,r,f);o.free=()=>{f.material.map.dispose();[b,r,f].forEach(m=>m.material.dispose());o.removeFromParent()};return o;}
   /* 札。裏は、型の名前と記号だけを見せる */
-  const BACKG=new T.PlaneGeometry(2.2,1.02),backs={},backTex=x=>backs[x.genre]??=tex(704,326,g=>{g.fillStyle='#3f4da0';g.fillRect(0,0,704,326);g.strokeStyle='#fff';g.lineCap=g.lineJoin='round';g.lineWidth=7;g.strokeRect(20,20,664,286);
+  const BACKG=new T.PlaneGeometry(2.2,1.02),backs={},backTex=x=>backs[x.kind+x.genre]??=tex(704,326,g=>{g.fillStyle='#3f4da0';g.fillRect(0,0,704,326);g.strokeStyle='#fff';g.lineCap=g.lineJoin='round';g.lineWidth=7;g.strokeRect(20,20,664,286);
     g.save();g.translate(112,163);g.lineWidth=15;ICON[x.kind]?.(g);g.restore();g.translate(412,167);put(g,x.genre,470,220,150,'#fff');});
   function card(x){const o=plate(x,true),m=flat('#fff',{map:backTex(x)}),b=new T.Mesh(BACKG,m),dim=o.dim,free=o.free;b.position.z=-.083;b.rotation.x=TAU/2;o.add(b);
     o.dim=v=>{dim(v);m.color.setScalar(v)};o.free=()=>{m.dispose();free()};S.add(o);return o;}

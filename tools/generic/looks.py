@@ -4,7 +4,8 @@
   board  ボードゲーム風 bg [town|desk] light spec hub pin
   car    観覧車のゴンドラ（6色）と柱
   plain  写実（鉄工所）の、磁石のない中心
-「ダーツの的風」は darts.py の plain / pin。どれも真上から見た絵で、円盤の中心は画面の 960,478"""
+「ダーツの的風」は darts.py の plain / pin。many（背景と同じ場所に書く）は、円盤も小物もない背景。ルーレットをいくつも並べるときに使う。
+どれも真上から見た絵で、円盤の中心は画面の 960,478"""
 from common import *
 from props import *
 LOOK,JOB=ARGS[0],(ARGS+['bg'])[1];WALL=ARGS[2] if len(ARGS)>2 and ARGS[2]!='draft' else ''
@@ -36,7 +37,7 @@ if LOOK=='cup':
     def lights():area((-6,8,9),(-1,1,0),1.8,1500,(1.,.88,.70));area((8,3,9),(1,0,0),2.4,560,(.80,.88,1.));area((0,-9,9),(0,-2,0),4,300,(1.,.90,.80));spot((0,4,17),(0,Y,0),1500,(1.,.94,.84),34,.8,.7)
     lights();wh=plastic('wh',(.80,.79,.76));rd=plastic('rd',(.62,.012,.014))
     def base():lathe('base',[(R+.30,-.50),(R+.30,.00),(R+.24,.08),(R+.06,.08),(R+.01,.04),(R,.0)],C,wh);return[]
-    if JOB=='bg':
+    if JOB in('bg','many'):
         if WALL=='table': # 黒い台に、白い線
             tb=M('tb');n=tb.noise(1.4,6,.6);tb.set(col=tb.mix(n,(.006,.020,.070),(.010,.034,.105)),rough=tb.math('ADD',.42,tb.math('MULTIPLY',tb.noise(6,8,.7),.18)),spec=.25);box('t',24,16,.3,(0,0,-.9),tb.m,0)
             ln=plastic('ln',(.78,.78,.76),.5,.1)
@@ -49,6 +50,7 @@ if LOOK=='cup':
             for i in range(-6,7):
                 x=-22+rng.uniform(0,6)
                 while x<14:w=rng.uniform(6,10);box('pl',w-.04,1.10,.4,(x+w/2,i*1.14,-1.0+rng.uniform(-.02,.02)),wd[rng.randrange(3)],.03,3);x+=w
+        if JOB=='many':shot('cup_many_'+(WALL or 'deck'));sys.exit()
         z=-.6
         for x,y,r in((-7.9,3.3,.95),(-6.35,4.15,.95),(-7.2,1.75,.95),(7.6,3.6,.95),(8.35,2.1,.95)):cup((x,y,z),r)
         e=cup((6.6,-3.2,z+.78),.95,beer=False) # 倒れたカップ
@@ -71,8 +73,9 @@ if LOOK=='casino':
             a=(k+.5)*math.pi/4;v=.20 if k%2 else .13;w=.055;o=mesh('trim',[(-v,0,0),(0,-w,0),(v,0,0),(0,w,0),(0,0,.09)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],br,(3.93*math.cos(a),Y+3.93*math.sin(a),-.08))
             for p in o.data.polygons:p.use_smooth=False
             o.rotation_euler=(0,0,a+(math.pi/2 if k%2 else 0))
-    if JOB=='bg':
+    if JOB in('bg','many'):
         fc=dict(green=((.004,.040,.018),(.010,.072,.034)),blue=((.004,.014,.060),(.010,.030,.110)))[WALL or 'green'];fe=M('felt');n=fe.noise(130,3,.7);fe.set(col=fe.mix(fe.noise(.9,5,.6),*fc),rough=.95,sheen=.35,spec=.12);fe.bump(n,.4,.012);box('t',26,18,.3,(0,0,-1.05),fe.m,0)
+        if JOB=='many':shot('casino_many_'+(WALL or 'green'));sys.exit()
         iv=(.80,.76,.66);cols=[(.50,.012,.014),(.012,.012,.016),(.010,.045,.22),(.012,.19,.065)]
         def chip(x,y,k,c):
             for i in range(k):
@@ -102,14 +105,16 @@ if LOOK=='board':
     def base():
         lathe('base',[(4.42,-.60),(4.42,-.06),(4.34,.06),(4.20,.10),(3.72,.10),(3.60,.06),(3.57,.0)],C,wh)
         for k in range(20):a=k*math.pi/10;lathe('base',[(.12,.0),(.11,.09),(.07,.13),(.0001,.14)],(3.97*math.cos(a),Y+3.97*math.sin(a),.09),pl[k%7],32)
-    if JOB=='bg':
+    if JOB in('bg','many'):
         G=-.60
         if WALL=='desk': # 机の上に広げた、箱庭のない盤
             box('t',26,18,.3,(0,0,G-.6),wood('dsk',(.23,.12,.055),(.50,.30,.15),.7,.3,False,.45),0);box('bd',17.6,9.4,.22,(0,-.1,G-.24),plastic('bd',(.55,.75,.86),.6,.1),.05,4,.3)
         else:
             gr=M('gr');k=gr.ramp(gr.noise(.55,5,.55),.44,.56);gr.set(col=gr.mix(k,(.13,.42,.075),(.24,.54,.11)),rough=.75,spec=.2);gr.bump(gr.noise(40,3,.6),.2,.01);box('t',26,18,.3,(0,0,G-.3),gr.m,0)
+            if JOB=='many':shot('board_many_town');sys.exit()
             wa=plastic('wa',(.05,.36,.62),.12,.8)
             prism('lake',[(1.75*math.cos(t)*(1+.12*math.sin(3*t)),1.0*math.sin(t)*(1+.1*math.cos(2*t))) for t in[i*math.pi/32 for i in range(64)]],.03,(7.3,-3.0,G),wa,.01)
+        if JOB=='many':shot('board_many_desk');sys.exit()
         # マスの道。円盤のまわりを一周して、左右に広がる
         way=[(-9.8,-4.3),(-8.3,-4.2),(-6.9,-3.7),(-6.0,-2.6),(-6.6,-1.3),(-8.0,-.8),(-8.7,.4),(-7.9,1.6),(-6.5,1.7),(-5.7,2.7),(-6.1,3.9),(-7.4,4.5),(-9.8,4.4)]
         wayR=[(9.8,4.3),(8.3,4.3),(6.9,3.9),(5.9,3.0),(6.3,1.8),(7.7,1.4),(8.6,.3),(7.8,-.9),(6.4,-.9),(5.5,-1.9),(5.5,-3.2),(5.4,-4.5),(5.2,-6)]

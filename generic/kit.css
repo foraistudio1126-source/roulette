@@ -36,10 +36,10 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:none
 #plus{left:239px;top:34px;width:54px;height:60px;}
 #spin{left:306px;top:28px;width:228px;height:72px;font-size:0;}
 /* ── 結果の札 ── */
-#plate{position:absolute;left:50%;top:640px;transform:translateX(-50%);min-width:640px;max-width:1500px;padding:34px 80px 40px;text-align:center;visibility:hidden;opacity:0;}
-#plate.on{visibility:visible;opacity:1;animation:plate .55s cubic-bezier(.2,1.25,.4,1);}
-#plate b{display:block;font-size:var(--fs,128px);line-height:1.15;white-space:nowrap;}
-#plate small{display:block;font-size:var(--ss,44px);line-height:1.3;font-weight:inherit;opacity:.82;white-space:nowrap;-webkit-text-stroke:0;}
+:is(#plate,.plate){position:absolute;left:50%;top:640px;transform:translateX(-50%);min-width:640px;max-width:1500px;padding:34px 80px 40px;text-align:center;visibility:hidden;opacity:0;}
+:is(#plate,.plate).on{visibility:visible;opacity:1;animation:plate .55s cubic-bezier(.2,1.25,.4,1);}
+:is(#plate,.plate) b{display:block;font-size:var(--fs,128px);line-height:1.15;white-space:nowrap;}
+:is(#plate,.plate) small{display:block;font-size:var(--ss,44px);line-height:1.3;font-weight:inherit;opacity:.82;white-space:nowrap;-webkit-text-stroke:0;}
 @keyframes plate{from{opacity:0;transform:translateX(-50%) translateY(50px) scale(.86)}}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);font-size:30px;transition:opacity .5s;z-index:9;text-align:center;line-height:1.8;}
@@ -71,4 +71,4 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:none
   #pad .half{grid-column:span 3;}
   #pad .top{position:fixed;top:14px;height:48px;padding:0 18px;font-size:16px;}#pad .top.l{left:12px;}#pad .top.r{right:12px;}
 }
-@media (prefers-reduced-motion:reduce){#plate.on{animation:none;}}
+@media (prefers-reduced-motion:reduce){:is(#plate,.plate).on{animation:none;}}

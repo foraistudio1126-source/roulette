@@ -36,7 +36,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   /* 2枚が近づける位置。相手・磁石・ほかのプレートに触れる直前で止める */
   function clashPoints(a,b){
     const plate=(p,q)=>Math.abs(p.x-q.x)<G.W+4&&Math.abs(p.y-q.y)<G.H+4;
-    const core=p=>Math.hypot(Math.max(0,Math.abs(p.x-CX)-G.W/2),Math.max(0,Math.abs(p.y-CY)-G.H/2))<CORE_R+4;
+    const core=p=>!V3&&Math.hypot(Math.max(0,Math.abs(p.x-CX)-G.W/2),Math.max(0,Math.abs(p.y-CY)-G.H/2))<CORE_R+4;
     const rest=plateData.filter(pd=>pd!==a&&pd!==b).map(pd=>({x:pd.ox,y:pd.oy}));
     let pa={x:a.ox,y:a.oy},pb={x:b.ox,y:b.oy};
     for(let u=.01;u<=.5;u+=.01){
@@ -51,7 +51,8 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     const t=plateData[rp.target],o=plateData[rp.other],pair=[t,o],old=t.assignedItem.text;
     dim(pair);pair.forEach(pd=>pd.box.classList.add('fx-ng'));
     say(rp.clash?'反発　お題が矛盾しています':'反発　同じ極がぶつかりました',[o.assignedItem.text,'×',old],'hot');playSE('sparks',.5);
-    setTimeout(()=>{const [a,b]=clashPoints(t,o);move(t,a.x,a.y,240,'ease-in');move(o,b.x,b.y,240,'ease-in');},1000);
+    if(V3)setTimeout(()=>{repelBolt=pair;},300); // 三次元では、ぶつかるまで稲妻でつなぐ
+    setTimeout(()=>{repelBolt=null;const [a,b]=clashPoints(t,o);move(t,a.x,a.y,240,'ease-in');move(o,b.x,b.y,240,'ease-in');},1000);
     setTimeout(()=>{
       const x=(t.fx+o.fx)/2,y=(t.fy+o.fy)/2;
       burst(x,y,HOT,40);rings(x,y,HOT);coreGlow=.8;playSE('snap',.7);
@@ -65,6 +66,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   }
   /* 弾き飛ばす先。待機の位置より少し遠くへ。画面の端と下のテロップに掛からない範囲で止める */
   function farPoint(pd){
+    if(V3){const [x,y]=V3.fly(pd);return {x,y};}
     const dx=pd.ox-CX,dy=pd.oy-CY,d=Math.hypot(dx,dy)||1,tw=G.W*.48+G.H*.14+8,th=G.W*.14+G.H*.48+8; // 16度傾いたときの半分の幅と高さ
     const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
     return {x:clamp(pd.ox+dx/d*40,tw,1920-tw),y:clamp(pd.oy+dy/d*40,th,896-th)};
@@ -72,7 +74,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
   /* 磁力反転と離脱: 吸着した瞬間に磁石がゆっくり反転し、1枚だけが傾きながら遠くへ飛ぶ。ほかはくっついたまま。
      昇格するか（sp.item）、外れるか（sp.drop）、昇格したのに外れるかは、最後まで見ないと分からない。磁石は反転したまま次へ進む */
   function playSnap(sp,st,done){
-    const pd=plateData[sp.i],box=pd.box,far=farPoint(pd),ORANGE='255,146,48';
+    const pd=plateData[sp.i],box=pd.box,far=farPoint(pd),ORANGE='255,146,48',late=V3?V3.SLAM-120:0; // 三次元は、磁石が裏返って戻ってきた勢いで弾く
     const from=base;base=from?0:Math.PI;roll={from,to:from+Math.PI,t0:performance.now(),dur:450};
     setTimeout(()=>{
       coreGlow=1;playSE('snap',.9,.7);
@@ -80,13 +82,13 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
       for(let k=0;k<4;k++)pShocks.push({x:pd.ix,y:pd.iy,r:10+k*24,a:.9-k*.18,col:ORANGE});
       burst(pd.ix,pd.iy,ORANGE,70);move(pd,far.x,far.y,350,'cubic-bezier(.215,.61,.355,1)');
       say('磁力反転',['お題が昇格する'],'up');
-    },120);
+    },120+late);
     if(sp.item)setTimeout(()=>{ // 離れた先で、お題がはじけて変わる
       const old=pd.assignedItem.text;
       change(pd,sp.item,st);box.classList.add('fx-up','fx-fly','fx-pop');burst(pd.fx,pd.fy,ORANGE,40);
       say(getTypeName('atari',st)+'に昇格',[{old},'→',sp.item.text],'up');
-    },820);
-    const at=sp.item?1720:820;
+    },820+late);
+    const at=(sp.item?1720:820)+late;
     if(sp.drop){ // 磁石に戻ろうとして弾かれ、落ちていく
       setTimeout(()=>{box.classList.remove('fx-fly','fx-pop','fx-new');move(pd,pd.ix+(pd.ox-pd.ix)*.12,pd.iy+(pd.oy-pd.iy)*.12,220,'ease-in');},at);
       setTimeout(()=>{burst(pd.ix,pd.iy,HOT,30);coreGlow=.8;playSE('snap',.7);box.classList.replace('fx-up','fx-ng');move(pd,pd.ox,pd.oy,220,EASE);},at+220);
@@ -169,7 +171,7 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
     fitText(word.children[1],names.length<=2?96:80,72,34);
     // 帯に隠れるプレートは薄くする
     const top=1080-206-word.offsetHeight-42;
-    plateData.forEach(p=>p.box.classList.toggle('fx-under',!p.dropped&&p.iy+G.H/2>top+20));
+    plateData.forEach(p=>p.box.classList.toggle('fx-under',!V3&&!p.dropped&&p.iy+G.H/2>top+20));
     paint();
     return true;
   }
@@ -256,7 +258,11 @@ var HigFx=TVDesign.get()!=='hig'?null:(function(){
 
   // ══ 設定パネル ══ 演出とランキングの設定は4デザイン共通なので、ホームにある
   const html=()=>'<a class="pill" id="fx-all" href="'+TVShow.HOME+'">演出・ランキングの設定（ホーム）</a>';
+  const looks=()=>window.TVBattle?.on?'':`<fieldset><legend>見た目</legend><div class="seg">${[['2','二次元'],['3','三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"${root.dataset.dim===v?' checked':''}>${t}</label>`).join('')}</div></fieldset>`;
   function clearWord(){word.className='';plateData.forEach(p=>p.box.classList.remove('fx-under'));}
   const clear=clearWord;
-  return {TAIL:BRAKE+PULL,run,turn,base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html};
+  return {TAIL:BRAKE+PULL,run,turn,roll:()=>roll,slow:()=>spin&&performance.now()>spin.t0+spin.b?{t0:spin.t0+spin.b,dur:BRAKE}:null,
+    part:()=>word.classList.contains('on')&&(word.offsetHeight>180?'telop2':'telop'), // 部分表示の帯の高さに合わせて、カメラを引く
+    covered:()=>area.getAnimations().length===0, // 全体表示の円が開ききったか
+    base:()=>base,reset,clear,partResult,timerStart,timerTick,timerNotify,timerEnd,paint,tasks,tone,on:()=>S.clear.mode!=='none',html,looks};
 })();

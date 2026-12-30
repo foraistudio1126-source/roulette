@@ -1,6 +1,7 @@
 """シンプルなルーレットの「写実」（鉄工所の円盤）を描く。
 使い方: python wheel.py <作業フォルダ> <bg|light|spec|over|pegs|rail> [iron|rust|paint] [draft]
-  bg    鉄の壁と円盤の台 → w_bg_<壁>.png     light / spec 円盤の面に当たる光と、つやの映り込み（色と文字は wheel.html が描く）
+  bg    鉄の壁と円盤の台 → w_bg_<壁>.png     many 円盤のない壁（ルーレットをいくつも並べるとき） → w_many_<壁>.png
+           light / spec 円盤の面に当たる光と、つやの映り込み（色と文字は wheel.html が描く）
   over  真ん中の輪とボルト → w_hub.png、針 → w_pin.png（light に bare を付けると、磁石なしの光 → w_light0.png）     pegs 縁のくぎ24本。15度を6コマ → w_pegs_0〜5.png     rail 操作盤 → w_rail.png w_spin_off.png"""
 from common import *
 JOB=ARGS[0];BARE='bare' in ARGS;WALL=next((a for a in ARGS if a in('iron','rust','paint')),'iron')
@@ -45,7 +46,8 @@ for y0,y1,xs in((2.05,6.2,(-10.5,-6.1,-.4,5.2,10.5)),(-3.25,2.02,(-10.5,-7.4,-2.
         box('plate',b-a-.03,y1-y0-.03,.28,((a+b)/2,(y0+y1)/2,-.92+rng.uniform(-.03,.03)),WM(i),.035,4);i+=1
         for px in(a+.35,b-.35):
             for py in(y0+.35,y1-.35):
-                if abs(px)<9.4 and abs(py)<5.2 and math.hypot(px,py-Y)>4.7:bolt(px,py,-.64,.12)
+                if abs(px)<9.4 and abs(py)<5.2 and (JOB=='many' or math.hypot(px,py-Y)>4.7):bolt(px,py,-.64,.12)
+if JOB=='many':shot('w_many_'+WALL);sys.exit()
 # ══ 円盤の台（動かない） ══
 lathe('drum',[(4.45,-.70),(4.45,-.42),(4.38,-.35),(4.12,-.35),(4.10,-.60)],C,gun)
 for k in range(12):a=(k+.5)*math.pi/6;bolt(4.28*math.cos(a),Y+4.28*math.sin(a),-.35,.075)

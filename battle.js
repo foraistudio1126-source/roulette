@@ -10,7 +10,7 @@
      turn  : wheel=手番をルーレットで決める（battle-order.html）/ fixed=名簿の順
      first : ルーレットの出目での決め方 small=小さい方が若い / big=大きい方が若い / toss=最後にコイントスで決める
      rounds: 1人が何回勝負するか（1〜9）
-     view  : all=二次元と三次元の両方を使う / 2=二次元のみ / 3=三次元のみ（磁砲の三次元はポップだけ）
+     view  : all=二次元と三次元の両方を使う / 2=二次元のみ / 3=三次元のみ
      by    : デザインの決め方 person=人ごと / order=順番ごと / random=ランダム / rest=すでに出たものを省いてランダム
      person: {人のid:デザイン}　order: [1番手のデザイン,...]
      pool  : ランダムの範囲 all=全部 / pick=picks に選んだものだけ
@@ -32,15 +32,15 @@ window.TVBattle=(function(){
     ['m3','ポップ',[['none','なし'],['cookie','クッキーの波紋'],['poles','二極の色面'],['shapes','シェイプの磁場']]],
     ['steel','写実',[['iron','鉄板'],['rust','赤錆'],['paint','緑の塗装'],['furnace','溶鉱炉']]]];
   const IDS=DESIGNS.map(d=>d[0]),kind=s=>s.split(':')[0],bare=s=>s.split(':',2).join(':');
-  /* デザイン d にある次元。磁砲の三次元はポップだけ */
-  const DIM={2:'二次元',3:'三次元'},dims=d=>ID==='jihou'&&d!=='m3'?['2']:['2','3'];
+  /* デザイン d にある次元 */
+  const DIM={2:'二次元',3:'三次元'},dims=d=>['2','3'];
   const SKINS=DESIGNS.flatMap(([d,,l])=>dims(d).flatMap(n=>l.map(([v])=>`${d}:${v}:${n}`)));
   /* view（all・2・3）で使えるもの */
   const usable=view=>view==='all'?SKINS:SKINS.filter(s=>s.endsWith(':'+view));
   /* ランダムの範囲に選んだもの。その次元のものを1つも選んでいなければ、全部 */
   const chosen=b=>{const l=usable(b.view).filter(s=>b.picks.includes(s));return l.length?l:usable(b.view);};
   const page=s=>{const [d,,n]=s.split(':');
-    return ID==='jihou'?{original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:`roulette-design.html?design=m3&dim=${n}&`,steel:'roulette-steel.html?'}[d]
+    return ID==='jihou'?`${{original:'roulette.html?',hig:'roulette-design.html?design=hig&',m3:'roulette-design.html?design=m3&',steel:'roulette-steel.html?'}[d]}dim=${n}&`
       :ID==='stage'?`stage${n==='2'?'-2d':''}.html?design=${d}&`:`${ID}.html?design=${d}&dim=${n}&`;};
   const TOP='home.html?r='+ID,HOME=TOP+'#settings-battle',WHEEL='battle-order.html'+(ID==='jihou'?'?':`?r=${ID}&`);
   const TURN={play:['none'],stage:['both','sep','none']}[ID]||['wheel','fixed'],BY=MULTI?['order','random','rest']:['person','order','random','rest'];
@@ -75,7 +75,7 @@ window.TVBattle=(function(){
   /* 保存してあるものを、いま使えるものに直す。次元が付いていなければホームで選んでいるほう、「二次元のみ」などのときはそれに合わせる */
   const fix=(s,view=load().view)=>{
     let [d,v,n]=String(s||'').split(':');if(!IDS.includes(d))[d,v,n]=base().split(':');
-    n=view!=='all'?view:dims(d).includes(n)?n:dimNow(d);if(!dims(d).includes(n)){d=IDS.find(x=>dims(x).includes(n));v='';} // 磁砲の「三次元のみ」は、どれもポップになる
+    n=view!=='all'?view:dims(d).includes(n)?n:dimNow(d);if(!dims(d).includes(n)){d=IDS.find(x=>dims(x).includes(n));v='';}
     return SKINS.includes(`${d}:${v}:${n}`)?`${d}:${v}:${n}`:skinOf(d,n);
   };
 
@@ -320,7 +320,7 @@ window.TVBattle=(function(){
         ${b.turn==='wheel'?`<div class="tvs-row">${seg('first','数字での決め方',FIRST,b.first)}</div>`:''}</section>
       <section><h3>何回勝負${tip('rounds')}</h3><div class="tvs-row"><div>1人あたり</div><select name="tvb-rounds" aria-label="1人あたりの勝負の回数">${[1,2,3,4,5,6,7,8,9].map(n=>`<option value="${n}"${n===b.rounds?' selected':''}>${n}回</option>`).join('')}</select></div></section>`}
       <section><h3>${LOOK}${tip('by')}</h3><div class="tvs-row">${seg('view','使う見た目',[['all','両方'],['2','二次元のみ'],['3','三次元のみ']],b.view)}</div>
-        ${ID==='jihou'&&b.view!=='2'?'<p>磁砲で三次元があるのは、ポップだけです。</p>':''}<div class="tvs-row">${seg('by',LOOK+'の決め方',[['person','人ごと'],['order',MULTI?'回戦ごと':'順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']].filter(([v])=>BY.includes(v)),b.by)}</div>
+        <div class="tvs-row">${seg('by',LOOK+'の決め方',[['person','人ごと'],['order',MULTI?'回戦ごと':'順番ごと'],['random','ランダム'],['rest','出たものを省いてランダム']].filter(([v])=>BY.includes(v)),b.by)}</div>
         ${b.by==='order'?(MULTI?Array.from({length:Math.max(...b.nums)}):list).map((p,i)=>`<div class="tvs-row"><div><b>${i+1}${MULTI?'回戦':'番手'}</b></div>${pick('order',`${i+1}${MULTI?'回戦':'番手'}の${LOOK}`,fix(b.order[i],b.view),b.view,` data-i="${i}"`)}</div>`).join(''):''}
         ${['random','rest'].includes(b.by)?`<div class="tvs-row">${seg('pool',`ランダムに出す${LOOK}`,[['all','全部出す'],['pick','選択する']],b.pool)}</div>${b.pool==='pick'?DESIGNS.flatMap(([d,t,l])=>dims(d).filter(n=>b.view==='all'||n===b.view).map(n=>`<div class="tvs-row"><div><b>${t}</b>${b.view==='all'?`<small>${DIM[n]}</small>`:''}</div><div class="tvb-picks" role="group" aria-label="${t} ${DIM[n]}">${l.map(([k,x])=>`<label><input type="checkbox" name="tvb-picks" value="${d}:${k}:${n}"${chosen(b).includes(`${d}:${k}:${n}`)?' checked':''}><span>${x}</span></label>`).join('')}</div></div>`)).join(''):''}`:''}</section>
       <section><h3>登場演出${tip('intro')}</h3><div class="tvs-row">${seg('intro','登場演出',TVBattleFx.LIST,b.intro)}</div></section>

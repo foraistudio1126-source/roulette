@@ -131,7 +131,7 @@ const SAMPLE=[
   {genre:'制限時間',atari:[],futsuu:[],hazure:[],timerMode:true,timerEntries:[{seconds:20,milestone:5,type:'atari'},{seconds:15,milestone:5,type:'futsuu'},{seconds:10,milestone:5,type:'hazure'}]},
   {genre:'お題',genreType:'clear',atari:['30秒モノマネ > 1分間モノマネ'],futsuu:['好きな食べ物を紹介 > 好きな食べ物を早口で紹介'],hazure:['1分間無言 > 2分間無言']},
   {genre:'なりきり',genreType:'limit',atari:['激辛を食べた体で喋る'],futsuu:['アニソン歌手','ロボット口調'],hazure:['怒り口調']},
-  {genre:'語尾',genreType:'limit',atari:['語尾に「ピコ」 > 一言ごとに「ピコ」'],futsuu:['方言で話す'],hazure:['語尾を伸ばす']},
+  {genre:'語尾',genreType:'limit',atari:['語尾に「にゃん」 > 一言ごとに「にゃん」'],futsuu:['方言で話す'],hazure:['語尾を伸ばす']},
   {genre:'声のトーン',genreType:'limit',atari:['全力の早口'],futsuu:['囁き声 > 誰にも聞こえない声'],hazure:['敬語禁止']},
   {genre:'動き',genreType:'limit',atari:['全力で踊りながら'],futsuu:['座ったまま'],hazure:['直立不動']}
 ];
@@ -161,7 +161,7 @@ function loadSettings(){
   }catch(e){}
   sample=migrateSettings(JSON.parse(JSON.stringify(DEFAULT)));
   sample.plates=SAMPLE.map(p=>({...p}));
-  sample.conflicts=[['1分間無言','全力の早口'],['1分間無言','語尾に「ピコ」'],['囁き声','アニソン歌手'],['囁き声','怒り口調']];
+  sample.conflicts=[['1分間無言','全力の早口'],['1分間無言','語尾に「にゃん」'],['囁き声','アニソン歌手'],['囁き声','怒り口調']];
   return JSON.parse(JSON.stringify(sample));
 }
 function saveSettings(s){
