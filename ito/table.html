@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>百札 — みんなの画面</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="table.css">
+</head>
+<body data-phase="">
+<div id="net" hidden></div>
+<header>
+  <div id="left"><a id="home" class="ctl" href="index.html">百札</a><div id="life" class="life" role="img" hidden></div></div>
+  <div id="title"><h1 id="topic"></h1><div id="scale" class="scale"></div></div>
+  <button type="button" id="room" class="ctl btn plate" aria-haspopup="dialog">参加 <b class="latin"></b></button>
+</header>
+<main>
+  <section id="setup" hidden>
+    <div id="form" class="plate"><h2>お題を1つずつ、スマホで書いてください</h2><p class="how">1 と 100 が何を表すかも書けます。そろったら投票で決めます。</p><p id="got"><b class="latin"></b><span></span></p><div id="deal" class="deal"></div></div>
+    <aside id="enter">
+      <div class="qr"></div>
+      <div><p>スマホで読み取って参加</p><p class="no latin"></p><p class="url"></p></div>
+    </aside>
+    <div id="people"></div>
+  </section>
+  <section id="ballot" hidden><div id="cands"></div><div id="voters"></div></section>
+  <section id="line" hidden></section>
+  <p id="result" role="status" hidden></p>
+</main>
+<footer class="ctl">
+  <button type="button" id="hide" class="btn plate">非表示</button>
+  <a id="mine" class="btn plate">自分のカード</a>
+  <p id="note" role="status"></p>
+  <button type="button" id="redo" class="btn plate" hidden>お題からやり直す</button>
+  <button type="button" id="go" class="btn main plate" hidden></button>
+</footer>
+<button type="button" id="show" class="btn plate" hidden>表示</button>
+<dialog id="d-room" class="plate" aria-label="参加のしかた"><div class="qr"></div><p class="no latin"></p><p class="url"></p><button type="button" class="btn plate" data-close>閉じる</button></dialog>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="table.js"></script>
+</body>
+</html>

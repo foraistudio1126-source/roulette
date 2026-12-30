@@ -1,0 +1,73 @@
+/* みんなで見る画面。1rem = 1920×1080 のときの 100px。縦長の画面では幅に合わせる */
+html{font-size:min(100vw/19.2,100vh/10.8);}
+body{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(75% 80% at 50% 45%,transparent,rgba(2,12,6,.6)),url(art/felt.webp) center/100% 100%,var(--felt);font-size:.3rem;line-height:1.35;}
+header{display:grid;grid-template-columns:3.2rem 1fr 3.2rem;align-items:start;padding:.4rem .5rem 0;min-height:2.3rem;}
+#home{font-size:.42rem;font-weight:700;letter-spacing:.1em;color:#ffe9b8;text-decoration:none;justify-self:start;padding:.02rem .28rem .06rem;border-radius:.1rem;}
+#left{display:grid;gap:.24rem;justify-items:start;}#life{padding-left:.28rem;font-size:.32rem;}
+#room{justify-self:end;font-size:.26rem;}#room b{font-size:1.3em;letter-spacing:.06em;}
+#title{text-align:center;display:grid;gap:.12rem;justify-items:center;}
+#topic{font-size:.76rem;line-height:1.2;color:#fff3da;text-shadow:0 .04rem 0 rgba(0,0,0,.45);text-wrap:balance;word-break:auto-phrase;}
+#topic.long{font-size:.56rem;}
+#scale{font-size:.34rem;width:min(100%,11.500rem);}
+main{position:relative;min-height:0;display:grid;place-items:center;padding:.1rem .7rem;}
+
+#setup{width:min(100%,17rem);display:grid;grid-template-columns:1fr 5.4rem;gap:.4rem .5rem;}
+#form{padding:.42rem .5rem .5rem;display:grid;gap:.2rem;align-content:center;justify-items:center;text-align:center;}
+#form h2{font-size:.5rem;text-wrap:balance;word-break:auto-phrase;}.how{color:var(--dim);}#got{font-size:.36rem;}#got b{font-size:1.1rem;line-height:1.1;color:#ffd98a;margin-right:.14rem;}
+#deal{font-size:.34rem;}
+/* 引いた枚数の印 */
+.card .count{position:absolute;z-index:2;left:-5cqw;top:-6cqw;padding:2cqw 6cqw 3cqw;border-radius:99px;background:#1d130c;color:#ffe3a3;border:1cqw solid var(--gold);font-size:9cqw;font-weight:700;}
+.man.ok{border-color:#ffd98a;background:var(--red);}
+#ballot{width:min(100%,17rem);display:grid;gap:.4rem;}#cands{display:grid;grid-template-columns:repeat(var(--c,2),minmax(0,1fr));gap:.24rem;font-size:var(--f,.4rem);}
+#voters{display:flex;flex-wrap:wrap;gap:.12rem;justify-content:center;}#voters .man{height:.54rem;padding:0 .22rem;font-size:.28rem;}#ballot.full #voters .man{height:.42rem;font-size:.22rem;}
+#enter{display:grid;gap:.16rem;justify-items:center;align-content:center;text-align:center;}
+.qr{padding:.16rem;border-radius:.12rem;background:#fff;}.qr svg{display:block;width:2.7rem;height:2.7rem;}
+.no{font-size:.86rem;line-height:1.05;letter-spacing:.1em;color:#ffd98a;}.url{font-size:.2rem;color:var(--dim);overflow-wrap:anywhere;}
+#people{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.16rem;min-height:.76rem;align-content:flex-start;}
+.man{display:flex;align-items:center;gap:.12rem;height:.76rem;padding:0 .3rem;border:.03rem solid var(--line);border-radius:.16rem;background:rgba(6,22,12,.5);font-size:.36rem;font-weight:700;white-space:nowrap;}
+.man button{margin-right:-.16rem;width:.56rem;height:.56rem;border-radius:50%;background:none;font-size:.3rem;}.man button:hover{background:rgba(255,255,255,.14);}
+#people.many{gap:.1rem;}#people.many .man{height:.54rem;padding:0 .2rem;font-size:.28rem;}#people.many button{width:.44rem;height:.44rem;margin-right:-.1rem;}
+/* 13人から：6列3段。名前の長さで段が増えないようにする */
+#people.full{margin-top:-.14rem;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.06rem .1rem;}#people.full .man{height:.42rem;padding:0 .14rem;font-size:.24rem;border-width:.02rem;border-radius:.1rem;}#people.full .man span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}#people.full button{flex:none;width:.36rem;height:.36rem;margin-right:-.06rem;font-size:.22rem;}
+#people:empty::before{content:'まだだれも入っていません';color:var(--dim);align-self:center;}
+
+/* 並べる列。--n: 1行の枚数、--cw: カードの幅（どちらも table.js が決める） */
+#line{display:grid;grid-template-columns:repeat(var(--n),var(--cw));gap:.42rem var(--gap,.4rem);justify-content:center;}
+#line .card{z-index:0;border-radius:.18rem;}
+#line .card[role=button]{cursor:pointer;outline:.05rem solid #ffce3a;outline-offset:.05rem;}#line .card[role=button]:hover{filter:brightness(1.12);}#line .card.dim{opacity:.4;}
+#line .card.up:has(+ .card.up)::after{content:'';position:absolute;left:calc(100% + var(--gap,.4rem)/2 - .1rem);top:50%;width:.15rem;height:.15rem;border:solid var(--line);border-width:.035rem .035rem 0 0;transform:translateY(-50%) rotate(45deg);}
+/* 書いている間：席 → 裏のカード → 送信ずみの印 */
+#line .seat{width:var(--cw);aspect-ratio:5/7;position:relative;display:grid;place-items:center;border:.03rem dashed var(--line);border-radius:.18rem;text-align:center;font-weight:700;background:rgba(6,22,12,.35);overflow-wrap:anywhere;word-break:auto-phrase;}
+#line .seat small{display:block;font-weight:400;font-size:.22rem;color:var(--dim);}
+.card .seal{position:absolute;z-index:2;right:-6cqw;top:-6cqw;padding:2cqw 6cqw 3cqw;border-radius:99px;background:#fbf4e4;color:var(--ink);font-size:9cqw;font-weight:700;box-shadow:0 1cqw 3cqw rgba(0,0,0,.5);animation:pop .3s cubic-bezier(.2,1.6,.4,1);}
+/* めくる投票の、投票した人 */
+#line .card>.chips{position:absolute;z-index:2;left:2cqw;right:2cqw;top:-5cqw;font-size:8.5cqw;gap:1.5cqw;}#line .card>.chips.many{font-size:6.6cqw;}#line .card>.chips.full{font-size:5.4cqw;gap:1cqw;}#line .card>.chips span{box-shadow:0 .6cqw 2cqw rgba(0,0,0,.6);}
+.card.deal{animation:deal .45s cubic-bezier(.2,.8,.25,1);}
+@keyframes deal{from{opacity:0;transform:translateY(-3rem) rotate(24deg);}}@keyframes pop{from{transform:scale(0);}}
+
+#result{position:fixed;z-index:3;left:50%;bottom:.36rem;transform:translateX(-50%);padding:.1rem .7rem .18rem;font-size:.54rem;font-weight:700;white-space:nowrap;color:#1d130c;background:#fbf4e4;border-radius:99px;box-shadow:0 .1rem .4rem rgba(0,0,0,.6);animation:pop .4s cubic-bezier(.2,1.5,.4,1);transform-origin:0 50%;}
+#result.win{background:linear-gradient(160deg,#fbe7ae,#d9a945);}
+
+footer{display:flex;align-items:center;gap:.24rem;padding:.12rem .5rem .36rem;min-height:1.34rem;}
+footer .btn{font-size:.3rem;}#go{font-size:.38rem;min-width:4rem;}
+#note{flex:1;white-space:pre-line;text-align:right;color:#ffe9b8;}
+#show{position:fixed;left:.5rem;bottom:.36rem;font-size:.24rem;opacity:.35;}#show:is(:hover,:focus-visible){opacity:1;}
+body.clean .ctl{visibility:hidden;}
+body:not(.host) :is(footer .btn,.man button){display:none;}body:not(.host) #note{text-align:center;}
+
+dialog{margin:auto;border-radius:.2rem;}dialog::backdrop{background:rgba(0,0,0,.66);}
+dialog[open]{display:grid;gap:.24rem;justify-items:center;padding:.5rem;}
+#d-room .qr svg{width:5rem;height:5rem;}#d-room .url{font-size:.26rem;}
+
+/* 縦長（スマホで親の画面を開いたとき） */
+@media(max-aspect-ratio:1/1){
+  html{font-size:calc(100vw/7.5);}
+  body{height:auto;min-height:100dvh;overflow:auto;background:var(--felt) url(art/felt.webp) center/cover fixed;}
+  header{grid-template-columns:1fr auto;gap:.2rem;padding:.24rem .3rem .3rem;}#title{grid-column:1/-1;grid-row:2;}#left{display:flex;flex-wrap:wrap;align-items:center;}
+  #topic{font-size:.6rem;}#topic.long{font-size:.46rem;}#scale{font-size:.3rem;}#room{font-size:.28rem;}
+  main{padding:.1rem .3rem;place-items:start center;}
+  #setup{grid-template-columns:1fr;}#cands{grid-template-columns:1fr;font-size:.34rem;}.url{font-size:.26rem;}
+  footer{flex-wrap:wrap;position:sticky;bottom:0;z-index:6;background:linear-gradient(transparent,#06170d 30%);padding:.4rem .3rem .3rem;}
+  #note{order:-1;flex:1 0 100%;text-align:center;}#go{flex:1 0 100%;min-width:0;}#redo{flex:1;}[data-phase=done] main{padding-bottom:1rem;}#result{bottom:1.6rem;font-size:.44rem;padding-inline:.5rem;z-index:7;}
+  #people.full{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:.12rem;}#people.full .man{height:.7rem;font-size:.32rem;}#people.full button{width:.6rem;height:.6rem;font-size:.28rem;}
+  #hide{display:none;}#mine{flex:1;}[data-phase=done] }

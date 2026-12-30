@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>百札</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="1〜100のカードを引き、数字を言わずに言葉で伝えて、投票で小さい順にめくるゲーム">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='1' width='16' height='22' rx='2.500' fill='%23f6f1e4'/%3E%3Crect x='6' y='3' width='12' height='18' rx='1.500' fill='%238e1620' stroke='%23d9b36c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="base.css">
+<style>
+body{min-height:100dvh;background:var(--felt) url(art/table.webp) center/cover fixed;font-size:17px;line-height:1.6;}
+main{min-height:100dvh;max-width:1120px;margin:auto;padding:clamp(20px,4vh,60px) 20px 20px;display:grid;gap:clamp(16px,2.6vh,40px);align-content:center;}
+.top{display:flex;align-items:center;justify-content:center;gap:clamp(20px,5vw,64px);}
+.hand{position:relative;width:clamp(120px,22vw,240px);aspect-ratio:1.25;}
+.hand .card{--cw:46%;position:absolute;left:27%;top:8%;transform-origin:50% 120%;}
+.hand .card:nth-child(1){transform:rotate(-18deg);}.hand .card:nth-child(3){transform:rotate(18deg);}
+h1{font-size:clamp(52px,9vw,112px);line-height:1.1;letter-spacing:.08em;color:#ffe9b8;text-shadow:0 3px 0 rgba(0,0,0,.4);}
+.top p{font-size:clamp(16px,1.9vw,22px);}
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.way{--bw:5px;--br:14px;padding:22px 26px 26px;display:grid;gap:14px;align-content:space-between;}
+.way h2{font-size:25px;line-height:1.3;}.way p{color:var(--dim);}
+.way form{display:flex;gap:10px;}.way .field{min-width:0;font-size:24px;letter-spacing:.12em;}
+.way .btn{font-size:20px;}
+ol{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+li{padding-top:10px;border-top:2px solid var(--line);font-size:16px;}li b{display:block;font-size:19px;color:#ffe9b8;}
+#msg{min-height:1.6em;line-height:1.6;text-align:center;font-weight:700;color:#ffd98a;}
+footer{font-size:14px;color:var(--dim);text-align:center;}footer a{color:inherit;}
+@media(max-width:760px){body{background-image:url(art/felt.webp);}.ways{grid-template-columns:1fr;}ol{grid-template-columns:1fr 1fr;}.join{order:-1;}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="hand" id="hand" aria-hidden="true"></div><div><h1>百札</h1><p>数字を言わずに、言葉だけで小さい順に。</p></div></div>
+  <div class="ways">
+    <section class="way plate"><h2>部屋をつくる</h2><p>作った人は「親」になります。親も名前を入れて参加します。</p><button type="button" id="make" class="btn main plate">部屋をつくる</button></section>
+    <section class="way join plate"><h2>部屋に入る</h2><p>画面に出ている5けたの番号を入れます。</p>
+      <form id="join"><input id="code" class="field latin" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="12345" aria-label="部屋の番号"><button class="btn plate">入る</button></form></section>
+  </div>
+  <p id="msg" role="status"></p>
+  <ol>
+    <li><b>お題を決める</b>1人1つずつ書いて、投票で決めます。同数なら決戦投票。</li>
+    <li><b>カードを引く</b>1〜100のどれか。自分だけが見ます。1人の枚数は親が決めます。</li>
+    <li><b>答えを送る</b>数字の大きさを、お題に合う言葉で表します。</li>
+    <li><b>投票でめくる</b>いちばん小さいと思う人に投票。小さい順にめくれたら成功です。</li>
+  </ol>
+  <footer>効果音：<a href="https://otologic.jp" target="_blank" rel="noopener">OtoLogic</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>）　書体：Shippori Mincho、Playfair Display（<a href="font/OFL-mincho.txt">SIL OFL</a>）</footer>
+</main>
+<script type="module">
+import {$,makeCard,store} from './base.js';
+for(const n of [8,57,null]){const c=makeCard();if(n){c.face(n);c.turn(true);}$('hand').append(c);}
+const say=s=>{$('msg').textContent=s;};
+$('make').onclick=async()=>{
+  $('make').disabled=true;say('');
+  try{
+    const r=await fetch('api/rooms',{method:'POST'}),d=await r.json();if(!r.ok)throw new Error(d.error);
+    store.set('host',{...store.get('host'),[d.code]:d.key});location.href='play.html?r='+d.code; // 部屋を作った人（親）も参加する
+  }catch(e){say(e instanceof TypeError||e instanceof SyntaxError?'つながりませんでした。もう一度お試しください。':e.message);$('make').disabled=false;}
+};
+addEventListener('pageshow',()=>{$('make').disabled=false;});
+$('join').onsubmit=async e=>{
+  e.preventDefault();
+  const c=$('code').value.normalize('NFKC').replace(/\D/g,'');
+  if(c.length!==5){say('部屋の番号は5けたです。');$('code').focus();return;}
+  try{if((await(await fetch('api/rooms/'+c,{method:'POST',body:'{"peek":true}'})).json()).exists)location.href='play.html?r='+c;else say(`${c} の部屋は見つかりません。番号を確かめてください。`);}
+  catch{say('つながりませんでした。もう一度お試しください。');}
+};
+</script>
+</body>
+</html>
