@@ -43,7 +43,7 @@ export default async function(look){
     const cols=n>3?2:1,rows=Math.ceil(n/cols),rh=812/rows,h=Math.min(rh-32,cols>1?252:330),w=h*W/H,r=h*.43,c=i%cols,alone=cols>1&&i===n-1&&n%2,x=alone||cols<2?CX:c?1412:508,y=534+(Math.floor(i/cols)-(rows-1)/2)*Math.min(rh,h+84),all=r*2.24+(L.pop?54:34)+w;
     return {s:h/H,k:r/R,h,w,r,cx:x+all/2-w/2,px:x-all/2+r*1.12,y};
   }
-  const face=(o,open)=>open?pic(`f|${o.x.type}|${o.x.genre}|${o.x.text}`,W+PAD*2,H+PAD*2,Math.min(2,cell(0).s),x=>{x.translate(W/2+PAD,H/2+PAD);L.front(x,o.x)}):pic(`b|${o.x.genre}`,W+PAD*2,H+PAD*2,1.15,x=>{x.translate(W/2+PAD,H/2+PAD);L.back(x,o.x)});
+  const face=(o,open)=>open?pic(`f|${o.x.type}|${o.x.genre}|${o.x.text}`,W+PAD*2,H+PAD*2,Math.min(2,cell(0).s),x=>{x.translate(W/2+PAD,H/2+PAD);L.front(x,o.x)}):pic(`b|${o.x.kind}|${o.x.genre}`,W+PAD*2,H+PAD*2,1.15,x=>{x.translate(W/2+PAD,H/2+PAD);L.back(x,o.x)});
   function card(o){if(!o.show)return;const c=Math.cos(o.rx);stamp(face(o,c>=0),o.px,o.py,W+PAD*2,H+PAD*2,o.s,o.rz,1,Math.max(.02,Math.abs(c)))}
   function puck(o){
     const D=R*3.2,s=o.s,r=L.spin?o.a:0;
