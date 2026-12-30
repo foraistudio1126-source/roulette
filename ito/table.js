@@ -1,5 +1,5 @@
 /* みんなで見る画面。合い言葉を持つブラウザだけが操作でき、ほかから開くと見るだけになる（配信に重ねるときはこちら） */
-import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot} from './base.js';
+import {$,calm,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance} from './base.js';
 
 let s=null,cards=new Map(),shown=-1,settled=false,timers=[],armed=0;
 const body=document.body,line=$('line'),tall=matchMedia('(max-aspect-ratio:1/1)');
@@ -29,9 +29,8 @@ let flash=0;
 function note(t,hold){if(!hold&&Date.now()<flash)return;if(hold)flash=Date.now()+2500;$('note').textContent=t;if(hold)setTimeout(()=>s&&render(),2600);}
 
 // ── 操作 ──
-$('go').onclick=()=>{
-  const g=s&&step(s);if(g?.t&&g.ok)once(()=>send({t:g.t}));
-};
+const go=advance($('go'),()=>s&&step(s),t=>once(()=>send({t})));
+let at='';
 /* 途中で捨てる操作は、2回押して確かめる */
 $('redo').onclick=()=>{
   if(armed){disarm();send({t:'next'});return;}
@@ -74,9 +73,9 @@ function render(){
   if(write)seats();
   if(row)rowCards();
   // 下の段
-  const go=$('go');
+  if(at!==phase+s.turn){at=phase+s.turn;go.off();}
   $('redo').hidden=!(write||poll||phase==='guess'||phase==='choose');if($('redo').hidden)disarm();
-  go.hidden=!g.t;go.disabled=!g.ok||(phase==='done'&&!settled);go.textContent=g.label??'';
+  $('go').hidden=!g.t;$('go').disabled=!g.ok||(phase==='done'&&!settled);$('go').textContent=go.label(g);
   note(phase==='guess'?`${g.ask}\n${g.note}`:write&&topic.by?`${topic.by}さんのお題　${g.note}`:g.note);
 }
 /* カードの大きさと1行の枚数 */

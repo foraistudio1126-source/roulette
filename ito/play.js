@@ -1,5 +1,5 @@
 /* 参加者の画面（スマホ）：名前を入れる → お題を出して投票 → カードを引く → 答えを送る → めくる投票 → 結果。親もこの画面で遊ぶ */
-import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot} from './base.js';
+import {$,code,store,el,makeCard,scale,connect,se,step,qr,ballot,advance} from './base.js';
 if(!code)location.replace('index.html');
 
 const token=store.get('token')??crypto.randomUUID?.()??[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -38,10 +38,12 @@ $('t-fix').onclick=()=>{fixing=true;const t=s.me.theme;$('t-text').value=t.text;
 // ── 親の進行 ──
 let busy=false;
 const once=async m=>{if(busy)return;busy=true;$('op').disabled=true;try{await net.send(m);}finally{busy=false;if(s?.me)lead();}};
-$('op').onclick=()=>{const g=step(s);if(g.t&&g.ok)once({t:g.t});};
+const op=advance($('op'),()=>s?.me&&step(s),t=>once({t}));
+let at='';
 function lead(){
+  if(at!==s.phase+s.turn){at=s.phase+s.turn;op.off();}
   const g=step(s),wait=s.phase==='write'&&!s.me.sent; // 自分が送るまでは、書くことに集中する
-  $('lead').hidden=!s.host||!g.t||wait;$('op').textContent=g.label??'';$('op').disabled=busy||!g.ok;$('op-note').textContent=g.note;
+  $('lead').hidden=!s.host||!g.t||wait;$('op').textContent=op.label(g);$('op').disabled=busy||!g.ok;$('op-note').textContent=g.note;
 }
 
 // ── 引く・書く ──

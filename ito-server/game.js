@@ -1,7 +1,7 @@
 /* 百札の進行。通信も保存も持たない、決まりだけのファイル（game.test.js で確かめる）
    phase: topic（全員がお題を出す）→ vote（お題の投票）⇄ pick（親がお題を選ぶ）→ write（引く・書く）
           → guess（だれをめくるかの投票）⇄ choose（親がめくる人を選ぶ）を、カードがなくなるまで → done（結果）
-   投票はどちらも同じ決まり：同数なら決戦をもう1回。決戦も同数のときと、2人だけのときは、親が選ぶ */
+   投票はどちらも同じ決まり：同数なら決戦をもう1回。決戦も同数なら、親が選ぶ。2人だけのときは決戦をせず、割れたら親が選ぶ */
 export const MAX_PLAYERS=18,TOP=100,MAX_TEXT=30,MAX_NAME=10,MIN_CARDS=2;
 
 const clean=(s,n)=>[...String(s??'').replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu,' ').trim()].slice(0,n).join('');
@@ -42,7 +42,7 @@ export function play(g,id,m,draw=roll){
   if(m.t==='vote'){
     if(!VOTING.includes(g.phase)||m.turn!==g.turn)return no('投票が次に進みました。もう一度選んでください');
     const c=Number.isInteger(m.i)&&g.cands[m.i];if(!c)return no('できない操作です');
-    if(g.phase==='vote'&&c.by===id)return no('自分のお題には投票できません'); // めくる投票では、自分にも入れられる
+    if(g.phase==='vote'&&c.by===id&&g.players.length>2)return no('自分のお題には投票できません'); // 2人のときと、めくる投票では、自分にも入れられる
     g.votes[id]=m.i;allVoted(g);return {};
   }
   if(m.t==='draw'){
@@ -71,8 +71,9 @@ function allVoted(g){if(g.players.every(p=>p.id in g.votes))tally(g);}
 function tally(g){
   const n=g.cands.map((_,i)=>Object.values(g.votes).filter(v=>v===i).length),top=Math.max(...n),best=g.cands.filter((_,i)=>n[i]===top);
   if(best.length===1)return settle(g,n.indexOf(top));
-  if(g.final)g.phase=g.phase==='vote'?'pick':'choose';
-  ask(g,best,true);return {};
+  if(g.final||g.players.length===2){g.phase=g.phase==='vote'?'pick':'choose';ask(g,best,g.final);}
+  else ask(g,best,true);
+  return {};
 }
 const settle=(g,i)=>['vote','pick','topic'].includes(g.phase)?decide(g,i):open(g,g.cands[i].by);
 /* お題を決める */
@@ -85,7 +86,7 @@ function open(g,id){g.rest=g.rest.filter(q=>q!==id);g.line.push(id);return nextG
 function nextGuess(g){
   if(g.rest.length===1)g.line.push(g.rest.pop());
   if(!g.rest.length){ask(g,[]);g.phase='done';return {};}
-  g.phase=g.players.length===2?'choose':'guess';ask(g,g.rest.map(by=>({by})));return {};
+  g.phase='guess';ask(g,g.rest.map(by=>({by})));return {};
 }
 
 /* 親の進行 */
@@ -97,7 +98,7 @@ export function run(g,m){
       const c=shuffle(g.players.filter(p=>p.theme).map(p=>({by:p.id,...p.theme})));
       if(!c.length)return no('まだお題が出ていません');
       ask(g,c);if(c.length===1)return decide(g,0);
-      g.phase=g.players.length===2?'pick':'vote';return {}; // 2人だと票が割れるので、親が決める
+      g.phase='vote';return {};
     }
     case 'close':
       if(!VOTING.includes(g.phase))return no('できない操作です');
@@ -124,10 +125,7 @@ function kick(g,id){
   g.players=g.players.filter(p=>p.id!==id);g.line=g.line.filter(q=>q!==id);g.rest=g.rest.filter(q=>q!==id);delete g.votes[id];
   if(!VOTING.includes(g.phase)&&!CHOOSING.includes(g.phase))return {};
   if(g.players.length<MIN_CARDS)return run(g,{t:'next'});
-  if(g.phase==='guess'||g.phase==='choose'){
-    if(g.cands.some(c=>c.by===id))return nextGuess(g); // 候補が減ったので、投票し直す
-    if(g.phase==='guess'&&g.players.length===2)g.phase='choose';
-  }else if(g.phase==='vote'&&g.players.length===2)g.phase='pick';
+  if((g.phase==='guess'||g.phase==='choose')&&g.cands.some(c=>c.by===id))return nextGuess(g); // 候補が減ったので、投票し直す
   if(VOTING.includes(g.phase))allVoted(g);
   return {};
 }

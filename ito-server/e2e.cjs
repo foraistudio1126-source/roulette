@@ -48,7 +48,7 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await row(P[1],by[0]);await row(P[2],by[1]);await row(me,by[1]);
   await all(p=>until(p,()=>document.querySelectorAll('button.row').length===2&&!document.querySelector('.row.on')));await shot(P[1],'3-final');
   await row(P[0],by[0]);await row(P[1],by[0]);await row(P[2],by[1]);await row(me,by[1]);
-  await host.waitForSelector('#line .card[role=button]');await shot(host,'3-choose');await P[0].waitForSelector('div.row.dim');assert.equal(await P[0].locator('button.row').count(),0);
+  await host.waitForSelector('#line .card[role=button]');await shot(host,'3-choose');await until(P[0],()=>document.querySelector('div.row.dim')&&!document.querySelector('button.row'));
   await host.click(`#line .card[role=button]:has-text("${say[by[1]]}")`); // わざと、2番目に小さい人をめくる
   await all(p=>until(p,()=>document.querySelectorAll('.row.open').length===1&&document.querySelectorAll('button.row').length===3));await host.waitForTimeout(900);await shot(host,'4-opened');await shot(P[2],'4-phone');
   await host.reload();await host.waitForSelector('#line .card.up');assert.equal(await host.locator('#line .up').count(),1); // 開き直しても続きから
@@ -62,6 +62,7 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await host.click('#go');await all(p=>p.waitForSelector('#theme:not([hidden])'));assert.equal(await P[0].inputValue('#t-text'),'');
   await host.click('[aria-label="みどり丸を部屋から外す"]');await until(P[2],()=>document.querySelector('#wait').textContent.includes('外れました'));P.splice(2,1);
   await theme(P[0],'いちばん');await theme(P[1],'にばん');await until(host,()=>document.querySelectorAll('.man.ok').length===2);await host.click('#go');
+  assert.match(await host.textContent('#go'),/もう一度/);assert.equal(await P[0].isVisible('#s-vote'),false);await host.click('#go'); // 全員がそろう前に進むときは、2回押す
   await vote(me,'いちばん');await vote(P[1],'いちばん');await vote(P[0],'にばん');
   await all(async p=>{await p.click('#pull');await p.waitForSelector('#write:not([hidden])');});
   const n2=await all(async p=>+(await p.textContent('#hold .num')));

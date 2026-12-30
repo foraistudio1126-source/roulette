@@ -13,9 +13,11 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   await g.goto(BASE+'play.html?r='+c);await g.fill('#name','子');await g.click('#join button');
   for(const [p,t] of [[h,'好きな季節'],[g,'こわいもの']]){await p.waitForSelector('#theme:not([hidden])');await p.fill('#t-text',t);await p.click('#theme .btn');await p.waitForSelector('#themed:not([hidden])');}
   await shot(h,'p2');assert.equal(await g.isVisible('#op'),false);
-  await go(h,'お題を選ぶ');await h.waitForSelector('button.cand');await g.waitForSelector('div.cand');await shot(h,'p3');await h.click('.cand:has-text("こわい")'); // 2人なら投票せず、親が決める
+  await go(h,'投票へ進む');for(const p of [h,g])await p.waitForSelector('button.cand');
+  await h.click('.cand:has-text("好きな")');await h.waitForSelector('.cand.on');await shot(h,'p3');await g.click('.cand:has-text("こわい")'); // 2人でも投票する。割れたら、親が決める
+  await g.waitForSelector('div.cand');await h.waitForSelector('button.cand:not(.on)');await h.waitForFunction(()=>document.querySelector('#topic').textContent.includes('親が決める'));await shot(h,'p3b');await h.click('.cand:has-text("こわい")');
   for(const p of [g,h]){await p.click('#pull');await p.waitForSelector('#write:not([hidden])');await p.fill('#text','こたえ');await p.click('#write .btn');await p.waitForSelector('#sent:not([hidden])');}
-  await shot(h,'p4');await go(h,'めくる投票へ');await h.waitForSelector('button.row');await g.waitForSelector('#s-line:not([hidden])');assert.equal(await g.locator('button.row').count(),0);await shot(h,'p4b');await h.click('button.row >> nth=1');
+  await shot(h,'p4');await go(h,'めくる投票へ');await h.waitForSelector('button.row');await g.waitForSelector('#s-line:not([hidden])');await g.waitForSelector('button.row');await h.click('button.row >> nth=0');await g.click('button.row >> nth=1');await g.waitForSelector('div.row:not(.open)');await h.waitForFunction(()=>document.querySelector('#ask').textContent.includes('同数'));await shot(h,'p4b');await h.click('button.row >> nth=1');
   await g.waitForSelector('#win:not([hidden])');await shot(h,'p5');await go(h,'次のお題へ');await g.waitForSelector('#theme:not([hidden])');assert.equal(await g.inputValue('#t-text'),'');
   assert.deepEqual(errors,[]);console.log('OK スマホだけ',c);await b.close();
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -30,12 +30,14 @@ test('同数なら、そのお題だけで決戦。決戦も同数なら親が�
   vote(g,0,1);vote(g,1,0);vote(g,2,1);vote(g,3,0);assert.equal(g.phase,'pick');
   assert.ok(run(g,{t:'pick',i:5,turn:g.turn}).error);assert.ok(run(g,{t:'pick',i:1,turn:g.turn-1}).error);run(g,{t:'pick',i:1,turn:g.turn});assert.equal(g.phase,'write');
 });
-test('2人のときは、投票せずに親が決める',()=>{const g=poll(2);assert.equal(g.phase,'pick');const t=g.cands[0].text;run(g,{t:'pick',i:0,turn:g.turn});assert.equal(g.topic.text,t);});
+test('2人のときも投票する。割れたら、決戦をせずに親が決める',()=>{
+  const h=poll(2);assert.ok(!vote(h,0,1).error);assert.ok(!vote(h,1,1).error);assert.equal(h.topic.text,'お題1'); // 2人なら自分のお題にも入れられる
+  const g=poll(2);assert.equal(g.phase,'vote');vote(g,0,0);vote(g,1,1);assert.equal(g.phase,'pick');const t=g.cands[0].text;run(g,{t:'pick',i:0,turn:g.turn});assert.equal(g.topic.text,t);});
 test('待たずにしめ切れる。1票も無ければしめ切れない',()=>{const g=poll(5);assert.ok(run(g,{t:'close'}).error);vote(g,0,3);run(g,{t:'close'});assert.equal(g.topic.text,'お題3');});
 test('投票中は、だれのお題かを知らせない。外した人の票は数えない',()=>{
   const g=poll(4);assert.ok(!/"by":"[^"]/.test(JSON.stringify(view(g,{id:'p0'}))));assert.equal(view(g,{id:'p0'}).cands.filter(c=>c.mine).length,1);
   vote(g,0,1);vote(g,2,1);vote(g,1,2);run(g,{t:'kick',id:'p3'});assert.equal(g.topic.text,'お題1');
-  const h=poll(3);run(h,{t:'kick',id:'p2'});assert.equal(h.phase,'pick');run(h,{t:'kick',id:'p1'});assert.equal(h.phase,'topic');
+  const h=poll(3);run(h,{t:'kick',id:'p2'});assert.equal(h.phase,'vote');run(h,{t:'kick',id:'p1'});assert.equal(h.phase,'topic');
 });
 test('カードは1〜100で、重ならない。引き直せない',()=>{
   const seen=new Set();
@@ -66,23 +68,23 @@ test('めくる投票：多かった人をめくる。自分にも入れられ�
   assert.ok(say(g,0,1).error); // もうめくった人
   say(g,0,0);say(g,1,0);say(g,2,2);assert.deepEqual(g.line,['p1','p0','p2']);assert.equal(g.phase,'done');assert.ok(view(g).line.every(c=>c.number&&!c.miss));
 });
-test('めくる投票も、同数なら決戦、決戦も同数なら親。2人なら初めから親',()=>{
+test('めくる投票も、同数なら決戦、決戦も同数なら親。2人なら割れたら親',()=>{
   const g=ready(4,[1,2,3,4]);run(g,{t:'reveal'});say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);
   assert.equal(g.final,true);assert.equal(g.phase,'guess');assert.deepEqual(view(g).line.map(c=>c.i),[0,1,null,null]);
   say(g,0,0);say(g,1,0);say(g,2,1);say(g,3,1);assert.equal(g.phase,'choose');assert.ok(pick(g,3).error);pick(g,1);assert.deepEqual(g.line,['p1']);assert.equal(g.phase,'guess');assert.equal(g.final,false);
-  const h=ready(2,[80,20]);run(h,{t:'reveal'});assert.equal(h.phase,'choose');pick(h,0);assert.equal(h.phase,'done');assert.deepEqual(view(h).line.map(c=>c.miss),[false,true]);
+  const h=ready(2,[80,20]);run(h,{t:'reveal'});assert.equal(h.phase,'guess');say(h,0,0);say(h,1,1);assert.equal(h.phase,'choose');pick(h,0);assert.equal(h.phase,'done');assert.deepEqual(view(h).line.map(c=>c.miss),[false,true]);
 });
 test('結果：前に大きい数がある札だけが外れ',()=>{
   assert.deepEqual(misses([1,5,9]),[false,false,false]);
   assert.deepEqual(misses([10,50,20,30,60]),[false,false,true,true,false]);
 });
 test('次のお題で、人だけが残る',()=>{
-  const g=ready(2,[1,2]);run(g,{t:'reveal'});pick(g,0);run(g,{t:'next'});
+  const g=ready(2,[1,2]);run(g,{t:'reveal'});say(g,0,0);say(g,1,0);assert.equal(g.phase,'done');run(g,{t:'next'});
   assert.equal(g.phase,'topic');assert.equal(g.topic.text,'');assert.ok(g.players.every(p=>p.number===null&&!p.sent&&!p.text));
 });
 test('外した人の札は消える。めくる候補が減ったら投票し直す',()=>{
   const g=ready(4,[1,2,3,4]);run(g,{t:'reveal'});say(g,0,3);run(g,{t:'kick',id:'p3'});assert.deepEqual(g.rest,['p0','p1','p2']);assert.deepEqual(g.votes,{});
-  run(g,{t:'kick',id:'p2'});assert.equal(g.phase,'choose');run(g,{t:'kick',id:'p0'});assert.equal(g.phase,'topic');assert.doesNotThrow(()=>view(g));
+  run(g,{t:'kick',id:'p2'});assert.equal(g.phase,'guess');run(g,{t:'kick',id:'p0'});assert.equal(g.phase,'topic');assert.doesNotThrow(()=>view(g));
   const d=ready(3,[1,2,3]);run(d,{t:'reveal'});for(const w of [0,1,2])say(d,w,0);for(const w of [0,1,2])say(d,w,1);assert.equal(d.phase,'done');run(d,{t:'kick',id:'p1'});assert.equal(view(d).line.length,2);
 });
 test('人数の上限、名前の長さ、制御文字',()=>{

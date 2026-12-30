@@ -58,21 +58,32 @@ export function scale(e,t){
   e.replaceChildren(side(1,t.lo),el('i'),side(100,t.hi));
 }
 
-/* いまの場面の見出しと、親が次に押すボタン。t: 送る操作、ok: 押せるか、note: 待っているもの・押せない理由 */
+/* いまの場面の見出しと、親が次に押すボタン。t: 送る操作、ok: 押せるか、note: 待っているもの・押せない理由、hurry: 待たずに進むので、2回押して確かめる */
 export function step(s){
   const n=s.players.length,k=f=>s.players.filter(p=>p[f]).length;
   const wait=()=>{const l=s.players.filter(p=>!p.voted);return l.length>3?`あと${l.length}人の投票を待っています`:l.map(p=>p.name+'さん').join('、')+'の投票を待っています';};
-  const poll=()=>{const c=k('voted');return {t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,note:wait()};};
+  const poll=()=>{const c=k('voted');return {t:'close',label:`${n-c}人を待たずに決める`,ok:c>0,hurry:true,note:wait()};};
   switch(s.phase){
-    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:n>1&&c&&c<n?`${n-c}人を待たずに進む`:n===2?'お題を選ぶ':'投票へ進む',ok:n>1&&c>0,
-      note:n<2?`あと${2-n}人入ると始められます`:c<n?`あと${n-c}人がお題を書いています`:'全員のお題がそろいました'};}
+    case 'topic':{const c=k('themed');return {head:'お題を出し合おう',t:'ballot',label:n>1&&c&&c<n?`${n-c}人を待たずに進む`:'投票へ進む',ok:n>1&&c>0,hurry:c<n,
+      note:n<2?`あと${2-n}人入ると始められます`:c<n?`あと${n-c}人がお題を書いています${c===1?'（いま進むと、投票なしで決まります）':''}`:'全員のお題がそろいました'};}
     case 'vote':return {head:s.final?'同数！ 決戦投票':'どのお題で遊ぶ？',ask:s.final?'同じ票数だったお題から、もう一度選んでください':'遊びたいお題を1つ押してください',...poll()};
-    case 'pick':return {head:s.final?'また同数！ 親が決める':'親がお題を決める',note:s.host?'遊びたいお題を押してください':'親が選んでいます'};
-    case 'write':{const c=k('sent');return {t:'reveal',label:c<n&&c>1?`${n-c}人を待たずにめくる`:'めくる投票へ',ok:c>1,note:c<n?`あと${n-c}人`:'全員の答えが届きました'};}
+    case 'pick':return {head:s.final?'また同数！ 親が決める':'同数！ 親が決める',note:s.host?'遊びたいお題を押してください':'親が選んでいます'};
+    case 'write':{const c=k('sent');return {t:'reveal',label:c<n&&c>1?`${n-c}人を待たずにめくる`:'めくる投票へ',ok:c>1,hurry:c<n,note:c<n?`あと${n-c}人`:'全員の答えが届きました'};}
     case 'guess':return {ask:s.final?'同数！ 決戦投票':'いちばん小さいと思う人に投票',...poll()};
-    case 'choose':return {note:(s.final?'また同数！ ':'')+(s.host?'次にめくる人を押してください':'親がめくる人を選んでいます')};
+    case 'choose':return {note:(s.final?'また同数！ ':'同数！ ')+(s.host?'次にめくる人を押してください':'親がめくる人を選んでいます')};
     default:return {t:'next',label:'次のお題へ',ok:true,note:''};
   }
+}
+/* 進行のボタン。待たずに進むときだけ、2回押して確かめる。label(g) がボタンの文字を返す */
+export function advance(b,now,go){
+  let armed=0;
+  const off=()=>{clearTimeout(armed);armed=0;};
+  b.addEventListener('click',()=>{
+    const g=now();if(!g?.t||!g.ok)return;
+    if(g.hurry&&!armed){b.textContent='もう一度押すと、待たずに進む';armed=setTimeout(()=>{off();b.textContent=now()?.label??'';},3000);return;}
+    off();go(g.t);
+  });
+  return {label:g=>{if(armed&&!g.hurry)off();return armed?'もう一度押すと、待たずに進む':g.label??'';},off};
 }
 /* 参加用のQRコード */
 export function qr(e,link){
@@ -84,9 +95,9 @@ export function qr(e,link){
 export function ballot(e,s,press){
   const at=document.activeElement?.dataset?.i;
   e.replaceChildren(...s.cands.map((c,i)=>{
-    const own=c.mine&&s.phase==='vote',on=s.phase==='vote'&&s.me?.vote===i,b=el(press?'button':'div','cand plate'+(on?' on':''));
+    const own=c.mine&&s.phase==='vote'&&s.players.length>2,on=s.phase==='vote'&&s.me?.vote===i,b=el(press?'button':'div','cand plate'+(on?' on':''));
     b.append(el('b','',c.text));if(c.lo||c.hi)b.append(el('small','',`1 ${c.lo||'小さい'}　→　100 ${c.hi||'大きい'}`));
-    if(own)b.append(el('em','','自分のお題'));else if(on)b.append(el('em','','投票しました'));
+    if(on)b.append(el('em','','投票しました'));else if(c.mine)b.append(el('em','','自分のお題'));
     if(press){b.type='button';b.dataset.i=i;b.disabled=own;b.setAttribute('aria-pressed',on);b.onclick=()=>press(i);}
     return b;
   }));
