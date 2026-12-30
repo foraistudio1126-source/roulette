@@ -215,9 +215,19 @@ input[type=radio]{accent-color:var(--on);width:22px;height:22px;flex:none;}
 #people-add{align-self:flex-start;}
 
 /* ─── ルーレットごとに、使わない設定を出さない ─── */
-/* 磁浮・磁遊：プレートは 制限型・クリア型・時間型 の3枚に固定なので、名前・共有・型は選ばない */
-:is([data-game=float],[data-game=play]) :is(.genre-row,.share-row,.gtype-row,#noun-mode-row,.prob-table :is(th,td):nth-child(3)){display:none!important;}
-:is([data-game=float],[data-game=play]) #plate-indicators{grid-template-columns:repeat(3,minmax(0,1fr));}
+/* 磁浮・磁遊：プレートは型ごとのデッキに並べる。型はデッキで決まり、共有は使わない */
+:is([data-game=float],[data-game=play]) :is(.share-row,.gtype-row,#noun-mode-row,.prob-table :is(th,td):nth-child(3)){display:none!important;}
+:is([data-game=float],[data-game=play]) #plate-indicators{grid-template-columns:minmax(0,1fr);gap:18px;}
+.deck{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;}
+.deck h3{font-size:24px;font-weight:700;padding-top:14px;}.deck h3 small{display:block;font-size:18px;font-weight:400;color:var(--fg2);}
+.deck-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:12px;}
+.deck .plate-pill{min-height:88px;padding:12px 20px;cursor:pointer;}
+.deck .plate-pill.noname:not(.active) .pill-genre{font-weight:400;color:var(--fg2);}
+.deck-add{min-height:88px;border:0;border-radius:var(--r-card);background:transparent;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 38%,transparent);font-size:20px;font-weight:600;}
+:is([data-game=float],[data-game=play]) .genre-row{grid-column:1/-1;}
+#deck-del[hidden]{display:none;}
+.deck-add:hover{box-shadow:inset 0 0 0 3px var(--focus);}
+[data-design=m3] .deck .plate-pill.active{border-radius:44px;}
 html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;}
 :is([data-game=float],[data-game=play]) :is(#tvc-dialog .tvc-seg,#tvc-linked,#tvc-find,#tvc-pick){display:none!important;}
 
@@ -298,14 +308,16 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
   #settings-content{padding:20px 16px 32px;}
   .section-page.active{gap:16px;}
   .section-title-row{flex-wrap:wrap;}
+  .plate-header-btns{flex-wrap:wrap;}
   .section-title{font-size:26px;}
   .plate-hist-btn,.plate-reset-btn,.import-btn,.action-btn,.timer-add-btn,.timer-delete{min-height:46px;font-size:15px;padding:0 18px;}
   .plate-hist-btn{width:46px;padding:0;font-size:18px;}
   :is(.genre-input,.share-select,.timer-input,.timer-type-select,.prob-input,.slot-select,.import-textarea){min-height:46px;font-size:16px;padding:0 12px;}
   .import-textarea{padding:12px;}
   #plate-indicators{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-  :is([data-game=float],[data-game=play]) #plate-indicators .plate-pill{padding-left:10px;padding-right:6px;}
-  :is([data-game=float],[data-game=play]) .pill-counts{flex-wrap:wrap;gap:2px 7px;}
+  .deck{grid-template-columns:minmax(0,1fr);gap:8px;}.deck h3{font-size:17px;padding:0;}.deck h3 small{display:inline;font-size:13px;margin-left:10px;}
+  :is([data-game=float],[data-game=play]) .genre-row{flex-wrap:wrap;gap:8px 12px;}:is([data-game=float],[data-game=play]) .genre-row .genre-input{flex:1 0 60%;}
+  .deck-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.deck .plate-pill,.deck-add{min-height:70px;}.deck-add{font-size:15px;}
   :root{--r-card:20px!important;--r-field:10px!important;}
   .plate-pill{min-height:88px;padding:10px 16px;}
   .pill-label,.pill-counts,.pill-shared,.pill-timer,.pill-noun{font-size:13px;}.pill-genre{font-size:17px;}
@@ -603,6 +615,7 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
             <button class="plate-hist-btn" id="hist-undo" aria-label="元に戻す" title="元に戻す" onclick="plateHistUndo()" disabled><i data-ic="undo"></i></button>
             <button class="plate-hist-btn" id="hist-redo" aria-label="やり直し" title="やり直し" onclick="plateHistRedo()" disabled><i data-ic="redo"></i></button>
             <button class="plate-reset-btn" onclick="resetCurrentPlate()">このプレートをリセット</button>
+            <button class="plate-reset-btn" id="deck-del" onclick="removeDeckPlate()" hidden>このプレートを削除</button>
           </div>
         </div>
         <div id="plate-indicators"></div>
@@ -610,7 +623,7 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
         <div id="plate-editor">
           <div class="genre-row">
             <label class="genre-label" for="genre-input" data-h="genre">ジャンル</label>
-            <input class="genre-input" id="genre-input" placeholder="例：声のトーン" maxlength="20">
+            <input class="genre-input" id="genre-input" placeholder="例：声のトーン" maxlength="20" onchange="saveGenre(true)" onkeydown="if(event.key==='Enter'&&!event.isComposing) saveGenre()">
             <button class="import-btn" onclick="saveGenre()">保存</button>
           </div>
           <div class="share-row">
@@ -640,7 +653,7 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
                 <div class="type-label atari" data-h="items"><i data-ic="atari"></i>あたり</div>
                 <div class="import-count" id="count-atari">0件</div>
               </div>
-              <textarea class="import-textarea" id="ta-atari" aria-label="あたりの項目" placeholder="1行1項目で入力&#10;&#10;例：&#10;激辛を食べた体で喋る&#10;語尾に「ピコ」をつける&#10;ずっと全力の早口"></textarea>
+              <textarea class="import-textarea" id="ta-atari" aria-label="あたりの項目" placeholder="1行1項目で入力&#10;&#10;例：&#10;激辛を食べた体で喋る&#10;語尾に「にゃん」をつける&#10;ずっと全力の早口"></textarea>
               <button class="import-btn atari" onclick="importItems('atari')">登録</button>
               <div class="import-items-preview" id="preview-atari"></div>
             </div>
@@ -755,8 +768,8 @@ html:not([data-game=play],[data-game=stage]) #nav-people{display:none!important;
 const KEY=TVGame.key('tvmagnet'); // 設定の保存先。ルーレットごとに別
 const TYPE_NAMES={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 const DEFAULT = {
-  // 磁浮・磁遊は、制限型・クリア型・時間型の3枚に固定
-  plates: TVGame.single?[0,1,2].map(i=>TVPlateType.blank(i)):Array.from({length:6},(_,i)=>({
+  // 磁浮・磁遊は、制限型・クリア型のデッキと時間型。はじめは1枚ずつ
+  plates: TVGame.single?[0,1,2].map(k=>TVPlateType.blank(k)):Array.from({length:6},(_,i)=>({
     genre: `プレート${i+1}`,
     atari:[],futsuu:[],hazure:[]
   })),
@@ -789,7 +802,7 @@ function loadSettings(){
   // DEFAULT 自体が編集で書き換わらないよう、必ず複製を返す
   const next=migrateSettings(s||JSON.parse(JSON.stringify(DEFAULT)));
   // 前の版で、プレート1以外を時間固定にしていた設定を直す
-  if(TVGame.single&&!TVPlateType.isThree(next)) localStorage.setItem(KEY,JSON.stringify(TVPlateType.three(next)));
+  if(TVGame.single&&!TVPlateType.isDecks(next)) localStorage.setItem(KEY,JSON.stringify(TVPlateType.decks(next)));
   const moved=TVPlateType.fix(next);
   if(moved.swapped!=null||moved.off.length) localStorage.setItem(KEY,JSON.stringify(next));
   return next;
@@ -829,8 +842,7 @@ function _updateHistBtns(){
 function _restorePlateHist(){
   [S.plates,S.conflicts,S.relations]=JSON.parse(_plateHistStack[_plateHistIdx]);
   localStorage.setItem(KEY,JSON.stringify(S));
-  renderPlateIndicators();
-  selectPlate(currentPlate);
+  selectPlate(Math.min(currentPlate,S.plates.length-1)); // 追加を取り消すと、枚数が減る
   _updateHistBtns();
 }
 function plateHistUndo(){
@@ -844,12 +856,27 @@ function plateHistRedo(){
   _restorePlateHist();
 }
 function resetCurrentPlate(){
-  if(!confirm(`${TVGame.single?S.plates[currentPlate].genre:`プレート${currentPlate+1}`}の設定をリセットします。よろしいですか？`)) return;
-  S.plates[currentPlate]=JSON.parse(JSON.stringify(DEFAULT.plates[currentPlate%6]));
+  if(!confirm(`${TVGame.single?`「${S.plates[currentPlate].genre}」`:`プレート${currentPlate+1}`}の設定をリセットします。よろしいですか？`)) return;
+  S.plates[currentPlate]=TVGame.single?TVPlateType.blank(TVPlateType.kindOf(S.plates[currentPlate])):JSON.parse(JSON.stringify(DEFAULT.plates[currentPlate%6]));
   saveSettings(S);
   renderPlateIndicators();
   selectPlate(currentPlate);
 }
+
+// ─── 磁浮・磁遊のデッキ ───
+/* 型のデッキの最後に1枚足し、すぐに名前を書けるようにする */
+function addDeckPlate(kind){
+  const i=S.plates.findLastIndex(p=>TVPlateType.kindOf(p)===kind)+1;
+  S.plates.splice(i,0,TVPlateType.blank(kind));
+  saveSettings(S);selectPlate(i);document.getElementById('genre-input').focus();
+}
+function removeDeckPlate(){
+  const p=S.plates[currentPlate];
+  if(TVPlateType.hasItems(p)&&!confirm(`「${p.genre}」を、お題ごと削除します。よろしいですか？`)) return;
+  const k=TVPlateType.kindOf(p);S.plates.splice(currentPlate,1);saveSettings(S);
+  selectPlate(TVPlateType.kindOf(S.plates[currentPlate])===k?currentPlate:currentPlate-1);
+}
+if(TVGame.single) document.querySelector('.genre-label').firstChild.textContent='プレートの名前';
 
 // ─── ルーレットを選ぶ画面と、それぞれのホーム（home.html?r=float など） ───
 document.getElementById('home-title').textContent=TVGame.name||'磁石でルーレットーク!!';
@@ -931,6 +958,13 @@ function renderPlateIndicators(){
   const wrap = document.getElementById('plate-indicators');
   wrap.innerHTML='';
   let dragSrc=null;
+  // 磁浮・磁遊は、型ごとのデッキに分けて並べる。時間型は1枚だけ
+  const rows=TVGame.single?TVPlateType.KIND_NAMES.map((n,k)=>{
+    const g=document.createElement('section');g.className='deck';g.setAttribute('aria-label',n);
+    g.innerHTML=`<h3>${n}<small>${['ずっと守る','やりきる','制限時間'][k]}</small></h3><div class="deck-row">${k<2?'<button type="button" class="deck-add">＋ プレートを追加</button>':''}</div>`;
+    const add=g.querySelector('.deck-add');if(add) add.onclick=()=>addDeckPlate(k);
+    wrap.appendChild(g);return g.lastChild;
+  }):null;
   S.plates.forEach((pl,i)=>{
     const d = document.createElement('div');
     d.className='plate-pill'+(i===currentPlate?' active':'');
@@ -942,7 +976,7 @@ function renderPlateIndicators(){
     // click はドラッグ後には発火しない
     d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-pressed',i===currentPlate);
     d.addEventListener('click',()=>selectPlate(i));
-    d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPlate(i);wrap.children[i].focus();}});
+    d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectPlate(i);wrap.querySelector(`[data-idx="${i}"]`).focus();}});
     // ドラッグ
     d.addEventListener('dragstart',e=>{
       dragSrc=i;
@@ -994,7 +1028,8 @@ function renderPlateIndicators(){
     const shared=pl.shareWith!=null;
     const gtype=TVPlateType.of(pl)&&!TVGame.single?`<span class="pill-gtype">${GENRE_TYPES[TVPlateType.of(pl)]}</span>`:'';
     const timerMode=!!pl.timerMode&&!shared;
-    const head=`<div class="pill-label">プレート ${i+1}${gtype}</div><div class="pill-genre">${esc(pl.genre||'未設定')}</div>`;
+    const noname=rows&&!TVPlateType.named(pl);if(noname) d.classList.add('noname');
+    const head=(rows?'':`<div class="pill-label">プレート ${i+1}${gtype}</div>`)+`<div class="pill-genre">${noname?'名前なし':esc(pl.genre||'未設定')}</div>`;
     if(timerMode){
       d.innerHTML=head+`<div class="pill-timer">${icon('timer')}タイマー ${(pl.timerEntries||[]).length}件</div>`;
     } else {
@@ -1004,7 +1039,8 @@ function renderPlateIndicators(){
         ((i===1&&pl.nounMode&&!shared)?`<div class="pill-noun">${icon('pin')}最後に開示</div>`:'')+
         `<div class="pill-counts">${TYPES.map(t=>`<span title="${TYPE_NAMES[t]}">${icon(t)}${(srcPl[t]||[]).length}</span>`).join('')}</div>`;
     }
-    wrap.appendChild(d);
+    if(!rows) wrap.appendChild(d);
+    else{const r=rows[TVPlateType.kindOf(pl)];r.insertBefore(d,r.querySelector('.deck-add'));}
   });
 }
 
@@ -1012,7 +1048,13 @@ function selectPlate(i){
   currentPlate = i;
   renderPlateIndicators();
   const pl = S.plates[i];
-  document.getElementById('genre-input').value = pl.genre;
+  const name=document.getElementById('genre-input');name.value=pl.genre;
+  if(TVGame.single){
+    const k=TVPlateType.kindOf(pl);
+    if(!TVPlateType.named(pl)) name.value='';
+    name.placeholder='例：'+['声のトーン','ものまね','制限時間'][k];
+    document.getElementById('deck-del').hidden=k===2||S.plates.filter(p=>TVPlateType.kindOf(p)===k).length<2;
+  }
   document.querySelectorAll('[data-gtype]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gtype===TVPlateType.of(pl)));
   // 共有ドロップダウン構築
   const sel=document.getElementById('share-select');
@@ -1126,9 +1168,14 @@ function saveTimerType(idx,sel){
 }
 
 
-function saveGenre(){
-  S.plates[currentPlate].genre = document.getElementById('genre-input').value.trim()||`プレート${currentPlate+1}`;
-  saveSettings(S); renderPlateIndicators();
+/* typed: 入力欄から離れたとき。ほかのプレートを押した途中かもしれないので、並びは作り直さず、名前の文字だけ直す */
+function saveGenre(typed){
+  const p=S.plates[currentPlate];
+  p.genre = document.getElementById('genre-input').value.trim()||(TVGame.single?TVPlateType.KIND_NAMES[TVPlateType.kindOf(p)]:`プレート${currentPlate+1}`);
+  saveSettings(S);
+  if(!typed){renderPlateIndicators();return;}
+  const d=document.querySelector(`#plate-indicators [data-idx="${currentPlate}"]`),off=TVGame.single&&!TVPlateType.named(p);
+  d.classList.toggle('noname',off);d.querySelector('.pill-genre').textContent=off?'名前なし':p.genre;
 }
 
 /* もう一度押すと未選択に戻る */
