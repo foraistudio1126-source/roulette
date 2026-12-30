@@ -1,20 +1,19 @@
-"""ビンゴの絵を描く。先に bingo_sim.py で玉の動きを計算しておく。
-使い方: python bingo.py <作業フォルダ> <bg|full|spin|ball|part|rects> [t30|t80|free] [draft] [from to]
-  bg   空の番号盤と、止まっているカゴ → bg.png と rects.json（番号の穴の位置）    full 玉が全部入った番号盤 → full.png
-  spin カゴが回るところ → spin_000〜.png     ball 大きく見せる玉。文字は bingo.html が書く → ball_B〜O.png
+"""ビンゴの絵を描く。カゴの針金・取っ手・中の玉は、残りの数に合わせて変わるので、画面の側（bingo/cage.js）で描く。
+使い方: python bingo.py <作業フォルダ> <bg|full|env|ball|part|rects> [t30|t80|free] [draft]
+  bg   空の番号盤と、針金と玉のないカゴの台 → bg.png と rects.json（番号の穴の位置）    full 玉が全部入った番号盤 → full.png
+  env  カゴの手前に来る部分 → front.png、カゴの真ん中から見た部屋の映り込み → env.png、カメラと光の値 → cam.json     ball 大きく見せる玉。文字は bingo.html が書く → ball_B〜O.png
   rects 位置（rects.json）だけを書き出す
   part 番号の数が変わる「自由」の盤のための、穴・ふた・玉 → part_穴の種類_場所.png（位置で見え方が変わるので、盤の9か所で描く。pack.py で part.webp にまとめる）
 種類を付けないと75ボール（5×5）。t30 は30ボール（3×3）、t80 は80ボール（4×4）、free は自由（穴のない盤と、数字のない玉）。付けたときのファイル名は bg_t30.png のようになり、bg は番号盤のまわりだけを描く"""
 import json
 import numpy as np
 from common import *
-from mathutils import Quaternion
 from bpy_extras.object_utils import world_to_camera_view
-CAGE=[148,116,784,624]                    # 動画にする範囲（bingo.html と同じ値）
+CAGE=[148,96,804,664]                     # カゴを描く範囲（bingo.html の #cage と同じ値）
 KIND=next((a for a in ARGS if a in('t30','t80','free')),'');END='_'+KIND if KIND else ''
-KEYS,PER,COLS=dict(t30=('BIG',10,5),t80=('BIGO',20,10)).get(KIND,('BINGO',15,8));NB=len(KEYS)*PER;key=lambda n:KEYS[(n-1)//PER] # 組の色、1組の数、横に並べる数
+KEYS,PER,COLS=dict(t30=('BIG',10,5),t80=('BIGO',20,10)).get(KIND,('BINGO',15,8));key=lambda n:KEYS[(n-1)//PER] # 組の色、1組の数、横に並べる数
 BOARD=[1040,80,880,1000]                  # 種類ごとに差し替える、番号盤のまわり（bingo.html と同じ値）
-JOB=ARGS[0];SPAN=[int(a) for a in ARGS if a.isdigit()]
+JOB=ARGS[0]
 s=reset(110);cam=camera(50,540,-7);bpy.context.view_layer.update()
 def P3(px,py,z):
     """画面の px,py に写る、奥行き z の点"""
@@ -68,14 +67,14 @@ def slab(name,w,h,d,c,mat,bv=.04,corner=0):
 slab('table',40,.5,16,(0,TY,2.4),walnut,.06)
 # ══ カゴ ══
 C=P3(478,430,0);RC=3.0;cage=link(bpy.data.objects.new('cageroot',None));cage.location=C
-def onc(o):o.parent=cage;return o
+def onc(o):o.parent=cage;o.name='turn';return o  # 回る部分
 wire=M('wire').set(col=(.88,.62,.26),metal=1.,rough=.14).m
 for i in range(36):
     a=i*math.pi/18;onc(tube('cage',[(-RC*math.cos(t),RC*math.sin(t)*math.cos(a),RC*math.sin(t)*math.sin(a)) for t in[.13+(math.pi-.26)*k/44 for k in range(45)]],.017,wire))
 for k in range(1,10):
     t=math.pi*k/10;rr=RC*math.sin(t);onc(tube('cage',[(-RC*math.cos(t),rr*math.cos(b),rr*math.sin(b)) for b in[2*math.pi*j/96 for j in range(96)]],.032 if k in(3,7) else .017,wire,True))
 for sx in(-1,1):
-    o=onc(lathe('cage',[(.0001,.16),(.18,.14),(.30,.05),(.44,-.02),(.45,-.07),(.40,-.10),(.16,-.12),(.13,-.2),(.13,-.75),(.0001,-.75)],(sx*(RC+.02),0,0),br,64));o.rotation_euler=(0,-sx*math.pi/2,0)
+    o=lathe('cap',[(.0001,.16),(.18,.14),(.30,.05),(.44,-.02),(.45,-.07),(.40,-.10),(.16,-.12),(.13,-.2),(.13,-.75),(.0001,-.75)],(sx*(RC+.02),0,0),br,64);o.parent=cage;o.rotation_euler=(0,-sx*math.pi/2,0)
 # 取っ手
 hx=RC+.72;onc(tube('cage',[(hx,0,0),(hx,-1.05,0)],.07,br));k=onc(lathe('cage',[(.0001,-.02),(.10,0),(.12,.06),(.09,.16),(.15,.36),(.16,.50),(.11,.62),(.0001,.66)],(hx,-1.05,0),mah,40));k.rotation_euler=(0,math.pi/2,0)
 onc(sphere('cage',br,.13,32)).location=(hx,0,0)
@@ -122,25 +121,16 @@ if JOB in('bg','full','rects'):json.dump(dict(**(cells if KIND=='free' else dict
 if JOB=='full':
     for n,(a,b,_) in cells.items():p=P3(a,b,BZ+.05);o=sphere('mb',ballmat(key(n),label(n)),r0*.90,48);o.location=(p.x,p.y,BZ+.22);o.rotation_euler=(rng.uniform(-.08,.08),rng.uniform(-.08,.08),rng.uniform(-.22,.22))
 if JOB=='rects':sys.exit()
-# ══ カゴの中の玉 ══
-sim=np.load(ROOT+(f'sim{NB}.npz' if NB!=75 else 'sim.npz'));SP,SQ,SA=sim['p'],sim['q'],sim['a'];B=[]
-for n in range(1,NB+1):o=sphere('cb',ballmat(key(n),None if KIND=='free' else label(n)),BR,40);o.rotation_mode='QUATERNION';o.parent=cage;B.append(o)
-def pose(f,key=None):
-    a=float(SA[f]);cage.rotation_euler=(a,0,0);inv=Quaternion((1,0,0),-a)
-    for o,p,q in zip(B,SP[f],SQ[f]):
-        o.location=inv@Vector(p);k=inv@Quaternion(q)
-        if key is not None and o.rotation_quaternion.dot(k)<0:k=-k
-        o.rotation_quaternion=k
-        if key is not None:o.keyframe_insert('location',frame=key);o.keyframe_insert('rotation_quaternion',frame=key)
-    if key is not None:cage.keyframe_insert('rotation_euler',frame=key)
 # ══ 照明 ══
-area((-7,8,8),(C.x,C.y,0),1.8,1900,(1.,.80,.54));area((9,7,8),(5,0,0),1.6,900,(1.,.78,.52));area((0,-3,12),(0,0,0),6,300,(1.,.70,.52));spot((-1,9,7),(C.x,C.y-1,0),1500,(1.,.86,.64),50,.8,.5);spot((5,10,9),(bc[0],bc[1],BZ),2300,(1.,.84,.60),46,.8,.6)
+LAMP=[area((-7,8,8),(C.x,C.y,0),1.8,1900,(1.,.80,.54)),area((9,7,8),(5,0,0),1.6,900,(1.,.78,.52)),area((0,-3,12),(0,0,0),6,300,(1.,.70,.52))];LAMP.append(spot((-1,9,7),(C.x,C.y-1,0),1500,(1.,.86,.64),50,.8,.5));spot((5,10,9),(bc[0],bc[1],BZ),2300,(1.,.84,.60),46,.8,.6)
 for x in(-8,-2.5,3,8.5):spot((x,8.5,-3.6),(x*1.02,-2,-6.6),380,(1.,.42,.30),70,.9,.4)
 if JOB in('bg','full'):
-    pose(0);shot(JOB+END,[1070,100,832,832] if JOB=='full' else BOARD if KIND else None)
+    for o in bpy.data.objects: # 針金と取っ手は、影と映り込みだけを残す
+        if o.name.startswith('turn'):o.visible_camera=False
+    shot(JOB+END,[1070,100,832,832] if JOB=='full' else BOARD if KIND else None)
 if JOB=='part':
     # 盤の9か所（左右3×上下3）に、半径 35px の穴を置く。盤の板は、影だけを受ける面にする。2倍の大きさで描く
-    pose(0);s.render.resolution_percentage=200;bpy.data.objects['panel'].is_shadow_catcher=True
+    s.render.resolution_percentage=200;bpy.data.objects['panel'].is_shadow_catcher=True
     for o in bpy.data.objects: # 枠やカゴの影は番号盤の絵のほうにあるので、ここでは落とさない
         if o.type in('MESH','CURVE') and o.name!='panel':o.visible_shadow=False
     pr=.35/1.12;Q=[];s.cycles.samples=min(s.cycles.samples,70);XY=[(x,y) for y in(172,494,812) for x in(1229,1510,1790)]
@@ -153,12 +143,30 @@ if JOB=='part':
     for NAME_ in 'BINGO':
         def mb(p,k=NAME_):o=sphere('mb',ballmat(k,False),pr*.90,64);o.location=(p.x,p.y,BZ+.22*pr/.32);return o
         put(mb)
-if JOB=='spin':
-    F=len(SP);s.cycles.adaptive_threshold=.08;s.render.use_motion_blur=True;s.render.motion_blur_shutter=.6
-    a,b=(SPAN or [0,F])
-    for f in range(max(0,a-1),min(F,b+1)):pose(f,f)
-    for f in range(a,b):
-        s.frame_set(f);sharp=f<2 or f>F-12;s.cycles.samples=14 if DRAFT else 40 if sharp else 16 # 速く動いているコマは、ぶれるので粗く描いて速く済ませる
-        if not DRAFT:s.render.resolution_percentage=100 if sharp else 78
-        shot(f'spin{END}_{f:03d}',CAGE);p=OUT+f'spin{END}_{f:03d}.png';im=Image.open(p)
-        if im.size!=tuple(CAGE[2:]):im.resize(CAGE[2:],Image.LANCZOS).save(p)
+if JOB=='env':
+    import numpy as np
+    for o in [o for o in bpy.data.objects if o.name.startswith('turn')]:rm(o)
+    ball=sphere('core',br,RC,96);ball.location=C;ball.is_holdout=True;hide('core','funnel','tube');shot('front',CAGE,True);rm(ball) # 中身の詰まった球で隠し、その手前に来る筒だけを残す
+    for o in bpy.data.objects:o.visible_camera=True
+    R=[list(map(float,r)) for r in cam.matrix_world.to_3x3().transposed()];q=dict(pos=[round(v,4) for v in cam.matrix_world.translation-C],rot=[[round(v,6) for v in r] for r in R],f=1920*50/36,rect=CAGE)
+    r=s.render;f=r.image_settings;f.file_format='OPEN_EXR';f.color_mode='RGB';r.resolution_percentage=100;r.film_transparent=False;r.use_border=r.use_crop_to_border=False;cd=cam.data;cd.shift_y=0
+    def grab(w,h):
+        r.resolution_x,r.resolution_y=w,h;r.filepath=OUT+'t.exr';bpy.ops.render.render(write_still=True);im=bpy.data.images.load(OUT+'t.exr');a=np.array(im.pixels[:]).reshape(h,w,-1)[::-1,:,:3].copy();bpy.data.images.remove(im);os.remove(OUT+'t.exr');return a
+    for o in bpy.data.objects: # 光そのものは映り込みの絵に入れず、カゴに当たる4つの位置と強さを画面の側に渡す
+        if o.type=='LIGHT':o.visible_camera=False
+    cd.type='PANO'
+    try:cd.panorama_type='EQUIRECTANGULAR'
+    except Exception:cd.cycles.panorama_type='EQUIRECTANGULAR'
+    cam.location=C;cam.rotation_euler=(0,0,0);a=grab(1024,512);print('LIGHT env',a.max(),a.mean(axis=(0,1)));Image.fromarray((np.clip(a/16,0,1)**.25*255+.5).astype('uint8')).save(OUT+'env.png')
+    th=(.5-(np.arange(512)+.5)/512)*math.pi;ph=((np.arange(1024)+.5)/1024-.5)*2*math.pi;ph,th=np.meshgrid(ph,th);x,y,z=np.sin(ph)*np.cos(th),np.sin(th),-np.cos(ph)*np.cos(th);dw=np.cos(th)*(math.pi/512)*(2*math.pi/1024) # 右 x・上 y・手前 z
+    Y=lambda x,y,z:[.282095+0*x,.488603*y,.488603*z,.488603*x,1.092548*x*y,1.092548*y*z,.315392*(3*z*z-1),1.092548*x*z,.546274*(x*x-y*y)];A=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25] # すでに π で割ってある
+    q['sh']=[[round(float((a[...,c]*u*dw).sum()*k),5) for c in range(3)] for u,k in zip(Y(x,y,z),A)]
+    # 主な光4つ：白い紙を光に向けて置き、明るさを測る。k は、距離の2乗で割る前の値
+    for o in list(bpy.data.objects):
+        if o.type in('MESH','CURVE'):rm(o)
+    s.world.node_tree.nodes['Background'].inputs[1].default_value=0;w=box('w',2,2,.01,(0,0,0),M('w').set(col=(1.,1.,1.),rough=1.,spec=0.).m,0);cd.type='ORTHO';cd.ortho_scale=.1;q['lamp']=[]
+    for o in [o for o in bpy.data.objects if o.type=='LIGHT']:o.hide_render=True
+    for o in LAMP:
+        d=o.location-C;e=d.to_track_quat('Z','Y').to_euler();w.location=C;w.rotation_euler=e;cam.location=C+d.normalized()*2;cam.rotation_euler=e;o.hide_render=False;v=grab(32,18).mean(axis=(0,1));o.hide_render=True
+        q['lamp'].append(dict(pos=[round(float(c),4) for c in d],k=[round(float(c)*d.length_squared,3) for c in v],size=round(o.data.size/2 if o.data.type=='AREA' else o.data.shadow_soft_size,3)))
+    print('LAMP',q['lamp']);json.dump(q,open(OUT+'cam.json','w'))

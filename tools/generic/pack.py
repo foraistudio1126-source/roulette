@@ -1,5 +1,5 @@
-"""描いた絵を、ページが読む darts/ bingo/ wheel/ generic/ にまとめる。使い方: python pack.py <作業フォルダ>（ffmpeg は imageio-ffmpeg のもの）"""
-import glob,os,shutil,subprocess,sys,json
+"""描いた絵を、ページが読む darts/ bingo/ wheel/ generic/ にまとめる。使い方: python pack.py <作業フォルダ>"""
+import os,shutil,sys,json
 from PIL import Image,ImageChops,ImageFilter
 W=os.path.abspath(sys.argv[1])+'/out/';ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/'
 def put(src,dst,q=88,alpha=False,soft=False):
@@ -31,7 +31,7 @@ for a,b in(('pong/cam.json','pong/cam.json'),('dice/cam.json','dice/cam.json'),(
     if os.path.exists(W+a):shutil.copy(W+a,ROOT+b)
 for f in('light','spec'):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',95)
 for f in('hub','pin','rail','spin_off',*(f'pegs_{i}' for i in range(6))):put(f'wheel/w_{f}.png',f'wheel/{f}.webp',90,True)
-put('bingo/bg.png','bingo/bg.webp',90);put('bingo/full.png','bingo/full.webp',90)
+put('bingo/bg.png','bingo/bg.webp',90);put('bingo/env.png','bingo/env.webp',95);put('bingo/front.png','bingo/front.webp',90,True);put('bingo/full.png','bingo/full.webp',90)
 for k in('t30','t80'):put(f'bingo/bg_{k}.png',f'bingo/{k}/bg.webp',90);put(f'bingo/full_{k}.png',f'bingo/{k}/full.webp',90)
 put('bingo/bg_free.png','bingo/free/bg.webp',90)
 PART=[[W+f'bingo/part_{k}_{i}.png' for i in range(9)] for k in('hole','lid',*'BINGO')]
@@ -47,16 +47,8 @@ if all(os.path.exists(f) for r in PART for f in r): # 穴・ふた・玉（自�
     os.makedirs(ROOT+'bingo/free',exist_ok=True);sheet.save(ROOT+'bingo/free/part.webp','WEBP',quality=88,method=6)
     q=json.load(open(W+'bingo/rects_free.json'));q['disc']=disc;json.dump(q,open(ROOT+'bingo/free/rects.json','w'));print('bingo/free/part.webp',sheet.size,disc)
 for k in 'BINGO':put(f'bingo/ball_{k}.png',f'bingo/ball_{k}.webp',90,True)
-for a,b in(('darts/lut.png','darts/lut.png'),('wheel/w_lut.png','wheel/lut.png'),('bingo/rects.json','bingo/rects.json'),('bingo/rects_t30.json','bingo/t30/rects.json'),('bingo/rects_t80.json','bingo/t80/rects.json')):
+for a,b in(('darts/lut.png','darts/lut.png'),('wheel/w_lut.png','wheel/lut.png'),('bingo/rects.json','bingo/rects.json'),('bingo/cam.json','bingo/cam.json'),('bingo/rects_t30.json','bingo/t30/rects.json'),('bingo/rects_t80.json','bingo/t80/rects.json')):
     if os.path.exists(W+a):shutil.copy(W+a,ROOT+b)
-for e,d in(('',''),('_t30','t30/'),('_t80','t80/'),('_free','free/')): # カゴの動画。色の範囲を絵とそろえる
-    a,b=W+f'bingo/spin{e}_%03d.png',ROOT+f'bingo/{d}spin.'
-    if len(glob.glob(W+f'bingo/spin{e}_[0-9][0-9][0-9].png'))<130 or os.path.exists(b+'mp4') and os.path.getmtime(b+'mp4')>=os.path.getmtime(a%0):continue
-    import imageio_ffmpeg
-    F=[imageio_ffmpeg.get_ffmpeg_exe(),'-y','-loglevel','error','-framerate','25','-i',a,'-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
-    subprocess.run(F+['-c:v','libx264','-crf','17','-preset','slow','-g','25','-movflags','+faststart',b+'mp4'],check=True)
-    subprocess.run(F+['-c:v','libvpx-vp9','-crf','26','-b:v','0','-g','25','-row-mt','1',b+'webm'],check=True)
-    for f in('mp4','webm'):print(d+'spin.'+f,os.path.getsize(b+f)//1024,'KB')
 for t in('day','dusk','night'): # 観覧車（写実）。ゴンドラは、横に場所16・縦に色6で1枚に並べる
     put(f'park/bg_{t}.png',f'wheel/park/bg-{t}.webp',88);put(f'park/pin_{t}.png',f'wheel/park/pin_{t}.webp',90,True)
     for k in range(6):put(f'park/frame_{t}_{k}.png',f'wheel/park/frame_{t}_{k}.webp',84,True)

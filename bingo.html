@@ -8,8 +8,7 @@
 <style>
 @font-face{font-family:'M PLUS Black';src:url('steel/MPLUS1p-Black.woff2') format('woff2');font-weight:900;font-display:block;}
 :root{--bg:#120304;}
-/* カゴの動画。まわりの絵とのつなぎ目をぼかす */
-#cage{left:148px;top:116px;width:784px;height:624px;-webkit-mask:linear-gradient(90deg,transparent,#000 3%,#000 99%,transparent),linear-gradient(transparent,#000 3%,#000 96%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 3%,#000 99%,transparent) intersect,linear-gradient(transparent,#000 3%,#000 96%,transparent);}
+#cage,#front{left:148px;top:96px;width:804px;height:664px;} /* bingo/cam.json の rect と同じ */
 #shade{position:absolute;pointer-events:none;background:radial-gradient(46% 62% at 50% 42%,rgba(20,3,3,.30),rgba(8,1,1,.86));opacity:0;}
 #top{position:absolute;pointer-events:none;}
 #num{left:187px;font-size:34px;width:auto;}
@@ -59,7 +58,8 @@
   <div id="world">
     <img class="fill" src="bingo/bg.webp" alt="">
     <img id="side" alt="" hidden>
-    <video id="cage" muted playsinline preload="auto"></video>
+    <canvas id="cage"></canvas>
+    <img id="front" src="bingo/front.webp" alt="">
     <canvas id="board" class="fill" width="1920" height="1080"></canvas>
   </div>
   <div id="shade" class="fill"></div>
@@ -79,11 +79,13 @@
 </dialog>
 <script src="generic/shared.js"></script>
 <script src="generic/kit.js"></script>
+<script src="bingo/cage.js"></script>
 <script>
 /* ビンゴ：カゴを回し、出てきた玉の数字に決まる。一度出た数字は、「はじめから」を押すまで出ない。
    盤の穴を押すと、その番号を埋める・戻す。戻した番号は、また出るようになる。
    「設定」で、種類（下の TYPE）と、出さない数を決める。出た数字も出さない数も、種類ごとに別々に覚える。
-   カゴの動き（動画）、番号盤、玉は tools/generic/bingo.py（Blender）。穴の数が決まっていない「自由」の盤だけは、穴・ふた・玉の絵（bingo/free/part.webp）をここで並べる */
+   カゴの中には、まだ出ていない番号の玉だけが入っている。1つ出るごとに1つ減り、穴やふたで番号を変えても合わせて増減する（bingo/cage.js）。
+   番号盤と、出てきた玉は tools/generic/bingo.py（Blender）。穴の数が決まっていない「自由」の盤だけは、穴・ふた・玉の絵（bingo/free/part.webp）をここで並べる */
 {
 const {$,TAU,cl,mix,io,out,rnd,img,se,tick,once}=Gen,KEY='tvmagnet-bingo',EMIT=4.1,CUP=5.15,UP=5.75,SHOW=6.35,HOME=8.5,FIT=9.15;
 /* dir＝絵の場所、max＝いくつまで、keys＝組（カードの列）ごとの玉の色、card＝カードの1列に入る数 */
@@ -93,7 +95,7 @@ const TYPE={
   b80:{name:'4×4',dir:'bingo/t80/',max:80,keys:'BIGO',card:4,grid:4},
   free:{name:'自由',dir:'bingo/free/',keys:'BINGO',free:true}
 },MIN=9,MAX=120,HUE={B:'#2f7fe0',I:'#e2332c',N:'#b9b9bd',G:'#2ba25a',O:'#f08a2a'};
-const BX=1070,BY=100,video=$('cage'),bg=$('board').getContext('2d'),tc=$('top'),tg=tc.getContext('2d');
+const BX=1070,BY=100,bg=$('board').getContext('2d'),tc=$('top'),tg=tc.getContext('2d');
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
 const nums=l=>Array.isArray(l)?[...new Set(l.filter(n=>Number.isInteger(n)&&n>=1&&n<=MAX))]:[];
 let set={type:'b75',max:100,skip:{},...read(KEY+'-set',{})};if(!TYPE[set.type])set.type='b75';set.max=cl(Math.round(+set.max)||100,MIN,MAX);if(!set.skip||typeof set.skip!=='object')set.skip={};
@@ -151,7 +153,7 @@ function flip(n){
   if(Gen.state==='run'||busy||skip.has(n))return;
   const add=!done.includes(n);if(add)done.push(n);else done=done.filter(x=>x!==n);
   if(n===cur)cur=0; // 光っている番号を戻したら、光も消す
-  save();if(!Gen.calm)pops[n]={t0:performance.now(),add};board();put();Gen.refresh();
+  save();if(!Gen.calm)pops[n]={t0:performance.now(),add};board();put();stock(Gen.calm);Gen.refresh();
   Gen.wake().then(()=>add?se('snap',.6,1.1):se('reveal',.4,.7));Gen.say(`${name(n)} を${add?'埋めました':'戻しました'}`);
 }
 /* 押せる場所を、いまの盤に合わせて作り直す */
@@ -168,16 +170,18 @@ function build(){
   const o=document.createElement('button');o.type='button';o.className='b half';o.textContent='番号を直す';o.id='fix-o';o.onclick=()=>{if(Gen.state!=='run')$('fix').showModal();};$('pad').append(o);
   $('fix-x').onclick=()=>$('fix').close();$('fix').onclick=e=>{if(e.target===$('fix'))$('fix').close();};
 }
-/* 種類の絵と動画をそろえてから、まとめて差し替える。途中で別の種類を選び直したら、前のほうは捨てる */
+/* カゴの中身を、まだ出ていない番号にそろえる。soon：動きを見せずに入れておく */
+const stock=soon=>Cage.fill(all().filter(n=>live(n)&&!done.includes(n)).map(n=>[n,color(n)]),soon);
+/* カゴの玉の番号。1.4×玉の半径の四角の中に書く（bingo.py の label と同じ配置） */
+function mark(g,n,s){const f=x=>g.font=`900 ${s*x}px 'M PLUS Black',sans-serif`;if(T===TYPE.b75){f(.24);g.fillText(color(n),0,-s*.26);f(.46);g.fillText(n,0,s*.09);}else{f(n>99?.42:.56);g.fillText(n,0,0);}}
+/* 種類の絵をそろえてから、まとめて差し替える。途中で別の種類を選び直したら、前のほうは捨てる */
 const kept={};
 async function load(){
   const me=++turn,at=set.type,t=TYPE[at];busy=true;if(Gen.test)Gen.refresh();
   const a=await(kept[at]??=Promise.all([fetch(t.dir+'rects.json').then(r=>{if(!r.ok)throw new Error(t.dir);return r.json();}),t.free?null:img(t.dir+'full.webp'),t.dir==='bingo/'?null:img(t.dir+'bg.webp')])).catch(e=>{delete kept[at];if(me===turn)throw e;});
   if(me!==turn)return;
-  video.replaceChildren(...['webm','mp4'].map(x=>{const s=document.createElement('source');s.src=`bingo/spin.${x}`;/* 仮：種類ごとの動画（t.dir）を描き終えたら差し替える */s.type='video/'+x;return s;}));
-  await Promise.race([new Promise(ok=>{video.oncanplay=ok;video.load();}),new Promise(ok=>setTimeout(ok,6000))]);if(me!==turn)return;
   rules();[R,full]=a;R={...R};if(T.free)layout();$('side').hidden=!a[2];if(a[2])$('side').src=a[2].src;
-  cur=0;pops={};busy=false;place();board();if(Gen.test)Gen.idle();
+  cur=0;pops={};busy=false;place();board();Cage.letters(N);stock(true);if(Gen.test)Gen.idle();
 }
 
 /* ── 設定 ── */
@@ -193,7 +197,7 @@ function menu(){
   $('left').innerHTML=`出る数は <b>${n}</b> 個`+(n?few?`<em>1列に使える数が足りず、${T.name}のカードが作れない列があります</em>`:'':'<em>出る数がないので、回せません</em>');
 }
 function skipped(){ // 出さない数を変えたあと
-  set.skip[set.type]=[...skip].sort((a,b)=>a-b);write(KEY+'-set',set);if(skip.has(cur))cur=0;pops={};board();put();menu();Gen.refresh();
+  set.skip[set.type]=[...skip].sort((a,b)=>a-b);write(KEY+'-set',set);if(skip.has(cur))cur=0;pops={};board();put();stock(Gen.calm);menu();Gen.refresh();
 }
 $('types').onclick=async e=>{
   const b=e.target.closest('button');if(!b||b.dataset.t===set.type)return;const old=Object.keys(TYPE).find(k=>TYPE[k]===T);set.type=b.dataset.t;
@@ -201,7 +205,7 @@ $('types').onclick=async e=>{
   try{const me=turn+1;await load();if(me!==turn)return;write(KEY+'-set',set);menu();}
   catch(e){console.error(e);set.type=old;busy=false;menu();Gen.refresh();$('left').innerHTML='<em>読み込めませんでした。通信を確かめて、もう一度選んでください</em>';}
 };
-const limit=n=>{n=cl(Math.round(n)||N,MIN,MAX);$('max-n').value=n;if(n===N||!T.free||busy)return;set.max=n;write(KEY+'-set',set);rules();layout();cur=0;pops={};place();board();menu();Gen.idle();};
+const limit=n=>{n=cl(Math.round(n)||N,MIN,MAX);$('max-n').value=n;if(n===N||!T.free||busy)return;set.max=n;write(KEY+'-set',set);rules();layout();cur=0;pops={};place();board();Cage.letters(N);stock(true);menu();Gen.idle();};
 $('max').onclick=e=>{const b=e.target.closest('button');if(b)limit(N+ +b.dataset.d);};$('max-n').onchange=e=>limit(+e.target.value);$('max-n').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();limit(+e.target.value);}};
 $('skip').onclick=e=>{const n=+e.target.closest('button')?.dataset.n;if(!n||busy)return;skip.has(n)?skip.delete(n):skip.add(n);skipped();};
 $('many').onsubmit=e=>{e.preventDefault();if(busy)return;const s=$('many-t').value.normalize('NFKC');let m,hit=0;for(const re=/(\d+)(?:\s*[-~〜～ー−–]\s*(\d+))?/g;m=re.exec(s);){const a=+m[1],b=+(m[2]||a);for(let n=Math.max(1,Math.min(a,b));n<=Math.min(N,Math.max(a,b));n++){skip.add(n);hit++;}}
@@ -209,25 +213,33 @@ $('many').onsubmit=e=>{e.preventDefault();if(busy)return;const s=$('many-t').val
 $('many-0').onclick=()=>{if(busy)return;for(const n of all())skip.delete(n);skipped();};
 $('set-x').onclick=()=>$('set').close();$('set').onclick=e=>{if(e.target===$('set'))$('set').close();};
 
+/* 動いている間のコマが遅い機械では、その間だけカゴを粗く描いて速さを保つ。止まったら、大きめに描いてふちをなめらかにする */
+let fine=1,used=1,slow=0,seen=0;
+function pace(){
+  const now=performance.now(),d=now-seen,still=Cage.quiet;seen=now;
+  if(still)slow=0;else if(d<5000&&fine>.35){slow=Math.max(0,slow+(d>150?10:d>30?1:-1));if(slow>18){slow=0;fine*=.72;}}
+  if(used!==(still?1.5:fine)){used=still?1.5:fine;Cage.size(Math.min(3,k*used));}
+}
 const pos=u=>[mix(R.mouth[0]-R.r*.9,R.cup[0]-R.r*.05,u),mix(R.mouth[1],R.cup[1],u)];
 Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp'],T:FIT+.1,setLabel:'設定',setIcon:'gear',num:()=>total()-gone().length,full:()=>busy||gone().length>=total(),
   settings(){if(Gen.state==='run'||busy)return;menu();$('set').showModal();$('set').scrollTop=0;document.querySelector('#types [aria-pressed=true]').focus({preventScroll:true});},
-  reset(){done=[];cur=0;pops={};save();put();},
+  reset(){done=[];cur=0;pops={};save();put();stock(Gen.calm);},
   async ready(){
-    const [p,q,...b]=await Promise.all([img('bingo/free/part.webp'),fetch('bingo/free/rects.json').then(r=>r.json()),...[...'BINGO'].map(c=>img(`bingo/ball_${c}.webp`)),img('bingo/bg.webp')]);part={im:p,disc:q.disc};[...'BINGO'].forEach((c,i)=>ball[c]=b[i]);build();
+    const [p,q,...b]=await Promise.all([img('bingo/free/part.webp'),fetch('bingo/free/rects.json').then(r=>r.json()),...[...'BINGO'].map(c=>img(`bingo/ball_${c}.webp`)),img('bingo/bg.webp'),fetch('bingo/cam.json').then(r=>r.json()),img('bingo/env.webp'),img('dice/lut.png'),img('bingo/front.webp')]);part={im:p,disc:q.disc};[...'BINGO'].forEach((c,i)=>ball[c]=b[i]);build();
     await Promise.race([Promise.all([document.fonts.load(`900 100px 'M PLUS Black'`,'BINGO0123456789'),document.fonts.load(`800 40px 'Casino Mincho'`,'残り'),document.fonts.load(`800 40px 'Casino Latin'`,'0')]),new Promise(ok=>setTimeout(ok,6000))]);
-    await load();
+    Cage.init($('cage'),{cam:b[6],env:b[7],lut:b[8],ball,font:mark});await load();
   },
-  fit(s){k=cl(s,.5,2);tc.width=1920*k;tc.height=1080*k;},
+  fit(s){k=cl(s,.5,2);tc.width=1920*k;tc.height=1080*k;Cage.size(Math.min(3,k*used));},
   sync(s){document.querySelectorAll('[data-reset]').forEach(b=>b.disabled=s==='run'||!gone().length);const o=$('fix-o');if(o)o.disabled=s==='run';},
   idle(){cur=0;board();},
   plan(){const rest=all().filter(n=>live(n)&&!done.includes(n));cur=rest[Math.floor(Math.random()*rest.length)];done.push(cur);pops={};save();put();
-    video.currentTime=0;if(!Gen.calm)video.play().catch(()=>{});setTimeout(board);},
-  step({t,state,clock}){
+    Cage.spin(cur);setTimeout(board);},
+  step({t,dt,state,clock}){
+    pace();Cage.tick(dt);
     tg.setTransform(k,0,0,k,0,0);tg.clearRect(0,0,1920,1080);const run=state==='run';let dim=0;
     if(run&&cur){
       once('roll',.35,()=>se('rotation',.5,1.15,0,3.6));for(let i=0;i<9;i++)once('c'+i,EMIT-.5+i*.05,()=>tick(rnd(500,900),.05,.03));
-      once('cup',CUP,()=>se('snap',.5,1.2));once('up',UP,()=>se('reveal',.6));once('show',SHOW,()=>{se('result_caution',.8);Gen.say(name(cur));});once('back',HOME,()=>{video.pause();video.currentTime=0;});once('fit',FIT-.04,()=>se('snap',.6,1));
+      once('cup',CUP,()=>{se('snap',.5,1.2);if(Cage.list.includes(cur))Cage.skip();});once('up',UP,()=>se('reveal',.6));once('show',SHOW,()=>{se('result_caution',.8);Gen.say(name(cur));});once('fit',FIT-.04,()=>se('snap',.6,1));
       if(t>EMIT&&t<FIT){
         const [cx,cy,cr]=R.cells[cur],u=cl((t-EMIT)/(CUP-EMIT)),v=u*u*.75+u*.25;let [x,y]=pos(v),r=R.r,a=(x-R.mouth[0])/R.r;
         if(t>CUP){const b=t-CUP;x-=Math.abs(Math.sin(b*9))*Math.exp(-b*6)*26;a=(x-R.mouth[0])/R.r;} // 受け皿で小さく跳ね返る
@@ -246,7 +258,7 @@ Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp']
     if(state==='done'&&cur){const [x,y,r]=R.cells[cur],p=.5+.5*Math.sin(clock*4);tg.strokeStyle=`rgba(255,214,120,${.55+.45*p})`;tg.lineWidth=5;tg.shadowColor='#ffb63a';tg.shadowBlur=(14+14*p)*k;tg.beginPath();tg.arc(x,y,r*1.10,0,TAU);tg.stroke();tg.shadowBlur=0;} // いま出た数字
     $('shade').style.opacity=dim;
   },
-  done(){setTimeout(board);}
+  done(){if(Cage.list.includes(cur))Cage.skip();setTimeout(board);}
 });
 }
 </script>
