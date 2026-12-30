@@ -27,9 +27,9 @@ const BASE=process.env.BASE||'http://localhost:8787/ito/',SHOTS=process.env.SHOT
   assert.equal(await P[0].locator('.cand:disabled').count(),1); // 自分のお題には入れられない
   await vote(P[0],'強そう');await P[0].waitForSelector('.cand.on');await shot(P[0],'1-vote');await shot(host,'1-vote-host');
   await vote(P[1],'強そう');await vote(P[2],'真夜中');await vote(P[3],'真夜中');
-  await host.waitForFunction(()=>document.querySelector('#topic').textContent.includes('決戦投票'));await P[1].waitForFunction(()=>document.querySelectorAll('.cand').length===2&&!document.querySelector('.cand.on'));await shot(P[1],'1-final');
+  await host.waitForFunction(()=>document.querySelector('#topic').textContent.includes('決戦投票'));for(const p of P)await p.waitForFunction(()=>document.querySelectorAll('.cand').length===2&&!document.querySelector('.cand.on'));await shot(P[1],'1-final');
   await vote(P[0],'強そう');await vote(P[1],'強そう');await vote(P[2],'真夜中');await vote(P[3],'真夜中');
-  await host.waitForSelector('button.cand');await shot(host,'1-pick');assert.equal(await P[0].locator('button.cand').count(),0);
+  await host.waitForSelector('button.cand');await shot(host,'1-pick');await P[0].waitForSelector('div.cand');assert.equal(await P[0].locator('button.cand').count(),0);
   await host.click('.cand:has-text("真夜中")');
   // 引く
   await P[0].waitForSelector('#pull');await shot(P[0],'2-pull');
