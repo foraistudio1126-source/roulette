@@ -1,35 +1,48 @@
 /* シンプルなルーレットの見た目。ここにあるのは磁砲の4デザイン（roulette.html / bg.js / bg-m3.js / 鉄工所）に合わせたもの。ダーツの的などは looks.js。
    それぞれ {bg:[[名前,表示名]], back(名前)=背景を描く, paint(項目,当たり)=盤を描く, turn(角度,ぶれ,進み具合), pin=針, load(), fit()}
-   Skins.k=画面の細かさ、Skins.mag=真ん中に磁石を描くか（magnet:true の見た目だけ） */
-window.Skins=(function(){
-  const TAU=Math.PI*2,CX=960,CY=478,$=i=>document.getElementById(i),{shape:_,SHAPES,fieldPath}=TVDesign,PATH={};
+   makeSkins($) は、ルーレット1つ分の見た目の一式を作る（$=そのルーレットの部品を名前で取り出す関数）。一式を S とすると、
+   S.k=1単位を何画素で描くか、S.mag=真ん中に磁石を描くか（magnet:true の見た目だけ）、S.many=いくつも並べているか、S.slot=何番目のルーレットか（音は0番だけが鳴らす） */
+window.SkinSets=[]; // looks.js・park.js が足す見た目
+window.makeSkins=(function(){
+  const TAU=Math.PI*2,CX=960,CY=478,id=i=>document.getElementById(i),{shape:_,SHAPES,fieldPath}=TVDesign,PATH={};
   /* Material 3 の図形を x,y を中心に、差し渡し size で塗る */
   window.TVShape=(c,name,x,y,size,color,rot=0)=>{const [w,h,d]=SHAPES[name],k=size/Math.max(w,h);c.save();c.translate(x,y);c.rotate(rot);c.scale(k,k);c.translate(-w/2,-h/2);c.fillStyle=color;c.fill(PATH[name]=PATH[name]||new Path2D(d));c.restore();};
-  const back=()=>{const x=$('back2d').getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,1920,1080);return x;};
-  const image=(src,color='')=>{$('bgimg').style.background=src?`url(${src}) center/cover no-repeat`:color;};
-  /* 盤の canvas（900×900 を2倍で描く）。中心を 0,0、1 = 画面の1px にして返す */
-  const face=()=>{const g=$('wheel').getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1800,1800);g.setTransform(2,0,0,2,900,900);return g;};
+  const back=()=>{const x=id('back2d').getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,1920,1080);return x;};
+  const image=(src,color='')=>{id('bgimg').style.background=src?`url(${src}) center/cover no-repeat`:color;};
+  /* 絵は1度だけ読み込んで、すべてのルーレットで使い回す */
+  const IMG={},img=src=>IMG[src]||(IMG[src]=Gen.img(src).catch(e=>{delete IMG[src];throw e;}));
+  /* 盤を描く下書き（900×900 を2倍で描く。すべてのルーレットで使い回す）。中心を 0,0、1 = 画面の1px にして返す。描いたら show() で画面の盤に写す */
+  const work=document.createElement('canvas');work.width=work.height=1800;
+  const face=()=>{const g=work.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1800,1800);g.setTransform(2,0,0,2,900,900);return g;};
   const pie=(g,a,b,r0,r1)=>{g.beginPath();g.arc(0,0,r1,a-TAU/4,b-TAU/4);g.arc(0,0,r0,b-TAU/4,a-TAU/4,true);g.closePath();};
   const ns=(g,r,red,blue,ink,font,size)=>{ // 真ん中の磁石
     g.fillStyle=red;g.beginPath();g.arc(0,0,r,Math.PI,0);g.fill();g.fillStyle=blue;g.beginPath();g.arc(0,0,r,0,Math.PI);g.fill();
     g.font=font(size);g.textAlign='center';g.textBaseline='middle';g.fillStyle=ink[0];g.fillText('N',0,-r*.46);g.fillStyle=ink[1];g.fillText('S',0,r*.50);};
+  const ART=document.createElement('canvas'),DISC={}; // 写実の盤の下書きと、描画面（見た目ごとに1つ。ルーレットの数だけ盤の絵を持つ）
+  const make=$=>{
   const turn=a=>{$('wheel').style.transform=`rotate(${a}rad)`;};
-  const S={k:1,mag:true};
-  /* 写実の円盤を作る。o: {R:半径, box:光の絵の幅, dir+light・spec・lut, gain, hub・pin・rail:絵, art(g,項目,当たり)=盤の色と文字, more():ほかの絵, over(g,角度,ぶれ,進み具合)=向きの変わらない物} */
+  const show=()=>{const c=$('wheel'),g=c.getContext('2d'),n=S.many?900:1800;if(c.width!==n)c.width=c.height=n;g.clearRect(0,0,n,n);g.imageSmoothingQuality='high';g.drawImage(work,0,0,n,n);};
+  const S={k:1,mag:true,many:false,slot:0};
+  /* 写実の円盤を作る。o: {R:半径, rim:枠の外側の半径, box:光の絵の幅, dir+light・spec・lut, gain, hub・pin・rail:絵, art(g,項目,当たり)=盤の色と文字, more():ほかの絵, over(g,角度,ぶれ,進み具合)=向きの変わらない物} */
   const real=o=>{
-    const art=document.createElement('canvas');art.width=art.height=2048;let disc=null,cv,pg=null,pk=1;const B=o.box||920;
-    const s={kind:'real',...o,back(n){back();image(o.dir+(o.wall||'bg-')+n+'.webp');},
-      async load(){
-        if(!disc){const [light,spec,lut]=await Promise.all([o.light,o.spec,o.lut].map(f=>f&&Gen.img(o.dir+f)));s.A=await o.more?.()||{};
-          cv=document.createElement('canvas');Object.assign(cv.style,{left:CX-B/2+'px',top:CY-B/2+'px',width:B+'px',height:B+'px'});$('discs').append(cv);
-          disc=Disc(cv,{r:o.R/(B/2),light,spec,lut,gain:[2/.8,o.shine??.3],sisal:o.sisal,rings:o.rings});s.disc=disc;pg=$('over').getContext('2d');}
-        for(const c of $('discs').children)c.hidden=c!==cv;for(const [id,f] of[['hub',o.hub],['pinst',o.pinImg]]){$(id).hidden=!f;if(f)$(id).src=o.dir+f;}
+    let D=null,cv,cx,pg=null,pk=1,seen='';const B=o.box||920,art=ART;
+    const open=async()=>{
+      const [light,spec,lut]=await Promise.all([o.light,o.spec,o.lut].map(f=>f&&img(o.dir+f))),A=await o.more?.()||{},gl=document.createElement('canvas');
+      await Promise.all([o.hub,o.pinImg].map(f=>f&&img(o.dir+f)));
+      return{A,gl,disc:Disc(gl,{r:o.R/(B/2),light,spec,lut,gain:[2/.8,o.shine??.3],sisal:o.sisal,rings:o.rings})};};
+    const s={kind:'real',...o,back(n){back();image(o.dir+(S.many?'many-':'bg-')+n+'.webp');},
+      async load(n){
+        D=await(DISC[o.dir]||(DISC[o.dir]=open().catch(e=>{delete DISC[o.dir];throw e;})));s.A=D.A;s.disc=D.disc;
+        await Promise.all([img(o.dir+'bg-'+n+'.webp'),S.many&&img(o.dir+'many-'+n+'.webp')]);
       },
-      fit(){if(!disc)return;const k=S.k*1.42;disc.size(Math.round(Math.min(1800,Math.max(600,B*k))));pk=Math.min(1.6,Math.max(.6,k));$('over').width=$('over').height=920*pk;s.last=null;},
-      paint(items,lit){const g=art.getContext('2d'),k=1024/o.R;g.setTransform(1,0,0,1,0,0);g.fillStyle='#15171a';g.fillRect(0,0,2048,2048);g.setTransform(k,0,0,k,1024,1024);o.art(g,items,lit,s);disc.art(art,items.length);s.last=null;},
-      turn(a,blur,c){disc.draw(a,blur);if(!o.over)return;pg.setTransform(pk,0,0,pk,460*pk,460*pk);o.over(pg,a,blur,c,s,pk);}};
+      wear(){cv=$('disc');cx=cv.getContext('2d');pg=$('over').getContext('2d');Object.assign(cv.style,{left:CX-B/2+'px',top:CY-B/2+'px',width:B+'px',height:B+'px'});
+        for(const [k,f] of[['hub',o.hub],['pinst',o.pinImg]]){$(k).hidden=!f;if(f)$(k).src=o.dir+f;}},
+      fit(){if(!D||!cv)return;const n=Math.round(Math.min(1800,Math.max(S.many?320:600,B*S.k)));D.disc.size(n);cv.width=cv.height=n;pk=Math.min(1.6,Math.max(S.many?.35:.6,S.k));$('over').width=$('over').height=920*pk;s.last=null;seen='';},
+      paint(items,lit){const g=art.getContext('2d'),z=S.many?1024:2048,k=z/2/o.R;if(art.width!==z)art.width=art.height=z;g.setTransform(1,0,0,1,0,0);g.fillStyle='#15171a';g.fillRect(0,0,z,z);g.setTransform(k,0,0,k,z/2,z/2);o.art(g,items,lit,s);D.disc.art(art,items.length,S.slot);s.last=null;seen='';},
+      turn(a,blur,c){const key=a+'_'+blur;if(key!==seen){seen=key;D.disc.draw(a,blur,S.slot);cx.globalCompositeOperation='copy';cx.drawImage(D.gl,0,0);} // 止まっている間は描き直さない
+        if(!o.over)return;pg.setTransform(pk,0,0,pk,460*pk,460*pk);o.over(pg,a,blur,c,s,pk);}};
     return s;};
-  S.kit={back,image,face,pie,ns,real,TAU,CX,CY};
+  S.kit={back,image,img,show,face,pie,ns,real,TAU,CX,CY};
 
   // ══ レガシー：発光する円盤 ══
   {const F=s=>`700 ${s}px 'Helvetica Neue',Arial,'Noto Sans JP',sans-serif`;
@@ -97,8 +110,8 @@ window.Skins=(function(){
 
   // ══ 写実：鉄工所の円盤。絵は tools/generic/wheel.py（Blender） ══
   {const F=s=>`900 ${s}px 'M PLUS Black','Noto Sans JP',sans-serif`,R=356,HUB=102,COL=[['#b81f17','#f3ead4'],['#e4d8ba','#1c1a18'],['#1c4f96','#f3ead4'],['#e4d8ba','#1c1a18']];
-  S.steel=real({magnet:true,dir:'wheel/',R,light:'light.webp',spec:'spec.webp',lut:'lut.png',hub:'hub.webp',pinImg:'pin.webp',rail:['wheel/rail.webp','wheel/spin_off.webp'],fonts:[`900 60px 'M PLUS Black'`],bg:[['iron','鉄板'],['rust','さび'],['paint','塗装']],
-    async more(){const [light0,light,...P]=await Promise.all(['light0','light',...[0,1,2,3,4,5].map(i=>`pegs_${i}`)].map(f=>Gen.img(`wheel/${f}.webp`)));return{P,light,light0};},
+  S.steel=real({magnet:true,dir:'wheel/',R,rim:445,light:'light.webp',spec:'spec.webp',lut:'lut.png',hub:'hub.webp',pinImg:'pin.webp',rail:['wheel/rail.webp','wheel/spin_off.webp'],fonts:[`900 60px 'M PLUS Black'`],bg:[['iron','鉄板'],['rust','さび'],['paint','塗装']],
+    async more(){const [light0,light,...P]=await Promise.all(['light0','light',...[0,1,2,3,4,5].map(i=>`pegs_${i}`)].map(f=>img(`wheel/${f}.webp`)));return{P,light,light0};},
     art(g,items,lit,s){
       const n=items.length,arc=TAU/n,H=S.mag?HUB:40,col=i=>n%2&&i===n-1?['#c58a16','#1c1408']:n===2?COL[i*2]:n%4===2&&i===n-1?['#2c3034','#f3ead4']:COL[i%4];
       s.disc.light(S.mag?s.A.light:s.A.light0);$('hub').src=S.mag?'wheel/hub.webp':'wheel/hub0.webp';
@@ -111,5 +124,8 @@ window.Skins=(function(){
       pg.clearRect(-460,-460,920,920);for(let q=0;q<m;q++){pg.save();pg.globalAlpha=1/(q+1);pg.rotate(f+(m>1?blur*q/m:0));pg.drawImage(s.A.P[i%6],-460,-460,920,920);pg.restore();}
       if(!S.mag){pg.save();pg.globalCompositeOperation='destination-out';pg.beginPath();pg.arc(0,0,240,0,TAU);pg.fill();pg.restore();}} // くぎの絵には、磁石の影が入っている。磁石なしでは消す
   });}
-  return S;
+  for(const add of SkinSets)add(S,$);
+  return S;};
+  make.trim=(dir,n)=>{for(const k in DISC)DISC[k].then?.(d=>d.disc.trim(k===dir?n:1),()=>{});}; // いま使っていない盤の絵を捨てる
+  return make;
 })();
