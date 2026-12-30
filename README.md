@@ -206,6 +206,13 @@ THEME=rust FONTS=fonts python tools/render-stage.py bg
 
 抽選の `pick` は `stage.html` と `stage-2d.html` の両方にあります。直すときは両方を直してください。共通部品（`kit/`）では、`TVGame.flat`（`<html data-view="2d">`）のときに three.js の描画を止めています。
 
+## ゲーム
+
+ホームの3ページ目（`home.html#games`）です。2ページ目の下の「ゲーム」を押すか、下に送ると出ます。
+
+- **百札**：1〜100（150まで）のカードを引き、数字を言葉で伝えて小さい順に並べるゲーム。中身は別のリポジトリ `livestudio-ito` にあり、`https://livestudio-ito.foraistudio1126.workers.dev/` で動きます。ここにあるのは入口と絵（`games/art-hyakufuda.webp`）だけです。
+- 同じ Worker に入れていないのは、サーバー（Durable Object）を持つ Worker には、ブランチごとの確認用 URL が出なくなるためです。
+
 ## 汎用ルーレット
 
 磁砲とは別に使えるルーレットです。ホーム（`home.html`）の下の「ほかのルーレット」を押すと、画面が2ページ目（`home.html#more`）に移り、そこから選びます。
