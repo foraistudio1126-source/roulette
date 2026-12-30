@@ -19,8 +19,8 @@
 /* ── デッキの一覧 ──（写実では、卓に置いた羊皮紙の上に、同じ遠近で書く。卓の絵のカメラは tools/generic/dice.py） */
 #sheet{left:0;top:0;width:1920px;height:1080px;perspective:2666.67px;}
 #decks{position:absolute;inset:0;transform:rotateX(32deg) translateZ(-22px);}
-.deck{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:8px;width:100%;background:none;text-align:left;border-radius:8px;}
-.deck i{font:800 .8em/1 'Casino Latin',serif;text-align:center;opacity:.6;}.deck b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:inherit;}.deck u{font:800 .82em/1 'Casino Latin','Casino Mincho',serif;text-decoration:none;white-space:nowrap;}
+.deck{display:grid;grid-template-columns:42px minmax(3em,1fr) minmax(0,auto);align-items:center;gap:8px;width:100%;background:none;text-align:left;border-radius:8px;}
+.deck i{font:800 .8em/1 'Casino Latin',serif;text-align:center;opacity:.6;}.deck b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:inherit;}.deck u{font:800 .82em/1 'Casino Latin','Casino Mincho',serif;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}
 /* 紙の上の「デフォルト｜卓」と、デフォルトの選ぶもの */
 .tabs,.opts{display:grid;gap:8px;}.tabs{grid-template-columns:1fr 1fr;}.opts.five{grid-template-columns:repeat(5,1fr);}.opts.three{grid-template-columns:repeat(3,1fr);}.opts.two{grid-template-columns:1fr 1fr;}
 :is(.tabs,.opts) button{height:50px;border-radius:8px;background:color-mix(in srgb,currentColor 9%,transparent);white-space:nowrap;}:is(.tabs,.opts) button:disabled{cursor:not-allowed;}.opts [data-off]{opacity:.3;}.opts [data-v='2']:not([data-o=k]){font-size:.78em;}
@@ -93,7 +93,7 @@
   <section id="s-simple"></section>
   <section id="s-table">
   <h2>ダイスロール <span id="p-count"></span></h2>
-  <p>名前と、振るダイスを書きます。例：2d6 は6面を2個。1d20+3 は出た目に3を足す。1d100&lt;=65 は65以下で成功。「お題」は、共有するお題から1つ選びます。</p>
+  <p>名前と、振るダイスを書きます。例：2d6 は6面を2個。1d20+3 は出た目に3を足す。1d100&lt;=65 は65以下で成功。(2d6+3)*2 や 1d100/2 のように、+ - * / とかっこも使えます（割り算の端数は切り捨て）。「お題」は、共有するお題から1つ選びます。</p>
   <p>クリティカルとファンブルも出ます。20面1個は20と1。100面1個は1〜5と96〜100、6面2個は6のゾロ目と1のゾロ目（どちらも、目標の数を書いたときだけ）。「以下で成功」のときは、小さい目がクリティカルです。</p>
   <div id="p-decks"></div>
   <div class="acts"><button type="button" id="p-add">＋ ダイスロールを追加</button></div>
@@ -257,9 +257,8 @@ function result(){
   if(!table){const v=wins.map(w=>w+1);return set.f==='item'?{main:topics[wins[0]],sub:''}:n===2?{main:wins.map(w=>'表裏'[w]).join('・'),sub:''}:{main:String(v.reduce((a,b)=>a+b)),sub:v.length>1?v.join('＋'):''};}
   const r=rule(),label=deck().name;if(r.item)return{main:topics[wins[0]],sub:label==='お題'?'':label};
   if(Decks.coin(r)){const o=wins.filter(w=>!w).length,L=wins.map(w=>'表裏'[w]).join('・');return wins.length<4?{main:L,sub:label}:{main:`表${o}・裏${wins.length-o}`,sub:label};}
-  let sum=r.mod,parts=[],V=[],i=0;
-  for(const d of r.dice)for(let c=0;c<d.c;c++){let v;if(d.n===100){v=wins[i]*10+wins[i+1]||100;i+=2;}else v=wins[i++]+1;V.push(v);sum+=d.neg?-v:v;parts.push((d.neg?'−':parts.length?'＋':'')+v);}
-  if(r.mod)parts.push((r.mod>0?'＋':'−')+Math.abs(r.mod));const judge=Decks.judge(r,V,sum),bits=[label,parts.length>1?parts.join(''):'',r.goal?`${r.goal.v}${r.goal.op==='<='?'以下':'以上'}で成功`:''];
+  const V=[];let i=0;for(const d of r.dice)for(let c=0;c<d.c;c++){if(d.n===100){V.push(wins[i]*10+wins[i+1]||100);i+=2;}else V.push(wins[i++]+1);}
+  const {sum,parts,cut}=Decks.calc(r,V),judge=Decks.judge(r,V,sum),bits=[label,/^−?\d+$/.test(parts)?'':parts,cut?'端数は切り捨て':'',r.goal?`${r.goal.v}${r.goal.op==='<='?'以下':'以上'}で成功`:''];
   return{main:String(sum).replace('-','−')+(judge?' '+JUDGE[judge][0]:''),sub:bits.filter(Boolean).join('　'),judge};
 }
 /* 次の一投の転がり方を、裏で先に計算しておく。出目とは関係がない（向きは、投げるときに合わせる） */
@@ -291,9 +290,9 @@ for(const id of['decks','pad-decks'])$(id).onclick=e=>{const o=e.target.closest(
 const store=()=>{if(!book.test)Decks.save(book);};
 // ── 設定 ──
 const chips=document.createElement('div');chips.id='p-chips';chips.setAttribute('role','group');chips.setAttribute('aria-label','この行に足す');
-let row=0,before=null;const CHIPS=['d4','d6','d8','d10','d12','d20','d100','＋1','−1','お題','消す'];
+let row=0,before=null;const CHIPS=['d4','d6','d8','d10','d12','d20','d100','＋1','−1','×2','÷2','お題','消す'];
 async function dress(){root.dataset.design=set.d;await Promise.race([document.fonts.load(set.d==='real'?MINCHO(60):DELA(60),topics.join('')+book.list.map(d=>d.name).join('')+'コロクルキーン表裏・0123456789＋−成功失敗以下上で'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});$('spin').textContent=set.d==='anime'?'なげる':'THROW';if(B.length)dressDice();shelf();}
-const tell=r=>{if(r.error)return r.error;if(r.item)return`お題から1つ（いま${TOP}個）`;const s=r.dice.map((d,i)=>`${d.neg?'引く ':i?'足す ':''}${d.n===2?'コイン':d.n+'面'}を${d.c}個`).join('、');return s+(r.mod?`、合計に${r.mod>0?'＋':'−'}${Math.abs(r.mod)}`:'')+(r.goal?`、${r.goal.v}${r.goal.op==='<='?'以下':'以上'}で成功`:'');};
+const tell=r=>{if(r.error)return r.error;if(r.item)return`お題から1つ（いま${TOP}個）`;if(r.terms.some(t=>t.mul))return r.dice.map(d=>`${d.n===2?'コイン':d.n+'面'}を${d.c}個`).join('、')+`投げて、${Decks.show(Decks.text({...r,goal:null}))}${/\//.test(Decks.text(r))?'（端数は切り捨て）':''}`+(r.goal?`、${r.goal.v}${r.goal.op==='<='?'以下':'以上'}で成功`:'');const s=r.dice.map((d,i)=>`${d.neg?'引く ':i?'足す ':''}${d.n===2?'コイン':d.n+'面'}を${d.c}個`).join('、');return s+(r.mod?`、合計に${r.mod>0?'＋':'−'}${Math.abs(r.mod)}`:'')+(r.goal?`、${r.goal.v}${r.goal.op==='<='?'以下':'以上'}で成功`:'');};
 function hint(e,roll){const r=Decks.parse(roll);e.classList.toggle('bad',!!r.error);e.querySelector('small').textContent=tell(r);return r;}
 function menu(){
   $('s-simple').hidden=table;$('s-table').hidden=!table;if(!table)$('s-simple').innerHTML=plain();
@@ -320,7 +319,7 @@ $('set').onclick=async e=>{
   const b=e.target.closest('button');if(e.target===$('set')||b?.id==='set-close')return $('set').close();if(!b)return;
   if(b.dataset.k){set.d=b.dataset.k;try{localStorage.setItem(KEY,set.d);}catch{}await dress();prepare();cur=rest();dirty=true;menu();document.querySelector(`#p-design [data-k="${set.d}"]`).focus();}
   else if(b.dataset.chip){const d=document.querySelector(`#p-decks [data-i="${row}"]`),f=d.querySelector('.roll'),c=b.dataset.chip,r=Decks.parse(f.value),old=r.error||r.item?'':Decks.text({...r,goal:null}),goal=r.goal?r.goal.op+r.goal.v:'';
-    const v=c==='消す'?'':c==='お題'?'お題':c[0]==='d'?(old?old+'+1'+c:'1'+c)+goal:old?old+(c==='＋1'?'+1':'-1')+goal:f.value,q=Decks.parse(v);f.value=q.error?v:Decks.text(q);if(q.error&&c!=='消す'){f.value=r.error?f.value:Decks.text(r);hint(d,f.value);d.querySelector('small').textContent=q.error;}else write(d,f.value);}
+    const v=c==='消す'?'':c==='お題'?'お題':c[0]==='d'?(old?old+'+1'+c:'1'+c)+goal:old?(/[×÷]/.test(c)?`(${old})${c}`:old+(c==='＋1'?'+1':'-1'))+goal:f.value,q=Decks.parse(v);f.value=q.error?v:Decks.text(q);if(q.error&&c!=='消す'){f.value=r.error?f.value:Decks.text(r);hint(d,f.value);d.querySelector('small').textContent=q.error;}else write(d,f.value);}
   else if(b.className==='del'){const i=+b.closest('.ed').dataset.i;book.list.splice(i,1);if(book.at>=i&&book.at)book.at--;row=Math.max(0,i-1);changed();menu();document.querySelector(`#p-decks [data-i="${row}"] .nm`).focus();}
   else if(b.id==='p-add'){book.list.push({name:'',roll:'1d6'});row=book.at=book.list.length-1;changed();menu();document.querySelector(`#p-decks [data-i="${row}"] .nm`).focus();}
   else if(b.id==='p-swap')bring(false);else if(b.id==='p-join')bring(true);

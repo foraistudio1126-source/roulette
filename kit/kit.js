@@ -101,7 +101,7 @@ let ac=null;const buf={};
 async function wake(){
   if(ac){ac.resume();return;}
   ac=new AudioContext();
-  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks',...(G.flat?['rotation']:[])].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks',...(G.id==='stage'?['rotation']:[])].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
 export function se(k,v=1,r=1,sec){if(!buf[k]||'board' in root.dataset)return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,0,sec??buf[k].duration);}
 /* 鳴らし続ける音。返り値の関数で止める（ms かけて遅く・小さくする） */
@@ -236,13 +236,14 @@ export function pullSound(end){
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
 /* g: {S,cam（二次元では無し。磁台は代わりに size(幅)）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, magnets()＝人ごとの磁石（磁台のバトルで押す所）, turns()＝何人分か, chars()＝使う文字, dress(名前)＝背景, opts＝「設定」に足す項目（look.js）} */
+const sound=loop; // run の中の loop は、毎コマの処理
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
   const lock=on=>{if(G.id==='stage')$('count').inert=on;}; // 回している間は、条件の数を変えられない
-  const sc=score({se,beep,say,calm,label,old:OLD}),lk=look(g.dress,g.opts);
+  const sc=score({se,beep,say,calm,label,old:OLD,play:sound,tock:(i,u)=>g.tock?.(i,u)}),lk=look(g.dress,g.opts);
   /* バトルの進み方（battle.js）は、磁砲と同じ名前でここを見る */
   Object.defineProperties(window,{showingResult:{get:()=>now.state==='done'},timerActive:{get:sc.timing},busy:{get:()=>now.state==='run'}});window.TVRecord=sc.save;
-  let last=0;
+  g.dial=sc.dial;let last=0; // 磁台：タイマーの間の、その人の磁石の回り方
   const idle=()=>{now.state='idle';now.t=0;fired=new Set();telop('');say('');g.lay();label(btn,'','SPIN');lk.lock(false);lock(false);sc.reset(g.names());};
   function press(){
     if(sc.locked())return;

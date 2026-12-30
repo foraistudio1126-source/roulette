@@ -117,6 +117,6 @@ window.Gen=(function(){
     if(state==='run')return;G.count=c;count=cl(c.value,c.min,c.max);document.querySelectorAll('[data-label]').forEach(e=>e.textContent=label);
     document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',label+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',label+'を増やす'));idle();
   }
-  const api={recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;},get time(){return t;}};
+  const api={wake,refresh:()=>setState(state),recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;},get time(){return t;}};
   return api;
 })();

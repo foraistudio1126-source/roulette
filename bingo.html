@@ -14,6 +14,18 @@
 #top{position:absolute;pointer-events:none;}
 #num{left:187px;font-size:34px;width:auto;}
 #rail #num{left:131px;width:162px;}
+/* 番号の穴。押すと埋まり、もう一度押すと戻る */
+#holes button{position:absolute;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transform:translate(-50%,-50%);}
+#holes button:hover{box-shadow:0 0 0 3px rgba(255,255,255,.55);}#holes button:focus-visible{outline:4px dashed #fff;outline-offset:2px;}
+[data-state=run] #holes{pointer-events:none;}
+/* スマホの縦画面：穴が小さいので、番号を大きく並べて直す */
+#fix{position:fixed;inset:0;margin:auto;height:fit-content;width:min(94vw,560px);max-height:86dvh;padding:18px 16px;border:1px solid #6d4a1e;border-radius:18px;background:#1d0709;color:#fff;overflow:auto;}
+#fix::backdrop{background:rgba(0,0,0,.7);}
+#fix h2{margin:0 0 4px;font-size:19px;}#fix p{margin:0 0 12px;font-size:14px;color:#e6cfc4;}
+#fix div{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;}
+#fix button{min-height:44px;border:1px solid #7a5a2c;border-radius:10px;background:#2c0e11;color:#fff;font:700 17px sans-serif;cursor:pointer;}
+#fix button[aria-pressed=true]{background:#ffd678;color:#2a1204;border-color:#ffd678;}
+#fix #fix-x{position:sticky;bottom:0;width:100%;margin-top:14px;background:#5a2a16;}
 </style>
 </head>
 <body>
@@ -25,39 +37,62 @@
   </div>
   <div id="shade" class="fill"></div>
   <canvas id="top" class="fill"></canvas>
+  <div id="holes" class="fill" role="group" aria-label="番号の盤。押すと、埋める・戻す"></div>
   <div id="load">読み込み中…</div>
 </main>
+<dialog id="fix" aria-labelledby="fix-t"><h2 id="fix-t">番号を直す</h2><p>押すと埋まり、もう一度押すと戻ります</p><div></div><button type="button" id="fix-x">閉じる</button></dialog>
 <script src="generic/shared.js"></script>
 <script src="generic/kit.js"></script>
 <script>
 /* ビンゴ：カゴを回し、出てきた玉の数字に決まる。一度出た数字は、「はじめから」を押すまで出ない。
+   盤の穴を押すと、その番号を埋める・戻す。戻した番号は、また出るようになる。
    カゴの動き（動画）、空の番号盤、玉の入った番号盤は tools/generic/bingo.py（Blender）。ここでは出てくる玉と、その文字を描く */
 {
 const {$,TAU,cl,mix,io,out,rnd,img,se,tick,once}=Gen,N=75,L='BINGO',KEY='tvmagnet-bingo',EMIT=4.1,CUP=5.15,UP=5.75,SHOW=6.35,HOME=8.5,FIT=9.15;
 const BX=1070,BY=100,video=$('cage'),bg=$('board').getContext('2d'),tc=$('top'),tg=tc.getContext('2d');
-let R=null,full=null,ball={},done=[],cur=0,k=1,hot=0;
+let pops={},R=null,full=null,ball={},done=[],cur=0,k=1,hot=0;
 try{done=(JSON.parse(localStorage.getItem(KEY))||[]).filter(n=>n>=1&&n<=N);}catch(e){}
 const letter=n=>L[Math.floor((n-1)/15)],save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}};
 /* 出た数字の穴だけ、玉の入った盤の絵に替える */
 function board(){
-  bg.clearRect(0,0,1920,1080);for(const n of done){if(n===cur&&Gen.state==='run')continue;const [x,y,r]=R.cells[n];bg.save();bg.beginPath();bg.arc(x,y,r*1.16,0,TAU);bg.clip();bg.drawImage(full,BX,BY);bg.restore();}
+  bg.clearRect(0,0,1920,1080);for(const n of done){if((n===cur&&Gen.state==='run')||pops[n])continue;const [x,y,r]=R.cells[n];bg.save();bg.beginPath();bg.arc(x,y,r*1.16,0,TAU);bg.clip();bg.drawImage(full,BX,BY);bg.restore();}
 }
 /* 玉：Blender の無地の玉に、文字だけを書く。a は転がりの角度 */
 function draw(n,x,y,r,a){
   const c=letter(n);tg.drawImage(ball[c],x-r*1.024,y-r*1.024,r*2.048,r*2.048);tg.save();tg.translate(x,y);tg.rotate(a);tg.globalCompositeOperation='multiply';tg.fillStyle='#17110f';tg.textAlign='center';tg.textBaseline='middle';
   tg.font=`900 ${r*.30}px 'M PLUS Black',sans-serif`;tg.fillText(c,0,-r*.335);tg.font=`900 ${r*.60}px 'M PLUS Black',sans-serif`;tg.fillText(n,0,r*.115);tg.restore();
 }
+/* 穴を押したとき：玉が入る・抜ける。pops は、その途中の番号 {t0,入るか} */
+const holes=[],put=()=>holes.forEach(([n,...l])=>l.forEach(b=>{b.setAttribute('aria-pressed',done.includes(n));b.setAttribute('aria-label',`${letter(n)} ${n}`);}));
+function flip(n){
+  if(Gen.state==='run')return;
+  const add=!done.includes(n);if(add)done.push(n);else done=done.filter(x=>x!==n);
+  if(n===cur)cur=0; // 光っている番号を戻したら、光も消す
+  save();if(!Gen.calm)pops[n]={t0:performance.now(),add};board();put();Gen.refresh();
+  Gen.wake().then(()=>add?se('snap',.6,1.1):se('reveal',.4,.7));Gen.say(`${letter(n)} ${n} を${add?'埋めました':'戻しました'}`);
+}
+function build(){
+  const mk=(n,box)=>{const b=document.createElement('button');b.type='button';b.onclick=e=>{if(e.detail)b.blur();flip(n);};box.append(b);return b;},grid=$('fix').querySelector('div');
+  for(let n=1;n<=N;n++){const [x,y,r]=R.cells[n],a=mk(n,$('holes')),b=mk(n,grid);a.style.cssText=`left:${x}px;top:${y}px;width:${r*2}px;height:${r*2}px;`;a.tabIndex=n===1?0:-1;b.textContent=n;holes.push([n,a,b]);}
+  /* Tab で入るのは1つだけ。中は矢印で動く */
+  $('holes').onkeydown=e=>{
+    const i=holes.findIndex(h=>h[1]===e.target),d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(i<0||!d)return;e.preventDefault();
+    const [x,y]=R.cells[i+1];let to=i,best=1e9;holes.forEach(([n],j)=>{const [a,b]=R.cells[n],u=(a-x)*d[0]+(b-y)*d[1],v=Math.abs((a-x)*d[1])+Math.abs((b-y)*d[0]);if(u>20&&u+v*3<best){best=u+v*3;to=j;}});
+    e.target.tabIndex=-1;holes[to][1].tabIndex=0;holes[to][1].focus();};
+  const o=document.createElement('button');o.type='button';o.className='b half';o.textContent='番号を直す';o.id='fix-o';o.onclick=()=>{if(Gen.state!=='run')$('fix').showModal();};$('pad').append(o);
+  $('fix-x').onclick=()=>$('fix').close();$('fix').onclick=e=>{if(e.target===$('fix'))$('fix').close();};put();
+}
 const pos=u=>[mix(R.mouth[0]-R.r*.9,R.cup[0]-R.r*.05,u),mix(R.mouth[1],R.cup[1],u)];
 Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp'],T:FIT+.1,num:()=>N-done.length,full:()=>done.length>=N,
-  reset(){done=[];cur=0;save();},
+  reset(){done=[];cur=0;pops={};save();put();},
   async ready(){
-    const [r,f,...b]=await Promise.all([fetch('bingo/rects.json').then(r=>r.json()),img('bingo/full.webp'),...[...L].map(c=>img(`bingo/ball_${c}.webp`)),img('bingo/bg.webp')]);R=r;full=f;[...L].forEach((c,i)=>ball[c]=b[i]);
+    const [r,f,...b]=await Promise.all([fetch('bingo/rects.json').then(r=>r.json()),img('bingo/full.webp'),...[...L].map(c=>img(`bingo/ball_${c}.webp`)),img('bingo/bg.webp')]);R=r;full=f;[...L].forEach((c,i)=>ball[c]=b[i]);build();
     await Promise.race([Promise.all([document.fonts.load(`900 100px 'M PLUS Black'`,'BINGO0123456789'),document.fonts.load(`800 40px 'Casino Mincho'`,'残り'),document.fonts.load(`800 40px 'Casino Latin'`,'0'),new Promise(ok=>{if(video.readyState>1)ok();else{video.oncanplay=ok;video.load();}})]),new Promise(ok=>setTimeout(ok,6000))]);
   },
   fit(s){k=cl(s,.5,2);tc.width=1920*k;tc.height=1080*k;},
-  sync(s){document.querySelectorAll('[data-reset]').forEach(b=>b.disabled=s==='run'||!done.length);},
+  sync(s){document.querySelectorAll('[data-reset]').forEach(b=>b.disabled=s==='run'||!done.length);const o=$('fix-o');if(o)o.disabled=s==='run';},
   idle(){cur=0;board();},
-  plan(){const rest=Array.from({length:N},(_,i)=>i+1).filter(n=>!done.includes(n));cur=rest[Math.floor(Math.random()*rest.length)];done.push(cur);save();
+  plan(){const rest=Array.from({length:N},(_,i)=>i+1).filter(n=>!done.includes(n));cur=rest[Math.floor(Math.random()*rest.length)];done.push(cur);pops={};save();put();
     video.currentTime=0;if(!Gen.calm)video.play().catch(()=>{});setTimeout(board);},
   step({t,state,clock}){
     tg.setTransform(k,0,0,k,0,0);tg.clearRect(0,0,1920,1080);const run=state==='run';let dim=0;
@@ -77,6 +112,8 @@ Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp']
         draw(cur,x,y,r,a);tg.restore();
       }
     }
+    for(const n in pops){const {t0,add}=pops[n],u=cl((performance.now()-t0)/260),[x,y,r]=R.cells[n];if(u>=1){delete pops[n];board();}
+      tg.save();tg.globalAlpha=add?cl(u*3):1-u;draw(+n,x,y-(add?0:u*26),r*.88*(add?1+.7*(1-out(u)):1+.25*u),0);tg.restore();}
     if(state==='done'&&cur){const [x,y,r]=R.cells[cur],p=.5+.5*Math.sin(clock*4);tg.strokeStyle=`rgba(255,214,120,${.55+.45*p})`;tg.lineWidth=5;tg.shadowColor='#ffb63a';tg.shadowBlur=(14+14*p)*k;tg.beginPath();tg.arc(x,y,r*1.10,0,TAU);tg.stroke();tg.shadowBlur=0;} // いま出た数字
     $('shade').style.opacity=dim;
   },

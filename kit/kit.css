@@ -261,3 +261,4 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 [data-view="2d"]:not([data-full]) #hits :not(.on)>span{top:auto;bottom:0;transform:none;}
 /* 全体表示で、札が広がるときに後ろを覆う面 */
 #veil{opacity:0;pointer-events:none;}
+.k-mag.run{visibility:hidden;}

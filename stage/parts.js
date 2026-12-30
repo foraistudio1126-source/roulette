@@ -6,6 +6,8 @@
      dress(背景の名前), room(客席の明るさ, 大きく並べる度合い), deck(ジャンル名の列), tile(何枚目), magnet(名前, 何人目), lamp()
      fx(種類, 位置, お題), frame(毎コマ), reset(並べ直したとき)  あれば呼ばれる */
 import {T,TAU,cl,mix,tex,flat} from '../kit/kit.js';
+/* 磁石の組み立て。hand: タイマーで回る磁石 / face: 名札 / hold: つり具 */
+export const hang=(hand,face,hold)=>{const o=new T.Group();for(const [k,l] of Object.entries({hand,face,hold}))o.add(o[k]=new T.Group().add(...l));return o;};
 export const add=(map,o={})=>flat('#fff',{map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,...o});
 /* 下向きのU字の形。half: 1 なら右半分、-1 なら左半分だけ */
 export function ARC(half=0){

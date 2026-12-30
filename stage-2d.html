@@ -65,7 +65,7 @@ const V={c,pic,round,label,half,stamp,U,PAD,get B(){return B},get M(){return M},
 const L=(await import(`./stage-2d/${window.TVDesign.get()}.js`)).default(V),veil=$('veil');veil.style.background=L.veil;if(L.quake)$('drop').style.scale=1.025; // 揺れても、画面の端に隙間が出ないように
 
 // ── 配置 ──
-let N=[],M=[],P=[],B={},E=[],R=1,rounds=[],tm={},hum=null,warm=[];
+let left=[],N=[],M=[],P=[],B={},E=[],R=1,rounds=[],tm={},hum=null,warm=[];
 function layout(){
   const n=N.length,col=1840/n,r=Math.round(Math.min(col*.34,[165,140,125,115][R-1])),cy=TOP+r*TIP+4,y0=cy+r*1.5+8,w=Math.round(Math.min(col-26,R<3?560:440)),pitch=(LOW-y0)/R,h=Math.round(Math.min(pitch*.82,w*.42+14,230)),gap=Math.min(pitch,h*1.5);
   const hy=TOP+62,ct=hy+58*TIP-4,cw=Math.round(col-22),ch=Math.round(Math.min((LOW-ct)/R-10,cw*1.2));
@@ -78,6 +78,8 @@ const hung=(i,k)=>({x:M[i].x,y:B.cy+B.r*TIP-10+B.h/2+k*B.over});
 const wide=(i,k)=>({x:M[i].x,y:B.ct+(k+.5)*(B.ch+10)});
 /* 部分表示では、最後に組ごと下げて、画面の真ん中に寄せる */
 const low=t=>full()?0:(LOW-hung(0,R-1).y-B.h/2)*.5*io(cl((t-tm.end)/.5));
+/* タイマーの間の並び：磁石が1周できる広さを上に空け、その人の札を下に詰める。n: 残っている札の数 */
+const dialAt=n=>{const r=Math.min(B.col/2.95,[180,160,130,112][n-1]||112),y=TOP-8+r*1.46,y1=y+r*1.46+6,ph=(LOW-y1)/n,h=full()?B.ch:B.h,p=Math.min(ph,h+10);return {r,y,s:Math.min(1,(ph-10)/h),row:k=>y1+(k+.5)*p};};
 /* 弾き飛ばされる先。組の下で、下のボタンに掛からない所 */
 const away=i=>({x:M[i].x,y:Math.min(hung(i,R-1).y+B.h*1.25,LOW-B.h*.62)});
 
@@ -130,7 +132,13 @@ const g={dress:k=>L.dress(k),
   },
   /* 磁石の回転。先が真下で 0 */
   angle(t){const {stop,brake,speed}=tm,m=stop-brake,b=cl(t-m,0,brake);return t>=stop?0:speed*(Math.min(t,m)+b-b*b/(2*brake));},
+  /* 節目：回っている磁石の両極から火花 */
+  tock(i,u){
+    const d=dialAt(left[i]??R),a=u*TAU,t=g.t+.01;E=E.filter(e=>t-e.at<1.3);if(calm.matches)return;
+    [['255,130,100',-1],['100,190,255',1]].forEach(([rgb,s])=>{const x=s*.72*d.r,y=1.02*d.r,X=M[i].x+x*Math.cos(a)-y*Math.sin(a),Y=d.y+x*Math.sin(a)+y*Math.cos(a);spray(t,X,Y,rgb,18,.7);ring(t,X,Y,rgb,2,.7);});
+  },
   step({t,clock,state}){
+    g.t=t;left=N.map((_,i)=>Math.max(1,P.filter(p=>p.who===i&&!p.gone).length));
     const on=state!=='idle',fin=on&&full()?io(cl((t-tm.wide)/.55)):0;c.setTransform(Q,0,0,Q,0,0);c.clearRect(0,0,1920,1080);
     if(on)sounds(t,state);
     if(on&&t>.05)warm.shift()?.();
@@ -142,7 +150,8 @@ const g={dress:k=>L.dress(k),
     /* line: 磁石の下の磁力線の濃さ。くっつくと 0 / turn: 磁力反転。左右がくるりと入れ替わる */
     const line=on?1-cl((t-tm.stop)/.2):1,all=M.map((m,i)=>{
       let turn=0;if(on)P.forEach(p=>p.who===i&&p.ev.forEach(e=>{if(e.t==='flip')turn+=io(cl((t-e.at)/.42));}));
-      return {...m,i,k:mix(1,B.hr/B.r,fin),y:mix(B.cy-sink*.6+down,B.hy,fin),turn,flip:Math.round(turn)%2===1,sx:Math.abs(Math.cos(turn*Math.PI)),rot:spin,line,on,t,clock,pulse,fin,glow:on&&t<tm.stop?.5:.25+.15*pulse};});
+      return {...m,i,k:mix(1,B.hr/B.r,fin),y:mix(B.cy-sink*.6+down,B.hy,fin),turn,flip:Math.round(turn)%2===1,name:1,sx:Math.abs(Math.cos(turn*Math.PI)),rot:spin,line,on,t,clock,pulse,fin,glow:on&&t<tm.stop?.5:.25+.15*pulse};});
+    all.forEach(m=>{const q=g.dial?.(m.i);if(!q)return;const d=dialAt(m.i in left?left[m.i]:R);m.k=mix(m.k,d.r/B.r,q.k)*(1+.07*q.beat);m.y=mix(m.y,d.y,q.k);m.rot=(q.u%1)*TAU*q.k;m.dial=q.k;m.name=mix(1,Math.min(1,1.9*d.r/B.nw),q.k);m.glow+=.35*q.beat;});
     L.back(all,{t,clock,on,fin,spin});
     all.forEach(m=>{L.halo?.(m);if(L.hang)return L.hang(m);const o={s:m.k,sx:m.sx,rot:m.rot};if(L.shade)stamp(L.shade(B.r),m.x+B.r*.07*m.k,m.y+B.r*.12*m.k,B.r*3,B.r*3,o);stamp(L.magnet(B.r,m.flip),m.x,m.y,B.r*3,B.r*3,o);});
     /* 組の中は、上の札ほど手前。動いている札はいちばん手前 */
@@ -150,13 +159,13 @@ const g={dress:k=>L.dress(k),
     list.forEach(({p,x,y,s,sx,rot,a,dim,now,look,mood,flash,wideU})=>{
       if(a<=0)return;
       if(wideU<1){if(dim&&L.pale)a*=L.pale;else c.filter=dim?'brightness(.45)':'none';stamp(L.plate(now,look,mood,p.k),x,y,B.w+PAD*2,B.h+PAD*2,{s,sx,rot,a:a*(1-cl(wideU*3-1))});c.filter='none';if(flash>0){c.save();c.globalAlpha=flash;c.translate(x,y);c.rotate(rot);c.scale(s*sx,s);round(c,-B.w/2,-B.h/2,B.w,B.h,L.corner(look));c.fillStyle='#fff';c.fill();c.restore();}}
-      if(wideU>0)stamp(L.big(now),x,y,B.cw,B.ch,{s:mix(B.w/B.cw,1,back(wideU)),a:a*cl(wideU*3)});
+      if(wideU>0)stamp(L.big(now),x,y,B.cw,B.ch,{s:mix(B.w/B.cw,1,back(wideU))*s,a:a*cl(wideU*3)});
     });
-    M.forEach(m=>{const im=L.tag(m.name,B.nw,B.nh);stamp(im,m.x,mix(B.cy-B.r*.07-sink*.6+down,B.hy-4,fin),im.width/Q,im.height/Q);});
+    M.forEach((m,i)=>{const im=L.tag(m.name,B.nw,B.nh);stamp(im,m.x,mix(mix(B.cy-B.r*.07-sink*.6+down,B.hy-4,fin),all[i].y,all[i].dial||0),im.width/Q,im.height/Q,{s:all[i].name});});
     L.front?.({t,clock,on,fin});
     if(on){bolts(t);effects(t);}
   },
-  hits:()=>P.filter(p=>!p.gone).map(p=>{const [w,h]=full()?[B.cw,B.ch]:[B.w,p.k===p.top?B.h:B.over],y=full()?p.y:p.y+(B.h-h)/2;return {x:p.now,who:p.who,box:`left:${(p.x0-w/2)/19.2}%;top:${(y-h/2)/10.8}%;width:${w/19.2}%;height:${h/10.8}%`};}),
+  hits:()=>P.filter(p=>!p.gone).map(p=>({x:p.now,who:p.who,box(){const z=p.size||1,[w,h]=(full()?[B.cw,B.ch]:[B.w,p.k===p.top||p.dial>.5?B.h:B.over]).map(v=>v*z),y=full()?p.y:p.y+(B.h*z-h)/2;return `left:${(p.x0-w/2)/19.2}%;top:${(y-h/2)/10.8}%;width:${w/19.2}%;height:${h/10.8}%`;}})),
   done(){say(N.map((x,i)=>`${x}：${g.sets[i].map(y=>`${NAME[y.type]} ${y.text}`).join('、')}`).join('。'));}
 };
 /* 札1枚の、いまの場所と見た目 */
@@ -174,7 +183,8 @@ function place(p,t,on,fin,sink){
   if(tm.rep&&t>tm.clash&&t<tm.clash+REPEL&&mine.some(q=>q.ev[0]?.t==='repel')){const k=t-tm.clash;if(!p.ev.some(e=>e.t==='repel')||(k>1.3&&!p.ev[0].item))o.dim=true;}
   p.ev.forEach(e=>{const w=t-e.at;if(w<=0)return;if(e.t==='repel')repel(o,p,e,w);else if(w<e.end+.01||e.drop)flip(o,p,e,w,t);else if(e.item)o.now=e.item,o.look='atari';});
   if(fin>0&&!p.gone){const d=wide(p.who,slot),f=cl((t-tm.wide-p.k*.06)/.5);o.wideU=f;const q=out(f);o.x=mix(o.x,d.x,q);o.y=mix(o.y,d.y,q);o.rot*=1-q;}
-  o.y+=low(t);p.x0=o.x;p.y=o.y;p.now=o.now;p.top=Math.min(...mine.filter(q=>!q.gone).map(q=>q.k));
+  o.y+=low(t);const q=g.dial?.(p.who);if(q&&!p.gone){const d=dialAt(left[p.who]??R);o.y=mix(o.y,d.row(slot),q.k);o.s*=mix(1,d.s,q.k);o.rot*=1-q.k;}
+  p.dial=q?.k||0;p.size=o.s;p.x0=o.x;p.y=o.y;p.now=o.now;p.top=Math.min(...mine.filter(q=>!q.gone).map(q=>q.k));
   return o;
 }
 /* 反発：2枚が引いてからぶつかり、片方だけが別のお題に変わる */

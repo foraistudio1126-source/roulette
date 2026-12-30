@@ -6,7 +6,7 @@ import * as T from 'three';
 const G=window.TVGame,B=window.TVBattle,TEAM=B?.group,PLACE=!!TEAM&&G.id==='play',TURNS=!!TEAM&&G.id==='stage',FX=window.TVShow.now,RK=window.TVShow.rank,$=i=>document.getElementById(i);
 const KIND={clear:{tag:'達成',word:'達成'},limit:{tag:'条件',word:'違反'}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-export function score({se,beep,say,calm,label,old}){ // old: ボタンの文字を TIMER START などにする（レガシーと写実）
+export function score({se,beep,say,calm,label,old,play,tock}){ // old: ボタンの文字を TIMER START などにする（レガシーと写実）
   $('stage').insertAdjacentHTML('beforeend',`<div id="hits"></div>
     <button type="button" id="btn-time" class="b c low" disabled></button><button type="button" id="btn-act" class="b c low" hidden></button>
     <div id="clock" hidden><strong></strong><i></i></div>
@@ -73,7 +73,7 @@ export function score({se,beep,say,calm,label,old}){ // old: ボタンの文字�
   }
   const v=new T.Vector3();
   function rect(c,cam){
-    if(c.box)return c.box; // 二次元版は、場所をそのまま渡してくる
+    if(c.box)return typeof c.box==='function'?c.box():c.box; // 二次元版は、場所をそのまま渡してくる
     let a=9,b=9,p=-9,q=-9;
     /* at: 囲む点。なければ札の四すみ */
     for(const o of PLACE?[c,c.and]:[c]){o.el.updateWorldMatrix(true,false);
@@ -84,12 +84,21 @@ export function score({se,beep,say,calm,label,old}){ // old: ボタンの文字�
   // ── タイマー ──
   const timers=()=>TURNS?mags:cards.filter(c=>c.x.kind==='time'),fmt=s=>s<60?String(s):`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
   const next=()=>TURNS?TEAM.order?mags.find(m=>!m.ran):null:timers().find(c=>c.who===want)||timers().find(c=>!c.ran)||timers()[0]; // 磁台のバトルは、順番どおり。順番がなければ、押した磁石だけ
+  /* 磁台：磁砲と同じく、その人の磁石が制限時間でちょうど1周する。k: タイマーの並びになっている度合い / u: 進み（1で1周） / beat: 節目の揺れ / extra: 時間の札がない（バトル） */
+  let dials=[],hum=null;const ez=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
+  function dial(i){
+    const d=dials.find(d=>d.who===i);if(!d)return null;
+    const t=performance.now(),k=calm.matches?+!(t>d.out):ez((t-d.t0)/500)*(1-ez((t-d.out)/400));
+    return {k,u:d.u??(t-d.t0)/1000/d.sec,beat:Math.exp((d.beat-t)/160),extra:d.extra};
+  }
   function start(c){
     if(run||!c||!board.hidden)return;
     clearTimeout(hold);restore();c.ran=true;want=null;run={c,t0:performance.now(),left:-1,mark:0};
     /* 磁砲と同じく、お題は出したまま、時間の札の中で数える。磁浮は全体表示のカードの文字を、ほかは札の上の板を使う */
     if(!G.multi){const t=document.querySelector('#full-card .t');face={t,html:t.innerHTML,size:t.style.fontSize};t.parentNode.classList.add('counting');}
     else{clock.hidden=false;clock.className='';}
+    if(G.id==='stage'){dials=dials.filter(d=>d.who!==c.who);dials.push({who:c.who,t0:run.t0,sec:c.x.sec,out:Infinity,beat:-1e9,extra:TURNS&&!c.card});hum=play('rotation',.6);}
+    if(TURNS)c.b?.classList.add('run'); // 回っている磁石に、番手の札を重ねない
     se('start',.6);sync();
   }
   const plate=()=>face?face.t.parentNode:clock;
@@ -97,7 +106,9 @@ export function score({se,beep,say,calm,label,old}){ // old: ボタンの文字�
   /* 数え終わったら、札を元に戻す */
   function restore(){clock.hidden=true;if(!face)return;face.t.innerHTML=face.html;face.t.style.fontSize=face.size;face.t.parentNode.classList.remove('counting','last','ping','end');face=null;}
   function stop(end){
-    if(!run)return;run=null;if(TURNS)draw();
+    if(!run)return;
+    const d=dials.find(d=>d.who===run.c.who);if(d){const t=performance.now();d.u=end?1:(t-d.t0)/1000/d.sec;d.out=t+(end?1800:0);if(end){d.beat=t;tock?.(d.who,1);}}
+    hum?.(end?100:300);hum=null;run=null;if(TURNS)draw();
     if(end){write('終了');plate().classList.add('end');se('snap',1);se('result_buzzer',.6);say('タイマー終了');hold=setTimeout(restore,1800);}
     else restore();
     sync();
@@ -105,13 +116,13 @@ export function score({se,beep,say,calm,label,old}){ // old: ボタンの文字�
   function tick(cam){
     if(!run)return;
     const {sec,mile}=run.c.x,el=(performance.now()-run.t0)/1000,left=Math.max(0,Math.ceil(sec-el));
-    if(!face)clock.style.cssText=rect(run.c.card||run.c,cam);
+    if(!face)clock.style.cssText=rect(run.c.card||run.c.row||run.c,cam);
     plate().style.setProperty('--left',Math.max(0,1-el/sec));
     if(el>=sec){stop(true);return;}
     if(left===run.left)return;
     const first=run.left<0;run.left=left;write(fmt(left));
     const m=mile>0?Math.floor((el+.02)/mile):0;
-    if(m>run.mark){run.mark=m;se('sparks',.7);plate().classList.remove('ping');void plate().offsetWidth;plate().classList.add('ping');say(`残り${left}秒`);}
+    if(m>run.mark){run.mark=m;se('sparks',.7);const d=dials.find(d=>d.who===run.c.who);if(d){d.beat=performance.now();tock?.(d.who,el/sec);}plate().classList.remove('ping');void plate().offsetWidth;plate().classList.add('ping');say(`残り${left}秒`);}
     else if(!first&&left<=FX.count)beep(left<=3?1320:880,left<=3?160:80);
     plate().classList.toggle('last',left<=5);
   }
@@ -166,15 +177,15 @@ export function score({se,beep,say,calm,label,old}){ // old: ボタンの文字�
   addEventListener('storage',e=>{if(e.key===RK.KEY||e.key===window.TVShow.KEY){if(live)draw();sync();}});
   return {
     /* SPIN した */
-    begin(){clearTimeout(hold);restore();want=null;live=false;busy=true;cards=[];place=[];mags=[];round=Date.now();recorded=false;hits.replaceChildren();sync();},
+    begin(){clearTimeout(hold);restore();dials=[];want=null;live=false;busy=true;cards=[];place=[];mags=[];round=Date.now();recorded=false;hits.replaceChildren();sync();},
     /* 並べ直した */
     reset(n){this.begin();names=n;busy=false;sync();},
-    /* 結果が出た。c: [{x:お題, who:何人目, el:札, w, h, box:押せる場所の CSS（あれば、札の場所のかわり）}] */
+    /* 結果が出た。c: [{x:お題, who:何人目, el:札, w, h, box:押せる場所の CSS か、それを返す関数（あれば、札の場所のかわり）}] */
     done(c,n,k,m){cards=c.map(x=>({...x,marked:false}));names=n;count=k;
       if(TURNS)mags=m.map((x,i)=>{const t=cards.find(c=>c.who===i&&c.x.kind==='time');return {...x,who:i,card:t,x:t?.x||{sec:TEAM.sec,mile:0}};}); // 時間のお題がない人は「バトル」の設定の秒数
       live=true;busy=false;draw();sync();},
-    frame(cam){if(!live)return;[...cards,...mags].forEach(c=>{if(c.b)c.b.style.cssText=rect(c,cam);});tick(cam);},
-    locked:()=>!!run||!board.hidden,timing:()=>!!run,
+    frame(cam){dials=dials.filter(d=>performance.now()<d.out+450);if(!live)return;[...cards,...mags].forEach(c=>{if(c.b)c.b.style.cssText=rect(c,cam);});tick(cam);},
+    dial,locked:()=>!!run||!board.hidden,timing:()=>!!run,
     /* 出ている結果を記録する（バトルで次へ進むとき） */
     save(){if(live&&(PLACE||(FX.clear.mode!=='none'&&judged().length)))record();},
     key(k){
