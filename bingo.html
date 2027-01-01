@@ -87,7 +87,7 @@
    カゴの中には、まだ出ていない番号の玉だけが入っている。1つ出るごとに1つ減り、穴やふたで番号を変えても合わせて増減する（bingo/cage.js）。
    番号盤と、出てきた玉は tools/generic/bingo.py（Blender）。穴の数が決まっていない「自由」の盤だけは、穴・ふた・玉の絵（bingo/free/part.webp）をここで並べる */
 {
-const {$,TAU,cl,mix,io,out,rnd,img,se,tick,once}=Gen,KEY='tvmagnet-bingo',EMIT=4.1,CUP=5.15,UP=5.75,SHOW=6.35,HOME=8.5,FIT=9.15;
+const {$,TAU,cl,mix,io,out,rnd,img,se,grain,tick,once}=Gen,KEY='tvmagnet-bingo',EMIT=4.1,CUP=5.15,UP=5.75,SHOW=6.35,HOME=8.5,FIT=9.15;
 /* dir＝絵の場所、max＝いくつまで、keys＝組（カードの列）ごとの玉の色、card＝カードの1列に入る数 */
 const TYPE={
   b75:{name:'5×5',dir:'bingo/',max:75,keys:'BINGO',card:5,grid:5},
@@ -221,7 +221,13 @@ function pace(){
   if(used!==(still?1.5:fine)){used=still?1.5:fine;Cage.size(Math.min(3,k*used));}
 }
 const pos=u=>[mix(R.mouth[0]-R.r*.9,R.cup[0]-R.r*.05,u),mix(R.mouth[1],R.cup[1],u)];
-Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp'],T:FIT+.1,setLabel:'設定',setIcon:'gear',num:()=>total()-gone().length,full:()=>busy||gone().length>=total(),
+/* 玉がこすれるたびに、その強さと場所に合わせて小さくこすれる音（se/se_scrape.mp3）を鳴らす。玉が少なければ、まばらで小さい */
+let hush=0;
+function rustle(dt){
+  const {e,x}=Cage.rub();hush-=dt;if(!dt||hush>0||e/dt<150)return;
+  const f=cl((e/dt/12e4)**.35);hush=mix(.15,.055,f)*rnd(.7,1.3);grain('scrape',(.3+1.6*f)*rnd(.6,1),rnd(.9,1.35),mix(.13,.22,f),x*.5);
+}
+Gen.init({label:'残り',clips:['scrape'],rail:['generic/rail_wide.webp','generic/spin_off.webp'],T:FIT+.1,setLabel:'設定',setIcon:'gear',num:()=>total()-gone().length,full:()=>busy||gone().length>=total(),
   settings(){if(Gen.state==='run'||busy)return;menu();$('set').showModal();$('set').scrollTop=0;document.querySelector('#types [aria-pressed=true]').focus({preventScroll:true});},
   reset(){done=[];cur=0;pops={};save();put();stock(Gen.calm);},
   async ready(){
@@ -235,10 +241,10 @@ Gen.init({label:'残り',rail:['generic/rail_wide.webp','generic/spin_off.webp']
   plan(){const rest=all().filter(n=>live(n)&&!done.includes(n));cur=rest[Math.floor(Math.random()*rest.length)];done.push(cur);pops={};save();put();
     Cage.spin(cur);setTimeout(board);},
   step({t,dt,state,clock}){
-    pace();Cage.tick(dt);
+    pace();Cage.tick(dt);rustle(dt);
     tg.setTransform(k,0,0,k,0,0);tg.clearRect(0,0,1920,1080);const run=state==='run';let dim=0;
     if(run&&cur){
-      once('roll',.35,()=>se('rotation',.5,1.15,0,3.6));for(let i=0;i<9;i++)once('c'+i,EMIT-.5+i*.05,()=>tick(rnd(500,900),.05,.03));
+      for(let i=0;i<9;i++)once('c'+i,EMIT-.5+i*.05,()=>tick(rnd(500,900),.05,.03));
       once('cup',CUP,()=>{se('snap',.5,1.2);if(Cage.list.includes(cur))Cage.skip();});once('up',UP,()=>se('reveal',.6));once('show',SHOW,()=>{se('result_caution',.8);Gen.say(name(cur));});once('fit',FIT-.04,()=>se('snap',.6,1));
       if(t>EMIT&&t<FIT){
         const [cx,cy,cr]=R.cells[cur],u=cl((t-EMIT)/(CUP-EMIT)),v=u*u*.75+u*.25;let [x,y]=pos(v),r=R.r,a=(x-R.mouth[0])/R.r;

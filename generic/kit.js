@@ -18,6 +18,9 @@ window.Gen=(function(){
     await Promise.all([...cut,...['start','rotation','reveal','last','snap','result_caution',...G?.clips||[]].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}})]);
   };
   const se=(k,v=1,r=1,at=0,dur)=>{if(!buf[k])return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,at);if(dur){a.gain.setValueAtTime(v,ac.currentTime+dur-.6);a.gain.linearRampToValueAtTime(0,ac.currentTime+dur);s.stop(ac.currentTime+dur);}live.push(s);if(live.length>40)live.shift();};
+  /* 長い音の、どこか一部だけを短く鳴らす（こすれる音など）。d 秒、pan：-1 左 〜 1 右 */
+  const grain=(k,v=1,r=1,d=.2,pan=0)=>{const b=buf[k];if(!b)return;const s=ac.createBufferSource(),a=ac.createGain(),p=ac.createStereoPanner(),t=ac.currentTime,L=Math.max(0,b.duration-d*r-.16);s.buffer=b;s.playbackRate.value=r;p.pan.value=pan;
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+d*.15);a.gain.linearRampToValueAtTime(0,t+d);s.connect(a).connect(p).connect(ac.destination);s.start(t,.08+Math.random()*L,d*r);};
   const tick=(f=1900,v=.12,d=.03)=>{if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.4,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);};
 
   // ── 文字 ──
@@ -118,6 +121,6 @@ window.Gen=(function(){
     if(state==='run')return;G.count=c;count=cl(c.value,c.min,c.max);document.querySelectorAll('[data-label]').forEach(e=>e.textContent=label);
     document.querySelectorAll('[data-minus]').forEach(b=>b.setAttribute('aria-label',label+'を減らす'));document.querySelectorAll('[data-plus]').forEach(b=>b.setAttribute('aria-label',label+'を増やす'));idle();
   }
-  const api={wake,refresh:()=>setState(state),recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;},get time(){return t;}};
+  const api={wake,refresh:()=>setState(state),recount,count:v=>{if(G.count&&state!=='run'){count=cl(v,G.count.min,G.count.max);idle();}},chooser,pins,$,TAU,calm,cl,mix,io,out,rnd,ITEMS,icon,img,se,grain,tick,once,wedge,column,init,idle,plate,zoom,say:s=>{$('say').textContent=s;},get state(){return state;},get time(){return t;}};
   return api;
 })();

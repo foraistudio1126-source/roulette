@@ -2,40 +2,45 @@
    座標はカゴの真ん中が原点で、1 = 画面の 100px = 5cm くらい。x は右（回る軸）、y は上、z は手前。カゴの半径 3、玉の半径 .4（tools/generic/bingo.py と同じ）。
    部屋の光・映り込み・カメラは bingo.py の env で Blender から取り出したもの（cam.json、env.webp）。明るさの曲線はサイコロと同じ（dice/lut.png） */
 window.Cage=(function(){
-  const R=3,r=.4,G=-196,H=1/700,MAX=120,SPIN=2.4; // SPIN：この秒数でゆるめ始める
+  const R=3,r=.4,G=-196,H=1/700,MAX=120,ROLL=.16,REST=.5,STOP=1.1; // ROLL：転がりにくさ。REST・STOP：カゴが止まって（玉が入って）から、この秒数で玉をゆるめ始め、止める
   const COL={B:[.010,.075,.46],I:[.50,.010,.014],N:[.27,.27,.29],G:[.010,.19,.060],O:[.80,.25,.085]},KEYS='BINGO';
   const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),rnd=(a,b)=>a+Math.random()*(b-a);
   /* カゴの速さ（rad/s）。3.6秒でちょうど3回転し、取っ手が元の向きに戻る */
   const speed=t=>-6*Math.PI/2.55*cl(t/.9)*cl((3.6-t)/1.2);
 
   // ── 玉の動き ──
-  let B=[],angle=0,time=0,left=0,rest=0,spinning=false,out=null,queue=[]; // B：{n,色,p 位置,v 速さ,w 回転の速さ,q 向き,fall 底から抜ける途中}
+  let B=[],angle=0,time=0,left=0,rest=0,spinning=false,out=null,queue=[],age=9,slow=0,rub=0,peak=0,side=0; // rub：前に聞かれてからの、こすれの強さの合計。side：いちばん強くこすれた所の左右
+  // B：{n,色,p 位置,v 速さ,w 回転の速さ,q 向き,fall 底から抜ける途中}
   function make(n,key,x,y,z){
     let q=[rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)];const l=Math.hypot(...q)||1;q=q.map(c=>c/l);
     return{n,key,x,y,z,a:0,b:0,c:0,i:0,j:0,k:0,q,fall:false};
   }
-  /* 2つの面がぶつかったときの力。n は面の向き、e ははね返り、mu はすべりにくさ。重さは玉どうしで同じ。out（引いた玉）だけは重くして、まわりを押しのけて沈ませる */
+  /* こすれの強さ（すべった速さ×押しつけた力）を、音のために覚える */
+  const scrape=(f,x)=>{rub+=f;if(f>peak){peak=f;side=x;}};
+  /* 2つの面がぶつかったときの力。n は面の向き、e ははね返り、mu はすべりにくさ。重さは玉どうしで同じ。out（引いた玉）だけは重く、すべりやすくして、まわりを押しのけて沈ませる */
   function pair(A,C){
     let x=C.x-A.x,y=C.y-A.y,z=C.z-A.z,d=x*x+y*y+z*z;if(d>=4*r*r||d<1e-9)return;
     d=Math.sqrt(d);x/=d;y/=d;z/=d;const ma=A===out?.12:1,mc=C===out?.12:1,s=ma+mc,pen=(2*r-d)*.6/s;
     A.x-=x*pen*ma;A.y-=y*pen*ma;A.z-=z*pen*ma;C.x+=x*pen*mc;C.y+=y*pen*mc;C.z+=z*pen*mc;
     const wx=A.i+C.i,wy=A.j+C.j,wz=A.k+C.k; // 触れている点での速さの差
     let vx=C.a-A.a-(wy*z-wz*y)*r,vy=C.b-A.b-(wz*x-wx*z)*r,vz=C.c-A.c-(wx*y-wy*x)*r;const vn=vx*x+vy*y+vz*z;if(vn>=0)return;
-    const J=-(1+(vn<-6?.35:0))*vn/s;vx-=vn*x;vy-=vn*y;vz-=vn*z;const t=Math.hypot(vx,vy,vz)+1e-9,F=-Math.min(.25*J,t/(3.5*s))/t;vx*=F;vy*=F;vz*=F;
+    const J=-(1+(vn<-6?.35:0))*vn/s;vx-=vn*x;vy-=vn*y;vz-=vn*z;const t=Math.hypot(vx,vy,vz)+1e-9,P=Math.min((A===out||C===out?.1:.45)*J,t/(3.5*s)),F=-P/t;scrape(P*t,A.x);vx*=F;vy*=F;vz*=F;
     A.a-=(J*x+vx)*ma;A.b-=(J*y+vy)*ma;A.c-=(J*z+vz)*ma;C.a+=(J*x+vx)*mc;C.b+=(J*y+vy)*mc;C.c+=(J*z+vz)*mc;
     const k=2.5/r,tx=(y*vz-z*vy)*k,ty=(z*vx-x*vz)*k,tz=(x*vy-y*vx)*k;A.i-=tx*ma;A.j-=ty*ma;A.k-=tz*ma;C.i-=tx*mc;C.j-=ty*mc;C.k-=tz*mc;
+    const di=A.i-C.i,dj=A.j-C.j,dk=A.k-C.k,W=Math.min(.5/s,ROLL*J*k/(Math.hypot(di,dj,dk)+1e-9));A.i-=di*W*ma;A.j-=dj*W*ma;A.k-=dk*W*ma;C.i+=di*W*mc;C.j+=dj*W*mc;C.k+=dk*W*mc; // 転がりにくさ
   }
   function wall(A,om){
     let d=Math.hypot(A.x,A.y,A.z);if(d<=R-r)return;const x=-A.x/d,y=-A.y/d,z=-A.z/d,pen=d-(R-r);A.x+=x*pen;A.y+=y*pen;A.z+=z*pen;
     let vx=A.a-r*(A.j*z-A.k*y),vy=A.b-r*(A.k*x-A.i*z)+om*A.z*R/(R-r),vz=A.c-r*(A.i*y-A.j*x)-om*A.y*R/(R-r);const vn=vx*x+vy*y+vz*z;if(vn>=0)return;
-    const J=-(1+(vn<-6?.4:0))*vn;vx-=vn*x;vy-=vn*y;vz-=vn*z;const t=Math.hypot(vx,vy,vz)+1e-9,F=-Math.min(.85*J+.02,t*2/7)/t;vx*=F;vy*=F;vz*=F;
+    const J=-(1+(vn<-6?.4:0))*vn;vx-=vn*x;vy-=vn*y;vz-=vn*z;const t=Math.hypot(vx,vy,vz)+1e-9,grip=A===out?.2:om?.7+.9*cl(.5+2*Math.sin(3*(Math.atan2(A.z,A.y)-angle))):.85,P=Math.min(grip*J+.02,t*2/7),F=-P/t;scrape(P*t,A.x);vx*=F;vy*=F;vz*=F;
     A.a+=J*x+vx;A.b+=J*y+vy;A.c+=J*z+vz;const k=2.5/r;A.i-=(y*vz-z*vy)*k;A.j-=(z*vx-x*vz)*k;A.k-=(x*vy-y*vx)*k;
+    const W=Math.min(1,(om?1.5:ROLL)*J*k/(Math.hypot(A.i-om,A.j,A.k)+1e-9));A.i-=(A.i-om)*W;A.j-=A.j*W;A.k-=A.k*W; // 針金に引っかかって、カゴと一緒に回ろうとする。grip：引っかかりやすい所が3か所あり、そこで玉が持ち上がって崩れる
   }
   function step(om,calm){
     const n=B.length;
     for(const A of B){
       A.b+=G*H;A.a*=.9995;A.b*=.9995;A.c*=.9995;const s=calm?.996:.9985;A.i*=s;A.j*=s;A.k*=s;if(calm){A.a*=.997;A.c*=.997;A.b*=.997;}
-      if(A===out&&!A.fall){A.a-=A.x*900*H;A.c-=A.z*900*H;A.b-=260*H;}
+      if(A===out&&!A.fall){A.a-=A.x*900*H;A.c-=A.z*900*H;A.b-=(time>1.5?520:260)*H;}
       if(A.fall){A.a=-A.x*14;A.c=-A.z*14;}
       A.x+=A.a*H;A.y+=A.b*H;A.z+=A.c*H;
       const q=A.q,h=H/2,[a,b,c,d]=q;q[0]=a-h*(A.i*b+A.j*c+A.k*d);q[1]=b+h*(A.i*a+A.j*d-A.k*c);q[2]=c+h*(A.j*a+A.k*b-A.i*d);q[3]=d+h*(A.k*a+A.i*c-A.j*b);
@@ -51,26 +56,27 @@ window.Cage=(function(){
       left-=H;time+=H;const om=spinning?speed(time):0;angle+=om*H;
       if(queue.length&&(rest+=H)>.02){rest=0;const [n,key]=queue.shift();B.push(Object.assign(make(n,key,rnd(-.7,.7),R-r-.05,rnd(-.7,.7)),{a:rnd(-3,3),c:rnd(-3,3),b:-6}));} // 戻った玉は、上から入れる
       if(out&&!out.fall&&spinning&&(time>3.72&&low(out)||time>3.98)){out.fall=true;out.b=Math.min(out.b,-6);}
-      step(om,time>3.7||!spinning);
+      const calm=time>3.7||!spinning;if(!calm||queue.length||B.some(A=>A.fall))age=0;else age+=H;
+      slow+=cl((STOP-age)/(STOP-REST));if(slow>=1){slow-=1;step(om,calm);} // 最後は時間をゆっくりにして、止める
+      if(age>=STOP){spinning=false;rub=peak=0;for(const A of B)A.a=A.b=A.c=A.i=A.j=A.k=0;}
       for(let i=B.length;i--;)if(B[i].fall&&B[i].y<-R-1.1){if(B[i]===out)out=null;B.splice(i,1);}
       if(spinning&&time>=3.6)angle=Math.round(angle/(2*Math.PI))*2*Math.PI;
-      if(time>6)spinning=false;
     }
   }
-  const quiet=()=>!spinning&&!queue.length&&!B.some(A=>A.fall||A.a*A.a+A.b*A.b+A.c*A.c>.6);
+  const quiet=()=>!spinning&&age>=STOP;
   /* 中身を list（[番号,色の名前]…）にそろえる。soon：動きを見せずに、すぐ積んでおく */
   function fill(list,soon){
     const want=new Map(list);
     if(soon){
-      B=[];queue=[];out=null;spinning=false;time=0;angle=0;let i=0;
+      B=[];queue=[];out=null;spinning=false;time=0;angle=0;age=9;let i=0;
       for(const [n,key] of list){let x,y,z;do{x=rnd(-R,R);y=rnd(-R,R);z=rnd(-R,R);}while(x*x+y*y+z*z>(R-r)**2);B.push(make(n,key,x,y*.9,z));i++;}
-      for(let k=0;k<900;k++)step(0,k>450);for(const A of B)A.a=A.b=A.c=A.i=A.j=A.k=0;return;
+      for(let k=0;k<900;k++)step(0,k>450);for(const A of B)A.a=A.b=A.c=A.i=A.j=A.k=0;rub=peak=0;return;
     }
-    queue=queue.filter(([n])=>want.has(n));for(const A of B)if(!want.has(A.n)&&A!==out)A.fall=true;
+    age=0;queue=queue.filter(([n])=>want.has(n));for(const A of B)if(!want.has(A.n)&&A!==out)A.fall=true;
     const have=new Set([...B.filter(A=>!A.fall).map(A=>A.n),...queue.map(q=>q[0])]);for(const q of list)if(!have.has(q[0]))queue.push(q);
     for(let i=queue.length;i-->1;){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
   }
-  function spin(n){spinning=true;time=0;angle=0;if(queue.length){B.push(...queue.map(([m,key])=>make(m,key,rnd(-1,1),rnd(0,2),rnd(-1,1))));queue=[];}out=B.find(A=>A.n===n&&!A.fall)||null;}
+  function spin(n){spinning=true;time=age=slow=0;angle=0;if(queue.length){B.push(...queue.map(([m,key])=>make(m,key,rnd(-1,1),rnd(0,2),rnd(-1,1))));queue=[];}out=B.find(A=>A.n===n&&!A.fall)||null;}
 
   // ── 描く ──
   const HEAD=`#version 300 es
@@ -189,7 +195,9 @@ window.Cage=(function(){
   return{R,r,fill(l,s){fill(l,s);dirty=true;},spin(n){spin(n);dirty=true;},tick,
     init(canvas,o){eye=view(canvas,o);},letters(m){eye.letters(m);dirty=true;},size(k){if(eye){eye.size(k);dirty=true;}},
     /* 途中を飛ばす（「動きを減らす」設定や、確認のとき）。引いた玉はもう抜けたことにする */
-    skip(){if(out){B.splice(B.indexOf(out),1);out=null;}B=B.filter(b=>!b.fall);spinning=false;angle=0;for(const [n,k] of queue)B.push(make(n,k,rnd(-1,1),rnd(0,2),rnd(-1,1)));queue=[];for(let i=0;i<500;i++)step(0,true);for(const A of B)A.a=A.b=A.c=A.i=A.j=A.k=0;dirty=true;},
+    skip(){if(out){B.splice(B.indexOf(out),1);out=null;}B=B.filter(b=>!b.fall);spinning=false;angle=0;for(const [n,k] of queue)B.push(make(n,k,rnd(-1,1),rnd(0,2),rnd(-1,1)));queue=[];for(let i=0;i<500;i++)step(0,true);for(const A of B)A.a=A.b=A.c=A.i=A.j=A.k=0;rub=peak=0;age=9;dirty=true;},
+    /* 前に呼んでからの、玉のこすれ方：e 強さの合計、x いちばん強くこすれた所（-1 左 〜 1 右） */
+    rub(){const o={e:rub,x:side/R};rub=peak=0;return o;},
     get quiet(){return quiet()&&!dirty;},
     get list(){return B.filter(b=>!b.fall).map(b=>b.n).concat(queue.map(q=>q[0]));},get state(){return{time,spinning,out:out&&{y:out.y,x:out.x,z:out.z,fall:out.fall},n:B.length};}};
 })();
