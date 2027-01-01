@@ -7,7 +7,7 @@ import {light,hang} from './parts.js';
 const M=16,ME=64,MAX=6,W=2.3,H=1.12,D=.10; // M・ME: 絵の明るさの上限（render-stage.py と同じ） MAX: 人数の上限
 const DIR='stage/steel/',img=(n,f)=>new T.TextureLoader().load(`${DIR}${n}.webp`,f,undefined,f);
 /* 鉄板の塗装 [地, 文字]（リニア値）。ジャンルの面は、磁石の赤と青・種別の黄を使わない */
-const PAINT={atari:[[.78,.41,.014],[.012,.012,.012]],futsuu:[[.54,.535,.50],[.012,.012,.013]],hazure:[[.052,.056,.062],[.62,.60,.54]]},GENRE=[[.030,.135,.100],[.135,.050,.120],[.030,.105,.150],[.165,.085,.030]],CHALK=[.72,.69,.61];
+const PAINT={atari:[[.78,.41,.014],[.012,.012,.012]],futsuu:[[.54,.535,.50],[.012,.012,.013]],hazure:[[.052,.056,.062],[.62,.60,.54]]},GENRE=[[.030,.135,.100],[.135,.050,.120],[.030,.105,.150],[.165,.085,.030],[.088,.096,.028],[.105,.110,.120]],CHALK=[.72,.69,.61];
 
 /* ── 明かり ── */
 const U={lc:{value:[...Array(MAX)].map(()=>new T.Vector3())},lp:{value:[...Array(MAX)].map(()=>new T.Vector4(0,0,0,1))},N:{value:0},amb0:{value:new T.Vector3(1,1,1)}};
@@ -105,7 +105,7 @@ export default function(){
     g.translate(512,200);put(g,x.text,806,316,216,'#fff');});
   const V=c=>({value:new T.Vector3(...c)});
   function tile(k){
-    const o=new T.Group(),turn=o.turn=new T.Group(),i=seed++,v=PT[i%2],own={A:v.A,B:v.B,ink0:{value:backs[k]},ink1:{value:blank},flip:{value:new T.Vector2(i&2?-1:1,i&4?-1:1)},p0:V(GENRE[k%4]),t0:V(CHALK),p1:V(PAINT.futsuu[0]),t1:V(PAINT.futsuu[1]),lit:{value:new T.Vector3()},amb:{value:1}},m=plateMat(own),h=new T.Mesh(haloG,flat('#ffab1a',{map:glowT,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));let cur=null;
+    const o=new T.Group(),turn=o.turn=new T.Group(),i=seed++,v=PT[i%2],own={A:v.A,B:v.B,ink0:{value:backs[k]},ink1:{value:blank},flip:{value:new T.Vector2(i&2?-1:1,i&4?-1:1)},p0:V(GENRE[k%GENRE.length]),t0:V(CHALK),p1:V(PAINT.futsuu[0]),t1:V(PAINT.futsuu[1]),lit:{value:new T.Vector3()},amb:{value:1}},m=plateMat(own),h=new T.Mesh(haloG,flat('#ffab1a',{map:glowT,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));let cur=null;
     turn.rotation.x=TAU/2;turn.add(new T.Mesh(body,m),new T.Mesh(boltG,boltM));h.position.z=-.14;h.visible=false;o.add(turn,h);o.own=own;tiles.push(o);
     o.item=x=>{if(x===cur)return;if(cur)own.ink1.value.dispose();cur=x;own.ink1.value=front(x);const [p,l]=PAINT[x.type];own.p1.value.set(...p);own.t1.value.set(...l);};
     o.tint=c=>{o.c=o.c||new T.Color();o.c.copy(c);};

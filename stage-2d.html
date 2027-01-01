@@ -71,7 +71,7 @@ const L=(await import(`./stage-2d/${window.TVDesign.get()}.js`)).default(V),veil
 // ── 配置 ──
 let left=[],N=[],M=[],P=[],B={},E=[],R=1,rounds=[],tm={},hum=null,warm=[];
 function layout(){
-  const n=N.length,col=1840/n,r=Math.round(Math.min(col*.34,[165,140,125,115][R-1])),cy=TOP+r*TIP+4,y0=cy+r*1.5+8,w=Math.round(Math.min(col-26,R<3?560:440)),pitch=(LOW-y0)/R,h=Math.round(Math.min(pitch*.82,w*.42+14,230)),gap=Math.min(pitch,h*1.5);
+  const n=N.length,col=1840/n,r=Math.round(Math.min(col*.34,[165,140,125,115,104,96][R-1])),cy=TOP+r*TIP+4,y0=cy+r*1.5+8,w=Math.round(Math.min(col-26,R<3?560:440)),pitch=(LOW-y0)/R,h=Math.round(Math.min(pitch*.82,w*.42+14,230)),gap=Math.min(pitch,h*1.5);
   const hy=TOP+62,ct=hy+58*TIP-4,cw=Math.round(col-22),ch=Math.round(Math.min((LOW-ct)/R-10,cw*1.2));
   B={col,r,cy,w,h,gap,y0,over:h*.76,cw,ch,hy,ct,hr:58,nw:Math.round(Math.min(col-20,r*2.5)),nh:Math.round(r*.62)};
   M=N.map((name,i)=>({name,x:960+(i-(n-1)/2)*col}));
@@ -83,7 +83,7 @@ const wide=(i,k)=>({x:M[i].x,y:B.ct+(k+.5)*(B.ch+10)});
 /* 部分表示では、最後に組ごと下げて、画面の真ん中に寄せる */
 const low=t=>full()?0:(LOW-hung(0,R-1).y-B.h/2)*.5*io(cl((t-tm.end)/.5));
 /* タイマーの間の並び：磁石が1周できる広さを上に空け、その人の札を下に詰める。n: 残っている札の数 */
-const dialAt=n=>{const r=Math.min(B.col/2.95,[180,160,130,112][n-1]||112),y=TOP-8+r*1.46,y1=y+r*1.46+6,ph=(LOW-y1)/n,h=full()?B.ch:B.h,p=Math.min(ph,h+10);return {r,y,s:Math.min(1,(ph-10)/h),row:k=>y1+(k+.5)*p};};
+const dialAt=n=>{const r=Math.min(B.col/2.95,[180,160,130,112,100,90][n-1]||90),y=TOP-8+r*1.46,y1=y+r*1.46+6,ph=(LOW-y1)/n,h=full()?B.ch:B.h,p=Math.min(ph,h+10);return {r,y,s:Math.min(1,(ph-10)/h),row:k=>y1+(k+.5)*p};};
 /* i番目の人のタイマーの並び。時間の札がない人（バトル）は、札の上に時計の分を1枚あける */
 const dialOf=(i,ex)=>{const d=dialAt((left[i]??R)+(ex?1:0));return {...d,slot:k=>d.row(k+(ex?1:0))};};
 /* 弾き飛ばされる先。組の下で、下のボタンに掛からない所 */

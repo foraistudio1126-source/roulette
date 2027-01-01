@@ -66,7 +66,7 @@ export function pick1(force,used,no=false){
 /* 磁台：1人あたりの条件の数。保存先は磁砲の「プレート数」と同じ */
 export let rows=[];
 function readRows(){
-  const l=plates(),max=Math.min(4,l.length),n=cl(Number(conf.plateCount)||3,1,max);
+  const l=plates(),max=Math.min(6,l.length),n=cl(Number(conf.plateCount)||3,1,max);
   $('cnt').textContent=n;$('btn-m').disabled=n<=1;$('btn-p').disabled=n>=max;rows=l.slice(0,n);
   rows=[...rows.filter(p=>!p.noun),...rows.filter(p=>p.noun)]; // 名詞モードのプレート2は、最後に決まる
 }

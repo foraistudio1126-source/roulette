@@ -24,7 +24,7 @@
      run   : 進行中のバトル。ids=出る順、at=今の人、designs=それぞれが使ったデザイン、n=それぞれが終えた勝負の数
    ルーレットは ?battle=番号 を付けて開くと、その番号の人の回になる */
 window.TVBattle=(function(){
-  const G=window.TVGame,ID=G?.id||'jihou',MULTI=!!G?.multi,ONE=ID==='play',named=n=>G?G.key(n):n;
+  const G=window.TVGame,ID=G?.id||'jihou',MULTI=!!G?.multi,named=n=>G?G.key(n):n;
   const KEY=named('tvmagnet-battle'),PHOTO=named('tvmagnet-photo'),RANK=named('tvmagnet-ranking'),AIR='tvmagnet-air',USERS=16;
   const DESIGNS=[
     ['original','レガシー',[['sand','砂鉄'],['studio','スタジオ'],['aurora','オーロラ'],['plain','元の背景']]],

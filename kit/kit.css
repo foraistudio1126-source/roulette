@@ -95,6 +95,11 @@ button,select,a{font:inherit;color:inherit;cursor:pointer;}
 #telop{position:absolute;left:50%;top:2cqw;max-width:62cqw;transform:translateX(-50%);padding:.5cqw 2.2cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:900;font-size:2.1cqw;line-height:1.35;text-align:center;width:max-content;}
 [data-game=play] #telop{top:43.6cqw;}
 #telop.win{background:#ffd600;}#telop.rob{background:#ff4245;color:#fff;}[data-game=play] #telop{max-width:88cqw;}
+/* 磁台：その人の磁石に重ねて出す帯（stage.html）。反発・磁力反転・離脱は1人ずつ別の時に起きる */
+#tells{position:absolute;inset:0;pointer-events:none;}
+#tells b{position:absolute;translate:-50% -50%;padding:.25cqw 1cqw;border-radius:var(--r);background:#fff;color:#0a0b12;font-weight:900;line-height:1.35;white-space:nowrap;}
+#tells .win{background:#ffd600;}#tells .out{background:#ff4245;color:#fff;}#tells .pop{animation:tell .28s cubic-bezier(.3,1.5,.5,1);}
+@keyframes tell{from{scale:.4;opacity:0}}
 #telop.pop{animation:pop .3s cubic-bezier(.3,1.5,.5,1);}
 #hits button{position:absolute;border:0;background:none;border-radius:1cqw;container-type:size;font-weight:900;}
 #hits button:hover{box-shadow:0 0 0 .2cqw rgba(255,255,255,.7);}
