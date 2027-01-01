@@ -244,7 +244,7 @@ Gen.init({label:'残り',clips:['scrape'],rail:['generic/rail_wide.webp','generi
     pace();Cage.tick(dt);rustle(dt);
     tg.setTransform(k,0,0,k,0,0);tg.clearRect(0,0,1920,1080);const run=state==='run';let dim=0;
     if(run&&cur){
-      once('roll',.35,()=>se('rotation',.32,1.15,0,3.6));for(let i=0;i<9;i++)once('c'+i,EMIT-.5+i*.05,()=>tick(rnd(500,900),.05,.03));
+      for(let i=0;i<9;i++)once('c'+i,EMIT-.5+i*.05,()=>tick(rnd(500,900),.05,.03));
       once('cup',CUP,()=>{se('snap',.5,1.2);if(Cage.list.includes(cur))Cage.skip();});once('up',UP,()=>se('reveal',.6));once('show',SHOW,()=>{se('result_caution',.8);Gen.say(name(cur));});once('fit',FIT-.04,()=>se('snap',.6,1));
       if(t>EMIT&&t<FIT){
         const [cx,cy,cr]=R.cells[cur],u=cl((t-EMIT)/(CUP-EMIT)),v=u*u*.75+u*.25;let [x,y]=pos(v),r=R.r,a=(x-R.mouth[0])/R.r;
