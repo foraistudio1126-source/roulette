@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
 <title>TV MAGNET — 鉄工所の電磁石</title>
+<script>
+/* 二次元（平面）と三次元（立体）がある。「設定」の「見た目」か ?dim=3 で選び、次からも同じになる（磁砲の4デザインで共通）。初めは二次元。バトルで決めた分は覚えない */
+{const K='tvmagnet-dim',p=new URLSearchParams(location.search),q=p.get('dim'),ok=v=>v==='2'||v==='3';let v=q;try{if(!ok(q))v=localStorage.getItem(K);else if(!p.has('battle'))localStorage.setItem(K,q);}catch{}
+document.documentElement.dataset.dim=v==='3'?3:2;}
+</script>
 <link rel="stylesheet" href="battle.css">
 <script src="battle-fx.js"></script>
 <script src="battle.js"></script>
@@ -31,6 +36,13 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 .pl-shadow { position:absolute; left:-140px; top:-66px; width:280px; height:132px; border-radius:9px; background:#000; }
 .pl-face { position:absolute; left:-160px; top:-83px; width:320px; height:180px; transform-origin:160px 83px; transition:filter .45s; }
 .dim .pl-face { filter:brightness(.82) saturate(1.12); }
+
+/* ── 三次元（jihou/steel.js）── 元のプレート・磁石・壁は見せず、位置と状態だけを使う。操作盤は、壁の絵から切り抜いて前に置く */
+#gl3 { position:absolute; inset:0; width:1920px; height:1080px; display:block; }
+[data-dim='3'] .bg { clip-path:inset(953px 501px 33px 500px round 5px); }
+[data-dim='3'] :is(#core,#plates,#beam) { visibility:hidden; }
+[data-dim='3'] .bare-wall { display:none; }
+[data-dim='3'].onair .bg { opacity:0!important; transition:opacity .45s; }
 
 /* ── 光と火花 ── */
 #beam { position:absolute; inset:0; width:1920px; height:1080px; mix-blend-mode:screen; pointer-events:none; opacity:0; transition:opacity .35s; }
@@ -183,6 +195,7 @@ body { position:fixed; inset:0; font-family:'Steel Sign','Hiragino Kaku Gothic S
 
 /* ── 設定パネルの追加分 ── */
 #fx .segs { display:grid; grid-template-columns:repeat(3,1fr); gap:.4em; padding:.7em .7em .3em; }
+#fx .segs.two { grid-template-columns:1fr 1fr; padding-bottom:.7em; }
 #fx .segs label { position:relative; cursor:pointer; border-radius:.4em; overflow:hidden; box-shadow:0 0 0 1px #5b6167; }
 #fx .segs input { position:absolute; inset:0; opacity:0; cursor:inherit; }
 #fx .segs span { display:flex; align-items:center; justify-content:center; min-height:2.75em; padding:0 .3em; font-weight:700; white-space:nowrap; background:#2d3236; }
@@ -501,6 +514,7 @@ const SNAP={
   6:[[0,-206],[240,-70],[240,70],[0,206],[-240,70],[-240,-70]]
 };
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)');
+let V3=null; // 三次元（jihou/steel.js）。読み込めたときだけ入る
 const $=id=>document.getElementById(id);
 
 /* ══════════════════════════════════════════════════
@@ -579,9 +593,10 @@ function paintText(dst,w,h,color,draw){
 function drawPlate(pd){
   const x=pd.ctx,type=pd.shownType,skin=type==='atari'?'atari':type==='hazure'?'hazure':'idle';
   x.clearRect(0,0,640,360);
-  const im=IMG['plate_'+skin+(pd.pos%2)];x.drawImage(im,0,0,640,360);
-  if(skin==='hazure'){x.globalCompositeOperation='source-atop';x.fillStyle='rgba(14,14,17,.52)';x.fillRect(0,0,640,360);x.globalCompositeOperation='source-over';} // 白文字が読める暗さに
-  paintText(x,640,360,skin==='hazure'?'#e6e1d5':'#100e0d',c=>{
+  if(V3){pd.inked=false;x.fillStyle='#000';x.fillRect(0,0,640,360);} // 三次元は、文字の形だけを渡す（赤=文字、緑=判定の印）
+  else x.drawImage(IMG['plate_'+skin+(pd.pos%2)],0,0,640,360);
+  if(skin==='hazure'&&!V3){x.globalCompositeOperation='source-atop';x.fillStyle='rgba(14,14,17,.52)';x.fillRect(0,0,640,360);x.globalCompositeOperation='source-over';} // 白文字が読める暗さに
+  paintText(x,640,360,V3?'#f00':skin==='hazure'?'#e6e1d5':'#100e0d',c=>{
     const main=(text,cy)=>{
       const l=layoutText(c,text,226*2,timerActive&&pd.isTimer&&pd.timerEntry?124:84,34,2); // 数えている間は大きく
       c.font=FONT(l.px);const lh=l.px*1.12;
@@ -634,6 +649,7 @@ function build(){
       timerEntries:rawCfg.timerEntries||[],cfgIdx:i,shownType:null,label:'',text:null};
     plateData.push(pd);drawPlate(pd);
   });
+  V3?.build(plateData);
   const reh=settings.rehearsal;
   $('rehearsal-badge').className=(reh?.enabled&&reh?.showBadge!==false)?'active':'';
 }
@@ -671,6 +687,8 @@ document.querySelectorAll('.ctl').forEach(b=>{
    ══════════════════════════════════════════════════ */
 const spX=$('sparks').getContext('2d');
 let sparksDirty=false;
+/* 磁石とプレートから出る火花。三次元では、その場所に立体で出す（看板や掲示板の火花は、画面の上に出す burst のまま） */
+const fling=(...a)=>V3?V3.burst(...a):burst(...a);
 function burst(x,y,count,speed,dir,spread,size=1){
   for(let i=0;i<count&&sparks.length<900;i++){
     const a=dir==null?Math.random()*Math.PI*2:dir+(Math.random()-.5)*spread,v=speed*(.25+Math.random()*Math.random()*1.3);
@@ -699,7 +717,7 @@ const coreC=$('core'),cx=coreC.getContext('2d');
 coreC.width=coreC.height=FACE.size;coreC.style.left=FACE.x-FACE.size/2+'px';coreC.style.top=FACE.y-FACE.size/2+'px';
 let lastDrawn=null;
 function drawFace(a,blur){
-  if(a===lastDrawn&&!blur)return;lastDrawn=a;
+  if(V3||(a===lastDrawn&&!blur))return;lastDrawn=a;
   const S=FACE.size,h=S/2,step=Math.PI*2/FACE.frames,sub=Math.min(5,1+Math.round(blur/.03));
   cx.clearRect(0,0,S,S);cx.save();cx.beginPath();cx.ellipse(h,h,FACE.r,FACE.r*.99,0,0,7);cx.clip();
   for(let i=0;i<sub;i++){
@@ -718,7 +736,8 @@ const beamC=$('beam'),bx=beamC.getContext('2d');
 let signGlow=0;
 function drawBeam(now){
   if(!lamp){signGlow=0;return;}
-  const L=LAMP[lamp.level],f=REDUCE.matches?5:((now-lamp.t0)/L.rev*BEAMS+18)%BEAMS,i=Math.floor(f),u=f-i;
+  const L=LAMP[lamp.level],f=REDUCE.matches?5:((now-lamp.t0)/L.rev*BEAMS+18)%BEAMS,i=Math.floor(f),u=f-i,c=Math.cos((f-4)/BEAMS*Math.PI*2);
+  lamp.turn=(f-4)/BEAMS;signGlow=lamp.level===3?c*c:Math.max(0,c);if(V3)return; // 三次元の光は、工場の絵のほうに当てる
   const img=k=>IMG['beam_'+String(k%BEAMS).padStart(2,'0')];
   bx.globalCompositeOperation='source-over';bx.globalAlpha=1;bx.fillStyle='#000';bx.fillRect(0,0,960,540);
   bx.globalCompositeOperation='lighter';
@@ -730,7 +749,6 @@ function drawBeam(now){
   if(lamp.level===3){ // 床や壁からの照り返し
     bx.globalCompositeOperation='lighter';bx.globalAlpha=1;bx.fillStyle='rgba(120,8,4,.13)';bx.fillRect(0,0,960,540);
   }
-  const c=Math.cos((f-4)/BEAMS*Math.PI*2);signGlow=lamp.level===3?c*c:Math.max(0,c);
 }
 
 /* ══════════════════════════════════════════════════
@@ -790,7 +808,7 @@ function frame(now){
   const calm=REDUCE.matches;
   plateData.forEach(pd=>{
     if(pd.move){
-      const m=pd.move,u=Math.min(1,(now-m.t0)/m.dur),e=m.ease(u);
+      const m=pd.move,u=Math.min(1,Math.max(0,(now-m.t0)/m.dur)),e=m.ease(u);
       pd.x=m.x0+(m.x1-m.x0)*e;pd.y=m.y0+(m.y1-m.y0)*e;pd.lift=m.l0+(m.l1-m.l0)*e;
       if(u>=1){pd.move=null;m.done&&m.done();}
     }
@@ -799,7 +817,7 @@ function frame(now){
       const u=Math.min(1,(now-pd.flipT)/300);
       if(u>=.5&&!pd.flipped){pd.flipped=true;pd.shownType=pd.lockedType;pd.text=pd.assignedItem.text;pd.label=pd.labelNext;drawPlate(pd);}
       sy=Math.max(.02,Math.abs(Math.cos(u*Math.PI)));hop=Math.sin(u*Math.PI);
-      if(u>=1){pd.flipT=0;burst(pd.x,pd.y+64,calm?0:7,260,null,0,.8);}
+      if(u>=1){pd.flipT=0;fling(pd.x,pd.y+64,calm?0:7,260,null,0,.8);}
     }
     // 磁力に引かれて震える
     const tr=calm||pd.lift>.5?0:Math.min(1,speed/SPIN_SPEED),fl=calm?null:pd.fly,fd=fl?flight(fl,now):FLAT,jx=(Math.random()-.5)*2.4*tr+fd.x,jy=(Math.random()-.5)*2.4*tr+fd.y;
@@ -824,9 +842,15 @@ function frame(now){
   // ── あたりの火花 ──
   if(now<sparkUntil&&!calm&&!fullAnim){
     const k=(sparkUntil-now)/2600;
-    for(let q=0;q<3;q++){const a=Math.random()*Math.PI*2;burst(FACE.x+Math.cos(a)*150,FACE.y+Math.sin(a)*150,Math.round(2+5*k),900,a,1.0,1.15);}
+    for(let q=0;q<3;q++){const a=Math.random()*Math.PI*2;fling(FACE.x+Math.cos(a)*150,FACE.y+Math.sin(a)*150,Math.round(2+5*k),900,a,1.0,1.15);}
   }
   drawBeam(now);drawSparks(dt);
+  if(V3){
+    const on=plateData.some(p=>p.state==='locked');
+    V3.frame({now,angle:calm&&speed?0:angle,speed:Math.min(1,speed/SPIN_SPEED),tween:spin?.flip?{from:spin.a0,t0:spin.t0}:null,dim:$('stage').classList.contains('dim'),lamp,
+      covered:boards.length>0&&boards.every(b=>b.hit)||!scoreEl.hidden,view:signAnim?'sign':plateData.some(p=>p.dropped)?'drop':plateData.some(p=>p.fly)?'fly':on?'front':tpC.classList.contains('on')?'clash':speed?'spin':'idle'});
+    if(!fullAnim)hitsEl.querySelectorAll('button:not([aria-hidden])').forEach(b=>{const [l,t,r,m]=V3.rect(plateData.find(p=>p.pos==b.dataset.p));Object.assign(b.style,{left:l+'px',top:t+'px',width:r-l+'px',height:m-t+'px'});}); // 押せる範囲を、見えている場所に重ねる
+  }
   // ── 衝撃の揺れ ──
   shake*=Math.exp(-9*dt);
   world.style.transform=shake>.25&&!calm?`translate(${(Math.random()-.5)*shake*2}px,${(Math.random()-.5)*shake*2}px) scale(${1+shake*.0022})`:'';
@@ -896,7 +920,7 @@ function pull(settings,snaps){
     plateData.forEach(p=>{
       p.state='locked';if(REDUCE.matches)return;
       const a=Math.atan2(FACE.y-p.iy,FACE.x-p.ix);
-      burst(p.ix+Math.cos(a)*92,p.iy+Math.sin(a)*60,26,760,null,0);
+      fling(p.ix+Math.cos(a)*92,p.iy+Math.sin(a)*60,26,760,null,0);
     });
     const next=k=>k<snaps.length?later(90,()=>playSnap(snaps[k],settings,()=>next(k+1))):later(TIMING.POST_SNAP,()=>finale(settings));
     next(0);
@@ -943,7 +967,7 @@ function endTimer(){
   timerActive=false;if(timerFull){timerFull=false;timerLeft=0;timerWord='';drawClock();$('live').textContent='タイマー終了';}
   angle=magnetBase;stopSE('rotation',100);playSE('snap',1);shake=14;plateData.forEach(p=>{p.timerEntry=null;});refreshPanel();}
 function milestone(){
-  if(!REDUCE.matches)[1,-1].forEach(s=>burst(FACE.x+Math.sin(angle)*FACE.r*s,FACE.y-Math.cos(angle)*FACE.r*s,46,820,null,0,1.2));
+  if(!REDUCE.matches)[1,-1].forEach(s=>fling(FACE.x+Math.sin(angle)*FACE.r*s,FACE.y-Math.cos(angle)*FACE.r*s,46,820,null,0,1.2));
   shake=Math.max(shake,5);playSE('sparks',.65);
 }
 
@@ -993,7 +1017,7 @@ async function setWall(fade){
     o.animate([{opacity:getComputedStyle(e).opacity},{opacity:0}],{duration:900,fill:'forwards'}).onfinish=()=>o.remove();
   });
   if(wallAuto)load(afterWall()); // 次の壁を先に読んでおく
-  $('bg-day').src=ims[0].src;$('bg-dim').src=ims[1].src;$('bare-day').src=ims[2].src;$('bare-dim').src=ims[3].src;document.body.dataset.wall=wall;
+  $('bg-day').src=ims[0].src;$('bg-dim').src=ims[1].src;$('bare-day').src=ims[2].src;$('bare-dim').src=ims[3].src;document.body.dataset.wall=wall;V3?.wall(wall,fade).catch(()=>{});
   if(wall==='furnace')['p_off','p_ready','p_run','p_down','p_rundown'].forEach(k=>{new Image().src=`steel/${ctlFile(k)}.webp`;});
   document.querySelectorAll('.ctl').forEach(b=>{delete b.dataset.k;});refreshPanel();
 }
@@ -1041,12 +1065,12 @@ const spotlight=keep=>plateData.forEach(pd=>pd.el.classList.toggle('off',!!keep&
 /* ── ルーレット中の動き ── */
 function swapItem(pd,item,settings){
   pd.assignedItem=item;pd.lockedType=item.type;pd.labelNext=getTypeName(item.type,settings);pd.flipped=false;pd.flipT=performance.now();
-  burst(pd.x,pd.y,REDUCE.matches?0:34,620,null,0);playSE('last',.8);
+  fling(pd.x,pd.y,REDUCE.matches?0:34,620,null,0);playSE('last',.8);
 }
 /* 2枚が近づける位置。相手・磁石・ほかのプレートに触れる直前で止める */
 function clashPoints(a,b){
-  const W=292,H=142,hit=(p,q)=>Math.abs(p[0]-q[0])<W+4&&Math.abs(p[1]-q[1])<H+4;
-  const core=p=>Math.hypot(Math.max(0,Math.abs(p[0]-FACE.x)-W/2),Math.max(0,Math.abs(p[1]-FACE.y)-H/2))<186;
+  const W=V3?V3.W:292,H=V3?V3.H:142,hit=(p,q)=>Math.abs(p[0]-q[0])<W+4&&Math.abs(p[1]-q[1])<H+4;
+  const core=p=>!V3&&Math.hypot(Math.max(0,Math.abs(p[0]-FACE.x)-W/2),Math.max(0,Math.abs(p[1]-FACE.y)-H/2))<186;
   const rest=plateData.filter(p=>p!==a&&p!==b).map(p=>[p.ox,p.oy]),mid=(p,q,u)=>[p.ox+(q.ox-p.ox)*u,p.oy+(q.oy-p.oy)*u];
   let r=[mid(a,b,0),mid(b,a,0)];
   for(let u=.01;u<=.5;u+=.01){
@@ -1064,7 +1088,7 @@ function playRepel(rp,item,settings,done){
   later(1100,()=>clashPoints(t,o).forEach(([x,y],k)=>moveTo(pair[k],x,y,0,calm?1:240,easePull)));
   later(1350,()=>{
     const x=(t.x+o.x)/2,y=(t.y+o.y)/2;
-    if(!calm)burst(x,y,120,1100,null,0,1.3);
+    if(!calm)fling(x,y,120,1100,null,0,1.3);
     shake=Math.max(shake,13);playSE('snap',.8);
     pair.forEach(p=>{p.el.classList.remove('ng');moveTo(p,p.ox,p.oy,0,calm?1:360,easeOut);});
   });
@@ -1073,6 +1097,7 @@ function playRepel(rp,item,settings,done){
 }
 /* 弾き飛ばす先。待機の位置より少し遠くへ。16度傾いても、画面の端と下の説明板に掛からない範囲で止める */
 function farPoint(pd){
+  if(V3)return V3.fly(pd);
   const dx=pd.ox-FACE.x,dy=pd.oy-FACE.y,d=Math.hypot(dx,dy)||1,lim=(v,a,b)=>Math.min(b,Math.max(a,v));
   return[lim(pd.ox+dx/d*40,172,1748),lim(pd.oy+dy/d*40,124,808)];
 }
@@ -1080,10 +1105,11 @@ function farPoint(pd){
    昇格するか（sp.item）、外れるか（sp.drop）、昇格したのに外れるかは、最後まで見ないと分からない。磁石は反転したまま次へ進む */
 let magnetBase=0; // 磁石の今の向き
 const easeInOut=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
-const rollTo=(to,dur)=>{spin={mode:'kick',a0:angle,a1:to,t0:performance.now(),dur:REDUCE.matches?1:dur};};
+const rollTo=(to,dur,flip)=>{spin={mode:'kick',a0:angle,a1:to,t0:performance.now(),dur:REDUCE.matches?1:dur,flip};};
 function playSnap(sp,settings,done){
-  const pd=plateData[sp.i],calm=REDUCE.matches,ms=t=>calm?1:t,spark=(x,y,k,v,z)=>{if(!calm)burst(x,y,k,v,null,0,z);};
-  magnetBase=magnetBase?0:Math.PI;rollTo(angle+Math.PI,450);
+  const pd=plateData[sp.i],calm=REDUCE.matches,ms=t=>calm?1:t,spark=(x,y,k,v,z)=>{if(!calm)fling(x,y,k,v,null,0,z);};
+  magnetBase=magnetBase?0:Math.PI;rollTo(angle+Math.PI,450,true);
+  const late=V3&&!calm?V3.SLAM-120:0,later=(t,fn)=>window.later(t+late,fn); // 三次元は、磁石が裏返って戻ってきた勢いで弾く
   later(120,()=>{
     playSE('snap',.9,.7);shake=Math.max(shake,14);
     pd.el.classList.add('up');pd.fly={t0:performance.now(),pop:0};spark(pd.ix,pd.iy,90,1100,1.25);moveTo(pd,...farPoint(pd),1,ms(350),easeOut);
@@ -1246,6 +1272,7 @@ function tickFull(){
 const fxEl=$('fx');
 (function(){
   fxEl.querySelector('.body').innerHTML=`
+    ${window.TVBattle?.on?'':`<fieldset><legend>見た目</legend><div class="rows"><div class="segs two">${[[2,'二次元'],[3,'三次元']].map(([v,t])=>`<label><input type="radio" name="dim" value="${v}"><span>${t}</span></label>`).join('')}</div></div></fieldset>`}
     <fieldset><legend>背景</legend><div class="walls"><label class="auto"><input type="radio" name="wall" value="auto"><i>${WALLS.map(([v],i)=>`<b style="background:url(steel/th_${v}.webp) ${i*100/3}% 0/400% 100%"></b>`).join('')}</i><span>自動</span></label>${WALLS.map(([v,t])=>`<label><input type="radio" name="wall" value="${v}"><img src="steel/th_${v}.webp" alt=""><span>${t}</span></label>`).join('')}</div></fieldset>
     <a class="b" id="fx-all" href="${TVShow.HOME}">演出・ランキングの設定（ホーム）</a>`;
   let opener=null;
@@ -1259,11 +1286,13 @@ const fxEl=$('fx');
   document.addEventListener('pointerdown',e=>{if(!fxEl.contains(e.target)&&!e.target.closest('#fx-open,#fx-small'))close();});
   fxEl.addEventListener('change',e=>{
     const t=e.target;
+    if(t.name==='dim'){const u=new URL(location.href);u.searchParams.set('dim',t.value);u.hash='look';location.replace(u);return;} // 読み込み直して、「設定」を開いたままにする
     if(t.name==='wall'){wallAuto=t.value==='auto';if(!wallAuto)wall=t.value;saveWall();setWall();}
   });
 })();
 function syncFx(){
   fxEl.querySelectorAll('[name=wall]').forEach(r=>{r.checked=r.value===(wallAuto?'auto':wall);});
+  const dim=fxEl.querySelector(`[name=dim][value="${document.documentElement.dataset.dim}"]`);if(dim)dim.checked=true;
 }
 
 /* ══════════════════════════════════════════════════
@@ -1307,7 +1336,7 @@ function boardMark(b,L,hy,head){
 }
 /* 磁石のまわりのプレートの印 */
 function plateMark(pd){
-  if(pd.marked&&judging()&&goalOf(pd)){const k=KIND[goalOf(pd)];inkStamp(pd.ctx,640,360,614,262,80,k.word,k.ink[pd.shownType==='hazure'?1:0],-.1);}
+  if(pd.marked&&judging()&&goalOf(pd)){const k=KIND[goalOf(pd)];inkStamp(pd.ctx,640,360,V3?600:614,V3?246:262,80,k.word,V3?'#0f0':k.ink[pd.shownType==='hazure'?1:0],-.1);}
 }
 /* 部分表示の看板: お題ごとの場所を覚え、押したお題は色と線で示す */
 let signWords=[];
@@ -1339,8 +1368,8 @@ function syncHits(){
   const add=(pd,x,y,w,h,extra)=>{
     const b=document.createElement('button'),k=KIND[goalOf(pd)];b.type='button';b.dataset.p=pd.pos;b.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
     if(extra){b.tabIndex=-1;b.setAttribute('aria-hidden','true');}
-    else{b.setAttribute('aria-pressed',!!pd.marked);b.setAttribute('aria-label',`${pd.assignedItem.text}（${k.name}）を${k.word}にする`);}
-    b.onclick=()=>press(pd,x+w/2,y+h/2,w,h);hitsEl.append(b);
+    else{b.setAttribute('aria-pressed',!!pd.marked);b.setAttribute('aria-label',`${pd.assignedItem.text}（${TVShow.LABEL[goalOf(pd)]}）を${k.word}にする`);}
+    b.onclick=()=>{const q=V3&&!fullAnim&&!extra&&V3.rect(pd);if(q)press(pd,(q[0]+q[2])/2,(q[1]+q[3])/2,q[2]-q[0],q[3]-q[1]);else press(pd,x+w/2,y+h/2,w,h);};hitsEl.append(b);
   };
   if(fullAnim)boards.forEach(b=>{if(list.includes(b.pd))add(b.pd,b.x,b.y,b.w,b.h);});
   else{
@@ -1523,7 +1552,10 @@ fit();addEventListener('resize',fit);
 (async function(){
   await Promise.all([setWall(),loadImages(),document.fonts.load("900 40px 'Steel Sign'",'鉄').catch(()=>{})]);
   n=Math.min(Math.max(loadSettings().plateCount||4,1),6);$('cnt').textContent=n;
+  if(document.documentElement.dataset.dim==='3')await import('./jihou/steel.js').then(m=>m.default({into:world,calm:()=>REDUCE.matches,wall,hit:v=>{playSE('snap',v);shake=Math.max(shake,v*14);}})).then(v=>{V3=v;})
+    .catch(e=>{console.warn('三次元を表示できないため、二次元で表示します',e);$('gl3')?.remove();document.documentElement.dataset.dim=2;});
   build();refreshPanel();$('stage').classList.add('ready');
+  if(location.hash==='#look'){history.replaceState(null,'',location.pathname+location.search);$(document.body.classList.contains('small')?'fx-small':'fx-open').click();}
   prev=performance.now();requestAnimationFrame(frame);
 })();
 </script>

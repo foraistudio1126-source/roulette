@@ -59,11 +59,8 @@ window.FXM3=(function(){
   addEventListener('click',e=>{const el=e.target.closest?.('[data-judge]');if(el)judge(el);});
   addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat&&e.target.matches?.('[data-judge]')){e.preventDefault();judge(e.target);}});
 
-  /* 見た目を選んだら、同じ画面を読み込み直して「設定」を開いたままにする */
   const mount=el=>{
     el.innerHTML=html();TVScore.mount();
-    el.addEventListener('change',e=>{if(e.target.name!=='dim')return;const u=new URL(location.href);u.searchParams.set('dim',e.target.value);u.hash='look';location.replace(u);});
-    if(location.hash==='#look'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>document.getElementById('settings-link').click());}
   };
   return {get,mount,judgeAttr,chip,judgeReady,judgeReset};
 })();
