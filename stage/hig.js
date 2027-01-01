@@ -3,7 +3,7 @@ import {$,T,drop,TAU,cl,mix,put,mark,tex,flat,rr,sheet,slab,FONT,RED,BLUE,NAME} 
 import {add,card,light,spark,ARC,hang} from './parts.js';
 const INK='#0a0b12',DARK='#1a1d29',EDGE='#6d7387';
 /* 種別の色 [地, 文字] と、ジャンルの線の色。黄・赤・磁石の青は使わない */
-const FACE={atari:['#ffd600',INK],futsuu:['#ffffff',INK],hazure:['#41444f','#ffffff']},GENRE=['#8fb4ff','#c99bff','#5fd6c3','#ff9ccb'];
+const FACE={atari:['#ffd600',INK],futsuu:['#ffffff',INK],hazure:['#41444f','#ffffff']},GENRE=['#8fb4ff','#c99bff','#5fd6c3','#ff9ccb','#ffab6b','#b7c0d6'];
 export default function(){
   const S=new T.Scene(),cam=new T.PerspectiveCamera(34,16/9,.1,80);cam.position.set(0,8.6,14.6);cam.lookAt(0,2.35,0);
   /* 台：細い線で囲んだ、暗いガラスの板 */

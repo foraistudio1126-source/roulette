@@ -80,16 +80,17 @@ export default V=>{
         paint(g,w,h,g=>{g.save();g.translate(w/2,(a+b)/2);put(g,look==='wait'?x.genre:x.text,w-(open?34:76),b-a,h*.44,ink);g.restore();if(open)label(g,x,w/2,h*.835,h*.155,w-84,ink);});});
     },
     big(x){
-      const {cw:w,ch:h}=V.B,[skin,ink]=TONE[x.type],f=cl(h*.15,18,30),p=Math.min(38,w*.085),k=cl(w/760,.62,1),W=w-14,H=h-16;
+      const {cw:w,ch:h}=V.B,[skin,ink]=TONE[x.type],low=h<130,side=low&&w>480,f=low?h*(side?.2:.155):cl(h*.15,18,30),p=Math.min(38,w*.085),k=cl(w/760,.62,1),W=w-14,H=h-16;
       return pic(`c|${wall}|${x.type}|${x.genre}|${x.text}`,w,h,g=>{
         g.translate(4,3);g.save();g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=10*V.Q;g.shadowOffsetX=4*V.Q;g.shadowOffsetY=7*V.Q;
         const im=I['board_'+skin];if(im)g.drawImage(pic(`t|${wall}|${skin}`,W,H,g=>{if(wall==='furnace')g.filter=HOT.plate;g.drawImage(slab(im,W/k,H/k,70),0,0,W,H);}),0,0,W,H);g.restore();
         g.save();round(g,0,0,W,H,7*k);g.clip();const q=g.createRadialGradient(W*.1,-H*.3,0,W*.1,-H*.3,W*1.3+H);q.addColorStop(0,'rgba(255,226,180,.2)');q.addColorStop(.3,'rgba(20,14,8,.03)');q.addColorStop(1,'rgba(6,7,12,.42)');g.fillStyle=q;g.fillRect(0,0,W,H);g.restore();
         paint(g,W,H,g=>{
-          const hy=f*1.6;g.font=`900 ${f}px ${FONT}`;const name={atari:'あたり',futsuu:'普通',hazure:'外れ'}[x.type],m=g.measureText(name).width+f*2;
+          const hy=side?H*.31:f*(low?1.15:1.6);g.font=`900 ${f}px ${FONT}`;const name={atari:'あたり',futsuu:'普通',hazure:'外れ'}[x.type],m=g.measureText(name).width+f*2;
           g.fillStyle=ink;g.fillRect(p,hy-f*.72,m,f*1.44);g.save();g.globalCompositeOperation='destination-out';mark(g,x.type,p+f*.85,hy,f*.42,'#000');g.fillStyle='#000';g.textAlign='left';g.textBaseline='middle';g.fillText(name,p+f*1.5,hy+f*.05);g.restore();
-          const room=W-p*2-m-f*.5;if(room>f*1.5){let s=f;const n=g.measureText(x.genre).width;if(n>room)s*=room/n;g.font=`900 ${s}px ${FONT}`;g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink;g.fillText(x.genre,p+m+f*.45,hy+f*.05);}
-          const a=f*2.5,b=H-Math.max(16,H*.07);g.translate(p,(a+b)/2);put(g,x.text,W-p*2,b-a,190,ink,false,'left');});});
+          const col=W*.27,room=side?col-p:W-p*2-m-f*.5,gx=side?p:p+m+f*.45,gy=side?H*.7:hy;if(room>f*1.5){let s=f;const n=g.measureText(x.genre).width;if(n>room)s*=room/n;g.font=`900 ${s}px ${FONT}`;g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink;g.fillText(x.genre,gx,gy+f*.05);}
+          /* 条件が5つ以上で板が低いときは、種別を左に寄せるか小さくして、お題を大きく書く */
+          const a=side?4:f*(low?1.95:2.5),b=H-(low?4:Math.max(16,H*.07)),l=side?col+p*.6:p;g.translate(l,(a+b)/2);put(g,x.text,W-p-l,b-a,190,ink,false,'left');});});
     },
     /* 名札。絵は影の分だけ B.nw×B.nh より大きい */
     tag:(name,w,h)=>{const k=h/90,W=w+80*k,H=h+80*k;return pic(`n|${wall}|${name}|${w}|${h}`,W,H,g=>{g.translate(40*k,40*k);sheet(g,'tag',450,w,h,k);paint(g,w,h,g=>{g.translate(w/2,h/2);put(g,name,w-h*.9,h*.8,h*.6,'#f0ece2',true);});});},

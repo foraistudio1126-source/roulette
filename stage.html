@@ -26,17 +26,20 @@
 <script>if(location.protocol==='file:')document.getElementById('msg').hidden=false; // ファイルを直接開くと、下の module が読み込めない</script>
 <script type="module">
 /* 磁台：複数人が複数の条件を決める。人数分の磁石が、箱に入ったたくさんの札から、条件の数だけ吸い付けて拾う。
-   札はジャンルの面を上にして並ぶ。全員がいっしょに1枚ずつ、拍をそろえて拾い、拾うたびに裏返ってお題が見える。
-   反発・磁力反転・離脱は、その札を拾った直後に起きる。全部終わったら、下の台を引いて、結果を見せる。
+   札はジャンルの面を上にして並ぶ。拍をそろえて1枚ずつ拾い、拾うたびに裏返ってお題が見える。
+   反発・磁力反転・離脱は、その札を拾った直後に、その人の磁石だけで起きる。ほかの人は待たずに次を拾い、終わった人は次の拍から続きを拾う。
+   全員が終わったら、下の台を引いて、結果を見せる。
    1枚目はプレート1、2枚目はプレート2のお題。だれが何を拾うかは、並べた時点で決めておく。
    ここにあるのは、抽選・進み方・動き。箱・磁石・札・ライト・背景の見た目は stage/ のデザインごとのファイル（決まりは stage/parts.js） */
-import {T,run,draw,settings,spinSec,telop,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TYPES,TAU,cl,mix,io,out,back,rnd,facing,calm} from './kit/kit.js';
+import {$,T,run,draw,settings,spinSec,fanfare,rows,people,forced,shuffle,once,se,say,NAME,TYPES,TAU,cl,mix,io,out,back,rnd,facing,calm} from './kit/kit.js';
 import {dimOpt} from './kit/look.js';
 const {default:make}=await import(`./stage/${window.TVDesign.get()}.js`);
+$('flash').insertAdjacentHTML('afterend','<div id="tells" aria-hidden="true"></div>');const tells=$('tells');
 const K=make(),{S,cam,box,waves,LIGHT,DIM,tone}=K,W=14,TIP=-1.13; // W: 箱の幅 / TIP: 磁石の先の高さ
 let L=[],house=.6;
 
-let N=[],M=[],P=[],R=1,sets=[],rounds=[],picks=[],go=0,pull=0,res=0;const START=1.7,BEAT=.7,JUMP=.36,STEP=.45,QUICK=1.25,FX=window.TVShow.now,full=()=>FX.view!=='part';
+let N=[],M=[],P=[],R=1,C=1,sets=[],go=0,beat=0,last=0,pull=0,res=0; // R: 1人の条件の数 / C: 磁石の下に何列で並べるか
+const START=1.7,BEAT=.7,JUMP=.36,STEP=.45,QUICK=1.25,FX=window.TVShow.now,full=()=>FX.view!=='part';
 /* 1人分の組と、反発・磁力反転・離脱。決め方は磁砲と同じ（fx-plan.js）で、1人ごとに抽選する */
 function pick(force,used){
   const s=settings(),from=rows.map(p=>p.from);
@@ -56,13 +59,14 @@ function chance(){const p=settings().probability,l=TYPES.filter(t=>p[t].pct>0);l
 const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),turns:()=>N.length,chars:()=>people().join('')+rows.flatMap(p=>p.items).map(x=>x.text+x.genre).join(''),
   lay(){
     P.forEach(p=>p.o.free());M.forEach(m=>m.o.free());waves.forEach(w=>{w.visible=false});
-    N=people();R=rows.length;const n=N.length,used=new Set();K.deck(rows.map(p=>p.items[0].genre));
+    N=people();R=rows.length;const n=N.length;C=R>4&&n<(R>5?5:4)?2:1;const used=new Set();K.deck(rows.map(p=>p.items[0].genre));
     while(L.length>n)L.pop().free();while(L.length<n)L.push(K.lamp(L.length));
     const plans=forced(n).map(f=>{const r=pick(f,used);[...r.items,...r.shown,...r.snaps.map(s=>s.item)].forEach(x=>x&&used.add(x.text));return r;});
     /* 1人ごとの演出。t: repel=反発・flip=昇格・drop=離脱 / k: 何枚目の札か */
     g.ev=plans.map(r=>[...(r.repel?[{t:'repel',k:r.repel.target,o:r.repel.other,item:r.repel.item}]:[]),...r.snaps.map(s=>({t:s.item?'flip':'drop',k:s.i,item:s.item,drop:s.drop}))]);
     sets=plans.map((r,i)=>{const l=[...r.items];g.ev[i].forEach(e=>{if(e.item)l[e.k]=e.item;});return l.filter((_,k)=>!g.ev[i].some(e=>e.drop&&e.k===k));});g.sets=sets;
-    M=N.map((name,i)=>{const o=K.magnet(name,i);S.add(o);return {o,x:(i-(n-1)/2)*Math.min(3.6,13/n),h:i*1.9,p:new T.Vector3(),F:new T.Quaternion(),row:new T.Object3D(),live:[],draw:[]}});
+    M=N.map((name,i)=>{const o=K.magnet(name,i);S.add(o);return {o,x:(i-(n-1)/2)*Math.min(3.6,13/n),h:i*1.9,p:new T.Vector3(),F:new T.Quaternion(),row:new T.Object3D(),live:[],draw:[],picks:[],tell:''}});
+    tells.replaceChildren(...M.map(m=>m.b=document.createElement('b')));M.forEach(m=>{m.b.hidden=true;m.b.style.fontSize=(n>4?1.9:2.3)+'cqw';});
     /* 箱の中の札。見えるのはジャンルだけ。拾われる札は、その磁石の近くに置く */
     const extra=shuffle(rows.flatMap((p,k)=>p.items.filter(x=>!used.has(x.text)).map(()=>k))),total=cl(n*R+extra.length,n*R,Math.max(n*R+4,22)),cols=Math.min(7,Math.ceil(total/3)),cw=(W-2.6)/Math.max(1,cols-1);
     const spots=Array.from({length:total},(_,i)=>{const c=i%cols,r=Math.floor(i/cols);return {x:-W/2+1.3+c*cw+rnd(-.25,.25),z:-1.75+(r%3)*1.7+rnd(-.2,.2),y:.3+r*.13+rnd(0,.05),r:rnd(-.3,.3)}});
@@ -71,22 +75,25 @@ const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),
     [...free].forEach((s,j)=>P.push({who:-1,k:extra[j],s:spots[s],ev:[]}));
     P.forEach(p=>{p.o=K.tile(p.k);if(p.x)p.o.item(p.x);S.add(p.o);p.q=new T.Quaternion().setFromEuler(new T.Euler(-TAU/4+rnd(-.05,.05),0,p.s.r,'XYZ'));});g.P=P;K.reset?.();
   },
-  /* 探す（ライトの抽選） → 全員が同時に1枚拾う → その札の反発・磁力反転・離脱 → 次の1枚 … → 台を引く → 結果 */
+  /* 探す（ライトの抽選） → 1枚拾う → その札の反発・磁力反転・離脱（起きた人だけ） → 次の1枚 … → 全員が終わったら台を引く → 結果。
+     予定は1人ごとに作る。演出があった人は、終わったあとの最初の拍から続きを拾う */
   plan(){
-    const long=spinSec(),beat=long?cl((long-JUMP-1.1)/Math.max(1,R-1),.4,.9):BEAT; // 「回転の長さ」は、最後の札が付くまでの時間（演出の分は含まない）。長いときは拍を間延びさせず、探す時間を延ばす
-    go=long?long-JUMP-beat*(R-1):START;picks=[];rounds=[];let t=go,wait=0;
+    const long=spinSec();beat=long?cl((long-JUMP-1.1)/Math.max(1,R-1),.3,.9):BEAT; // 「回転の長さ」は、最後の札が付くまでの時間（演出の分は含まない）。長いときは拍を間延びさせず、探す時間を延ばす
+    go=long?long-JUMP-beat*(R-1):START;let end=0;last=0;
     M.forEach(m=>{m.draw=Array.from({length:Math.ceil(go/STEP)+2},chance);});
     /* 演出が起きるのは、関わる札がそろったとき。反発する2枚の昇格や離脱は、反発のあとにする */
     g.ev.forEach(l=>{const q=l.find(e=>e.t==='repel'),need=q?Math.max(q.k,q.o):0;l.forEach(e=>{e.on=e===q||(q&&(e.k===q.k||e.k===q.o))?Math.max(e.k,need):e.k;});});
-    for(let k=0;k<R;k++){
-      picks.push(t);P.forEach(p=>{if(p.who>=0&&p.k===k){p.at=t;p.on=false;p.slot=null;p.off=Infinity;}});
-      const l=g.ev.map(e=>e.filter(x=>x.on===k)),n=Math.max(...l.map(x=>x.length));let u=t+JUMP+.45; // 弾かれる前のお題を読む間
-      for(let j=0;j<n;j++){const now=l.map((x,i)=>({e:x[j],i})).filter(x=>x.e);now.forEach((x,m)=>{x.e.at=u+m*.1;if(x.e.drop)P.find(p=>p.who===x.i&&p.k===x.e.k).off=x.e.at+fall(x.e);});rounds.push({t:u,l:now});u+=Math.max(...now.map(x=>LONG(x.e)))+now.length*.1+.05;}
-      const next=n?u:t+beat;wait+=next-t-beat;t=next;
-    }
-    const last=picks.at(-1),busy=rounds.at(-1)?.t>last;
-    pull=(busy?t:last+JUMP)+(busy?.2:.75);res=pull+(full()?1.9:1.3);g.T=res+1.2;
-    g.mark={go,beat,picks,wait,last,pull,res,rounds}; // 確認用
+    M.forEach((m,i)=>{
+      let t=go;m.picks=[];
+      for(let k=0;k<R;k++){
+        m.picks.push(t);const p=P.find(p=>p.who===i&&p.k===k);p.at=t;p.on=false;p.gx=null;p.off=Infinity;let u=t+JUMP+.45; // 弾かれる前のお題を読む間
+        const l=g.ev[i].filter(e=>e.on===k);l.forEach(e=>{e.at=u;if(e.drop)P.find(p=>p.who===i&&p.k===e.k).off=e.at+fall(e);u+=LONG(e)+.05;});
+        if(l.length)end=Math.max(end,u);last=Math.max(last,t);
+        t=l.length?go+Math.ceil((u-go)/beat-.1)*beat:t+beat;
+      }
+    });
+    pull=Math.max(end+.2,last+JUMP+.75);res=pull+(full()?1.9:1.3);g.T=res+1.2;
+    g.mark={go,beat,last,pull,res,C,picks:M.map(m=>m.picks)}; // 確認用
   },
   /* いまのライト [色, 強さ] */
   light(i,t,run){
@@ -104,40 +111,32 @@ const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),
   tock(i,u){if(calm.matches)return;const o=M[i].o;o.updateWorldMatrix(true,true);[-.725,.725].forEach(x=>K.fx?.('up',o.hand.localToWorld(new T.Vector3(x,-1.05,.3)),{type:'futsuu'}));},
   step({t,clock,state,dt=0}){
     const run=state!=='idle',n=N.length,still=dt===0||calm.matches,near=k=>still?1:1-Math.exp(-dt*k),gap=Math.min(3.6,13/n);
-    const fin=run&&full()?io(cl((t-pull-.4)/.95)):0,out1=run?cl((t-pull)/.85)**2:0,D=11,ms=n>4?.86:1,cs=Math.min(.9,gap*.9/2.3,(3.25/R-.05)/1.12),ph=1.12*cs+.05;
+    const fin=run&&full()?io(cl((t-pull-.4)/.95)):0,out1=run?cl((t-pull)/.85)**2:0,D=11,ms=n>4?.86:1,RN=Math.ceil(R/C),cs=Math.min(.9,gap*.9/C/2.3,(3.25/RN-.05)/1.12),ph=1.12*cs+.05,pw=2.3*cs+.05; // RN: 何段になるか / cs・ph・pw: 拾っている間の札の大きさと、縦・横の間隔
     F.identity().slerp(cam.quaternion,fin);
     /* 客席の明かり。結果の前に落として、上のライトだけにする */
     const dark=run&&t>pull+.35&&t<res;house+=((!run?.62:dark?.16:.52)-house)*near(6);
     K.room(house,fin);
     box.position.z=9.5*out1;box.visible=out1<1; // 台を手前に引き抜く
-    /* 演出を知らせる帯。弾かれるまでは、昇格と離脱のどちらになるかを見せない */
-    if(run)rounds.forEach((r,j)=>{
-      const who=f=>r.l.filter(x=>f(x.e)).map(x=>N[x.i]).join('・'),a=who(e=>e.t==='repel'),b=who(e=>e.t!=='repel'),up=who(e=>e.t==='flip'),dn=who(e=>e.t==='drop'),d2=who(e=>e.t==='flip'&&e.drop);
-      once('a'+j,r.t,()=>{telop([a&&`反発　${a}`,b&&`磁力反転　${b}`].filter(Boolean).join('　／　'));se('reveal',.8,.6);});
-      if(up||dn)once('b'+j,r.t+1.45/QUICK,()=>telop([up&&`${up}　昇格`,dn&&`${dn}　離脱`].filter(Boolean).join('　／　'),up?'win':''));
-      if(d2)once('c'+j,r.t+2.15/QUICK,()=>telop(`${d2}　離脱`));
-      once('d'+j,Math.min(rounds[j+1]?.t??pull,r.t+3.2),()=>{if(!rounds[j+1]||rounds[j+1].t>t+.05)telop('');});
-    });
-    /* 大きく並べたとき：1人1列。上に名前の磁石、下に札 */
-    const colW=Math.min(4.6,11.5/n),m2=Math.min(.62,colW/2.5),top=n>3?2.2:2.9-m2,s2=Math.min(1.7,(colW-.16)/2.3,((top+TIP*m2+2.5)/R-.07)/1.12),h2=1.12*s2+.07,cx=i=>(i-(n-1)/2)*colW,bang=run&&t>res?t-res:null;
+    /* 大きく並べたとき：上に名前の磁石、下に札 */
+    const colW=Math.min(C>1?5.6:4.6,11.5/n),m2=Math.min(.62,colW/2.5),top=n>3?2.2:2.9-m2,fit=C>1?(colW-.37)/C/2.3:(colW-.16)/2.3,s2=Math.min(1.7,fit,((top+TIP*m2+2.5)/RN-.07)/1.12),h2=1.12*s2+.07,w2=2.3*s2+.07,cx=i=>(i-(n-1)/2)*colW,bang=run&&t>res?t-res:null;
     M.forEach((m,i)=>{
       const mine=P.filter(p=>p.who===i);mine.forEach(p=>{p.now=p.ev.reduce((x,q)=>q.k===p.k&&q.item&&(t-q.at)*QUICK>(q.t==='repel'?.88:.68)?q.item:x,p.x);}); // now: いま書いてあるお題
       m.live=mine.filter(p=>!run||(t>=p.at&&t<p.off)).sort((a,b)=>a.k-b.k);
       /* 下りてきて、箱の上を探すように左右に動く。そのあと、突っ込む・引き上げる・横にずれる、を1枚ごとに繰り返す */
       const low=run?io(cl((t-.4)/Math.min(1,go*.6))):0,seek=run?cl((t-.7)/.5)*cl((go-.1-t)/.45):0;let dive=0,lift=0,step=0;
-      if(run)picks.forEach((at,k)=>{const v=t-at,b=(picks[k+1]??at)-at;dive+=Math.sin(cl((v+.16)/(JUMP+.22))*TAU/2);lift+=back(cl((v-JUMP*.8)/.34));if(b>0&&b<1)step+=Math.sin(cl((v-JUMP*.5)/b)*TAU/2)*(k%2?-1:1);});
+      if(run)m.picks.forEach((at,k)=>{const v=t-at,b=m.picks[k+1]!=null?beat:0,w=v-((m.picks[k+1]??at)-at-b);dive+=Math.sin(cl((v+.16)/(JUMP+.22))*TAU/2);lift+=back(cl((v-JUMP*.8)/.34));if(b)step+=Math.sin(cl((w-JUMP*.5)/b)*TAU/2)*(k%2?-1:1);});
       if(run)mine.forEach(p=>{lift-=io(cl((t-p.off-.1)/.45));}); // 離脱した分だけ、また下がる
-      const up=lift*Math.min(2.3/R,ph*.92),x=m.x+Math.sin(clock*.9+m.h)*.12+Math.sin((t-.9)*2.6)*Math.min(1,gap*.3)*seek+step*.34,y=mix(5.1,3.05,low)+up-dive*.5+Math.sin(clock*1.4+m.h)*.05;
+      const rise=Math.min(2.3/R,ph*RN/R*.92),up=lift*rise,x=m.x+Math.sin(clock*.9+m.h)*.12+Math.sin((t-.9)*2.6)*Math.min(1,gap*.3)*seek+step*.34,y=mix(5.1,3.05,low)+up-dive*.5+Math.sin(clock*1.4+m.h)*.05;
       m.sway=Math.sin(clock*1.5+m.h)*.03-Math.cos((t-.9)*2.6)*.09*seek-step*.05;
       /* 磁力反転・離脱：磁石がくるりと裏返る */
       let turn=0;if(run)g.ev[i].forEach(e=>{const u=(t-e.at)*QUICK;if(e.t!=='repel'&&u>0)turn+=TAU*io(cl(u/.55));});
       /* タイマーの間：磁石を少し大きくして1周分の広さを空け、その人の札を下に詰める。名札とつり具は回さない */
-      const q0=g.dial?.(i),d=q0?.k||0,f=m.f=fin+(1-fin)*d,ex=+!!q0?.extra,ln=Math.max(1,m.live.length)+ex,dm=Math.min([1.1,1,.88,.78][ln-1]||.68,colW/3.05),dy=2.92-1.5*dm,yb=dy-1.5*dm-.03;
-      const hd=Math.min((yb+2.5)/ln,1.12*2+.07);m.d=d;m.sd=Math.min(s2*1.1,(hd-.07)/1.12,(colW-.16)/2.3);m.hd=1.12*m.sd+.07;m.yd=k=>yb-(k+ex+.5)*m.hd;
+      const q0=g.dial?.(i),d=q0?.k||0,f=m.f=fin+(1-fin)*d,ex=+!!q0?.extra,ln=Math.ceil(Math.max(1,m.live.length)/C)+ex,dm=Math.min([1.1,1,.88,.78][ln-1]||.68,colW/3.05),dy=2.92-1.5*dm,yb=dy-1.5*dm-.03;
+      const hd=Math.min((yb+2.5)/ln,1.12*2+.07);m.d=d;m.sd=Math.min(s2*1.1,(hd-.07)/1.12,fit);m.hd=1.12*m.sd+.07;m.yd=k=>yb-(k+ex+.5)*m.hd;
       m.F.identity().slerp(cam.quaternion,f);m.p.set(x,y,.35);m.o.position.copy(m.p).lerp(facing(cam,cx(i),mix(top,dy,d),D),f);m.o.rotation.set(0,turn,m.sway*(1-f));m.o.quaternion.premultiply(m.F);m.o.scale.setScalar(mix(ms*.95,mix(m2,dm,d),f)*(1+.06*(q0?.beat||0)));
       m.o.hand.rotation.z=-TAU*(q0?.u||0)*d;m.o.face.position.y=-.28*d*.72;m.o.face.scale.setScalar(1-.28*d);m.o.hold.position.z=-.6*d;
       m.row.position.copy(facing(cam,cx(i),m.yd(-1),D));m.row.quaternion.copy(m.F);m.row.scale.setScalar(m.sd);
-      const w=waves[i],v=(clock*1.3+i*.17)%1;if(w){w.visible=run&&t>1&&t<picks.at(-1);w.position.set(x,y+TIP*ms-lift*ph-v*1.1,.35);w.scale.setScalar(.75+v*.7);w.material.opacity=.7*(1-v)*cl(v*6);}
+      const w=waves[i],v=(clock*1.3+i*.17)%1;if(w){w.visible=run&&t>1&&t<m.picks.at(-1);w.position.set(x,y+TIP*ms-Math.ceil(m.live.length/C)*ph-v*1.1,.35);w.scale.setScalar(.75+v*.7);w.material.opacity=.7*(1-v)*cl(v*6);}
       /* 上のライト */
       const l=L[i],[c,s]=g.light(i,t,run),q=near(bang!=null&&bang<.8?22:12);l.c.lerp(CO.set(c),q);l.v+=(s-l.v)*q;if(bang!=null)l.v+=.35*Math.exp(-bang*3)*near(11);
       l.o.position.set(m.x,6.66,-.5).lerp(facing(cam,cx(i),3.22,D+.5),fin);l.o.scale.setScalar(mix(1,Math.min(1,colW/2.6)*.95,fin));l.tilt=(run?Math.sin(t*1.9+i*1.7)*.2*seek:0);
@@ -146,6 +145,13 @@ const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),
       if(l.spot){l.spot.position.set(0,.3,mix(1.2,2.6,fin)).applyQuaternion(F).add(l.o.position);l.spot.target.position.set(Math.sin(l.tilt)*6.5,-6.5,mix(.9,0,fin)).applyQuaternion(F).add(l.o.position);}l.show();
       l.x=l.o.position.x+Math.sin(l.tilt)*6.5; // 箱の中で光が当たる所
     });
+    /* 演出を知らせる帯。その人の磁石に重ねる。弾かれるまでは、昇格と離脱のどちらになるかを見せない */
+    M.forEach((m,i)=>{
+      const e=run&&t<g.T?g.ev[i].find(e=>t>=e.at&&t<e.at+LONG(e)):null,u=e?(t-e.at)*QUICK:0;
+      const s=!e?'':e.t==='repel'?'反発':u<1.45?'磁力反転':e.drop&&(!e.item||u>2.15)?'離脱':'昇格';
+      if(s!==m.tell){m.tell=s;m.b.hidden=!s;if(s){m.b.textContent=s;m.b.className=s==='昇格'?'win':s==='離脱'?'out':'';void m.b.offsetWidth;m.b.classList.add('pop');say(`${N[i]}　${s}`);if(!u||s==='反発'||s==='磁力反転')se('reveal',.7,.6);}}
+      if(s){const v=V1.set(m.p.x,m.p.y-.58*ms,.8).project(cam);m.b.style.left=`${(v.x+1)*50}%`;m.b.style.top=`${(1-v.y)*50}%`;}
+    });
     /* 結果の前は暗くして、出た瞬間に明るくする */
     const lit=!run||t<pull+.35?1:t<res?mix(1,tone.low,cl((t-pull-.35)/.4)):mix(tone.low,1,cl((t-res)/.18));
     P.forEach(p=>{
@@ -153,25 +159,26 @@ const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),
       if(p.who<0||!run||t<p.at){
         p.o.position.set(x,y,z+box.position.z);p.o.quaternion.copy(p.q);p.o.scale.setScalar(.8);p.o.turn.rotation.x=TAU/2;p.o.halo(0);p.o.visible=box.visible;
         /* 吸い付く前に震えだす。拾われる札は、その直前に浮く */
-        if(run&&t<picks.at(-1)){const q=p.at??picks.at(-1),u=cl((t-q+.7)/.7)**2,k=p.at!=null?1:.35;p.o.position.y+=k*.14*cl((t-q+.2)/.2);p.o.rotateZ(Math.sin(t*46+x*7)*.05*u*k);}
+        if(run&&t<last){const q=p.at??last,u=cl((t-q+.7)/.7)**2,k=p.at!=null?1:.35;p.o.position.y+=k*.14*cl((t-q+.2)/.2);p.o.rotateZ(Math.sin(t*46+x*7)*.05*u*k);}
         let b=0;CO.setRGB(0,0,0);L.forEach(l=>{const w=l.v*Math.exp(-(((x-l.x)/1.5)**2));b+=w;CO.add(C2.copy(l.c).multiplyScalar(w));});
         CO.multiplyScalar(1/Math.max(b,.001)*Math.min(tone.max,b*tone.max*.97)).addScalar(mix(tone.dark,tone.base,cl(house/.62)));p.o.tint(CO.multiplyScalar(run?mix(1,.35,cl((t-pull)/.4)):1));return}
       const m=M[p.who],gone=Math.max(0,t-p.off),f=gone?0:m.f,u=cl((t-p.at)/JUMP),e=u**2.2,v=t-p.at-JUMP,sc=mix(cs,mix(s2,m.sd,m.d),f),i0=m.live.indexOf(p);p.o.visible=gone?box.visible:true;
-      if(p.slot==null)p.slot=i0<0?p.k:i0;else if(i0>=0)p.slot+=(i0-p.slot)*near(9);
+      /* 何列目（gx。まん中が 0）・何段目（gy）か。離脱で空いた所は詰める。2列で最後の段が1枚なら、まん中に置く */
+      if(i0>=0||p.gx==null){const j=Math.max(0,i0),w=C>1&&!(j%2===0&&j===m.live.length-1)?j%2-.5:0,h=Math.floor(j/C);if(p.gx==null){p.gx=w;p.gy=h;}else{p.gx+=(w-p.gx)*near(9);p.gy+=(h-p.gy)*near(9);}}
       /* 磁石の下に縦に並ぶ。大きく並べるときは、画面と平行にする */
-      const at=V1.set(0,TIP*ms*.95-(p.slot+.5)*ph+.05,.12).applyAxisAngle(ZA,m.sway).add(m.p).lerp(facing(cam,cx(p.who),mix(top+TIP*m2-(p.slot+.5)*h2+.02,m.yd(p.slot),m.d),D),f),swing=v>0?Math.sin(v*13)*.24*Math.exp(-v*3.4)*(1-f):0;
+      const at=V1.set(p.gx*pw,TIP*ms*.95-(p.gy+.5)*ph+.05,.12).applyAxisAngle(ZA,m.sway).add(m.p).lerp(facing(cam,cx(p.who)+p.gx*mix(w2,2.3*m.sd+.07,m.d),mix(top+TIP*m2-(p.gy+.5)*h2+.02,m.yd(p.gy),m.d),D),f),swing=v>0?Math.sin(v*13)*.24*Math.exp(-v*3.4)*(1-f):0;
       FQ.identity();if(!gone)FQ.copy(m.F);QT.setFromEuler(EH.set((-.16+swing)*(1-f),0,m.sway*(1-f))).premultiply(FQ);
       p.o.position.set(mix(x,at.x,e),mix(y,at.y,e)+Math.sin(u*TAU/2)*.35,mix(z,at.z,e)+Math.sin(u*TAU/2)*.5);p.o.quaternion.copy(p.q).slerp(QT,e);
       const now=p.now;
       /* 結果の瞬間に、札がひと回り大きくはねる。当たりは大きく */
       p.o.scale.setScalar(mix(.8,sc,e)*(bang!=null&&!gone?1+(now.type==='atari'?.09:.03)*Math.exp(-bang*4.5)*Math.cos(bang*11):1));
-      if(u>=1&&!p.on){p.on=true;fx('snap',p);if(p.who===0)se('snap',1,.85+p.k*.12);if(p.x.type==='atari')once('hit'+p.k,p.at+JUMP,()=>se('sparks',.4,1.2));} // 全員が同時なので、音は1拍に1回
+      if(u>=1&&!p.on){p.on=true;fx('snap',p);once('snap'+p.at.toFixed(2),p.at+JUMP,()=>se('snap',1,.85+p.k*.12));if(p.x.type==='atari')once('hit'+p.at.toFixed(2),p.at+JUMP,()=>se('sparks',.4,1.2));} // 同じ拍に付いた分は、音を1回にまとめる
       /* 飛んでくる間に裏返り、付いたときにはお題が見える */
       const w=cl((t-p.at-.08)/.42),open=w>.45;p.o.turn.rotation.x=TAU/2*(1+back(w));
-      let dy=0,dz=0,rx=0,rz=0;
-      p.ev.forEach((q,i)=>{const w=(t-q.at)*QUICK;if(w<=0)return;const r=q.t==='repel'?repel(p,q,w,(P.find(o=>o.who===p.who&&o.k===(p.k===q.k?q.o:q.k)).slot??0)-p.slot,ph,sc):bounce(p,q,w);dy+=r.y;dz+=r.z;rx+=r.rx||0;rz+=r.rz||0;
+      let dx=0,dy=0,dz=0,rx=0,rz=0;
+      p.ev.forEach((q,i)=>{const w=(t-q.at)*QUICK;if(w<=0)return;let r;if(q.t==='repel'){const o=P.find(o=>o.who===p.who&&o.k===(p.k===q.k?q.o:q.k));r=repel(p,q,w,((o.gx??0)-p.gx)*pw,(o.gy??0)-p.gy,o.k>p.k,ph,sc);}else r=bounce(p,q,w);dx+=r.x||0;dy+=r.y;dz+=r.z;rx+=r.rx||0;rz+=r.rz||0;
         if(q.k===p.k)r.se.forEach(([at,k,vol,rate,x],j)=>once(`e${p.who}-${p.k}-${i}-${j}`,q.at+at/QUICK,()=>{se(k,vol,rate);if(x)fx(x,p);}));});
-      p.o.position.y+=dy;p.o.position.z+=dz;p.o.rotateX(rx);p.o.rotateZ(rz);p.o.item(now);
+      p.o.position.x+=dx;p.o.position.y+=dy;p.o.position.z+=dz;p.o.rotateX(rx);p.o.rotateZ(rz);p.o.item(now);
       /* 札の明るさ。裏のうちはライトの色に染まる */
       CO.set(L[p.who].c).lerp(WH,open?.88:.35).multiplyScalar(lit);p.o.halo(open&&!gone&&now.type==='atari'?cl((w-.45)*2)*.8*lit**2:0);
       if(gone){ // 離脱：箱に落ちて、暗くなる。台といっしょに引かれていく
@@ -180,7 +187,7 @@ const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),
     });
     if(run){
       once('down',.4,()=>se('reveal',.5,.7));
-      once('pull',pull,()=>{telop('');se('reveal',.9,.55);});once('win',res,()=>{se('snap',1,.8);fanfare(sets.flat());M.forEach(m=>m.live.forEach(p=>fx('win',p)));});
+      once('pull',pull,()=>{se('reveal',.9,.55);});once('win',res,()=>{se('snap',1,.8);fanfare(sets.flat());M.forEach(m=>m.live.forEach(p=>fx('win',p)));});
     }
     K.frame?.({t,clock,dt,run,fin,dark,bang,busy:run&&t<pull,L,M});
   },
@@ -190,10 +197,10 @@ const g={S:K.out||S,cam,opts:[dimOpt()],look:()=>K.look?.(),dress:k=>K.dress(k),
 };
 /* 火花や紙吹雪。kind: snap=吸い付いた・clash=反発でぶつかった・up=昇格・land=離脱して箱に落ちた・win=結果 */
 const fx=(kind,p)=>{if(!calm.matches)K.fx?.(kind,p.o.position,p.now||p.x);};
-/* 反発：2枚が手前に出てぶつかり、片方（q.k）が別のお題に変わる。far: 相手が何段下か、row: 札の間隔、sc: 札の大きさ */
-function repel(p,q,u,far,row,sc){
-  const a=io(cl(u/.4))-io(cl((u-1.45)/.4)),near=u<.65?cl((u-.42)/.23)**2:1-out(cl((u-.65)/.3)),mid=-far/2*row,up=far>0?1:-1; // mid: 2枚の真ん中までの高さ
-  return {y:a*(mid+up*(.56*sc+.42*(1-near))),z:a*1.5,...(p.k===q.k?{rx:TAU*io(cl((u-.65)/.6))}:{rz:Math.sin(cl((u-.65)/.5)*TAU)*.14}),
+/* 反発：2枚が手前に出てぶつかり、片方（q.k）が別のお題に変わる。side: 相手が横にどれだけ離れているか、far: 相手が何段下か、over: 自分が上に来るか、row: 段の間隔、sc: 札の大きさ */
+function repel(p,q,u,side,far,over,row,sc){
+  const a=io(cl(u/.4))-io(cl((u-1.45)/.4)),near=u<.65?cl((u-.42)/.23)**2:1-out(cl((u-.65)/.3)),mid=-far/2*row,up=over?1:-1; // mid: 2枚の真ん中までの高さ
+  return {x:a*side/2,y:a*(mid+up*(.56*sc+.42*(1-near))),z:a*1.5,...(p.k===q.k?{rx:TAU*io(cl((u-.65)/.6))}:{rz:Math.sin(cl((u-.65)/.5)*TAU)*.14}),
     se:[[.65,'snap',1,.75,'clash'],[.66,'last',.7,1.2],[1.8,'snap',.7,1.1]]};
 }
 /* 磁力反転・離脱：札が手前に弾かれる。昇格なら当たりになって戻り、離脱なら戻れずに落ちる */

@@ -15,7 +15,7 @@ window.TVShow=(function(){
   const G=window.TVGame,name=n=>G?G.key(n):n,single=!!G?.single,multi=!!G?.multi;
   const KEY=name('tvmagnet-show'),RANK=name('tvmagnet-ranking'),SET=name('tvmagnet'),KINDS=['repel','flip','drop','steal'],TYPES=[['atari','あたり'],['futsuu','普通'],['hazure','外れ']];
   const LABEL={clear:'達成',limit:'条件'}; // お題の画面に出す、型の名前（クリア型・制限型）
-  const COUNT=G?.id==='stage'?[1,2,3,4]:[1,2,3,4,5,6]; // プレートの枚数（磁台は1人の条件の数）
+  const COUNT=[1,2,3,4,5,6]; // プレートの枚数（磁台は1人の条件の数）
   const SPIN=[3,60]; // 回転の長さで選べる秒数
   const COUNTS=[[0,'なし'],[3,'最後の3秒'],[5,'最後の5秒'],[10,'最後の10秒'],[3600,'毎秒']];
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};

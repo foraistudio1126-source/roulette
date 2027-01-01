@@ -3,7 +3,7 @@ import {$,T,drop,TAU,cl,mix,back,rnd,any,put,mark,tex,flat,rr,sheet,slab,facing,
 import {card,light,ARC,hang} from './parts.js';
 import {shape} from '../float/m3.js';
 const DARK='#3b0906',CREAM='#fff8f7';
-const FACE={atari:['#ffd34f',DARK,'#c9962a'],futsuu:[CREAM,DARK,'#dcb3ad'],hazure:['#7a6361','#fff8f7','#54413f']},GENRE=[['#485c92','#33436e'],['#7a4f94','#59376e'],['#2f7355','#1f523b'],['#a2416f','#752b4f']];
+const FACE={atari:['#ffd34f',DARK,'#c9962a'],futsuu:[CREAM,DARK,'#dcb3ad'],hazure:['#7a6361','#fff8f7','#54413f']},GENRE=[['#485c92','#33436e'],['#7a4f94','#59376e'],['#2f7355','#1f523b'],['#a2416f','#752b4f'],['#9a4a1e','#6e3312'],['#5d5a66','#413f49']];
 const NAMES=['#ffd968','#c3d3ff','#b9ecc4','#fff8f7','#ffc2ba','#e6ccff']; // 名前の札の色
 export default function(){
   const S=new T.Scene(),cam=new T.PerspectiveCamera(34,16/9,.1,80);cam.position.set(0,8.6,14.6);cam.lookAt(0,2.35,0);cam.updateMatrixWorld();
@@ -32,12 +32,12 @@ export default function(){
     o.free=()=>{f.material.map.dispose();[f.material,side,front].forEach(m=>m.dispose());o.removeFromParent()};return o;}
   const waves=[...Array(6)].map(()=>{const m=new T.Mesh(new T.TorusGeometry(1,.05,8,64),flat(CREAM,{transparent:true,depthWrite:false}));m.rotation.x=TAU/4;m.visible=false;S.add(m);return m;});
   /* 札。形はプレートごとに変える */
-  const w=2.3,h=1.12,FORM=[.2,.56,.36,.12].map(r=>[slab(rr(w,h,r),.24,0),sheet(rr(w,h,r),w,h),new T.ShapeGeometry(rr(w+.2,h+.2,r+.1),24)]);let backs=[];
-  const deck=names=>{backs.forEach(t=>t.dispose());backs=names.map((name,k)=>tex(704,343,g=>{g.fillStyle=GENRE[k%4][0];g.fillRect(0,0,704,343);g.translate(352,176);put(g,name,540,240,166,CREAM);}));};
+  const w=2.3,h=1.12,FORM=[.2,.56,.36,.12,.46,.28].map(r=>[slab(rr(w,h,r),.24,0),sheet(rr(w,h,r),w,h),new T.ShapeGeometry(rr(w+.2,h+.2,r+.1),24)]);let backs=[];
+  const deck=names=>{backs.forEach(t=>t.dispose());backs=names.map((name,k)=>tex(704,343,g=>{g.fillStyle=GENRE[k%GENRE.length][0];g.fillRect(0,0,704,343);g.translate(352,176);put(g,name,540,240,166,CREAM);}));};
   const front=x=>tex(704,343,g=>{const [bg,fg]=FACE[x.type],s=`${NAME[x.type]}・${x.genre}`;g.fillStyle=bg;g.fillRect(0,0,704,343);
     let f=44;g.font=`900 ${f}px ${FONT}`;const n=g.measureText(s).width;if(n>440)g.font=`900 ${f*=440/n}px ${FONT}`;const tw=Math.min(n,440);g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(s,(704-tw)/2+28,289);mark(g,x.type,(704-tw)/2-2,287,18,fg);
     g.translate(352,140);put(g,x.text,600,210,146,fg);});
-  const tile=k=>{const [b,face,out]=FORM[k%4];return card({body:b,skin:()=>GENRE[k%4].map(c=>flat(c)),side:(x,i)=>FACE[x.type][i?2:0],face,z:.125,back:backs[k],front,halo:()=>new T.Mesh(out,flat('#e8920c',{transparent:true,opacity:0}))});};
+  const tile=k=>{const [b,face,out]=FORM[k%FORM.length];return card({body:b,skin:()=>GENRE[k%GENRE.length].map(c=>flat(c)),side:(x,i)=>FACE[x.type][i?2:0],face,z:.125,back:backs[k],front,halo:()=>new T.Mesh(out,flat('#e8920c',{transparent:true,opacity:0}))});};
   /* 上のライト：紙のかさ。明るい背景でも見えるように、光は加算せず、色の帯で見せる */
   const LIGHT={idle:['#fffdf5',.6],atari:['#ffc814',1.15],futsuu:['#ffffff',.95],hazure:['#8a93bd',.8],off:['#ffffff',0]};
   const cone=tex(256,512,g=>{g.beginPath();g.moveTo(104,0);g.lineTo(152,0);g.lineTo(246,512);g.lineTo(10,512);g.closePath();const q=g.createLinearGradient(0,0,0,512);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.55,'rgba(255,255,255,.55)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fill();});

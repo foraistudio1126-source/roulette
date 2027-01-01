@@ -22,7 +22,7 @@ const waves=[...Array(6)].map(()=>{const m=new T.Mesh(new T.TorusGeometry(1,.03,
 
 // ── 札 ──
 /* ジャンルの面の色。種別の色（黄・白・灰）と磁石の赤は、見分けがつかなくなるので使わない */
-const GENRE=['#2456e6','#7a3df0','#007f76','#c2357f'];
+const GENRE=['#2456e6','#7a3df0','#007f76','#c2357f','#a34a00','#4a5568'];
 /* お題の面に落ちる、上からの光 [上, 下] */
 const SHADE={atari:['#fffdf0','#ffdc78'],futsuu:['#ffffff','#c9d0e2'],hazure:['#d3d9ea','#8e97b4']};
 const PG=new RoundedBoxGeometry(2.3,1.12,.16,4,.07),PF=new T.PlaneGeometry(2.2,1.02),HG=new T.PlaneGeometry(3.5,2.3);
