@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja" data-design="hig">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>シンプルルーレット — TV MAGNET</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=M+PLUS+Rounded+1c:wght@800;900&family=Noto+Sans+JP:wght@500;700;900&family=Roboto:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="generic/kit.css">
+<link rel="stylesheet" href="wheel/wheel.css">
+</head>
+<body>
+<main id="stage">
+  <div id="world">
+    <div id="bgimg" class="fill"></div>
+    <canvas id="back2d" class="fill" width="1920" height="1080"></canvas>
+    <!-- ルーレット（.unit）が、ここに数の分だけ入る -->
+  </div>
+  <canvas id="confetti" class="fill" width="1920" height="1080" style="position:absolute"></canvas>
+  <div id="load">読み込み中…</div>
+</main>
+<template id="unit"><div class="unit"><canvas class="scene"></canvas><div class="shade"></div><div class="rim"></div>
+  <canvas class="wheel" width="1800" height="1800"></canvas><canvas class="disc"></canvas><canvas class="over"></canvas>
+  <img class="hub" alt=""><img class="pin st" alt=""><canvas class="big fill"></canvas><div class="pin fl"></div><div class="plate" aria-hidden="true"></div></div></template>
+<dialog id="set" aria-label="ルーレットの数とデザイン">
+  <h2>ルーレットの数</h2><div class="pick seg" id="p-many"></div>
+  <h2>デザイン</h2><div class="pick" id="p-design"></div>
+  <h2 id="h-mid">真ん中</h2><div class="pick seg" id="p-mid"></div>
+  <h2>背景</h2><div class="pick" id="p-bg"></div>
+  <button type="button" id="set-close" class="b">閉じる</button>
+</dialog>
+<script src="design.js"></script><!-- 図形と磁力線だけを使う -->
+<script src="generic/shared.js"></script>
+<script src="generic/kit.js"></script>
+<script src="generic/disc.js"></script>
+<script src="wheel/skins.js"></script>
+<script src="wheel/looks.js"></script>
+<script src="wheel/park.js"></script>
+<script>
+/* シンプル：円盤が回り、上の針の所の項目に決まる。同時に9つまで回せて、結果は1つずつ別に決まる。
+   数と見た目は、画面の「デザイン」で選ぶ（描き方は wheel/skins.js・wheel/looks.js・wheel/park.js） */
+{
+const {$,TAU,cl,io,rnd,se,tick,once}=Gen,KEY='tvmagnet-wheel',DESIGNS=[['original','レガシー'],['hig','シンプル'],['m3','ポップ'],['steel','写実'],['dart','ダーツの的'],['cup','ビアポン'],['ferris','観覧車'],['park','観覧車（写実）'],['casino','カジノ'],['board','ボードゲーム']];
+const P=3.2,A=.07,K=P/(1-A)/(1+P*A/2/(1-A)); // 止まりかた、加速の長さ、いちばん速いときの速さ
+const MAX=9,ROWS=[[1],[2],[3],[2,2],[2,3],[3,3],[3,4],[4,4],[4,5]]; // 数ごとの並べ方。上の段の数、下の段の数
+const root=document.documentElement;
+let set={d:'original',bg:{},mag:true,many:1},n=0,items=[],units=[],zoom=1,bits=[],k0=1,busy=true,turnNo=0;
+try{set={...set,...JSON.parse(localStorage.getItem(KEY))};}catch(e){}
+{const q=new URLSearchParams(location.search);if(DESIGNS.some(d=>d[0]===q.get('d')))set.d=q.get('d');if(q.has('mag'))set.mag=q.get('mag')!=='0';if(q.get('bg'))set.bg={...set.bg,[set.d]:q.get('bg')};if(q.has('many'))set.many=+q.get('many');}
+set.many=cl(Math.round(set.many)||1,1,MAX);if(!DESIGNS.some(d=>d[0]===set.d))set.d='original';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(set));}catch(e){}};
+/* ルーレット1つ分：画面の部品と、見た目の一式と、いまの角度 */
+function unit(slot){
+  const el=$('unit').content.firstElementChild.cloneNode(true),part=Object.fromEntries(['scene','shade','rim','wheel','disc','over','hub','big','plate'].map(c=>[c,el.querySelector('.'+c)]));
+  part.pinst=el.querySelector('.pin.st');const pick=i=>part[i],skins=makeSkins(pick);skins.slot=slot;$('world').append(el);
+  return{el,$:pick,skins,slot,skin:null,win:0,ang:0,from:0,to:0,off:0,flap:0,peg:0,x:960,y:478,s:1};
+}
+const some=()=>units.length>1,sets=makeSkins(()=>null); // sets は、背景の一覧などを調べるためだけに使う
+const bgOf=d=>{const l=sets[d].bg;return l.find(b=>b[0]===set.bg[d])?set.bg[d]:l[0][0];};
+function paint(u,lit=-1){u.skin.paint(items,lit);if(!u.skin.kind)u.skins.kit.show();}
+/* 並べる場所と、描く細かさを決める */
+function lay(){
+  const N=units.length,rows=ROWS[N-1],H=912/rows.length,cols=Math.max(...rows),view=units[0].skin?.kind==='scene',GAP=16;
+  let s=1;const four=rows[0]===4;if(N>1)s=view?Math.min(((four?365:1920/cols)-GAP)/850,(H-GAP)/900):Math.min(1920/cols/960,H/960,four?.42:1); // 上に4つ並べるときは、左上と右上のボタンをよける
+  let i=0;rows.forEach((c,r)=>{const W=view?(four&&c===4?365:1920/c):Math.min(1920/c,s*(four?980:1240));for(let q=0;q<c;q++,i++){
+    const u=units[i];u.s=s;if(N===1){u.x=960;u.y=478;u.el.style.transform='';}
+    else{
+      const w=Math.min(1920,(W-GAP)/s),h=Math.min(1080,(H-GAP)/s);u.x=960+(q-(c-1)/2)*W;u.y=12+H*(r+.5);
+      const oy=view?h/2:478;u.el.style.transform=`translate(${u.x-960*s}px,${u.y-oy*s}px) scale(${s})`;
+      if(view){const c=u.$('scene'),g=c.getContext('2d'),z=Math.min(1,Math.max(.4,k0*s));Object.assign(c.style,{left:960-w/2+'px',top:0,width:w+'px',height:h+'px'});c.width=w*z;c.height=h*z;g.imageSmoothingQuality='high';g.drawImage(u.skin.scene(),960-w/2,0,w,h,0,0,c.width,c.height);}
+    }
+    const S=u.skins,k=N>1?k0*s:k0*1.42,z=Math.min(1.8,Math.max(N>1?.35:.6,k)),b=u.$('big');S.k=k;b.width=1920*z;b.height=1080*z;u.skin?.fit?.();
+  }});
+}
+/* 選んだ数と見た目にする。絵がそろってから切り替え、それまでは回せない */
+async function dress(){
+  const no=++turnNo,N=set.many,d=set.d,bg=bgOf(d),grow=N!==units.length;busy=true;Gen.refresh();
+  const next=Array.from({length:N},(_,i)=>units[i]||unit(i)),stop=()=>next.forEach(u=>units.includes(u)||u.el.remove());
+  next.forEach(u=>{if(!u.skin)u.el.hidden=true;});
+  try{
+    for(const u of next){u.skins.many=N>1;await u.skins[d].load?.(bg);if(no!==turnNo)return stop();}
+    const F=sets[d].fonts;if(F)await Promise.race([Promise.all(F.map(f=>document.fonts.load(f,Gen.ITEMS.join('')+'NS0123456789SPIN項目数'))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+  }catch(e){stop();if(no===turnNo){busy=false;Gen.refresh();}throw e;}
+  if(no!==turnNo)return stop();
+  units.slice(N).forEach(u=>u.el.remove());units=next;
+  const skin=units[0].skins[d];Object.assign(root.dataset,{design:d,kind:skin.kind||'flat',rail:skin.rail?'img':'css'});root.toggleAttribute('data-many',N>1);
+  if(skin.rail)document.querySelectorAll('#rail img').forEach((i,k)=>i.src=skin.rail[k]);
+  for(const u of units){
+    const S=u.skins;u.skin=S[d];S.many=N>1;S.mag=set.mag;u.el.hidden=false;clear(u);u.skin.wear?.();
+    if(!u.slot||u.skin.kind==='scene')u.skin.back(bg); // 背景は1枚。観覧車だけは、それぞれが時間帯を覚える
+    if(u.skin.pin)u.el.querySelector('.pin.fl').innerHTML=u.skin.pin;
+    if(u.skin.rim&&N>1){const r=u.skin.rim;u.$('rim').style.cssText=`background-image:url(${u.skin.dir}bg-${bg}.webp);clip-path:circle(${r}px at 960px 478px)`;u.$('shade').style.cssText=`left:${964-r}px;top:${482-r}px;width:${2*r-8}px;height:${2*r-8}px`;}
+  }
+  makeSkins.trim(skin.dir,N);lay();const done=Gen.state==='done'&&!grow;units.forEach(u=>paint(u,done?u.win:-1));
+  busy=false;if(grow)Gen.idle();else Gen.refresh();
+}
+const clear=u=>{const c=u.$('big'),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);};
+const seg=(k,name,on)=>`<button type="button" data-k="${k}" aria-pressed="${on}">${name}</button>`;
+function menu(){
+  const card=(k,name,src,on)=>`<button type="button" data-k="${k}" aria-pressed="${on}"><img src="${src}" alt="">${name}</button>`;
+  $('p-many').innerHTML=Array.from({length:MAX},(_,i)=>seg(i+1,i+1,i+1===set.many)).join('');
+  $('p-design').innerHTML=DESIGNS.map(([k,name])=>card(k,name,`wheel/th-${k}.webp`,k===set.d)).join('');
+  $('h-mid').hidden=$('p-mid').hidden=!sets[set.d].magnet;$('p-mid').innerHTML=seg('on','磁石あり',set.mag)+seg('off','磁石なし',!set.mag);
+  $('p-bg').innerHTML=sets[set.d].bg.map(([k,name])=>card(k,name,`wheel/th-${set.d}-${k}.webp`,k===bgOf(set.d))).join('');
+}
+$('set').onclick=e=>{
+  const b=e.target.closest('[data-k]');
+  if(b){const id=b.parentNode.id,k=b.dataset.k;if(id==='p-many')set.many=+k;else if(id==='p-design')set.d=k;else if(id==='p-mid')set.mag=k==='on';else set.bg={...set.bg,[set.d]:k};save();menu();document.querySelector(`#${id} [data-k="${k}"]`).focus();dress().catch(console.error);}
+  else if(e.target===$('set')||e.target.closest('#set-close'))$('set').close();
+};
+/* 紙吹雪（ポップだけ） */
+const cg=$('confetti').getContext('2d');
+function confetti(clock,dt){
+  if(!bits.length)return;cg.clearRect(0,0,1920,1080);bits=bits.filter(b=>b.y<1160);
+  for(const b of bits){b.vy+=900*dt;b.vx*=1-dt*.9;b.vy*=1-dt*.9;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.w*dt;TVShape(cg,b.k,b.x,b.y,b.s,b.c,b.a);}
+}
+const wipe=()=>{bits=[];cg.clearRect(0,0,1920,1080);units.forEach(u=>u.$('plate').classList.remove('on'));};
+const place=(q,u)=>q.from+(q.to-q.from)*(u<A?u*u*K/(2*A):1-(1-K*A/2)*((1-u)/(1-A))**P); // 進み具合 u のときの盤の角度
+/* くぎに押された針の傾きと、盤の角度 */
+function spin(u,{t,dt,state,clock}){
+  const {skin}=u,before=u.ang,T=skin.stop||6.2;
+  if(state==='run'||state==='done')u.ang=place(u,cl(t/T)); // 少し加速して、あとはゆっくり止まる
+  const w=TAU/(skin.pegs||24),x=u.ang/w,k=Math.floor(x),v=dt?(u.ang-before)/dt:0;
+  if(k!==u.peg){u.peg=k;if(state==='run'&&!skin.quiet&&!u.slot)tick(set.d==='steel'?1500:set.d==='m3'?900:2100,cl(.05+.1*(1-v/14),.04,.14),set.d==='steel'?.045:.025);} // 音は1つ目だけが鳴らす
+  const f=x-k,push=state==='run'&&!skin.quiet?(v>9?.8+.2*Math.sin(clock*70+u.slot):io(cl((f-.45)/.5))):0;u.flap+=(push-u.flap)*Math.min(1,dt*(push>u.flap?60:26));
+  u.el.querySelectorAll('.pin').forEach(p=>p.style.transform=`rotate(${-20*u.flap}deg)`);
+  skin.turn(u.ang,state==='run'&&!Gen.calm?(u.ang-before)*.75:0,{t,dt,state,clock,win:u.win,n,items,off:u.off,T});
+}
+Gen.init({label:'項目数',rail:['wheel/rail.webp','wheel/spin_off.webp'],count:Shared.count(2,12,8),T:7,full:()=>busy,
+  settings(){if(Gen.state==='run')return;menu();$('set').showModal();document.querySelector('#set [aria-pressed=true]').focus();},
+  async ready(){await dress();await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));},
+  fit(k){k0=k;if(units.length)lay();},
+  sync(s){document.querySelectorAll('[data-set]').forEach(b=>b.disabled=s==='run');},
+  idle(c){if(c!==n){n=c;items=Gen.ITEMS.slice(0,n);}wipe();units.forEach(u=>paint(u));},
+  plan(){
+    wipe();
+    for(const u of units){const {skin}=u;u.win=Math.floor(Math.random()*n);const m=skin.slots?.(n)||n,s=u.win+n*Math.floor(Math.random()*m/n);
+      u.off=rnd(-1,1)*(skin.snug||.36)*TAU/m;u.from=u.ang;u.to=-(s*TAU/m+u.off);while(u.to<u.from+TAU*(skin.turns||6.5))u.to+=TAU;
+      this.T=skin.T||7;clear(u);skin.plan?.({win:u.win,n,angle:t=>place(u,t/(skin.stop||6.2))});paint(u);}
+  },
+  step(c){
+    const {t,dt,state,clock}=c,{skin}=units[0],T=skin.stop||6.2;
+    once('lit',skin.lit||T+.15,()=>{units.forEach(u=>paint(u,u.win));if(set.d==='m3'&&!Gen.calm)bits=Array.from({length:90},(_,i)=>{const u=units[i%units.length];return{x:u.x+rnd(-120,120)*u.s,y:u.y-58*u.s,vx:rnd(-1500,1500),vy:rnd(-1500,-300),a:rnd(0,6),w:rnd(-7,7),s:rnd(26,62)*(some()?.7:1),k:['cookie','clover','burst','pentagon','circle','sunny'][Math.floor(rnd(0,6))],c:['#fda499','#fadca3','#adc3fe','#914b43','#485e92','#ffffff'][Math.floor(rnd(0,6))]};});});
+    units.forEach(u=>spin(u,c));
+    const z=state==='idle'||some()?1:1+.42*io(cl((t-T+1.8)/2));zoom+=(z-zoom)*Math.min(1,z<zoom?dt*7:1);Gen.zoom(zoom,960,44);$('world').style.translate=`0 ${(zoom-1)*44}px`; // 1つのときだけ、止まる前に寄る
+    confetti(clock,dt);
+  },
+  done(){const W=units.map(u=>items[u.win]);if(some())units.forEach((u,i)=>Gen.plate(W[i],'',u.$('plate'),units[0].skin.kind==='scene'?620:720));else Gen.plate(W[0]);Gen.say(W.join('、'));se('result_caution',.8);}
+});
+}
+</script>
+</body>
+</html>

@@ -3,22 +3,36 @@
    どれか1つだけ選べて、時間固定を選べるのはプレート1だけ */
 const GENRE_TYPES={limit:'制限型',clear:'クリア型',time:'時間固定'};
 const TVPlateType={
-  /* 磁浮・磁遊のプレート。この3枚に固定で、お題は全部混ぜて抽選する */
-  THREE:['制限型','クリア型','時間型'],
-  blank(i){return {genre:this.THREE[i],atari:[],futsuu:[],hazure:[],...(i===2?{timerMode:true,timerEntries:[]}:{genreType:i?'clear':'limit'})};},
-  isThree(s){return s.plates?.length===3&&s.plates.every((p,i)=>p.genre===this.THREE[i]);},
-  /* ふつうのプレートを、型ごとの3枚にまとめる。型を選んでいないものはクリア型に入れる */
-  three(s){
-    if(this.isThree(s)) return s;
-    const out=[0,1,2].map(i=>this.blank(i)),seen=new Set();
+  /* 磁浮・磁遊のプレート。1人に1つしか吸い付かないので、枚数に上限は無い。
+     制限型のデッキ（1枚以上）→ クリア型のデッキ（1枚以上）→ 時間型（1枚）の順に並べ、お題は全部混ぜて抽選する。
+     名前を付けていないプレートの genre は、型の名前のまま */
+  KINDS:['limit','clear','time'],
+  KIND_NAMES:['制限型','クリア型','時間型'],
+  blank(kind,genre){return {genre:genre||this.KIND_NAMES[kind],atari:[],futsuu:[],hazure:[],...(kind===2?{timerMode:true,timerEntries:[]}:{genreType:this.KINDS[kind]})};},
+  kindOf(p){return p.timerMode?2:p.genreType==='limit'?0:1;},
+  /* 自分で名前を付けたプレートか */
+  named(p){return !!p.genre&&!this.KIND_NAMES.includes(p.genre)&&!/^プレート\d+$/.test(p.genre);},
+  hasItems(p){return p.timerMode?!!p.timerEntries?.length:['atari','futsuu','hazure'].some(t=>p[t]?.length);},
+  isDecks(s){
+    const P=s.plates;if(!P?.length||P.some(p=>p.shareWith!=null||(!p.timerMode&&!['limit','clear'].includes(p.genreType)))) return false;
+    const k=P.map(p=>this.kindOf(p));
+    return k[0]===0&&k.includes(1)&&k.at(-1)===2&&k.filter(x=>x===2).length===1&&k.every((x,i)=>!i||x>=k[i-1]);
+  },
+  /* 磁砲・磁台のプレートを、型ごとのデッキに分ける。型を選んでいないものはクリア型に入れる。名前はそのまま使い、名前もお題も無いものは外す */
+  decks(s){
+    if(this.isDecks(s)) return s;
+    const out=[[],[],[this.blank(2)]],time=out[2][0];
     (s.plates||[]).forEach(p=>{
       if(p.shareWith!=null) return;
-      (p.timerEntries||[]).forEach(e=>out[2].timerEntries.push(e));
-      if(p.timerMode) return;
-      const to=out[p.genreType==='limit'?0:1];
-      ['atari','futsuu','hazure'].forEach(t=>(p[t]||[]).forEach(x=>{if(!seen.has(x)){seen.add(x);to[t].push(x);}}));
+      (p.timerEntries||[]).forEach(e=>time.timerEntries.push(e));
+      if(p.timerMode){if(this.named(p)) time.genre=p.genre;return;}
+      if(!this.named(p)&&!this.hasItems(p)) return;
+      const k=this.kindOf(p),q=this.blank(k,this.named(p)?p.genre:'');
+      ['atari','futsuu','hazure'].forEach(t=>{q[t]=[...(p[t]||[])];});
+      out[k].push(q);
     });
-    s.plates=out;delete s.conflicts;delete s.relations;delete s.plateCount;
+    [0,1].forEach(k=>{if(!out[k].length) out[k].push(this.blank(k));});
+    s.plates=out.flat();delete s.conflicts;delete s.relations;delete s.plateCount;
     return s;
   },
   of:p=>p.shareWith==null&&p.timerMode?'time':GENRE_TYPES[p.genreType]?p.genreType:null,

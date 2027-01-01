@@ -3,7 +3,7 @@
    台は同じカメラの絵を箱に貼り、動いて回る電磁石とライトは、光を焼き付けた立体を置く。
    鉄板だけはその場で描き、同じ景色を映り込ませる。plate*.webp は磁浮の写実と同じ物で、R よごれ G はげ B さび／RG 凹凸 B ざらつき */
 import {T,drop,TAU,cl,mix,rnd,put,mark,tex,flat,rr,slab,R3,FONT,NAME} from '../kit/kit.js';
-import {light} from './parts.js';
+import {light,hang} from './parts.js';
 const M=16,ME=64,MAX=6,W=2.3,H=1.12,D=.10; // M・ME: 絵の明るさの上限（render-stage.py と同じ） MAX: 人数の上限
 const DIR='stage/steel/',img=(n,f)=>new T.TextureLoader().load(`${DIR}${n}.webp`,f,undefined,f);
 /* 鉄板の塗装 [地, 文字]（リニア値）。ジャンルの面は、磁石の赤と青・種別の黄を使わない */
@@ -71,17 +71,27 @@ export default function(){
   for(const i of[0,1,2,3,5,6,7,8])part(.09,.62,.14,-6.8+i*1.7,.36,2.82);
 
   /* ── 光を焼き付けた立体。amb に部屋の明かり、key にその人のライトをかける ── */
-  const baked=n=>{const u={};need(u,'amb',n+'_amb');need(u,'key',n+'_key');const g=new T.BufferGeometry();wait.push(shape(n).then(q=>{g.copy(q);}));return{g,mat:(on={value:new T.Vector3()},a={value:1})=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...U,...u,on,a,ready},
+  const baked=n=>{const u={};need(u,'amb',n+'_amb');need(u,'key',n+'_key');const g=new T.BufferGeometry();const ok=shape(n).then(q=>{g.copy(q);});wait.push(ok);return{g,ok,mat:(on={value:new T.Vector3()},a={value:1})=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...U,...u,on,a,ready},
     vertexShader:'varying vec2 u;void main(){u=vec2(uv.x,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position*2.,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D amb,key;uniform vec3 on;uniform float a,ready;${LIB}void main(){gl_FragColor=vec4((dec(texture2D(amb,u).rgb)*amb0*a+dec(texture2D(key,u).rgb)*on)*ready,1.);}`})}};
   const MG=baked('magnet'),LG=baked('lamp');
+  /* 磁石は1つの立体なので、つながった部品ごとに、回る磁石（0）・名札（1）・つり具（2）に分ける。座標は絵の半分の大きさ */
+  const MP=[0,1,2].map(()=>new T.BufferGeometry());
+  MG.ok.then(()=>{
+    const P=MG.g.attributes.position,I=MG.g.index.array,key=new Map(),id=new Int32Array(P.count),up=[],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;};
+    for(let i=0;i<P.count;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(v=>v.toFixed(3)).join();if(!key.has(k)){key.set(k,up.length);up.push(up.length);}id[i]=key.get(k);}
+    for(let t=0;t<I.length;t+=3)for(const j of [1,2])up[top(id[I[t+j]])]=top(id[I[t]]);
+    const box=new Map();for(let i=0;i<P.count;i++){const r=top(id[i]),y=P.getY(i),b=box.get(r)||[9,-9,9];box.set(r,[Math.min(b[0],y),Math.max(b[1],y),Math.min(b[2],P.getZ(i))]);}
+    const l=[[],[],[]];for(let t=0;t<I.length;t+=3){const [a,b,z]=box.get(top(id[I[t]]));l[a>.43?2:a>-.09&&b<.38&&z>.09?1:0].push(I[t],I[t+1],I[t+2]);}
+    MP.forEach((g,i)=>{for(const k in MG.g.attributes)g.setAttribute(k,MG.g.attributes[k]);g.setIndex(l[i]);});
+  });
   /* 電磁石をつるすワイヤーと、電気のケーブル */
   const wire=new T.MeshStandardMaterial({color:'#8d8a84',roughness:.42,metalness:.9,normalMap:(()=>{const x=tex(64,64,g=>{const d=g.createImageData(64,64);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const v=Math.cos((x+y)/64*TAU*3),i=(y*64+x)*4;d.data[i]=d.data[i+1]=128+90*v;d.data[i+2]=200;d.data[i+3]=255;}g.putImageData(d,0,0);});x.colorSpace=T.NoColorSpace;x.wrapS=x.wrapT=T.RepeatWrapping;x.repeat.set(1,40);return x})()}),rub=new T.MeshStandardMaterial({color:'#17171a',roughness:.5});
   const wireG=new T.CylinderGeometry(.042,.042,14,12),cabG=new T.TubeGeometry(new T.CatmullRomCurve3([[.30,1.02,-.05],[.46,1.25,-.12],[.40,1.9,-.2],[.20,2.8,-.2],[.16,4,-.15],[.14,14,-.1]].map(p=>new T.Vector3(...p))),60,.05,8);
   const nameG=new T.PlaneGeometry(2.06,.70);
   function magnet(name){
-    const o=new T.Group(),on={value:new T.Vector3()},a={value:1},m=MG.mat(on,a),n=tex(824,280,g=>{g.translate(412,144);put(g,name,790,250,220,'#fff');}),f=new T.Mesh(nameG,new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,uniforms:{...U,map:{value:n},A:PT[0].A,on,a,ready},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    const on={value:new T.Vector3()},a={value:1},m=MG.mat(on,a),n=tex(824,280,g=>{g.translate(412,144);put(g,name,790,250,220,'#fff');}),f=new T.Mesh(nameG,new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,uniforms:{...U,map:{value:n},A:PT[0].A,on,a,ready},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:`varying vec2 u;uniform sampler2D map,A;uniform vec3 on;uniform float a,ready;${LIB}void main(){float w=1.-smoothstep(.25,.75,texture2D(A,u*vec2(.7,.5)+.1).g)*.85;gl_FragColor=vec4(vec3(.80,.77,.69)*(amb0*a*.42+on*.75)*ready,texture2D(map,u).a*w);}`}));
-    f.position.set(0,.28,.413);const w=new T.Mesh(wireG,wire);w.position.y=8.4;const b=new T.Mesh(MG.g,m);b.frustumCulled=false;o.add(b,f,w,new T.Mesh(cabG,rub));o.on=on;o.a=a;
+    f.position.set(0,.28,.413);const w=new T.Mesh(wireG,wire);w.position.y=8.4;const [b,p,q]=MP.map(g=>{const b=new T.Mesh(g,m);b.frustumCulled=false;return b;}),o=hang([b],[p,f],[q,w,new T.Mesh(cabG,rub)]);o.on=on;o.a=a;
     o.free=()=>{n.dispose();f.material.dispose();m.dispose();o.removeFromParent()};mags.push(o);return o;}
   let mags=[];
 

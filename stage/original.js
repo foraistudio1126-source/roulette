@@ -1,6 +1,6 @@
 /* 磁台のレガシー。暗い客席で、上のライトが、箱と磁石を照らす */
 import {$,T,RoundedBoxGeometry,TAU,cl,mix,put,tex,std,flat,mesh,world,glow,legacy,cardFace,RED} from '../kit/kit.js';
-import {add,card,light,ARC} from './parts.js';
+import {add,card,light,ARC,hang} from './parts.js';
 const TONE={dark:.1,base:.46,max:.62,low:.22};
 export default function(){
 const S=world(.6),cam=new T.PerspectiveCamera(34,16/9,.1,80);cam.position.set(0,8.6,14.6);cam.lookAt(0,2.35,0);
@@ -15,8 +15,8 @@ box.add(mesh(new RoundedBoxGeometry(W,.2,DZ,4,.08),std('#8f96a9',.6),[0,.1,0]));
 const hG=new T.ExtrudeGeometry(ARC(),{depth:.5,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:4,curveSegments:48});hG.translate(0,0,-.25);
 const tipG=new RoundedBoxGeometry(.63,.42,.6,4,.05),ropeG=new T.CylinderGeometry(.045,.045,14,10),nameG=new T.PlaneGeometry(2.2,.8),nameB=new RoundedBoxGeometry(2.3,.9,.12,4,.05),redM=std(RED,.38),tipM=std('#ffffff',.3),ropeM=std('#8b90a3',.5);
 function magnet(name){
-  const o=new T.Group(),f=new T.Mesh(nameG,flat('#fff',{map:tex(660,240,g=>{g.fillStyle='#11131c';g.fillRect(0,0,660,240);g.translate(330,122);put(g,name,600,200,170,'#fff')})}));f.position.set(0,.28,.42);
-  o.rope=mesh(ropeG,ropeM,[0,8,0]);o.add(mesh(hG,redM),mesh(tipG,tipM,[-.725,-.92,0]),mesh(tipG,tipM,[.725,-.92,0]),o.rope,mesh(nameB,std('#11131c',.5),[0,.28,.35]),f);
+  const f=new T.Mesh(nameG,flat('#fff',{map:tex(660,240,g=>{g.fillStyle='#11131c';g.fillRect(0,0,660,240);g.translate(330,122);put(g,name,600,200,170,'#fff')})}));f.position.set(0,.28,.42);
+  const o=hang([mesh(hG,redM),mesh(tipG,tipM,[-.725,-.92,0]),mesh(tipG,tipM,[.725,-.92,0])],[mesh(nameB,std('#11131c',.5),[0,.28,.35]),f],[mesh(ropeG,ropeM,[0,8,0])]);
   o.free=()=>{f.material.map.dispose();f.material.dispose();o.removeFromParent()};return o;}
 const waves=[...Array(6)].map(()=>{const m=new T.Mesh(new T.TorusGeometry(1,.03,8,64),flat('#ff9a9c',{transparent:true,depthWrite:false}));m.rotation.x=TAU/4;m.visible=false;S.add(m);return m});
 

@@ -1,6 +1,6 @@
 /* 磁台のポップ。色と形の違う札を、弾む磁石が拾い上げる。あたりは紙吹雪、結果は大きな花の形 */
 import {$,T,drop,TAU,cl,mix,back,rnd,any,put,mark,tex,flat,rr,sheet,slab,facing,FONT,NAME} from '../kit/kit.js';
-import {card,light,ARC} from './parts.js';
+import {card,light,ARC,hang} from './parts.js';
 import {shape} from '../float/m3.js';
 const DARK='#3b0906',CREAM='#fff8f7';
 const FACE={atari:['#ffd34f',DARK,'#c9962a'],futsuu:[CREAM,DARK,'#dcb3ad'],hazure:['#7a6361','#fff8f7','#54413f']},GENRE=[['#485c92','#33436e'],['#7a4f94','#59376e'],['#2f7355','#1f523b'],['#a2416f','#752b4f']];
@@ -27,8 +27,8 @@ export default function(){
   const GA=new T.ExtrudeGeometry(ARC(),{depth:.6,bevelEnabled:false,curveSegments:48});GA.translate(0,0,-.3);
   const GT=slab(rr(.62,.44,.1),.66,0),GP=slab(rr(2.34,.92,.46),.16,0),GN=sheet(rr(2.34,.92,.46),2.34,.92),GC=new T.CylinderGeometry(.07,.07,14,12),red=[flat('#c4473d'),flat('#8c2d26')],tip=[flat(CREAM),flat('#d8b7b2')],rope=flat('#8f4a42');
   function magnet(name,i){
-    const o=new T.Group(),c=NAMES[i%NAMES.length],side=flat(new T.Color(c).multiplyScalar(.72)),front=flat(c),f=new T.Mesh(GN,flat('#fff',{map:tex(702,276,g=>{g.fillStyle=c;g.fillRect(0,0,702,276);g.translate(351,140);put(g,name,590,216,170,DARK)})})),at=(m,x,y,z)=>{m.position.set(x,y,z);o.add(m);};
-    o.add(new T.Mesh(GA,red));at(new T.Mesh(GT,tip),-.725,-.92,0);at(new T.Mesh(GT,tip),.725,-.92,0);at(new T.Mesh(GC,rope),0,8,0);at(new T.Mesh(GP,[front,side]),0,.28,.4);at(f,0,.28,.485);
+    const c=NAMES[i%NAMES.length],side=flat(new T.Color(c).multiplyScalar(.72)),front=flat(c),f=new T.Mesh(GN,flat('#fff',{map:tex(702,276,g=>{g.fillStyle=c;g.fillRect(0,0,702,276);g.translate(351,140);put(g,name,590,216,170,DARK)})})),at=(m,x,y,z)=>{m.position.set(x,y,z);return m;};
+    const o=hang([new T.Mesh(GA,red),at(new T.Mesh(GT,tip),-.725,-.92,0),at(new T.Mesh(GT,tip),.725,-.92,0)],[at(new T.Mesh(GP,[front,side]),0,.28,.4),at(f,0,.28,.485)],[at(new T.Mesh(GC,rope),0,8,0)]);
     o.free=()=>{f.material.map.dispose();[f.material,side,front].forEach(m=>m.dispose());o.removeFromParent()};return o;}
   const waves=[...Array(6)].map(()=>{const m=new T.Mesh(new T.TorusGeometry(1,.05,8,64),flat(CREAM,{transparent:true,depthWrite:false}));m.rotation.x=TAU/4;m.visible=false;S.add(m);return m;});
   /* 札。形はプレートごとに変える */

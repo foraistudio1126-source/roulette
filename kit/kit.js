@@ -10,14 +10,14 @@ export const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,u)=>a+(b-a)*u,ou
 export const back=u=>1+2.7*(u-1)**3+1.7*(u-1)**2; // 行き過ぎてから戻る
 export const any=l=>l[Math.floor(Math.random()*l.length)];
 export const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-export const FONT="'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
+export const FONT=(G.flat&&root.dataset.design==='steel'?"'Steel Sign',":'')+"'Noto Sans JP','Hiragino Sans',sans-serif",RED='#ff4245',BLUE='#0091ff',INK='#11131c';
 
 // ── お題（このルーレットの設定から） ──
 export const TYPES=['atari','futsuu','hazure'],NAME={atari:'あたり',futsuu:'普通',hazure:'外れ'};
 export const TONE={atari:['#ffd600','#11131c'],futsuu:['#dfe3ee','#11131c'],hazure:['#4a4c58','#ffffff']}; // 種別の色 [地, 文字]
 const ICON={atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',futsuu:'<circle cx="12" cy="12" r="8"/>',hazure:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const PCT={atari:30,futsuu:40,hazure:30},KEY=G.key('tvmagnet'),FX=window.TVShow.now;
-export const load=()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch{}return G.single&&s.plates?TVPlateType.three(s):s;};
+export const load=()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch{}return G.single&&s.plates?TVPlateType.decks(s):s;};
 let conf={};const pct=t=>Math.max(0,Number(conf.probability?.[t]?.pct??PCT[t])||0); // conf: いまの設定の写し
 /* fx-plan.js に渡す形 */
 export const settings=()=>({...conf,probability:Object.fromEntries(TYPES.map(t=>[t,{pct:pct(t),priority:conf.probability?.[t]?.priority}]))});
@@ -25,13 +25,13 @@ const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}};
 const text=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?m[1]:raw;}; // 以前の「お題 > 難しい版」の行は、お題だけを使う
 /* 設定がまだ無いときだけ使う見本（保存はしない） */
 const SAMPLE=G.single?[
-  {genre:'制限型',genreType:'limit',atari:['全部ラップで話す','オペラ歌手風に話す'],futsuu:['ひそひそ声で話す','ずっと敬語'],hazure:['笑顔で話す']},
-  {genre:'クリア型',genreType:'clear',atari:['一発ギャグ'],futsuu:['ものまね','早口言葉'],hazure:['自己紹介']},
-  {genre:'時間型',timerMode:true,timerEntries:[{seconds:15,milestone:5,type:'atari'},{seconds:30,milestone:10,type:'futsuu'}]}
+  {genre:'話し方',genreType:'limit',atari:['全部ラップで話す','オペラ歌手風に話す'],futsuu:['ひそひそ声で話す','ずっと敬語'],hazure:['笑顔で話す']},
+  {genre:'ひとネタ',genreType:'clear',atari:['一発ギャグ'],futsuu:['ものまね','早口言葉'],hazure:['自己紹介']},
+  {genre:'制限時間',timerMode:true,timerEntries:[{seconds:15,milestone:5,type:'atari'},{seconds:30,milestone:10,type:'futsuu'}]}
 ]:[
   {genre:'お題',genreType:'clear',atari:['即興ラップ','全力ダンス','一発ギャグ'],futsuu:['早口言葉','自己紹介','ものまね'],hazure:['ほめ殺し','恥ずかしい話']},
   {genre:'声',genreType:'limit',atari:['オペラ歌手風','アニメ声'],futsuu:['ひそひそ声','実況アナ風','ロボット口調'],hazure:['いつもの声']},
-  {genre:'語尾',genreType:'limit',atari:['ピコ','でござる'],futsuu:['ですぞ','だニャン','なのだ'],hazure:['語尾は自由']}
+  {genre:'語尾',genreType:'limit',atari:['にゃん','でござる'],futsuu:['ですぞ','だワン','なのだ'],hazure:['語尾は自由']}
 ];
 /* お題のあるプレート。お題は {text, type:種別, genre:プレートの名前, kind:'clear'|'limit'|'time'|null} で、時間には sec と mile（お知らせの間隔）も入る */
 function plates(){
@@ -40,7 +40,7 @@ function plates(){
     const items=p.shareWith==null&&p.timerMode?(p.timerEntries||[]).map(e=>({text:`${e.seconds}秒`,type:e.type||'futsuu',genre,kind:'time',sec:e.seconds,mile:e.milestone}))
       :!src||src.timerMode?[]:TYPES.flatMap(t=>(src[t]||[]).map(x=>({text:text(x),type:t,genre,kind})));
     return {n:i,from:p.shareWith??i,timer:kind==null&&!!p.timerMode&&p.shareWith==null,noun:i===1&&!!p.nounMode&&p.shareWith==null,items};}).filter(g=>g.items.length);
-  const l=read((conf.plates||[]).slice(0,6));return l.length?l:read(SAMPLE);
+  const l=read(G.single?conf.plates||[]:(conf.plates||[]).slice(0,6));return l.length?l:read(SAMPLE);
 }
 export const people=()=>{if(B?.group)return B.group.names;const l=(load().people||G.PEOPLE).map(x=>String(x).trim()).filter(Boolean).slice(0,G.MAX);return l.length<G.MIN?[...l,...G.PEOPLE.slice(l.length,G.MIN)]:l;};
 /* 「固定」で決めた種別。n人分をまとめて返す（1人の番につき1つ使う） */
@@ -57,17 +57,17 @@ export function draw(pool,force,used=new Set()){
 /* 磁浮・磁遊：制限型・クリア型・時間型を全部混ぜたお題。同じ文字のお題は1つにまとめる */
 export let pool=[];
 const readPool=()=>{pool=[...new Map(plates().flatMap(g=>g.items).map(x=>[x.text,x])).values()];};
-/* 磁浮・磁遊の1人分。磁力反転が起きるときは、外れの x が、あとで当たりの up に変わる。「固定」で決めた種別は変えない */
-export function pick1(force,used){
-  const can=!force&&FX.flip.on&&pct('hazure')>0&&pool.some(x=>x.type==='hazure'&&!used.has(x.text))&&pool.some(x=>x.type==='atari'&&!used.has(x.text));
+/* 磁浮・磁遊の1人分。磁力反転が起きるときは、外れの x が、あとで当たりの up に変わる。「固定」で決めた種別は変えない。no なら磁力反転を起こさない */
+export function pick1(force,used,no=false){
+  const can=!no&&!force&&FX.flip.on&&pct('hazure')>0&&pool.some(x=>x.type==='hazure'&&!used.has(x.text))&&pool.some(x=>x.type==='atari'&&!used.has(x.text));
   const flip=can&&Math.random()*100<FX.flip.pct,x=draw(pool,flip?'hazure':force,used);
   return {x,up:flip?any(pool.filter(y=>y.type==='atari'&&!used.has(y.text))):null};
 }
 /* 磁台：1人あたりの条件の数。保存先は磁砲の「プレート数」と同じ */
 export let rows=[];
 function readRows(){
-  const l=plates(),s=$('genre'),max=Math.min(4,l.length),n=cl(Number(conf.plateCount)||3,1,max);
-  s.replaceChildren(...Array.from({length:max},(_,i)=>new Option(`${i+1}つ`,i+1)));s.value=n;rows=l.slice(0,n);
+  const l=plates(),max=Math.min(4,l.length),n=cl(Number(conf.plateCount)||3,1,max);
+  $('cnt').textContent=n;$('btn-m').disabled=n<=1;$('btn-p').disabled=n>=max;rows=l.slice(0,n);
   rows=[...rows.filter(p=>!p.noun),...rows.filter(p=>p.noun)]; // 名詞モードのプレート2は、最後に決まる
 }
 
@@ -75,13 +75,17 @@ function readRows(){
 const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
 /* 助詞・「っ」「。」などが行の頭に、「（ が行の終わりに来ないようにつなぐ */
 const words=s=>{if(!seg)return [...s];const l=[];for(const {segment:x} of seg.segment(s)){const q=l.at(-1);if(q&&(/[「『（(【]$/.test(q)||/^([ぁ-ん]{1,2}|[ァィゥェォッャュョー、。！？!?」』）)】].*)$/.test(x)))l[l.length-1]+=x;else l.push(x);}return l;};
-/* 文字を枠に収める。改行は言葉の切れ目で（1〜3行） */
-export function put(g,text,w,h,max,color,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
+/* 枠に収まるいちばん大きな文字の大きさ s と、行 L。改行は言葉の切れ目で（1〜3行） */
+function wrap(g,text,w,h,max,cut1){ // cut1: 名前など、どの文字の間でも改行してよいもの
   g.font=`900 100px ${FONT}`;const W=cut1?text.match(/.[ぁぃぅぇぉっゃゅょァィゥェォッャュョー]*/gu)||['']:words(text),wid=s=>g.measureText(s).width;let best={s:0};
   const cut=(from,n,L)=>{if(n===1){const l=[...L,W.slice(from).join('')],m=Math.max(...l.map(wid)),s=Math.min(max,w/m*100,h/(l.length*1.18));if(s>best.s*(l.length>(best.L?.length??1)?1.2:1))best={s,L:l};return}
     for(let k=from+1;k<=W.length-n+1;k++)cut(k,n-1,[...L,W.slice(from,k).join('')])};
   for(let n=1;n<=Math.min(3,W.length);n++)cut(0,n,[]);
-  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';
+  return best;
+}
+export function put(g,text,w,h,max,color,cut1,align='center'){
+  const best=wrap(g,text,w,h,max,cut1);
+  g.font=`900 ${best.s}px ${FONT}`;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';
   best.L.forEach((l,i)=>g.fillText(l,0,(i-(best.L.length-1)/2)*best.s*1.18+best.s*.03));
 }
 /* 種別の記号（◎ ○ ×）を描く */
@@ -97,9 +101,14 @@ let ac=null;const buf={};
 async function wake(){
   if(ac){ac.resume();return;}
   ac=new AudioContext();
-  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks'].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
+  await Promise.all(['start','reveal','last','snap','result_caution','result_buzzer','sparks',...(G.id==='stage'?['rotation']:[])].map(async f=>{try{buf[f]=await ac.decodeAudioData(await(await fetch(`se/se_${f}.mp3`)).arrayBuffer());}catch{}}));
 }
-export function se(k,v=1,r=1){if(!buf[k]||'board' in root.dataset)return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();}
+export function se(k,v=1,r=1,sec){if(!buf[k]||'board' in root.dataset)return;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.playbackRate.value=r;a.gain.value=v;s.connect(a).connect(ac.destination);s.start(0,0,sec??buf[k].duration);}
+/* 鳴らし続ける音。返り値の関数で止める（ms かけて遅く・小さくする） */
+export function loop(k,v=1){
+  if(!buf[k]||'board' in root.dataset)return null;const s=ac.createBufferSource(),a=ac.createGain();s.buffer=buf[k];s.loop=true;a.gain.value=v;s.connect(a).connect(ac.destination);s.start();
+  return ms=>{const t=ac.currentTime,e=t+(ms||30)/1000;s.playbackRate.setValueAtTime(1,t);s.playbackRate.linearRampToValueAtTime(ms?.4:1,e);a.gain.setValueAtTime(v,t);a.gain.linearRampToValueAtTime(0,e);s.stop(e+.05);};
+}
 function beep(hz,ms){if(!ac||'board' in root.dataset)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.frequency.value=hz;a.gain.setValueAtTime(.22,t);a.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+ms/1000);}
 /* 決まった瞬間の音。いちばん多い種別に合わせる。数が並んだら「優先度」の高いほう */
 export function fanfare(items){
@@ -127,10 +136,10 @@ export const cardFace=(x,open)=>tex(704,326,g=>{
   g.fillStyle='#fff';g.fillRect(0,0,704,326);const H=open?74:42,[bg,fg]=open?TONE[x.type]:[RED,'#fff'];g.fillStyle=bg;g.fillRect(0,326-H,704,H);
   if(open){const s=`${NAME[x.type]}・${x.genre}`;let f=46;g.font=`900 ${f}px ${FONT}`;const w=g.measureText(s).width;if(w>590)g.font=`900 ${f*=590/w}px ${FONT}`;const tw=Math.min(w,590);g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(s,(704-tw)/2+30,291);mark(g,x.type,(704-tw)/2,289,19,fg);}
   g.translate(352,(326-H)/2+4);put(g,x.text,640,open?228:250,150,INK);});
-export function card(x){
-  const o=new T.Group(),b=new T.Mesh(PG,std('#ffffff',.4)),f=new T.Mesh(PF,flat('#ffffff',{map:cardFace(x)}));f.position.z=.083;b.castShadow=true;o.add(b,f);
+export function card(x,opened=false){
+  const o=new T.Group(),b=new T.Mesh(PG,std('#ffffff',.4)),f=new T.Mesh(PF,flat('#ffffff',{map:cardFace(x,opened)}));f.position.z=.083;b.castShadow=true;o.add(b,f);
   o.dim=v=>{b.material.color.setScalar(v);f.material.color.setScalar(v);};
-  let cur=x,opened=false;
+  let cur=x;
   /* 書いてあるお題と、種別を見せるかを変える。同じなら何もしない */
   o.show=(y,open)=>{if(y===cur&&open===opened)return;cur=y;opened=open;f.material.map.dispose();f.material.map=cardFace(y,open);};
   o.open=()=>o.show(cur,true);
@@ -153,44 +162,89 @@ export function legacy(S,g,w,at=[0,0]){
 export const facing=(cam,x,y,d)=>new T.Vector3(x,y,-d).applyQuaternion(cam.quaternion).add(cam.position);
 
 // ── 画面 ──
-$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div><canvas id="gl"></canvas><div id="flash"></div><div id="kind" hidden></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
-  <a id="back" class="b c up" href="home.html?r=${G.id}">← ホーム</a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false">設定</button>
-  <button type="button" id="btn-hide" class="b c low">非表示</button>
-  <label id="pick" class="b c low"><span>${G.id==='stage'?'1人の条件':'話す人'}</span><select id="genre"></select></label>
+/* ボタンの置き場所・表記・「非表示」は、同じデザインの磁砲にそろえる（場所の基準は磁砲のレガシー。kit.css の data-ui）。
+   OLD: レガシーと写実。磁砲と同じく、文字は HOME・TIMER START など */
+root.dataset.ui='';
+const OLD=['original','steel'].includes(root.dataset.design),SLIDE='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>';
+const sign=n=>root.dataset.design==='original'?(n==='gear'?SLIDE:''):root.dataset.design==='steel'&&n!=='eyeoff'?'':window.TVDesign.icon(root.dataset.design==='m3'&&n==='back'?'home':n);
+/* ボタンの印と文字 */
+export const label=(e,n,t)=>{const k=n+t;if(e.dataset.k===k)return;e.dataset.k=k;e.innerHTML=(n?sign(n):'')+'<span></span>';e.lastChild.textContent=t;};
+$('stage').insertAdjacentHTML('afterbegin',`<div id="drop"></div>${G.flat?'<div id="veil"></div>':''}<canvas id="gl"></canvas><div id="full" hidden><div id="full-head"></div><div id="full-card"></div></div><div id="flash"></div><div id="telop" hidden></div><div id="rehearsal" hidden>REHEARSAL</div>
+  <a id="back" class="b c up" href="home.html?r=${G.id}"></a><button type="button" id="to-set" class="b c up" aria-haspopup="dialog" aria-expanded="false"></button>
+  <button type="button" id="btn-hide" class="b c low"></button>
+  ${G.id==='stage'?`<div id="count" class="b c low" role="group" aria-label="1人の条件の数"><span>1人の条件</span><button type="button" id="btn-m" aria-label="条件を減らす">－</button><output id="cnt"></output><button type="button" id="btn-p" aria-label="条件を増やす">＋</button></div>`:''}
+  <label id="pick" class="b c low pick" hidden><span>話す人</span><select id="genre"></select></label>
   <button type="button" id="btn-spin" class="b c low" disabled>SPIN</button>
-  <a id="credit" class="c" href="https://otologic.jp" target="_blank" rel="noopener">効果音: OtoLogic（CC BY 4.0）</a><div id="say" role="status"></div>`);
-export const R3=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
+  <div id="say" role="status"></div>`);
+document.body.insertAdjacentHTML('beforeend',`<button type="button" id="btn-show" class="c" aria-label="ボタンを表示する">${root.dataset.design==='original'?'表示':window.TVDesign.icon('eye')}</button><div id="air-note" role="status" hidden></div>`);
+label($('back'),'back',OLD?'← HOME':'ホーム');label($('to-set'),'gear','設定');label($('btn-hide'),'eyeoff','非表示');
+export const R3=G.flat?null:new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});if(R3){R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;} // 二次元版は、同じ canvas に自分で描く
 export const say=s=>{$('say').textContent=s;};
-/* 磁力反転などを知らせる帯。tone: '' か 'win'（昇格） */
+/* 磁力反転などを知らせる帯。tone: ''・'win'（昇格）・'rob'（乗っ取り） */
 export function telop(s,tone=''){const e=$('telop');e.hidden=!s;if(!s)return;e.textContent=s;e.className=tone;void e.offsetWidth;e.classList.add('pop');say(s);}
-export function showKind(x){const k=$('kind');k.dataset.t=x.type;k.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${ICON[x.type]}</svg><span></span><span></span>`;
-  const [a,b]=k.querySelectorAll('span');a.textContent=NAME[x.type];b.textContent=x.genre;b.style.fontWeight=500;k.hidden=false;k.classList.add('pop');}
+/* 札 {el,w,h} の、画面の中での場所（画面の幅と高さを1とした x,y,w,h） */
+export function spot(cam,{el,w,h}){
+  el.updateWorldMatrix(true,false);
+  const q=[-1,1].flatMap(x=>[-1,1].map(y=>new T.Vector3(x*w/2,y*h/2,0).applyMatrix4(el.matrixWorld).project(cam))),X=q.map(v=>v.x/2+.5),Y=q.map(v=>.5-v.y/2),x=Math.min(...X),y=Math.min(...Y);
+  return {x,y,w:Math.max(...X)-x,h:Math.max(...Y)-y};
+}
+
+/* 全体表示：決まったお題を、種別の色のカードで画面いっぱいに出す。色と形はデザインごとに、磁砲の全体表示と同じ（kit.css の #full）
+   u=0 で札と同じ場所・大きさ（at: spot の値）、1 で全体 */
+const LOOK=root.dataset.design,svg=(s,o='')=>`<svg viewBox="0 0 100 100" aria-hidden="true"${o}>${s}</svg>`,star=(n,r)=>`<polygon points="${Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n-Math.PI/2,q=i%2?r:50;return `${(50+Math.cos(a)*q).toFixed(1)},${(50+Math.sin(a)*q).toFixed(1)}`}).join(' ')}"/>`;
+const icon=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${ICON[t]}</svg>`,LIST='<path d="M32 38h36M32 50h36M32 62h24"/>',DISC='<circle cx="50" cy="50" r="50"/>';
+/* カードの中の大きな図形と、見出しの印 */
+const DECO={original:t=>svg({atari:star(8,39),futsuu:DISC,hazure:'<polygon points="50,0 100,50 50,100 0,50"/>'}[t]),hig:icon,m3:t=>TVDesign.shape({atari:'sunny',futsuu:'circle',hazure:'square'}[t]),steel:()=>''}[LOOK];
+const HEAD={original:t=>svg((t==='atari'?star(12,38):DISC)+LIST),hig:()=>'',m3:t=>TVDesign.shape({atari:'burst',futsuu:'softburst',hazure:'circle'}[t])+svg(LIST),steel:()=>''}[LOOK];
+export const CARD='left:var(--side);top:var(--top);width:calc(100cqw - 2*var(--side));height:calc(56.25cqw - var(--top) - var(--low))'; // カードの場所（全体になったとき）
+let shown=null,drawn=0;
+export function full(x,u,at){
+  const f=$('full'),c=$('full-card');if(u<=0){if(shown){f.hidden=true;shown=null;}return;}
+  if(shown!==x){
+    shown=x;drawn=-1;f.hidden=false;f.dataset.t=x.type;
+    $('full-head').innerHTML=`${HEAD(x.type)}<span>今回のお題</span>`;
+    c.innerHTML=`<div class="deco">${DECO(x.type)}</div><div class="h">${icon(x.type)}<b>${NAME[x.type]}</b><span></span></div><div class="t"></div>`;
+    c.querySelector('.h span').textContent=/^プレート\d+$/.test(x.genre)?'':x.genre;
+    const k=1920/$('stage').clientWidth,q=getComputedStyle(c),px=n=>parseFloat(q[n]),w=(c.clientWidth-px('paddingLeft')-px('paddingRight'))*k-3,h=(c.clientHeight-px('paddingTop')-px('paddingBottom')-c.querySelector('.h').offsetHeight)*k-12,t=c.querySelector('.t'),fit=cut1=>wrap(document.createElement('canvas').getContext('2d'),x.text,w,h,560,cut1);
+    let b=fit();if(b.s<140){const f=fit(true);if(f.s>b.s*1.2)b=f;} // 切れ目の無い長い言葉は、途中で改行する
+    t.style.fontSize=b.s/19.2+'cqw';t.replaceChildren(...b.L.map(l=>{const d=document.createElement('div');d.textContent=l;return d;}));
+    const r=t.scrollWidth*k/w;if(r>1)t.style.fontSize=b.s/r/19.2+'cqw'; // 記号などで、計算より幅が広くなったとき
+  }
+  if(drawn===(u=Math.min(1,u)))return;drawn=u;
+  f.style.setProperty('--u',cl(u*3));
+  if(u===1){c.style.transform='';return;}
+  const e=out(u),W=$('stage').clientWidth,H=W*9/16,w=c.offsetWidth,h=c.offsetHeight;
+  c.style.transform=`translate(${mix(at.x*W-c.offsetLeft,0,e)}px,${mix(at.y*H-c.offsetTop,0,e)}px) scale(${mix(at.w*W/w,1,e)},${mix(at.h*H/h,1,e)})`;
+}
 
 // ── 進行 ──
 let fired=new Set(),now={t:0,clock:0,state:'idle'};
 /* 時刻 at を過ぎたら1回だけ f を呼ぶ */
 export const once=(k,at,f)=>{if(now.t>=at&&!fired.has(k)){fired.add(k);f()}};
 /* ── 磁力反転（磁浮） ── v: 最後の1枚に決まってからの秒数。磁石が裏返って札を引き付け、もう一度裏返って、当たりになった札を打ち上げる
-   k: 磁石に付いている度合い（0〜1）、roll: 磁石の回転、spin: 札の回転、up: もう当たりに変わったか */
+   k: 磁石に付いている度合い（0〜1）、roll: 磁石の回転、spin: 札の回転、up: もう当たりに変わったか、
+   lift・near: 弾かれた勢いは上に逃がし、回る間は少し内側に寄せる（横に行き過ぎると、画面の端から出る） */
 export const FLIP=3;
 export function pull(v){
   const k=v<1.65?cl((v-.7)/.3)**2.2:1-back(cl((v-1.65)/.6))*cl((v-1.65)/.12);
-  return {k:v>=2.25?0:k,roll:Math.PI*(io(cl((v-.3)/.4))+io(cl((v-1.5)/.35))),spin:TAU*out(cl((v-1.65)/.8)),up:v>1.76,shake:v>1&&v<1.65?Math.sin(v*70)*.05:0};
+  const spin=TAU*out(cl((v-1.65)/.8));
+  return {k:v>=2.25?0:Math.max(0,k),lift:Math.max(0,-k)*1.2,near:1-(1-Math.cos(spin))*.04,roll:Math.PI*(io(cl((v-.3)/.4))+io(cl((v-1.5)/.35))),spin,up:v>1.76,shake:v>1&&v<1.65?Math.sin(v*70)*.05:0};
 }
 export function pullSound(end){
   once('m1',end+.3,()=>{telop('磁力反転');se('reveal',.8,.6);});once('m2',end+1,()=>se('snap',1,.7));once('m3',end+1.65,()=>{se('last',.9);se('sparks',.7);});once('m4',end+1.9,()=>telop('あたりに昇格','win'));
 }
 /* 「回転の長さ」で決めた秒数。0 なら標準 */
 export const spinSec=()=>FX.spin;
-/* g: {S,cam, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札, names()＝人の名前, magnets()＝人ごとの磁石（磁台のバトルで押す所）, turns()＝何人分か, chars()＝使う文字} */
+/* g: {S,cam（二次元では無し。磁台は代わりに size(幅)）, lay()＝次のお題を決めて並べる, plan()＝SPIN。長さを g.T に入れる, step({t,clock,state,dt}), done()＝結果, hits()＝押せる札（box があれば、札のかわりにその場所）, names()＝人の名前, magnets()＝人ごとの磁石（磁台のバトルで押す所）, turns()＝何人分か, chars()＝使う文字, dress(名前)＝背景, opts＝「設定」に足す項目（look.js）} */
+const sound=loop; // run の中の loop は、毎コマの処理
 export async function run(g){
   const btn=$('btn-spin'),read=()=>{conf=load();(G.id==='stage'?readRows:readPool)();const r=conf.rehearsal;$('rehearsal').hidden=!(r?.enabled&&r.showBadge!==false);};
-  $('pick').hidden=G.id!=='stage';
-  const sc=score({se,beep,say,calm}),lk=look(g.dress);
+  const lock=on=>{if(G.id==='stage')$('count').inert=on;}; // 回している間は、条件の数を変えられない
+  const sc=score({se,beep,say,calm,label,old:OLD,play:sound,tock:(i,u)=>g.tock?.(i,u)}),lk=look(g.dress,g.opts);
   /* バトルの進み方（battle.js）は、磁砲と同じ名前でここを見る */
   Object.defineProperties(window,{showingResult:{get:()=>now.state==='done'},timerActive:{get:sc.timing},busy:{get:()=>now.state==='run'}});window.TVRecord=sc.save;
-  let last=0;
-  const idle=()=>{now.state='idle';now.t=0;fired=new Set();$('kind').hidden=true;telop('');say('');g.lay();btn.textContent='SPIN';$('genre').disabled=false;sc.reset();};
+  g.dial=sc.dial;let last=0; // 磁台：タイマーの間の、その人の磁石の回り方
+  const idle=()=>{now.state='idle';now.t=0;fired=new Set();telop('');say('');g.lay();label(btn,'','SPIN');lk.lock(false);lock(false);sc.reset(g.names());};
   function press(){
     if(sc.locked())return;
     if(B?.on){B.check();if('over' in root.dataset)return;if(now.state==='done')sc.save();} // 決めた回数を終えた
@@ -198,26 +252,32 @@ export async function run(g){
     if(now.state!=='idle')return;
     wake().then(()=>{if(now.t<.5)se('start',.7);});
     advance(g.turns()); // 「固定」は、SPIN したときに進める
-    fired=new Set();now.t=0;now.state='run';g.plan();$('genre').disabled=true;sc.begin();
+    fired=new Set();now.t=0;now.state='run';g.plan();lock(true);lk.lock(true);sc.begin();
     if(calm.matches)now.t=g.T;
   }
   btn.onclick=press;
-  if(G.id==='stage')$('genre').onchange=()=>{const s=load();s.plateCount=Number($('genre').value);save(s);read();idle();};
+  g.redo=()=>{if(now.state==='idle')idle();}; // 回す前なら、並べ直す
+  const step=d=>{if(sc.locked()||now.state==='run')return;const s=load();s.plateCount=Number($('cnt').textContent)+d;save(s);read();idle();};
+  if(G.id==='stage'){$('btn-m').onclick=()=>step(-1);$('btn-p').onclick=()=>step(1);}
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(!calm.matches)now.clock+=dt;if(now.state!=='idle')now.t+=dt;
-    if(now.state==='run'&&now.t>=g.T){now.state='done';btn.textContent='もう一度';$('genre').disabled=false;g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1,g.magnets?.());}
-    g.step({...now,dt});sc.frame(g.cam);R3.render(g.S,g.cam);requestAnimationFrame(loop);
+    if(now.state==='run'&&now.t>=g.T){now.state='done';OLD?label(btn,'','SPIN'):label(btn,'spin','もう一度');lk.lock(false);lock(false);g.step({...now,dt});telop('');g.done();sc.done(g.hits(),g.names(),rows.length||1,g.magnets?.());}
+    g.step({...now,dt});sc.frame(g.cam);if(g.S)R3.render(g.S,g.cam);requestAnimationFrame(loop);
   }
-  const fit=()=>{const w=$('stage').clientWidth;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
+  const fit=()=>{const w=$('stage').clientWidth;if(!g.S){g.size?.(w);return;}R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(w,w*9/16,false);};
   new ResizeObserver(fit).observe($('stage'));
   // ── 「非表示」とキー（スペース = SPIN・もう一度、H = 非表示） ──
   let hide=false,peek=0,byTab=false;
-  const air=()=>root.classList.toggle('onair',hide&&performance.now()>=peek);
-  const toggle=()=>{lk.close();hide=!hide;peek=0;$('btn-hide').textContent=hide?'表示':'非表示';air();};
-  $('btn-hide').onclick=toggle;
+  /* onair: ボタンを全部消した / offair: マウスを動かした間だけ、下の段と隅の「表示」が戻る（ホーム・設定・非表示は隠したまま。磁砲の onair.js と同じ） */
+  const air=()=>{const p=performance.now()<peek;root.classList.toggle('onair',hide&&!p);root.classList.toggle('offair',hide&&p);};
+  const toggle=()=>{lk.close();hide=!hide;peek=0;air();};
+  const note=$('air-note');let noteTimer=0;
+  $('btn-hide').onclick=e=>{toggle();if(!e.isTrusted)return; // 押して隠したときだけ、戻し方とキーを知らせる
+    note.innerHTML=`ボタンを隠しました。マウスを動かすか画面に触れると戻ります<br>スペース＝SPIN　T＝タイマー　Enter＝結果発表　${B?.on?'':'R＝ランキング　'}N＝${B?.group?'次の回戦':'次の人'}`;note.hidden=false;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note.hidden=true;},5000);};
+  $('btn-show').onclick=toggle;
   const wakeUi=()=>{if(!hide)return;peek=performance.now()+2500;air();setTimeout(air,2520);};
   addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&(e.movementX||e.movementY))wakeUi();});
-  addEventListener('pointerdown',e=>{byTab=false;if(e.pointerType==='touch')wakeUi();},true);
+  addEventListener('pointerdown',e=>{byTab=false;if(!e.target.closest?.('#btn-hide'))note.hidden=true;if(e.pointerType==='touch'&&!e.target.closest?.('#hits button'))wakeUi();},true);
   addEventListener('keydown',e=>{
     if(e.key==='Tab'){byTab=true;return;}
     if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('select'))return;

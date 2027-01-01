@@ -1,6 +1,6 @@
 """鉄工所の電磁石 (roulette-steel.html) の画像部品を Blender Cycles で描き出す。
-使い方: OUT=steel FONTS=<フォントの置き場所> [THEME=rust|paint|furnace] python tools/render-steel.py [bg bare face plate sign board panel beam]
-THEME は背景違い。描き直すのは bg と bare だけでよい（furnace は光が違うので panel も）
+使い方: OUT=steel FONTS=<フォントの置き場所> [THEME=rust|paint|furnace] python tools/render-steel.py [bg bare void face plate sign board panel beam]
+THEME は背景違い。描き直すのは bg と bare（磁浮は void も）だけでよい（furnace は光が違うので panel も）
 必要: Python 3.11, bpy 4.5, pillow / BIZ UDGothic Bold, Dela Gothic One, Oswald
 """
 import bpy,bmesh,math,random,sys,os,tempfile,numpy as np
@@ -325,6 +325,18 @@ if 'bare' in PARTS: # 操作盤のない壁。操作盤を隠したとき、背�
     for o in PANEL:o.hide_render=True
     for k in('day','dim'):light(k);shoot('bare_'+k+SUF,(440,880,1050,200))
     for o,h in zip(PANEL,hid):o.hide_render=h
+if 'void' in PARTS: # 電磁石もケーブルもない壁（磁浮の二次元で、磁石を動かす決まり方に使う）。ふちをぼかして、背景の上に重ねる
+    hid=[(o,o.hide_render) for o in ALL if o.name.split('.')[0] in('base','shell','cu','cufill','groove','face','seam','boss','bosshex','term','cb') or(o.name.split('.')[0] in('w','h') and (o.location-Vector(at(0))).xy.length<1.9)]
+    for o,_ in hid:o.hide_render=True
+    VB=os.environ.get('VB') # VB=1: 回転灯の光だけを描く（背景の種類によらない）
+    if VB:
+        light('beam')
+        for k in range(24):
+            for q,(X,Y) in enumerate(LAMPS):
+                th=math.radians(-90+(1 if q==0 else -1)*15*k);v=Vector((math.cos(th),math.sin(th),-.42));spots[q*2].rotation_euler=v.to_track_quat('-Z','Y').to_euler()
+            shoot('vbeam_%02d'%k,(620,0,1080,800),50,16)
+    for k in() if VB else('day','dim'):light(k);shoot('void_'+k+SUF,(620,0,1080,800))
+    for o,h in hid:o.hide_render=h
 if 'panel' in PARTS:
     light('day');pc=(690,950,730,106)
     for n,k in(('p_off',dict(spin='spinoff')),('p_ready',dict(timer='tready')),('p_run',dict(spin='spinoff',timer='trun')),('p_down',dict(down=True,timer='tready')),('p_rundown',dict(down=True,spin='spinoff',timer='trun'))):

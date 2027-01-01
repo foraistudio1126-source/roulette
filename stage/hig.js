@@ -1,6 +1,6 @@
 /* 磁台のシンプル。暗い舞台に、赤と青の磁石と、細い光の線だけ。陰影をつけず、札は種別の色そのもので見せる */
 import {$,T,drop,TAU,cl,mix,put,mark,tex,flat,rr,sheet,slab,FONT,RED,BLUE,NAME} from '../kit/kit.js';
-import {add,card,light,spark,ARC} from './parts.js';
+import {add,card,light,spark,ARC,hang} from './parts.js';
 const INK='#0a0b12',DARK='#1a1d29',EDGE='#6d7387';
 /* 種別の色 [地, 文字] と、ジャンルの線の色。黄・赤・磁石の青は使わない */
 const FACE={atari:['#ffd600',INK],futsuu:['#ffffff',INK],hazure:['#41444f','#ffffff']},GENRE=['#8fb4ff','#c99bff','#5fd6c3','#ff9ccb'];
@@ -15,8 +15,8 @@ export default function(){
   const part=h=>{const g=new T.ExtrudeGeometry(ARC(h),{depth:.5,bevelEnabled:false,curveSegments:64});g.translate(0,0,-.25);return g;},GL=part(-1),GR=part(1),GT=new T.BoxGeometry(.55,.36,.5),GP=slab(rr(2.24,.84,.42),.12,0),GN=sheet(rr(2.24,.84,.42),2.24,.84),GE=sheet(rr(2.3,.9,.45),2.3,.9),GC=new T.CylinderGeometry(.022,.022,14,8);
   const red=[flat(RED),flat('#c9282c')],blue=[flat(BLUE),flat('#0069c2')],tipS=flat('#aeb4c6'),letter=(c,color)=>[tipS,tipS,tipS,tipS,flat('#fff',{map:tex(128,84,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,84);g.font=`900 66px ${FONT}`;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(c,64,45);})}),tipS],tipN=letter('N','#c9282c'),tipZ=letter('S','#0069c2'),wire=flat(EDGE),pill=[flat(DARK),flat('#0b0d14')],rim=flat(EDGE);
   function magnet(name){
-    const o=new T.Group(),f=new T.Mesh(GN,flat('#fff',{map:tex(672,252,g=>{g.fillStyle=DARK;g.fillRect(0,0,672,252);g.translate(336,128);put(g,name,570,200,160,'#fff')})})),at=(m,x,y,z)=>{m.position.set(x,y,z);o.add(m);return m;};
-    o.add(new T.Mesh(GL,red),new T.Mesh(GR,blue));at(new T.Mesh(GT,tipN),-.725,-.93,0);at(new T.Mesh(GT,tipZ),.725,-.93,0);at(new T.Mesh(GC,wire),0,8,0);at(new T.Mesh(GP,pill),0,.28,.34);at(new T.Mesh(GE,rim),0,.28,.405);at(f,0,.28,.41);
+    const f=new T.Mesh(GN,flat('#fff',{map:tex(672,252,g=>{g.fillStyle=DARK;g.fillRect(0,0,672,252);g.translate(336,128);put(g,name,570,200,160,'#fff')})})),at=(m,x,y,z)=>{m.position.set(x,y,z);return m;};
+    const o=hang([new T.Mesh(GL,red),new T.Mesh(GR,blue),at(new T.Mesh(GT,tipN),-.725,-.93,0),at(new T.Mesh(GT,tipZ),.725,-.93,0)],[at(new T.Mesh(GP,pill),0,.28,.34),at(new T.Mesh(GE,rim),0,.28,.405),at(f,0,.28,.41)],[at(new T.Mesh(GC,wire),0,8,0)]);
     o.free=()=>{f.material.map.dispose();f.material.dispose();o.removeFromParent()};return o;}
   /* 磁石の下に広がる磁力線。N から S へ、赤から青に変わる */
   const loop=(()=>{const v=(x,y)=>new T.Vector3(x,y,0),g=new T.TubeGeometry(new T.CubicBezierCurve3(v(-.72,.5),v(-1.25,-.75),v(1.25,-.75),v(.72,.5)),48,.026,6),p=g.attributes.position,a=new T.Color('#ff6a6c'),b=new T.Color('#3fabff'),c=[];
