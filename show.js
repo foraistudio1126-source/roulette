@@ -78,7 +78,7 @@ window.TVShow=(function(){
 
   // ══ ホームの「演出」ページ ══
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-  const plates=()=>(read(SET)?.plates||[]).slice(0,6);
+  const plates=()=>(read(SET)?.plates||[]).slice(0,single?undefined:6);
   const lines=l=>(l||[]).map(t=>typeof t==='string'?t:t?.text||'').map(t=>t.split(/\s*[>＞]\s*/)[0].trim()).filter(Boolean);
   function ownItems(){
     const ps=plates(),seen=new Set();

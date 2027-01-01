@@ -138,7 +138,7 @@ summary::after{content:'';flex:none;width:.6rem;height:.6rem;margin:0 .5rem 0 au
   <div class="step"><b>9</b><div><h2>本番では、ボタンを隠す</h2><p>左下の「非表示」を押すと、ボタンがすべて消えます。マウスを動かすと、その間だけ操作のボタンが戻ります。隠したままでも、キーで進められます。</p>
     <table><tr><th scope="row"><kbd>スペース</kbd></th><td>SPIN・もう一度</td></tr><tr><th scope="row"><kbd>T</kbd></th><td>タイマーを始める・止める</td></tr><tr><th scope="row"><kbd>Enter</kbd></th><td>結果発表</td></tr><tr><th scope="row"><kbd>R</kbd></th><td>ランキング</td></tr><tr><th scope="row"><kbd>N</kbd></th><td>次の人</td></tr><tr><th scope="row"><kbd>H</kbd></th><td>ボタンを隠す・戻す</td></tr></table></div></div>
   <h2>ほかの磁石のルーレット</h2>
-  <table><tr><th scope="row">磁浮</th><td>1人が、1つのお題を決めます。お題は制限型・クリア型・時間型の3つに分けて入れます。</td></tr><tr><th scope="row">磁遊</th><td>2〜6人が、1つずつお題を決めます。先に設定の「参加者」で名前を入れます。</td></tr><tr><th scope="row">磁台</th><td>2〜6人が、それぞれ1〜4つのお題を決めます。先に設定の「参加者」で名前を入れます。</td></tr></table>
+  <table><tr><th scope="row">磁浮</th><td>1人が、1つのお題を決めます。お題は、制限型・クリア型・時間型に分けたプレートに入れます。</td></tr><tr><th scope="row">磁遊</th><td>2〜6人が、1つずつお題を決めます。先に設定の「参加者」で名前を入れます。</td></tr><tr><th scope="row">磁台</th><td>2〜6人が、それぞれ1〜4つのお題を決めます。先に設定の「参加者」で名前を入れます。</td></tr></table>
   <p>くわしい説明は<a href="#help">ヘルプ</a>にあります。</p>
   <a id="go" href="home.html?r=jihou">磁砲をはじめる</a>
 </section>
@@ -148,7 +148,7 @@ summary::after{content:'';flex:none;width:.6rem;height:.6rem;margin:0 .5rem 0 au
 {
 const $=id=>document.getElementById(id),SEC=['terms','privacy','help','tutorial'],q=new URLSearchParams(location.search).get('r'),G=window.TVGame,g=q==='more'?'more':G.id||'jihou',one=G.single;
 // ── ヘルプの並び。解説が無いものと、そのルーレットで使わないものは出さない ──
-const SKIP=one?['genre','share','gtype','noun','links','priority','view','flow','goal','repel','draw','drop']:[];
+const SKIP=one?['share','gtype','noun','links','priority','view','flow','goal','repel','draw','drop']:[];
 const GROUP=[['内容',['plates','genre','share','gtype','noun','timer','items','links']],['参加者',g==='play'||g==='stage'?['members']:[]],['確率',['prob','priority']],['固定',['rehearsal']],
   ['演出',['show','view','count','clear','flow','goal','pts','spin','repel','draw','flip','steal','drop','rank','rankby']],['インポート',['import','prompt','keyin','keyout']],['バトル',[...(g==='play'?[]:['turn']),'battle','rounds','bsec','by','intro','brank','people'].sort((a,b)=>(b==='battle')-(a==='battle'))],['デザイン',['design']]];
 const FAQ=[
@@ -156,14 +156,15 @@ const FAQ=[
   ['別の端末でも同じ設定を使いたい','「インポート」の「キーを作成する」でコピーした文字を、別の端末の「キーを入力する」に貼り付けます。ランキング、バトル、写真は移りません。'],
   ['音が出ない','ブラウザは、画面を一度押すまで音を出しません。「SPIN」を押したあとも出ないときは、端末の音量と、ブラウザのタブが消音になっていないかを確かめてください。'],
   ['本番でボタンを映したくない','左下の「非表示」か H キーで隠せます。スペースで SPIN、T でタイマー、Enter で結果発表ができます。'],
+  ['二次元と三次元を切り替えたい','ルーレット画面の右上の「設定」にある「見た目」で選びます。次に開いたときも同じになります。'],
   ['ルーレットごとに設定が違う','磁砲・磁浮・磁遊・磁台の設定は、別々に保存されます。同じルーレットなら、4つのデザインで同じ設定を使います。'],
 ];
 const MORE=[
   ['お題を決める',['ホームの2ページ目の、右下の「設定」で決めます。1行に1つ、2〜20個まで書けます。','ダーツ、ビアポン、シンプル、サイコロで使います。決めていないときは、見本のお題が出ます。']],
   ['ダーツ・ビアポン',['「THROW」を押すと投げて、当たったところの項目に決まります。','ダーツとビアポンは、右上の「設定」で切り替えます。1回に投げる数も、1〜6から選べます。']],
   ['カジノ',['人ごとに玉を1つ投げて、落ちた数字を見ます。人の名前は、磁石のルーレットで登録したものを使います。']],
-  ['シンプル',['円盤を回して、止まったところの項目に決まります。','右上の「デザイン」で、10の見た目と背景を選べます。']],
-  ['ビンゴ',['「SPIN」を押すと、1〜75の玉が1つ出ます。出た番号は、「はじめから」を押すまで出ません。','盤の穴を押すと番号が埋まり、もう一度押すと戻ります。押し間違えても、はじめからやり直さずに直せます。スマホの縦画面では「番号を直す」を使います。']],
+  ['シンプル',['円盤を回して、止まったところの項目に決まります。','右上の「デザイン」で、10の見た目と背景、同時に回すルーレットの数（1〜9）を選べます。']],
+  ['ビンゴ',['「SPIN」を押すと、番号の玉が1つ出ます。出た番号は、「はじめから」を押すまで出ません。','右上の「設定」で、種類（5×5・3×3・4×4・自由）と、出さない数を決められます。出た番号は、種類ごとに別々に残ります。','盤の穴を押すと番号が埋まり、もう一度押すと戻ります。押し間違えても、はじめからやり直さずに直せます。スマホの縦画面では「番号を直す」を使います。']],
   ['サイコロ',['「デフォルト」では、面の数と書いてあるもの（お題か数字）を選んで投げます。','「卓」では、名前と式の組を15個まで作っておき、選んで投げます。式の例：2d6+3、1d100<=65、(2d6+3)*2。割り算の端数は切り捨てます。']],
 ];
 const item=(t,html)=>`<details><summary>${t}</summary><div class="in">${html}</div></details>`,ps=l=>l.map(x=>`<p>${x}</p>`).join('').replace(/<=/g,'&lt;=');

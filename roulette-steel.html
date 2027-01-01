@@ -292,7 +292,7 @@ const SAMPLE=[
   ['お題','clear',['30秒モノマネ > 1分間モノマネ'],['好きな食べ物を紹介 > 好きな食べ物を早口で紹介'],['1分間無言 > 2分間無言']],
   ['声のトーン','limit',['全力の早口'],['囁き声 > 誰にも聞こえない声'],['敬語禁止']],
   ['なりきり','limit',['激辛を食べた体で喋る'],['アニソン歌手','ロボット口調'],['怒り口調']],
-  ['語尾','limit',['語尾に「ピコ」 > 一言ごとに「ピコ」'],['方言で話す'],['語尾を伸ばす']],
+  ['語尾','limit',['語尾に「にゃん」 > 一言ごとに「にゃん」'],['方言で話す'],['語尾を伸ばす']],
   ['動き','limit',['全力で踊りながら'],['座ったまま'],['直立不動']],
   ['相手','limit',['カメラに向かって'],['隣の人に向かって'],['壁に向かって']]
 ];
@@ -322,7 +322,7 @@ function loadSettings(){
   }catch(e){}
   sample=migrateSettings(JSON.parse(JSON.stringify(DEFAULT)));
   sample.plates=SAMPLE.map(([genre,genreType,atari,futsuu,hazure])=>({genre,genreType,atari,futsuu,hazure}));
-  sample.conflicts=[['1分間無言','全力の早口'],['1分間無言','語尾に「ピコ」'],['囁き声','アニソン歌手'],['囁き声','怒り口調']];
+  sample.conflicts=[['1分間無言','全力の早口'],['1分間無言','語尾に「にゃん」'],['囁き声','アニソン歌手'],['囁き声','怒り口調']];
   return JSON.parse(JSON.stringify(sample));
 }
 function saveSettings(s){

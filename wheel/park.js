@@ -1,11 +1,11 @@
 /* シンプルなルーレットの「観覧車（写実）」。絵は tools/generic/park.py（Blender）。形の約束は skins.js と同じ。
    背景（柱と乗り場まで）は1枚の絵。骨組みは15度を6コマに分けた絵を回し、電球とゴンドラを上に描く */
-(function(){
-  const {back,image,TAU,CX}=Skins.kit,{cl,mix}=Gen,$=i=>document.getElementById(i),DIR='wheel/park/';
+SkinSets.push(function(S,$){
+  const {back,image,img,TAU,CX}=S.kit,{cl}=Gen,DIR='wheel/park/';
   const Y0=400,R=315,FRAME=680,STEP=TAU/144,CELL=320,VIEW=204,DROP=74; // 軸の高さ、支点の円、骨組みの絵の幅、1コマの角度、ゴンドラの絵の1辺（画像と画面）、支点から絵の中心まで
   const NEAR=45/(45-1.32),SIGN=117.5; // 名札は手前にあるぶん大きく見える。支点から名札の真ん中まで
   const BG=[['day','昼'],['dusk','夕暮れ'],['night','夜']],LIT={day:0,dusk:.6,night:1};
-  let theme='',F=[],cars=null,names=[],kk=1,lit=-1,dim=0,last=0,speed=0,sway=0,swing=0;
+  let theme='',F=[],cars=null,scene=null,names=[],kk=1,lit=-1,dim=0,last=0,speed=0,sway=0,swing=0;
   const cell=document.createElement('canvas'),cg=cell.getContext('2d');cell.width=cell.height=CELL;
   // 電球の位置（park.py の P と同じ）：[中心からの距離, 角度, 光る順番]
   const LED=[];for(let i=0;i<48;i++)LED.push([314.500,(i+.5)*TAU/48,0],[275.500,i*TAU/48,.12]);for(let i=0;i<24;i++)for(let k=1;k<7;k++)LED.push([155+121*k/7,i*TAU/24,.62-.07*k]);
@@ -19,8 +19,8 @@
     for(let i=0;i<420;i++){g.globalAlpha=.25+.5*r();g.beginPath();g.ellipse(r()*520,r()*172,.6+r()**4*5,.6+r()**4*4,r()*3,0,TAU);g.fill();}
     for(let i=0;i<26;i++){g.globalAlpha=.12+.2*r();g.fillRect(r()*520,r()*120,1+r()*3,20+r()*70);}return c;};
   const slots=n=>n<7?n*Math.ceil(8/n):n; // 項目が少ないときは同じ項目のゴンドラを同じ数ずつ増やす。当たる割合は変わらない
-  Skins.park={kind:'scene',quiet:true,snug:.1,turns:1.6,slots,fonts:[`900 60px 'M PLUS Black'`],bg:BG,
-    async load(n){if(n===theme)return;const [a,...f]=await Promise.all([`car_${n}`,...[0,1,2,3,4,5].map(i=>`frame_${n}_${i}`),`bg-${n}`,`pin_${n}`].map(x=>Gen.img(DIR+x+'.webp')));cars=a;F=f.slice(0,6);theme=n;},
+  S.park={kind:'scene',quiet:true,snug:.1,turns:1.6,slots,fonts:[`900 60px 'M PLUS Black'`],bg:BG,
+    async load(n){if(n===theme)return;const [a,...f]=await Promise.all([`car_${n}`,...[0,1,2,3,4,5].map(i=>`frame_${n}_${i}`),`bg-${n}`,`pin_${n}`].map(x=>img(DIR+x+'.webp')));cars=a;F=f.slice(0,6);scene=f[6];theme=n;},scene:()=>scene,
     fit(){kk=$('big').width/1920;},
     back(n){back();image(`${DIR}bg-${n}.webp`,'#0b0d14');this.pin=`<img src="${DIR}pin_${n}.webp" alt="">`;last=0;speed=sway=swing=0;},
     paint(items,l){names=items.map(label);lit=l;if(l<0)dim=0;},
@@ -47,4 +47,4 @@
         if(on){g.shadowColor=L?`rgba(255,206,120,${.9*dim})`:`rgba(255,255,255,${.95*dim})`;g.shadowBlur=(L?46:34)*kk;}
         g.drawImage(cell,-V/2,DROP*q-V/2,V,V);g.restore();}
     }};
-})();
+});
