@@ -5,6 +5,7 @@
   card … 結果の全体表示の、台板と鉄板
   plate … 二次元版（float/steel-2.js）で浮かべる鉄板。磁砲の写実の壁と同じ向きから光を当てる
   rig … 二次元版の「塔・輪・鎖」で動かす部品（磁石、受け台、フック、鎖）
+  OVER=広さ … 画面より広く描く割合。磁砲の三次元（jihou/steel.js）は、カメラが引くので VAR=arc OVER=1.4 で描き、jihou/steel/ にまとめる
   card は W=1920 で描く（pack-float.py の切り分けが、その大きさのため）
   VAR=void … 電磁石を外した工場（塔・鎖） VAR=arc … 台に立てた電磁石（放電）。amb key bcnL bcnR を描き、名前の頭に付く
   W=幅 SPP=サンプル数 THEME=床の種類（なし=鉄板 rust paint furnace。amb key bcnL bcnR env を描き直す）。そのあと tools/pack-float.py で float/steel/ の WebP にまとめる
@@ -16,7 +17,7 @@ _src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'render-steel.
 exec(_a+'def rusty'+_b.split('def rusty',1)[1].split("THEME=os.environ")[0])
 s=reset();rng=random.Random(7);PARTS=sys.argv[1:] or ['amb','key','bcnL','bcnR','env','card','plate']
 W=int(os.environ.get('W','2560'));SPP=int(os.environ.get('SPP','160'));os.makedirs(OUT,exist_ok=True)
-EYE,AIM,FOV,OVER=(0,-14.2,5.5),(0,0,2.42),33,1.04 # OVER: 画面が揺れてもふちが見えないよう、少し広く描く
+EYE,AIM,FOV,OVER=(0,-14.2,5.5),(0,0,2.42),33,float(os.environ.get('OVER','1.04')) # OVER: 画面が揺れてもふちが見えないよう、少し広く描く
 r=s.render;r.resolution_x=W;r.resolution_y=round(W*9/16);s.view_settings.view_transform='Standard'
 r.image_settings.file_format='OPEN_EXR';r.image_settings.color_depth='16';r.image_settings.color_mode='RGB'
 cd=bpy.data.cameras.new('c');CAM=bpy.data.objects.new('c',cd);bpy.context.collection.objects.link(CAM);s.camera=CAM

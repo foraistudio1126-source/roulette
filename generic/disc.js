@@ -49,7 +49,9 @@ window.Disc=function(canvas,o){
   put(1,'light',o.light);put(2,'spec',o.spec||dark);put(3,'lut',o.lut);gl.uniform1f(U('R'),o.r);gl.uniform2f(U('gain'),o.gain[0]*(o.sisal?1.45:1.12),o.gain[1]); // ざらつきで暗くなる分を戻す
   gl.uniform1f(U('mode'),o.sisal?1:0);gl.uniform1fv(U('ring'),o.rings||[0,0,0,0,0]);
   const ua=U('ang'),ub=U('blur'),us=U('sectors'),ux=U('px'),un=U('N'),grit=grain(o.sisal);
-  return{light(i){put(1,'light',i);},size(n){canvas.width=canvas.height=n;gl.viewport(0,0,n,n);},art(c,n){const g=c.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='multiply';g.drawImage(grit,0,0);g.restore();put(0,'art',c,true);gl.uniform1f(us,n);},
-    /* ang: 時計回りの角度、blur: 1コマの間に回る角度 */
-    draw(ang,blur=0){gl.uniform1f(ux,2/canvas.width/o.r);gl.uniform1f(ua,ang);const b=Math.min(.35,Math.abs(blur));gl.uniform1f(ub,b*Math.sign(blur));gl.uniform1i(un,Math.max(1,Math.min(12,Math.ceil(b*canvas.width*.09))));gl.drawArrays(gl.TRIANGLES,0,3);}};
+  return{light(i){put(1,'light',i);},size(n){if(canvas.width===n)return;canvas.width=canvas.height=n;gl.viewport(0,0,n,n);},art(c,n,slot=0){const g=c.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='multiply';g.drawImage(grit,0,0,c.width,c.height);g.restore();put(0,'art'+slot,c,true);gl.uniform1f(us,n);},
+    /* 使わなくなった盤の絵（keep 枚目から後ろ）を捨てる */
+    trim(keep){for(const k of Object.keys(put))if(/^art\d/.test(k)&&+k.slice(3)>=keep){gl.deleteTexture(put[k]);delete put[k];}},
+    /* ang: 時計回りの角度、blur: 1コマの間に回る角度、slot: 何枚目の盤の絵を使うか */
+    draw(ang,blur=0,slot=0){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,put['art'+slot]||null);gl.uniform1f(ux,2/canvas.width/o.r);gl.uniform1f(ua,ang);const b=Math.min(.35,Math.abs(blur));gl.uniform1f(ub,b*Math.sign(blur));gl.uniform1i(un,Math.max(1,Math.min(12,Math.ceil(b*canvas.width*.09))));gl.drawArrays(gl.TRIANGLES,0,3);}};
 };

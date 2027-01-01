@@ -60,11 +60,12 @@ window.Gen=(function(){
     wake().then(()=>{if(t<.5)G.begin?G.begin():se('start',.6);});
     $('plate')?.classList.remove('on');fired=new Set();t=0;G.plan(count,state);setState('run');if(calm&&!G.live)t=G.T;
   }
-  /* 結果の札。text は文字か、いくつも決まったときの一覧（3つずつ並べる）。sub は下に小さく出す内訳 */
-  function plate(text,sub){
-    const p=$('plate'),L=Array.isArray(text)&&text.length>1?text:[String(text)],per=L.length===4?2:3,rows=[];for(let i=0;i<L.length;i+=per)rows.push(L.slice(i,i+per).join('　'));
+  /* 結果の札。text は文字か、いくつも決まったときの一覧（3つずつ並べる）。sub は下に小さく出す内訳。p は札にする要素、w は文字の入る幅（狭いときは、長い文字を2行に分ける） */
+  function plate(text,sub,p=$('plate'),w=1240){
+    const Q=[...String(text)],L=Array.isArray(text)&&text.length>1?text:[String(text)],per=L.length===4?2:3,rows=[];for(let i=0;i<L.length;i+=per)rows.push(L.slice(i,i+per).join('　'));
+    if(w<1240&&L.length===1&&Q.length>9){const h=Math.ceil(Q.length/2);rows.splice(0,1,Q.slice(0,h).join(''),Q.slice(h).join(''));}
     const add=(tag,s)=>{const e=document.createElement(tag);e.textContent=s;p.append(e);};p.innerHTML='';rows.forEach(r=>add('b',r));if(sub)add('small',sub);
-    p.classList.toggle('many',L.length>1);p.style.setProperty('--fs',Math.min((G.plateMax||132)*(L.length>1?.62:1),1240/Math.max(...rows.map(r=>[...r].length)))+'px');if(sub)p.style.setProperty('--ss',Math.min(44,1100/[...sub].length)+'px');p.classList.add('on');
+    p.classList.toggle('many',L.length>1);p.style.setProperty('--fs',Math.min((G.plateMax||132)*(L.length>1?.62:1),w/Math.max(...rows.map(r=>[...r].length)))+'px');if(sub)p.style.setProperty('--ss',Math.min(44,1100/[...sub].length)+'px');p.classList.add('on');
   }
   function loop(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:0);last=ms;if(state!=='idle')t+=dt;

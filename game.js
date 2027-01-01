@@ -7,9 +7,9 @@
   // 設定を直接開く以前のリンク（home.html#settings）は磁砲。どれでもないときは、ルーレットを選ぶ画面
   const id=root.dataset.game||(NAMES[q]?q:location.hash.startsWith('#settings')?'jihou':'');
   root.dataset.game=id||'none';
-  // single: 1人に1つだけ決めるルーレット。プレートは 制限型・クリア型・時間型 の3枚に固定（plate-types.js）
+  // single: 1人に1つだけ決めるルーレット。プレートは 制限型・クリア型のデッキと時間型に分け、枚数の上限は無い（plate-types.js）
   window.TVGame={id,name:NAMES[id]||'',multi:id==='play'||id==='stage',single:id==='float'||id==='play',links:id==='jihou'||id==='stage',
     key:n=>id&&id!=='jihou'?`${n}@${id}`:n,
-    flat:root.dataset.view==='2d', // 磁台の二次元版（stage-2d.html）
+    flat:root.dataset.view==='2d', // 磁台（stage-2d.html）と磁遊の二次元
     PEOPLE:['1番','2番','3番','4番'],MIN:2,MAX:6};
 })();

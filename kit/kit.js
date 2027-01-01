@@ -17,7 +17,7 @@ export const TYPES=['atari','futsuu','hazure'],NAME={atari:'あたり',futsuu:'�
 export const TONE={atari:['#ffd600','#11131c'],futsuu:['#dfe3ee','#11131c'],hazure:['#4a4c58','#ffffff']}; // 種別の色 [地, 文字]
 const ICON={atari:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',futsuu:'<circle cx="12" cy="12" r="8"/>',hazure:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const PCT={atari:30,futsuu:40,hazure:30},KEY=G.key('tvmagnet'),FX=window.TVShow.now;
-export const load=()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch{}return G.single&&s.plates?TVPlateType.three(s):s;};
+export const load=()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch{}return G.single&&s.plates?TVPlateType.decks(s):s;};
 let conf={};const pct=t=>Math.max(0,Number(conf.probability?.[t]?.pct??PCT[t])||0); // conf: いまの設定の写し
 /* fx-plan.js に渡す形 */
 export const settings=()=>({...conf,probability:Object.fromEntries(TYPES.map(t=>[t,{pct:pct(t),priority:conf.probability?.[t]?.priority}]))});
@@ -25,13 +25,13 @@ const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}};
 const text=raw=>{const m=/^(.+?)\s+[>＞]\s+(.+)$/.exec(raw);return m?m[1]:raw;}; // 以前の「お題 > 難しい版」の行は、お題だけを使う
 /* 設定がまだ無いときだけ使う見本（保存はしない） */
 const SAMPLE=G.single?[
-  {genre:'制限型',genreType:'limit',atari:['全部ラップで話す','オペラ歌手風に話す'],futsuu:['ひそひそ声で話す','ずっと敬語'],hazure:['笑顔で話す']},
-  {genre:'クリア型',genreType:'clear',atari:['一発ギャグ'],futsuu:['ものまね','早口言葉'],hazure:['自己紹介']},
-  {genre:'時間型',timerMode:true,timerEntries:[{seconds:15,milestone:5,type:'atari'},{seconds:30,milestone:10,type:'futsuu'}]}
+  {genre:'話し方',genreType:'limit',atari:['全部ラップで話す','オペラ歌手風に話す'],futsuu:['ひそひそ声で話す','ずっと敬語'],hazure:['笑顔で話す']},
+  {genre:'ひとネタ',genreType:'clear',atari:['一発ギャグ'],futsuu:['ものまね','早口言葉'],hazure:['自己紹介']},
+  {genre:'制限時間',timerMode:true,timerEntries:[{seconds:15,milestone:5,type:'atari'},{seconds:30,milestone:10,type:'futsuu'}]}
 ]:[
   {genre:'お題',genreType:'clear',atari:['即興ラップ','全力ダンス','一発ギャグ'],futsuu:['早口言葉','自己紹介','ものまね'],hazure:['ほめ殺し','恥ずかしい話']},
   {genre:'声',genreType:'limit',atari:['オペラ歌手風','アニメ声'],futsuu:['ひそひそ声','実況アナ風','ロボット口調'],hazure:['いつもの声']},
-  {genre:'語尾',genreType:'limit',atari:['ピコ','でござる'],futsuu:['ですぞ','だニャン','なのだ'],hazure:['語尾は自由']}
+  {genre:'語尾',genreType:'limit',atari:['にゃん','でござる'],futsuu:['ですぞ','だワン','なのだ'],hazure:['語尾は自由']}
 ];
 /* お題のあるプレート。お題は {text, type:種別, genre:プレートの名前, kind:'clear'|'limit'|'time'|null} で、時間には sec と mile（お知らせの間隔）も入る */
 function plates(){
@@ -40,7 +40,7 @@ function plates(){
     const items=p.shareWith==null&&p.timerMode?(p.timerEntries||[]).map(e=>({text:`${e.seconds}秒`,type:e.type||'futsuu',genre,kind:'time',sec:e.seconds,mile:e.milestone}))
       :!src||src.timerMode?[]:TYPES.flatMap(t=>(src[t]||[]).map(x=>({text:text(x),type:t,genre,kind})));
     return {n:i,from:p.shareWith??i,timer:kind==null&&!!p.timerMode&&p.shareWith==null,noun:i===1&&!!p.nounMode&&p.shareWith==null,items};}).filter(g=>g.items.length);
-  const l=read((conf.plates||[]).slice(0,6));return l.length?l:read(SAMPLE);
+  const l=read(G.single?conf.plates||[]:(conf.plates||[]).slice(0,6));return l.length?l:read(SAMPLE);
 }
 export const people=()=>{if(B?.group)return B.group.names;const l=(load().people||G.PEOPLE).map(x=>String(x).trim()).filter(Boolean).slice(0,G.MAX);return l.length<G.MIN?[...l,...G.PEOPLE.slice(l.length,G.MIN)]:l;};
 /* 「固定」で決めた種別。n人分をまとめて返す（1人の番につき1つ使う） */

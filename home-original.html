@@ -425,7 +425,7 @@ option{background:#0a0a14;}
         <div id="plate-editor">
           <div class="genre-row">
             <div class="genre-label" data-h="genre">ジャンル</div>
-            <input class="genre-input" id="genre-input" placeholder="例：声のトーン" maxlength="20">
+            <input class="genre-input" id="genre-input" placeholder="例：声のトーン" maxlength="20" onchange="saveGenre(true)" onkeydown="if(event.key==='Enter'&&!event.isComposing) saveGenre()">
             <button class="import-btn" style="width:100px;margin:0" onclick="saveGenre()">保存</button>
           </div>
           <div class="share-row">
@@ -455,7 +455,7 @@ option{background:#0a0a14;}
                 <div class="import-type-label atari" data-h="items">あたり</div>
                 <div class="import-count atari" id="count-atari">0件</div>
               </div>
-              <textarea class="import-textarea" id="ta-atari" placeholder="1行1項目で入力&#10;&#10;例：&#10;激辛を食べた体で喋る&#10;語尾に「ピコ」をつける&#10;ずっと全力の早口"></textarea>
+              <textarea class="import-textarea" id="ta-atari" placeholder="1行1項目で入力&#10;&#10;例：&#10;激辛を食べた体で喋る&#10;語尾に「にゃん」をつける&#10;ずっと全力の早口"></textarea>
               <button class="import-btn atari" onclick="importItems('atari')">登録</button>
               <div class="import-items-preview" id="preview-atari"></div>
             </div>
@@ -896,9 +896,13 @@ function saveTimerType(idx,sel){
 }
 
 
-function saveGenre(){
-  S.plates[currentPlate].genre = document.getElementById('genre-input').value.trim()||`プレート${currentPlate+1}`;
-  saveSettings(S); renderPlateIndicators();
+/* typed: 入力欄から離れたとき。ほかのプレートを押した途中かもしれないので、並びは作り直さず、名前の文字だけ直す */
+function saveGenre(typed){
+  const p=S.plates[currentPlate];
+  p.genre = document.getElementById('genre-input').value.trim()||`プレート${currentPlate+1}`;
+  saveSettings(S);
+  if(typed) document.querySelectorAll('#plate-indicators .pill-genre')[currentPlate].textContent=p.genre;
+  else renderPlateIndicators();
 }
 
 /* もう一度押すと未選択に戻る */

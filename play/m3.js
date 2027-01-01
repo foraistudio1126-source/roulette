@@ -42,7 +42,7 @@ export default function(cam){
     o.free=()=>{f.material.map.dispose();[...m,line.material,f.material].forEach(x=>x.dispose());o.removeFromParent()};return o;}
   /* 札。形は型ごとに変える */
   const forms={},form=r=>forms[r]??=[slab(rr(W,H,r),.2,0),sheet(rr(W,H,r),W,H)],backs={},look=x=>KIND[x.kind]||['#7a4f94','#59376e',.3];
-  const back=x=>backs[x.genre]??=tex(704,343,g=>{g.fillStyle=look(x)[0];g.fillRect(0,0,704,343);g.strokeStyle=CREAM;g.lineCap=g.lineJoin='round';g.save();g.translate(132,172);g.lineWidth=17;ICON[x.kind]?.(g);g.restore();g.translate(410,176);put(g,x.genre,420,230,150,CREAM);});
+  const back=x=>backs[x.kind+x.genre]??=tex(704,343,g=>{g.fillStyle=look(x)[0];g.fillRect(0,0,704,343);g.strokeStyle=CREAM;g.lineCap=g.lineJoin='round';g.save();g.translate(132,172);g.lineWidth=17;ICON[x.kind]?.(g);g.restore();g.translate(410,176);put(g,x.genre,420,230,150,CREAM);});
   const front=x=>tex(704,343,g=>{const [bg,fg]=FACE[x.type],s=`${NAME[x.type]}・${x.genre}`;g.fillStyle=bg;g.fillRect(0,0,704,343);
     let f=44;g.font=`900 ${f}px ${FONT}`;const n=g.measureText(s).width;if(n>440)g.font=`900 ${f*=440/n}px ${FONT}`;const tw=Math.min(n,440);g.fillStyle=fg;g.textAlign='left';g.textBaseline='middle';g.fillText(s,(704-tw)/2+28,289);mark(g,x.type,(704-tw)/2-2,287,18,fg);
     g.translate(352,140);put(g,x.text,600,210,146,fg);});

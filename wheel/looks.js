@@ -1,7 +1,7 @@
 /* シンプルなルーレットに足した見た目：ダーツの的・ビアポン・観覧車・カジノ・ボードゲーム。
    立体の絵は tools/generic/looks.py と darts.py（Blender）。形の約束は skins.js と同じ */
-(function(){
-  const {back,image,pie,real,TAU,CX,CY}=Skins.kit,S=Skins,{cl,mix,io,out}=Gen,$=i=>document.getElementById(i);
+SkinSets.push(function(S,$){
+  const {back,image,img,pie,real,TAU,CX,CY}=S.kit,{cl,mix,io}=Gen;
   const SERIF=s=>`800 ${s}px 'Casino Mincho','Hiragino Mincho ProN','Yu Mincho',serif`,BLACK=s=>`900 ${s}px 'M PLUS Black','Noto Sans JP',sans-serif`,MARU=s=>`900 ${s}px 'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Noto Sans JP',sans-serif`;
   const mahogany=['generic/rail.webp','generic/spin_off.webp'];
   /* 盤の色分けと文字。tone(i)=[地の色,文字の色] */
@@ -14,7 +14,7 @@
 
   // ══ ダーツの的：麻の盤が回り、上に刺さった矢の所に決まる ══
   {const R=395,Q={bull:.055,outer:.115,in:.785,out:.850};
-  S.dart=real({dir:'wheel/dart/',R,box:832,light:'../../darts/light.webp',lut:'../../darts/lut.png',shine:0,sisal:true,rings:[Q.bull,Q.outer,Q.in,Q.out,0],pinImg:'pin.webp',rail:mahogany,fonts:[`800 60px 'Casino Mincho'`,`800 60px 'Casino Latin'`],bg:[['wood','板の壁'],['brick','れんが']],
+  S.dart=real({dir:'wheel/dart/',R,rim:441,box:832,light:'../../darts/light.webp',lut:'../../darts/lut.png',shine:0,sisal:true,rings:[Q.bull,Q.outer,Q.in,Q.out,0],pinImg:'pin.webp',rail:mahogany,fonts:[`800 60px 'Casino Mincho'`,`800 60px 'Casino Latin'`],bg:[['wood','板の壁'],['brick','れんが']],
     art(g,items,lit){
       const n=items.length,arc=TAU/n;g.fillStyle='#171412';g.fillRect(-R,-R,2*R,2*R);
       items.forEach((x,i)=>{const a=(i-.5)*arc,odd=n%2&&i===n-1,on=i===lit,[bg,fg]=on?['#ffce3a','#1a0f05']:odd?['#7c1512','#f3e2bd']:i%2?['#e6d2a4','#1a1512']:['#1c1916','#f0dfb6'];
@@ -26,8 +26,8 @@
 
   // ══ ビアポン：ふちに赤いカップが並ぶ台。止まったあと、上のカップに玉が入る ══
   {const R=395,rad=n=>Math.min(64,.9*330*Math.sin(Math.PI/n)),at=n=>R-rad(n)-10,THROW=5.35,IN=6.15;
-  S.cup=real({dir:'wheel/cup/',R,light:'light.webp',spec:'spec.webp',lut:'lut.png',shine:.16,pinImg:'pin.webp',snug:.16,stop:5.3,lit:IN+.1,T:7.1,fonts:[`900 60px 'M PLUS Black'`],bg:[['deck','ウッドデッキ'],['table','ビアポン台']],
-    async more(){const [cup,ball]=await Promise.all(['cup','ball'].map(f=>Gen.img(`wheel/cup/${f}.webp`)));return{cup,ball};},
+  S.cup=real({dir:'wheel/cup/',R,rim:425,light:'light.webp',spec:'spec.webp',lut:'lut.png',shine:.16,pinImg:'pin.webp',snug:.16,stop:5.3,lit:IN+.1,T:7.1,fonts:[`900 60px 'M PLUS Black'`],bg:[['deck','ウッドデッキ'],['table','ビアポン台']],
+    async more(){const [cup,ball]=await Promise.all(['cup','ball'].map(f=>img(`wheel/cup/${f}.webp`)));return{cup,ball};},
     art(g,items,lit){const n=items.length,r=at(n);
       slices(g,items,lit,R,66,r-rad(n)-12,BLACK,(i,n)=>n%2&&i===n-1?['#e9b21c','#1b1406']:i%2?['#1d4c9e','#ffffff']:['#f1eee6','#1a2340'],['#ffb90f','#1b1406']);
       spokes(g,n,40,R,6,'#ffffff');pie(g,0,TAU,0,42);g.fillStyle='#c0211a';g.fill();ring(g,42,6,'#fff');ring(g,18,5,'#fff');},
@@ -42,12 +42,13 @@
         b.strokeStyle=`rgba(255,240,200,${.8*(1-e/.7)})`;b.lineWidth=4*q;b.beginPath();b.arc(tx,ty,rad(n)*(.35+.5*e/.7),0,TAU);b.stroke();}
       once(c,'in',IN,()=>{Gen.se('snap',.7,1.5);Gen.tick(420,.25,.16);});
     }});}
-  let seen=new Set(),was=0;const once=(c,k,at,f)=>{if(c.t<was)seen.clear();was=c.t;if(c.state==='run'&&c.t>=at&&!seen.has(k)){seen.add(k);f();}};
+  // 音。いくつも並べているときは、1つ目だけが鳴らす
+  let seen=new Set(),was=0;const once=(c,k,at,f)=>{if(c.t<was)seen.clear();was=c.t;if(c.state==='run'&&c.t>=at&&!seen.has(k)){seen.add(k);if(!S.slot)f();}};
 
   // ══ カジノ：盤と逆向きに玉が走り、落ちた目に決まる ══
   {const R=356,DROP=4.5,PK=332;
-  S.casino=real({dir:'wheel/casino/',R,light:'light.webp',spec:'spec.webp',lut:'lut.png',shine:.3,rail:mahogany,turns:3.2,quiet:true,fonts:[`800 60px 'Casino Mincho'`],bg:[['green','緑の台'],['blue','青の台']],
-    async more(){const [ball,...H]=await Promise.all(['ball',...[0,1,2,3,4,5].map(i=>'hub_'+i)].map(f=>Gen.img(`wheel/casino/${f}.webp`)));return{ball,H};},
+  S.casino=real({dir:'wheel/casino/',R,rim:477,light:'light.webp',spec:'spec.webp',lut:'lut.png',shine:.3,rail:mahogany,turns:3.2,quiet:true,fonts:[`800 60px 'Casino Mincho'`],bg:[['green','緑の台'],['blue','青の台']],
+    async more(){const [ball,...H]=await Promise.all(['ball',...[0,1,2,3,4,5].map(i=>'hub_'+i)].map(f=>img(`wheel/casino/${f}.webp`)));return{ball,H};},
     art(g,items,lit){const n=items.length;
       slices(g,items,lit,R,142,300,SERIF,(i,n)=>n%2&&i===n-1?['#0b5a30','#f4ead0']:i%2?['#161315','#f4ead0']:['#a01410','#f8ecd2'],['#ffcf4a','#2a1405']);
       pie(g,0,TAU,306,R+4);g.fillStyle='rgba(0,0,0,.34)';g.fill(); // 玉の入る、一段低い所
@@ -68,7 +69,7 @@
 
   // ══ ボードゲーム：色とりどりのルーレット盤と、すごろくの町 ══
   {const R=356,COL=['#e5342b','#f5c518','#2b78c8','#ee7f1b','#3aa545','#e0559a','#7d4bb0'];
-  S.board=real({dir:'wheel/board/',R,light:'light.webp',spec:'spec.webp',lut:'lut.png',shine:.12,hub:'hub.webp',pinImg:'pin.webp',fonts:[`900 60px 'M PLUS Rounded 1c'`],bg:[['town','すごろくの町'],['desk','机の上']],
+  S.board=real({dir:'wheel/board/',R,rim:442,light:'light.webp',spec:'spec.webp',lut:'lut.png',shine:.12,hub:'hub.webp',pinImg:'pin.webp',fonts:[`900 60px 'M PLUS Rounded 1c'`],bg:[['town','すごろくの町'],['desk','机の上']],
     art(g,items,lit){const n=items.length,tone=i=>{const k=n%7===1&&i===n-1?4:i%7;return[COL[k],k===1?'#4a2c00':'#ffffff'];};
       slices(g,items,lit,R,122,R-24,MARU,tone,['#ffffff','#d3221a'],.38);spokes(g,n,90,R,7,'#fffaf0');ring(g,R-4,9,'#fffaf0');}});}
 
@@ -105,15 +106,16 @@
   const dot=c=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.16,c);q.addColorStop(.3,c+'88');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(0,0,64,64);return k;};
   const size=n=>Math.min(1.15,2*R*Math.sin(Math.PI/n)/194);
   S.ferris={kind:'scene',quiet:true,snug:.1,turns:2.6,fonts:[`900 60px 'M PLUS Rounded 1c'`],bg:Object.entries(THEME).map(([k,v])=>[k,v.name]),
-    async load(){if(!C.length)C=await Promise.all(Array.from({length:CARS},(_,i)=>Gen.img(`wheel/ferris/car_${i}.webp`)));},
+    async load(){if(!C.length)C=await Promise.all(Array.from({length:CARS},(_,i)=>img(`wheel/ferris/car_${i}.webp`)));},
     fit(){kk=$('big').width/1920;frame=null;},
-    back(n){image('','#070818');theme=n;sky(back(),n);frame=null;glow=THEME[n].bulb.map(dot);
-      const x=$('back2d').getContext('2d'),T=THEME[n]; // 支える柱と乗り場
+    scene:()=>document.getElementById('back2d'),
+    back(n){theme=n;frame=null;glow=THEME[n].bulb.map(dot);if(S.slot)return;image('','#070818');sky(back(),n);
+      const x=document.getElementById('back2d').getContext('2d'),T=THEME[n]; // 支える柱と乗り場
       for(const [w,c,o] of[[26,T.dark,0],[14,T.steel,-3]]){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';for(const s of[-1,1]){x.beginPath();x.moveTo(CX+o,Y0);x.lineTo(CX+s*250+o,1000);x.stroke();}x.lineWidth=w*.5;for(const u of[.42,.72]){x.beginPath();x.moveTo(CX-250*u,Y0+600*u);x.lineTo(CX+250*u,Y0+600*u);x.stroke();}}
       const g=x.createLinearGradient(0,985,0,1080);g.addColorStop(0,n==='day'?'#d8dde2':'#3a3766');g.addColorStop(1,n==='day'?'#8c97a3':'#14122e');x.fillStyle=g;x.beginPath();x.moveTo(560,1080);x.lineTo(620,990);x.lineTo(1300,990);x.lineTo(1360,1080);x.fill();},
     pin:'<svg viewBox="0 0 80 100"><path d="M40 96L14 40a29 29 0 1 1 52 0z" fill="#ff3f6e" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M40 12l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff"/></svg>',
     paint(items,lit){
-      const n=items.length;G=items.map((x,i)=>{const im=C[n%CARS===1&&i===n-1?2:i%CARS],c=document.createElement('canvas');c.width=c.height=440;const g=c.getContext('2d');g.drawImage(im,0,0,440,440);
+      const n=items.length;G=items.map((x,i)=>{const im=C[n%CARS===1&&i===n-1?2:i%CARS],c=document.createElement('canvas'),z=S.many?.55:1;c.width=c.height=440*z;const g=c.getContext('2d');g.scale(z,z);g.drawImage(im,0,0,440,440);
         g.fillStyle='#1d1a33';g.textAlign='center';g.textBaseline='middle';g.font=MARU(100);const w=g.measureText(x).width,s=Math.min(100,320/w*100);g.font=MARU(s);g.fillText(x,220,314);
         if(lit>=0&&i!==lit){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(8,8,30,.55)';g.fillRect(0,0,440,440);}return c;});
       if(!frame||frame.n!==n){frame=build(n,Math.max(1,kk));frame.n=n;}this.win=lit;},
@@ -128,4 +130,4 @@
       for(const i of order){const t=i*TAU/n+a,x=CX+R*Math.sin(t),y=Y0-R*Math.cos(t),sw=Gen.calm?0:.05*Math.sin(c.clock*1.7+i*1.9)+cl(blur*5,-.16,.16)*Math.cos(t); // 少し揺れる
         g.save();g.translate(x,y);g.rotate(sw);if(i===this.win){g.shadowColor='#ffdf80';g.shadowBlur=60*kk;}g.drawImage(G[i],-w/2,-20*q,w,w);g.restore();}
     }};}
-})();
+});

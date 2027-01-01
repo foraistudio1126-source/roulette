@@ -15,11 +15,13 @@ for i in range(24):put(f'darts/dart_{i:02d}.png',f'darts/dart_{i:02d}.webp',84,T
 for i in range(18):put(f'darts/fly_{i:02d}.png',f'darts/fly_{i:02d}.webp',76,True)
 for a,b in(('rail','rail_throw'),('throw_off','throw_off'),('rail_wide','rail_wide'),('spin_off','spin_off')):put(f'darts/{a}.png',f'generic/{b}.webp',92,True) # generic/rail.webp（SPIN）は、以前に描いたもの
 for f in('iron','rust','paint'):put(f'wheel/w_bg_{f}.png',f'wheel/bg-{f}.webp',88)
+for f in('iron','rust','paint'):put(f'wheel/w_many_{f}.png',f'wheel/many-{f}.webp',84)
 put('wheel/w_light0.png','wheel/light0.webp',95);put('looks/plain_hub.png','wheel/hub0.webp',90,True)
 for f in('wood','brick'):put(f'darts/plain_{f}.png',f'wheel/dart/bg-{f}.webp',88)
+for f in('wood','brick'):put(f'darts/many_{f}.png',f'wheel/dart/many-{f}.webp',84)
 put('darts/pin.png','wheel/dart/pin.webp',90,True)
 for k,bg in(('cup',('deck','table')),('casino',('green','blue')),('board',('town','desk'))):
-    for f in bg:put(f'looks/{k}_bg_{f}.png',f'wheel/{k}/bg-{f}.webp',88)
+    for f in bg:put(f'looks/{k}_bg_{f}.png',f'wheel/{k}/bg-{f}.webp',88);put(f'looks/{k}_many_{f}.png',f'wheel/{k}/many-{f}.webp',84 if k=='cup' else 94)
     for f in('light','spec'):put(f'looks/{k}_{f}.png',f'wheel/{k}/{f}.webp',95)
     if os.path.exists(W+f'looks/{k}_lut.png'):shutil.copy(W+f'looks/{k}_lut.png',ROOT+f'wheel/{k}/lut.png')
 for a,b in(('cup_top','cup/cup'),('cup_pin','cup/pin'),('ball','cup/ball'),('board_hub','board/hub'),('board_pin','board/pin'),('casino_ball','casino/ball'),*((f'casino_hub_{i}',f'casino/hub_{i}') for i in range(6)),*((f'car_{i}',f'ferris/car_{i}') for i in range(6))):put(f'looks/{a}.png',f'wheel/{b}.webp',90,True,'cup_top'==a)
